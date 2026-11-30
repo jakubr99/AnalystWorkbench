@@ -1,0 +1,434 @@
+<title>Analyst Workbench</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for analysts; dense, ordered, calm
+   IDEA the process as a metro line: steps are stations, stories hang beneath them
+   PICTURE the live process line with story cards, flags and scores
+   COLOUR white / near-black, line blue #0a5cff leads, red for critical, amber for review, green for done
+   TYPE Figtree 800 for titles and numerals + Figtree text
+   LAYOUT top bar with workspace/project/process, tabs, then the line full width; phone: line turns vertical */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#121418,#e9ecf1);--mut:light-dark(#5b6270,#9aa3b2);--rule:light-dark(#e3e6eb,#262c36);--panel:light-dark(#f5f7fa,#161a21);--line:light-dark(#0a5cff,#4d8bff);--lineSoft:light-dark(#e6eeff,#14223d);--red:light-dark(#d81f17,#ff5a52);--redSoft:light-dark(#fdecea,#3a1513);--amb:light-dark(#b37a00,#ffc233);--ambSoft:light-dark(#fff4d6,#33280c);--grn:light-dark(#00874c,#3ccf8a);--grnSoft:light-dark(#e3f5ec,#0f2a1d)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1440px;margin:0 auto}
+header{border-bottom:1px solid var(--rule);padding-block:14px 0}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.01em}
+.brand i{width:26px;height:26px;border-radius:50%;border:5px solid var(--line);display:inline-block}
+.ctx{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctx label{font-size:13px;color:var(--mut);display:flex;flex-direction:column;gap:2px}
+select,input,textarea,button{font:inherit;color:inherit}
+select,input[type=text],textarea{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:6px 10px;font-size:15px}
+textarea{width:100%;resize:vertical}
+nav{display:flex;gap:2px;overflow-x:auto;margin-top:12px}
+nav a{flex:none;padding:10px 14px;text-decoration:none;color:var(--mut);font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+nav a.on{color:var(--ink);border-color:var(--line)}
+nav a b{font-size:12px;background:var(--panel);border-radius:10px;padding:1px 7px;margin-left:4px;color:var(--ink)}
+main{padding-block:22px 60px}
+h1{font-size:clamp(26px,3.4vw,38px);line-height:1.08;letter-spacing:-.02em;margin:0 0 6px;font-weight:800}
+h2{font-size:20px;margin:28px 0 10px;letter-spacing:-.01em}
+.lead{color:var(--mut);margin:0 0 18px;max-width:72ch}
+.btn{border:1px solid var(--rule);background:var(--bg);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;min-height:40px}
+.btn:hover{border-color:var(--line)}
+.btn.pri{background:var(--line);border-color:var(--line);color:#fff}
+.btn.sm{padding:4px 10px;min-height:32px;font-size:13px}
+.btn:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(--line);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:10px;margin:0 0 20px}
+.kpi{background:var(--panel);border-radius:10px;padding:12px 14px}
+.kpi span{display:block;font-size:13px;color:var(--mut)}
+.kpi strong{font-size:clamp(22px,2.4vw,30px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi em{font-style:normal;font-size:13px;color:var(--mut);display:block}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.scroll{overflow-x:auto}
+/* metro */
+.metro{display:grid;grid-template-columns:repeat(var(--n),minmax(150px,1fr));gap:0 12px;min-width:calc(var(--n)*162px);padding-bottom:8px}
+.st{position:relative}
+.st .stop{position:relative;height:44px}
+.st .stop::before{content:"";position:absolute;left:-6px;right:-6px;top:15px;height:8px;background:var(--line)}
+.st:first-child .stop::before{left:50%}
+.st:last-child .stop::before{right:50%}
+.st .stop i{position:absolute;left:50%;top:7px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:var(--bg);border:5px solid var(--line)}
+.st .stop i.warn{border-color:var(--red)}
+.st h3{font-size:14px;margin:0 0 8px;text-align:center;line-height:1.25;min-height:2.5em}
+.st h3 small{display:block;color:var(--mut);font-weight:600;font-size:12px}
+.qcount{display:block;text-align:center;font-size:12px;color:var(--mut);margin:-4px 0 8px}
+.card{display:block;width:100%;text-align:left;background:var(--bg);border:1px solid var(--rule);border-left:4px solid var(--rule);border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:pointer}
+.card:hover{border-color:var(--line)}
+.card .id{font-weight:800;font-size:13px}
+.card .t{display:block;font-weight:600;font-size:14px;line-height:1.3;margin:2px 0 6px}
+.card .meta{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;color:var(--mut)}
+.card.sc-r{border-left-color:var(--red)}
+.card.sc-a{border-left-color:var(--amb)}
+.card.sc-g{border-left-color:var(--grn)}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;background:var(--panel);color:var(--ink);white-space:nowrap}
+.chip.r{background:var(--redSoft);color:var(--red)}
+.chip.a{background:var(--ambSoft);color:var(--amb)}
+.chip.g{background:var(--grnSoft);color:var(--grn)}
+.chip.b{background:var(--lineSoft);color:var(--line)}
+.own{font-weight:800;border:1px solid var(--rule);border-radius:50%;width:20px;height:20px;display:inline-grid;place-items:center;font-size:11px;color:var(--ink)}
+.empty{border:1px dashed var(--rule);border-radius:10px;padding:24px;color:var(--mut);text-align:center}
+.notice{background:var(--ambSoft);border-radius:10px;padding:12px 14px;margin:0 0 16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.notice.b{background:var(--lineSoft)}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--rule);padding:8px 8px}
+td{border-bottom:1px solid var(--rule);padding:9px 8px;vertical-align:top}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.f{border:1px solid var(--rule);background:var(--bg);border-radius:20px;padding:4px 12px;cursor:pointer;font-size:13px;font-weight:600;min-height:32px}
+.f.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hbar{display:grid;grid-template-columns:minmax(9em,13em) minmax(0,1fr) 5.5em;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.hbar .tr{height:14px;background:var(--panel);border-radius:0 4px 4px 0}
+.hbar .tr i{display:block;height:100%;background:var(--line);border-radius:0 4px 4px 0}
+.hbar .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+.panel{background:var(--panel);border-radius:12px;padding:16px}
+.panel h2{margin-top:0}
+.cols{display:flex;align-items:flex-end;gap:3px;height:230px;border-bottom:1px solid var(--mut);position:relative;margin:14px 0 0 54px}
+.cols>div:not(.gl){flex:1;background:var(--line);border-radius:4px 4px 0 0;position:relative;cursor:default}
+.cols>div:not(.gl):hover{opacity:.75}
+.xl{display:flex;gap:3px;font-size:12px;color:var(--mut);margin-left:54px}
+.xl span{flex:1;text-align:center}
+.gl{position:absolute;left:0;right:0;border-top:1px dashed var(--rule);pointer-events:none}
+.gl span{position:absolute;right:calc(100% + 6px);top:-8px;font-size:12px;color:var(--mut);white-space:nowrap}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 9px;border-radius:6px;z-index:50;max-width:260px}
+.issue{border:1px solid var(--rule);border-radius:10px;padding:14px;margin-bottom:10px}
+.issue h3{margin:0 0 6px;font-size:16px}
+.issue p{margin:4px 0;font-size:14px}
+.issue q{font-style:italic;quotes:"„" "”"}
+.issue.done{opacity:.55}
+.own-map td,.own-map th{text-align:center}
+.own-map td:first-child,.own-map th:first-child{text-align:left}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--line)}
+.tl{list-style:none;padding:0;margin:0;border-left:3px solid var(--rule);margin-left:6px}
+.tl li{position:relative;padding:0 0 16px 20px}
+.tl li::before{content:"";position:absolute;left:-8px;top:5px;width:13px;height:13px;border-radius:50%;background:var(--bg);border:3px solid var(--mut)}
+.tl li.ai::before{border-color:var(--line)}
+.tl time{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.tl p{margin:2px 0 0}
+.prop{border:1px solid var(--rule);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--bg)}
+.prop blockquote{margin:8px 0;padding:6px 10px;border-left:3px solid var(--line);background:var(--panel);font-size:14px;color:var(--mut)}
+.prop .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.prop.ok{border-color:var(--grn)}
+.prop.no{opacity:.5}
+.reco{border-left:4px solid var(--line);background:var(--panel);border-radius:0 10px 10px 0;padding:12px 14px;margin-bottom:10px}
+.reco strong{display:block}
+.reco span{font-size:14px;color:var(--mut)}
+.lint li{margin-bottom:4px}
+/* drawer */
+#dr{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--bg);border-left:1px solid var(--rule);box-shadow:-8px 0 30px rgba(0,0,0,.12);z-index:40;overflow-y:auto;padding:20px max(20px,env(safe-area-inset-right,0px)) 40px 20px}
+#dr h2{margin:4px 0 8px;font-size:22px}
+#dr ol{padding-left:20px}
+#dr li{margin-bottom:4px}
+.x{float:right}
+.foot{color:var(--mut);font-size:13px;margin-top:30px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+.metro{display:block;min-width:0}
+.st{border-left:8px solid var(--line);margin-left:10px;padding:0 0 10px 18px}
+.st:last-child{border-left-color:transparent}
+.st .stop{position:absolute;left:-20px;top:-2px;height:auto}
+.st .stop::before{display:none}
+.st .stop i{position:static;display:block;margin:0}
+.st h3{text-align:left;min-height:0}
+.qcount{text-align:left}
+.hbar{grid-template-columns:minmax(0,8em) minmax(0,1fr) 4.5em}
+table{font-size:13px}
+.stack thead{display:none}
+.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}
+.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}
+.stack td::before{content:attr(data-l);color:var(--mut);font-size:12px;flex:none}
+}
+@media(prefers-reduced-motion:no-preference){.card,.btn{transition:border-color .15s}}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand"><i></i>Analyst Workbench</div>
+      <div class="ctx">
+        <label for="ws">Przestrzeń<select id="ws"><option>Departament Kredytów Detalicznych</option></select></label>
+        <label for="pj">Projekt<select id="pj"></select></label>
+        <label for="pr">Proces<select id="pr"></select></label>
+      </div>
+    </div>
+    <nav id="nav"></nav>
+  </div>
+</header>
+<main class="wrap" id="view"></main>
+<aside id="dr" hidden></aside>
+<div id="tip" hidden></div>
+<div class="wrap foot">Prototyp na danych przykładowych (fikcyjny proces kredytowy). Wyniki analiz pochodzą ze skilli w repozytorium; operacje AI i koszty są symulowane, ceny przykładowe.</div>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const OWN={A:'Analityk A — kanał cyfrowy',B:'Analityk B — scoring i decyzja',C:'Analityk C — core banking'};
+
+/* ---------- dane przykładowe ---------- */
+const STORIES=[
+{id:'A-01',o:'A',s:0,sp:4,t:'Rozpoczęcie wniosku online',q:62,f:['Q02','Q05','Q09'],d:'Jako Wnioskodawca chcę rozpocząć wniosek o kredyt w aplikacji mobilnej, aby szybko otrzymać kredyt.',ac:['Wnioskodawca jest zalogowany do aplikacji mobilnej.','Formularz wniosku ładuje się szybko.','Wnioskodawca wybiera kwotę od 1 000 do 50 000 zł.','Wnioskodawca wybiera okres od 6 do 60 miesięcy.'],k:['K-01'],rules:['R-01']},
+{id:'A-02',o:'A',s:0,sp:4,t:'Dane osobowe Wnioskodawcy',q:85,f:['Q05'],d:'Jako Wnioskodawca chcę, aby moje dane osobowe zostały uzupełnione automatycznie, aby nie wpisywać ich ręcznie.',ac:['Dane osobowe są uzupełniane z danych banku.','Numer PESEL jest walidowany (11 cyfr, suma kontrolna).','Wnioskodawca może edytować adres korespondencyjny.'],k:['K-06']},
+{id:'A-03',o:'A',s:1,sp:4,t:'Zgody i oświadczenia',q:69,f:['Q04','Q11','Q09'],d:'Jako Wnioskodawca chcę zaznaczyć wymagane zgody, aby móc kontynuować.',ac:['Wyświetlane są zgody: na przetwarzanie danych, na zapytanie do BIK, marketingowa.','Zgody wymagane muszą być zaznaczone, aby przejść dalej.'],k:['K-02']},
+{id:'B-01',o:'B',s:2,sp:6,t:'Weryfikacja danych klienta',q:59,f:['Q05','Q06','Q07','Q10'],d:'Jako system scoringowy chcę zweryfikować dane Klienta, aby ocena była rzetelna.',ac:['Numer PESEL jest walidowany.','Klient jest wyszukiwany w bazie klientów banku.','Klient jest sprawdzany na liście sankcyjnej.'],k:['K-05','K-06']},
+{id:'B-02',o:'B',s:2,sp:7,t:'Scoring klienta',q:54,f:['Q04','Q05','Q07','Q12'],d:'Jako Bank chcę ocenić zdolność kredytową Klienta, aby ograniczyć ryzyko kredytowe.',ac:['Wykonywane jest zapytanie do BIK.','Scoring jest wyliczany według modelu.','Wynik jest zapisany.'],k:['K-02','K-03','K-05']},
+{id:'B-03',o:'B',s:3,sp:7,t:'Decyzja kredytowa',q:69,f:['Q02','Q07','Q09'],d:'Jako Bank chcę automatycznie podejmować decyzję kredytową, aby skrócić czas obsługi wniosku.',ac:['Decyzja jest pozytywna, gdy scoring ≥ próg (R-02).','W pozostałych przypadkach decyzja jest negatywna.','Maksymalna kwota kredytu online dla Klienta wynosi 80 000 zł.','Decyzja jest wyświetlana szybko i intuicyjnie.'],k:['K-01','K-03','K-05'],rules:['R-01']},
+{id:'A-04',o:'A',s:4,sp:5,t:'Prezentacja oferty',q:70,f:['Q04','Q05'],d:'Jako Wnioskodawca chcę zobaczyć ofertę z RRSO, wysokością raty i całkowitym kosztem kredytu, aby podjąć decyzję.',ac:['Oferta jest prezentowana zgodnie z decyzją kredytową.','Wnioskodawca może zmienić kwotę w ramach limitu 50 000 zł.','Wyświetlany jest przycisk „Akceptuję”.'],k:['K-01','K-03','K-04'],rules:['R-01']},
+{id:'C-01',o:'C',s:5,sp:8,t:'Zawarcie umowy i wypłata',q:51,f:['Q06','Q05','Q07','Q09','Q08'],d:'Jako Kredytobiorca chcę podpisać umowę i otrzymać środki, aby zrealizować swoje plany.',ac:['Generowana jest umowa w formacie PDF.','Umowa jest podpisywana kodem SMS.','W systemie centralnym tworzony jest rachunek kredytowy.','Środki są wypłacane na rachunek Kredytobiorcy.','Umowa jest wysyłana e-mailem.','Księgowana jest prowizja.','Tworzony jest harmonogram spłat.'],k:['K-04','K-05','K-07']},
+{id:'C-02',o:'C',s:6,sp:8,t:'Harmonogram spłat',q:92,f:['Q07'],d:'Jako Kredytobiorca chcę widzieć harmonogram spłat w aplikacji, aby planować swoje wydatki.',ac:['Harmonogram jest tworzony według rat równych.','Harmonogram jest dostępny w aplikacji mobilnej.'],k:['K-05','K-07']}];
+const QN={Q01:'Brak struktury rola/potrzeba/wartość',Q02:'Sformułowanie niejednoznaczne',Q03:'Brak kryteriów akceptacji',Q04:'AC nietestowalne',Q05:'Brak scenariusza negatywnego',Q06:'Storka za duża',Q07:'Pojęcie spoza słownika',Q08:'Szczegół implementacyjny',Q09:'Brak powiązanego NFR',Q10:'Rola systemowa',Q11:'Wartość tautologiczna',Q12:'Niezadeklarowana zależność'};
+const QUESTIONS=[
+[1,0,'K','Czy wniosek online jest dostępny tylko dla obecnych klientów, czy także dla nowych? Jak wtedy przebiega weryfikacja tożsamości?','Biznes/Produkt, Compliance'],
+[2,0,'W','Jak system ma się zachować, gdy dane klienta w banku są nieaktualne?','Compliance, Operacje'],
+[3,0,'S','Czy wniosek ma być dostępny także w bankowości internetowej? Czy można wrócić do przerwanego wniosku?','Biznes/Produkt'],
+[4,1,'K','Które zgody są obowiązkowe, a które dobrowolne, i jaka jest podstawa każdej? Co, gdy klient nie udzieli zgody związanej z BIK?','Prawny, Compliance'],
+[5,1,'W','Gdzie i jak długo przechowywane są zgody i jak klient może je wycofać?','Inspektor ochrony danych, Prawny'],
+[6,1,'K','Jakie oświadczenia klient składa we wniosku (dochody, zobowiązania, cel, status PEP)?','Ryzyko, Compliance'],
+[7,2,'K','Skąd pochodzą dane o dochodach i zobowiązaniach do oceny zdolności i jak są weryfikowane?','Ryzyko'],
+[8,2,'W','Jak ma się zachować proces, gdy BIK jest niedostępny lub nie odpowie na czas?','Ryzyko, IT/Architektura'],
+[9,2,'W','Co dzieje się przy trafieniu na liście sankcyjnej, także częściowym? Kto je weryfikuje?','Compliance'],
+[10,3,'K','Czy istnieje ścieżka decyzji manualnej? Kto ją podejmuje i w jakim czasie?','Ryzyko, Biznes/Produkt'],
+[11,3,'W','Jakie informacje klient otrzymuje przy decyzji negatywnej i jakim kanałem?','Prawny, Biznes/Produkt'],
+[12,3,'W','Jak długo ważna jest decyzja i oferta? Co po upływie tego czasu?','Ryzyko, Biznes/Produkt'],
+[13,4,'K','Jakie dokumenty i informacje muszą zostać przekazane klientowi przed zawarciem umowy, w jakiej formie i kiedy?','Prawny, Compliance'],
+[14,4,'S','Czy zmiana kwoty lub okresu na ekranie oferty wymaga ponownej decyzji?','Ryzyko'],
+[15,4,'S','Czy oferta zawiera produkty dodatkowe (np. ubezpieczenie) i czy są dobrowolne?','Biznes/Produkt, Prawny'],
+[16,5,'W','Jakim mechanizmem klient zawiera umowę i czy spełnia on wymogi silnego uwierzytelnienia?','Bezpieczeństwo, Prawny'],
+[17,5,'W','Jak obsługiwane jest odstąpienie od umowy (termin, kanał, rozliczenie)?','Prawny, Operacje'],
+[18,6,'W','Co, gdy po podpisaniu umowy nie uda się utworzyć rachunku lub wypłacić środków?','Operacje, IT/Architektura'],
+[19,6,'S','Czy wypłata jest możliwa na rachunek w innym banku? Jak weryfikowany jest właściciel?','Biznes/Produkt, Compliance'],
+[20,-1,'W','Jaka jest obowiązująca maksymalna kwota kredytu online: 50 000 czy 80 000 zł?','Biznes/Produkt, Ryzyko'],
+[21,-1,'W','Jakie zdarzenia procesu muszą być zapisywane do audytu i reklamacji i jak długo?','Compliance, IT/Architektura'],
+[22,-1,'W','Jaki czas odpowiedzi jest akceptowalny dla wniosku i poszczególnych kroków?','Biznes/Produkt, IT/Architektura'],
+[23,-1,'S','Czy contact center widzi status wniosku online? Jak zgłaszane są reklamacje?','Operacje']
+].map(([n,s,p,q,w])=>({id:'P-'+String(n).padStart(2,'0'),s,p,q,w,st:n<=6?'zaplanowane':'otwarte'}));
+const PR={K:['Krytyczny','r'],W:['Wysoki','a'],S:['Średni','']};
+const ISSUES=[
+{id:'K-01',ty:'K3 Sprzeczne reguły',sev:'krytyczna',t:'Maksymalna kwota kredytu online',own:'A, B',ev:['R-01: Maksymalna kwota kredytu w kanale online wynosi 50 000 zł.','B-03: Maksymalna kwota kredytu online dla Klienta wynosi 80 000 zł.'],pr:'Ustalić, czy to dwa różne limity (kanału i indywidualny). Jeśli tak — dwie reguły powiązane ze storkami; jeśli nie — R-01 jako jedyne źródło.',dec:'Product Owner + Ryzyko'},
+{id:'K-02',ty:'K4 Luka na styku',sev:'krytyczna',t:'Dane wejściowe do oceny zdolności',own:'A, B',ev:['B-02: Scoring jest wyliczany według modelu.','Żadna storka A nie zbiera danych o dochodach i zobowiązaniach.'],pr:'Zdefiniować obiekt „Dane do oceny zdolności”; A dodaje storkę w S2, B-02 deklaruje zależność od niego i od zgody z A-03.',dec:'Analitycy A i B, zawartość — Ryzyko'},
+{id:'K-03',ty:'K4 Luka na styku',sev:'wysoka',t:'Oferta zaplanowana przed decyzją',own:'A, B',ev:['A-04 (sprint 5): Oferta jest prezentowana zgodnie z decyzją kredytową.','B-02, B-03: sprint 7.'],pr:'Przesunąć A-04 na sprint ≥ 8 albo uzgodnić kontrakt API decyzji w sprincie 4.',dec:'Product Owner'},
+{id:'K-04',ty:'K4 Luka na styku',sev:'wysoka',t:'Zaakceptowana oferta → umowa',own:'A, C',ev:['A-04: Wyświetlany jest przycisk „Akceptuję”.','C-01: Generowana jest umowa w formacie PDF.'],pr:'Zdefiniować obiekt „Zaakceptowana oferta” produkowany przez A-04 i konsumowany przez C-01.',dec:'Analitycy A i C'},
+{id:'K-05',ty:'K2 Konflikt pojęć',sev:'wysoka',t:'Wnioskodawca / Klient / Kredytobiorca',own:'A, B, C',ev:['A-01: Jako Wnioskodawca…','B-02: zdolność kredytową Klienta','C-01: Jako Kredytobiorca…'],pr:'Uzupełnić słownik: Wnioskodawca (S1–S5), Kredytobiorca (od S6), Klient banku (pojęcie ogólne).',dec:'Zespół analityków, zatwierdza lider'},
+{id:'K-06',ty:'K1 Nakładanie',sev:'średnia',t:'Walidacja numeru PESEL',own:'A, B',ev:['A-02: Numer PESEL jest walidowany (11 cyfr, suma kontrolna).','B-01: Numer PESEL jest walidowany.'],pr:'Jedna reguła „Walidacja PESEL”; A-02 ją stosuje, B-01 usuwa AC1.',dec:'Analitycy A i B'},
+{id:'K-07',ty:'K1 Nakładanie',sev:'średnia',t:'Harmonogram spłat w dwóch storkach',own:'C',ev:['C-01: Tworzony jest harmonogram spłat.','C-02: Harmonogram jest tworzony według rat równych.'],pr:'Usunąć AC7 z C-01; C-01 zależy od C-02.',dec:'Analityk C'},
+{id:'K-08',ty:'K5 Niespójne podejście',sev:'niska',t:'Role i styl storek',own:'A, B, C',ev:['A-01: Jako Wnioskodawca chcę…','B-01: Jako system scoringowy chcę…'],pr:'Standard zespołu: rola = interesariusz, jedna storka = jeden krok, obowiązkowy scenariusz negatywny.',dec:'Lider zespołu'}
+].map(i=>({...i,st:'otwarta'}));
+const SEV={krytyczna:'r',wysoka:'a',średnia:'',niska:''};
+const PROJECTS=[
+{id:'kredyt',n:'Cyfrowy kredyt gotówkowy',ps:[
+ {id:'wniosek',n:'Wniosek kredytowy online',steps:['Identyfikacja klienta','Zgody i oświadczenia','Weryfikacja zdolności','Decyzja kredytowa','Prezentacja oferty','Zawarcie umowy','Wypłata środków'],stories:STORIES,full:true},
+ {id:'splata',n:'Wcześniejsza spłata kredytu',steps:['Dyspozycja klienta','Wyliczenie kwoty','Potwierdzenie','Rozliczenie'],stories:[{id:'D-01',o:'C',s:1,sp:9,t:'Wyliczenie kwoty do spłaty',q:null,f:[],d:'Jako Kredytobiorca chcę poznać kwotę potrzebną do całkowitej spłaty, aby zaplanować spłatę.',ac:['Kwota obejmuje kapitał i odsetki na dzień spłaty.'],k:[]},{id:'D-02',o:'A',s:0,sp:9,t:'Dyspozycja spłaty w aplikacji',q:null,f:[],d:'Jako Kredytobiorca chcę złożyć dyspozycję wcześniejszej spłaty w aplikacji, aby nie dzwonić do banku.',ac:['Dyspozycja dostępna w szczegółach kredytu.'],k:[]}]}]},
+{id:'firma',n:'Onboarding klienta firmowego',ps:[
+ {id:'rachunek',n:'Otwarcie rachunku firmowego',steps:['Dane firmy','Beneficjenci rzeczywiści','Weryfikacja','Umowa','Aktywacja'],stories:[{id:'F-01',o:'A',s:0,sp:3,t:'Pobranie danych firmy z rejestru',q:null,f:[],d:'Jako przedsiębiorca chcę, aby dane firmy pobrały się z rejestru po numerze NIP, aby nie przepisywać ich ręcznie.',ac:['Po wpisaniu NIP dane firmy są uzupełniane.'],k:[]},{id:'F-02',o:'B',s:1,sp:3,t:'Wskazanie beneficjentów rzeczywistych',q:null,f:[],d:'Jako przedsiębiorca chcę wskazać beneficjentów rzeczywistych, aby spełnić wymogi banku.',ac:['Można dodać wielu beneficjentów.'],k:[]},{id:'F-03',o:'C',s:4,sp:4,t:'Aktywacja rachunku',q:null,f:[],d:'Jako przedsiębiorca chcę mieć aktywny rachunek zaraz po podpisaniu umowy, aby od razu z niego korzystać.',ac:['Rachunek jest aktywny po podpisaniu umowy.'],k:[]}]}]}];
+
+/* historia */
+const HIST=[
+['2026-11-18 09:12','A',0,'Utworzono proces „Wniosek kredytowy online” (7 kroków).'],
+['2026-11-18 09:40','A',0,'Zasilenie: notatka z warsztatu „Kredyt online — zakres” (DOCX).'],
+['2026-11-18 09:41','AI',1,'Ekstrakcja: 6 propozycji — 5 zaakceptowanych, 1 odrzucona.'],
+['2026-11-19 14:05','B',0,'Dodano storki B-01, B-02, B-03.'],
+['2026-11-20 10:30','C',0,'Dodano storki C-01, C-02.'],
+['2026-11-21 11:02','A',0,'Zmieniono A-04 (wersja 2): limit 50 000 zł w AC2.'],
+['2026-11-24 08:55','AI',1,'Analiza luk (ba-gap-discovery): 23 pytania, 6 krytycznych.'],
+['2026-11-24 09:10','AI',1,'Ocena jakości (ba-story-quality): 9 storek, średnia 68/100.'],
+['2026-11-25 16:20','AI',1,'Spójność (ba-consistency-check): 8 niespójności, 2 krytyczne.'],
+['2026-11-26 10:00','Lider',0,'K-08 przypisano do lidera zespołu.'],
+['2026-11-27 13:15','A',0,'Pytania P-01…P-06 zaplanowano na warsztat 2026-12-02.']
+].map(([t,w,ai,x])=>({t,w,ai:!!ai,x}));
+
+/* operacje AI: deterministyczne dane z ziarna */
+const PRICE={'Haiku 5.5':[.10,.50],'Sonnet 5.5':[2,10],'Opus 5.5':[4,20]};
+const TYPES={
+ 'Spójność':{m:'Opus 5.5',in:30000,out:5000,w:5},
+ 'Analiza luk':{m:'Opus 5.5',in:24000,out:6000,w:2},
+ 'Ekstrakcja':{m:'Sonnet 5.5',in:18000,out:3000,w:3},
+ 'Ocena jakości':{m:'Sonnet 5.5',in:9000,out:2500,w:6},
+ 'Aktualność':{m:'Sonnet 5.5',in:6000,out:1200,w:2},
+ 'Prompt lint':{m:'Haiku 5.5',in:1000,out:300,w:4}};
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const DAYS=[...Array(14)].map((_,i)=>{const d=new Date(Date.UTC(2026,10,17+i));return d.toISOString().slice(0,10)});
+const OPS=[];
+DAYS.forEach((d,di)=>{const wk=new Date(d).getUTCDay();const n=(wk===0||wk===6)?1:3+Math.floor(rnd()*4);for(let i=0;i<n;i++){const keys=Object.keys(TYPES);let r=rnd()*keys.reduce((a,k)=>a+TYPES[k].w,0),ty=keys[0];for(const k of keys){r-=TYPES[k].w;if(r<=0){ty=k;break}}addOp(d,ty,['A','B','C'][Math.floor(rnd()*3)])}});
+function addOp(d,ty,who,extra){const T=TYPES[ty],f=.7+rnd()*.6,inp=Math.round(T.in*f),out=Math.round(T.out*f),cache=Math.round(inp*(ty==='Prompt lint'?0:.35)),p=PRICE[T.m];const cost=((inp-cache)*p[0]+cache*p[0]*.1+out*p[1])/1e6;const props=['Ekstrakcja','Aktualność','Ocena jakości'].includes(ty)?2+Math.floor(rnd()*5):0;const acc=Math.round(props*(.55+rnd()*.4));OPS.push({d,ty,who,m:T.m,inp,out,cache,cost,props,acc,ms:Math.round((2+rnd()*8+inp/6000)*1000),...extra})}
+
+/* ---------- stan ---------- */
+const S={pj:'kredyt',pr:'wniosek',tab:'proces',qf:'all',hf:'all',suspect:new Set(),ruleChanged:false,props:null};
+const proc=()=>PROJECTS.find(p=>p.id===S.pj).ps.find(p=>p.id===S.pr);
+const TABS=[['proces','Proces'],['zasilanie','Zasilanie'],['pytania','Pytania'],['jakosc','Jakość'],['spojnosc','Spójność'],['historia','Historia'],['zuzycie','Zużycie AI']];
+const pln=v=>v.toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2})+' $';
+const num=v=>v.toLocaleString('pl-PL');
+const scCls=q=>q==null?'':q>=85?'g':q>=70?'a':'r';
+const scChip=q=>q==null?'<span class="chip">bez oceny</span>':`<span class="chip ${scCls(q)}">${q}/100</span>`;
+const ownChip=o=>`<span class="own" title="${esc(OWN[o])}">${o}</span>`;
+
+const $=id=>document.getElementById(id);
+function ctx(){
+ $('pj').innerHTML=PROJECTS.map(p=>`<option value="${p.id}"${p.id===S.pj?' selected':''}>${esc(p.n)}</option>`).join('');
+ const P=PROJECTS.find(p=>p.id===S.pj);
+ if(!P.ps.some(x=>x.id===S.pr))S.pr=P.ps[0].id;
+ $('pr').innerHTML=P.ps.map(p=>`<option value="${p.id}"${p.id===S.pr?' selected':''}>${esc(p.n)}</option>`).join('');
+ const full=proc().full;
+ const badge={pytania:full?QUESTIONS.filter(q=>q.st!=='odpowiedziane').length:0,spojnosc:full?ISSUES.filter(i=>i.st==='otwarta').length:0};
+ $('nav').innerHTML=TABS.map(([k,l])=>`<a href="#${k}" class="${S.tab===k?'on':''}">${l}${badge[k]?`<b>${badge[k]}</b>`:''}</a>`).join('');
+}
+$('pj').onchange=e=>{S.pj=e.target.value;render()};
+$('pr').onchange=e=>{S.pr=e.target.value;render()};
+
+/* ---------- widoki ---------- */
+const V={};
+V.proces=()=>{
+ const p=proc(),st=p.stories,full=p.full;
+ const open=full?QUESTIONS.filter(q=>q.st!=='odpowiedziane'):[];
+ const crit=open.filter(q=>q.p==='K').length;
+ const scored=st.filter(s=>s.q!=null);const avg=scored.length?Math.round(scored.reduce((a,s)=>a+s.q,0)/scored.length):null;
+ const iss=full?ISSUES.filter(i=>i.st==='otwarta').length:0;
+ const kpi=[['Storki',st.length,`${new Set(st.map(s=>s.o)).size} analityków`],['Pytania otwarte',open.length,`${crit} krytycznych`],['Średnia jakość',avg==null?'—':avg+'/100',avg==null?'brak oceny':'ba-story-quality'],['Niespójności',iss,full?'ba-consistency-check':'brak analizy'],['Do przeglądu',S.suspect.size,S.suspect.size?'po zmianie reguły R-01':'wszystko aktualne']];
+ const notice=full?(S.ruleChanged?`<div class="notice"><span><b>Zmieniono regułę R-01</b> (limit online 50 000 → 60 000 zł). Powiązane artefakty mają flagę „do przeglądu”; AI przygotowało propozycje poprawek.</span><button class="btn sm" data-a="reset">Cofnij demonstrację</button></div>`:`<div class="notice b"><span><b>Demonstracja modułu Aktualność:</b> zmień regułę i zobacz, które storki tracą aktualność.</span><button class="btn sm pri" data-a="rule">Zmień R-01 na 60 000 zł</button></div>`):'';
+ return `<div class="bar"><div><h1>${esc(p.n)}</h1><p class="lead">${esc(PROJECTS.find(x=>x.id===S.pj).n)} · ${p.steps.length} kroków · kliknij storkę, aby zobaczyć szczegóły, powiązania i uwagi analiz.</p></div></div>
+ <div class="kpis">${kpi.map(([a,b,c])=>`<div class="kpi"><span>${a}</span><strong>${b}</strong><em>${c}</em></div>`).join('')}</div>
+ ${notice}
+ <div class="scroll"><div class="metro" style="--n:${p.steps.length}">${p.steps.map((n,i)=>{
+  const ss=st.filter(s=>s.s===i);const qs=open.filter(q=>q.s===i);const warn=qs.some(q=>q.p==='K');
+  return `<section class="st"><div class="stop"><i class="${warn?'warn':''}"></i></div><h3><small>S${i+1}</small>${esc(n)}</h3>${qs.length?`<span class="qcount">${qs.length} ${qs.length===1?'pytanie':qs.length<5?'pytania':'pytań'} otwarte${warn?' · w tym krytyczne':''}</span>`:''}
+  ${ss.map(s=>{const sus=S.suspect.has(s.id);const blk=full&&s.s>=0&&QUESTIONS.some(q=>q.s===s.s&&q.p==='K'&&q.st!=='odpowiedziane');const conf=full&&s.k.some(k=>ISSUES.find(i=>i.id===k&&i.st==='otwarta'&&(i.sev==='krytyczna')));
+   return `<button class="card sc-${scCls(s.q)}" data-s="${s.id}"><span class="id">${s.id}</span> <span class="t">${esc(s.t)}</span><span class="meta">${ownChip(s.o)} <span>sprint ${s.sp}</span> ${scChip(s.q)} ${conf?'<span class="chip r">konflikt</span>':''} ${blk?'<span class="chip a">pytania krytyczne</span>':''} ${sus?'<span class="chip b">do przeglądu</span>':''}</span></button>`}).join('')||'<div class="empty" style="padding:12px">brak storek</div>'}</section>`}).join('')}</div></div>`;
+};
+V.zasilanie=()=>{
+ const src=[['Notatka z warsztatu „Kredyt online — zakres”','DOCX','2026-11-18','6 propozycji · 5 zaakceptowanych'],['Model procesu z narzędzia BPMN','BPMN 2.0 XML','2026-11-18','7 kroków procesu'],['Backlog — epik KRED-120','Import z Jiry','2026-11-19','9 storek']];
+ const pr=S.props;
+ return `<h1>Zasilanie</h1><p class="lead">Wgraj transkrypt, notatkę lub dokument. AI proponuje artefakty z cytatem źródła — do modelu trafiają tylko te, które zatwierdzisz.</p>
+ <div class="grid2"><div class="panel"><h2>Nowe źródło</h2>
+ <label for="srcType" style="font-size:13px;color:var(--mut)">Typ źródła</label><br><select id="srcType"><option>Transkrypt spotkania (VTT/TXT)</option><option>Notatka / dokument (DOCX, PDF, MD)</option><option>Model procesu (BPMN XML)</option><option>Import z Jiry</option></select>
+ <p style="margin:12px 0 4px;font-size:13px;color:var(--mut)">Treść (przykładowy fragment transkryptu warsztatu z 2026-11-28)</p>
+ <textarea id="srcTxt" rows="9">[00:14:32] Ryzyko: Do scoringu potrzebujemy deklaracji dochodu netto i miesięcznych zobowiązań — klient wpisuje je we wniosku.
+[00:15:10] Ryzyko: Jeżeli scoring wyjdzie w szarej strefie, wniosek trafia do analityka kredytowego, decyzja w ciągu jednego dnia roboczego.
+[00:16:45] Biznes: Klient powinien wtedy zobaczyć informację, że wniosek jest rozpatrywany, i dostać powiadomienie push.
+[00:17:20] Compliance: Nie wiemy jeszcze, kto zatwierdza decyzje manualne powyżej 30 tysięcy — do ustalenia z Ryzykiem.</textarea>
+ <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-a="extract">Wyodrębnij artefakty</button><span id="exSt" style="align-self:center;color:var(--mut);font-size:14px"></span></div>
+ <h2>Źródła w projekcie</h2><div class="scroll"><table class="stack"><thead><tr><th>Źródło</th><th>Typ</th><th>Data</th><th>Wynik</th></tr></thead><tbody>${src.map(r=>`<tr><td data-l="Źródło">${r[0]}</td><td data-l="Typ">${r[1]}</td><td class="n" data-l="Data">${r[2]}</td><td data-l="Wynik">${r[3]}</td></tr>`).join('')}</tbody></table></div></div>
+ <div><h2 style="margin-top:0">Skrzynka propozycji</h2>${pr?pr.map((x,i)=>`<div class="prop ${x.st==='ok'?'ok':x.st==='no'?'no':''}"><span class="chip b">${x.ty}</span> <span class="chip">${x.step}</span> <span class="chip">pewność ${x.c}</span>
+  <p style="margin:8px 0 0"><b>${esc(x.t)}</b></p><blockquote>${esc(x.q)}</blockquote>${x.sim?`<p style="font-size:13px;color:var(--amb);margin:0">Możliwa aktualizacja: ${x.sim}</p>`:''}
+  <div class="acts">${x.st?`<span class="chip ${x.st==='ok'?'g':''}">${x.st==='ok'?'zaakceptowano':'odrzucono'}</span>`:`<button class="btn sm pri" data-a="acc" data-i="${i}">Akceptuj</button><button class="btn sm" data-a="rej" data-i="${i}">Odrzuć</button>`}</div></div>`).join(''):'<div class="empty">Brak propozycji. Uruchom ekstrakcję dla nowego źródła.</div>'}</div></div>`;
+};
+V.pytania=()=>{
+ if(!proc().full)return noAnalysis('ba-gap-discovery');
+ const p=proc();const f=S.qf;const list=QUESTIONS.filter(q=>f==='all'||q.p===f);
+ const fl=[['all','Wszystkie'],['K','Krytyczne'],['W','Wysokie'],['S','Średnie']];
+ const by={};QUESTIONS.filter(q=>q.st==='zaplanowane').forEach(q=>q.w.split(', ').forEach(w=>(by[w]=by[w]||[]).push(q.id)));
+ return `<h1>Pytania do biznesu</h1><p class="lead">23 pytania z analizy luk (skill <b>ba-gap-discovery</b>, pakiety: ogólny, bankowość). Zmieniaj status pytania; odpowiedzi trafiają do modelu jako reguły lub poprawki storek.</p>
+ <div class="filters">${fl.map(([k,l])=>`<button class="f ${f===k?'on':''}" data-a="qf" data-v="${k}">${l} (${k==='all'?QUESTIONS.length:QUESTIONS.filter(q=>q.p===k).length})</button>`).join('')}</div>
+ <div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Krok</th><th>Priorytet</th><th>Pytanie</th><th>Adresat</th><th>Status</th></tr></thead><tbody>
+ ${list.map(q=>`<tr><td class="n" data-l="ID"><b>${q.id}</b></td><td class="n" data-l="Krok">${q.s<0?'przekrojowe':'S'+(q.s+1)}</td><td data-l="Priorytet"><span class="chip ${PR[q.p][1]}">${PR[q.p][0]}</span></td><td data-l="Pytanie">${esc(q.q)}</td><td data-l="Adresat">${esc(q.w)}</td><td data-l="Status"><select data-q="${q.id}" aria-label="Status ${q.id}">${['otwarte','zaplanowane','zadane','odpowiedziane'].map(o=>`<option${o===q.st?' selected':''}>${o}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>
+ <h2>Agenda warsztatu 2026-12-02 (pytania zaplanowane)</h2>${Object.keys(by).length?`<div class="kpis">${Object.entries(by).map(([w,ids])=>`<div class="kpi"><span>${esc(w)}</span><strong>${ids.length}</strong><em>${ids.join(', ')}</em></div>`).join('')}</div>`:'<div class="empty">Brak zaplanowanych pytań.</div>'}`;
+};
+V.jakosc=()=>{
+ if(!proc().full)return noAnalysis('ba-story-quality');
+ const st=[...proc().stories].sort((a,b)=>a.q-b.q);const cnt={};st.forEach(s=>s.f.forEach(f=>cnt[f]=(cnt[f]||0)+1));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+ const avg=Math.round(st.reduce((a,s)=>a+s.q,0)/st.length);
+ return `<h1>Jakość storek: średnio ${avg}/100</h1><p class="lead">Najsłabsza jest C-01 (51) — obejmuje dwa kroki procesu i nie ma scenariuszy negatywnych. Ocena skillem <b>ba-story-quality</b> (12 sprawdzeń, start 100 pkt, kary wg wagi).</p>
+ <div class="grid2"><div class="panel"><h2>Wynik według storki</h2>${st.map(s=>`<div class="hbar" style="cursor:pointer" data-s="${s.id}"><span><b>${s.id}</b> ${esc(s.t)}</span><span class="tr"><i style="width:${s.q}%;background:var(--${scCls(s.q)==='g'?'grn':scCls(s.q)==='a'?'amb':'red'})"></i></span><span class="v">${s.q}/100</span></div>`).join('')}
+ <p style="font-size:13px;color:var(--mut);margin:10px 0 0">Progi: 85+ gotowa · 70–84 drobne poprawki · 50–69 wymaga pracy · poniżej 50 do przepisania</p></div>
+ <div class="panel"><h2>Najczęstsze problemy</h2>${top.map(([k,v])=>`<div class="hbar"><span>${k} ${QN[k]}</span><span class="tr"><i style="width:${v/st.length*100}%"></i></span><span class="v">${v} z ${st.length}</span></div>`).join('')}
+ <h2>Rekomendacja</h2><p style="margin:0">Dodać do Definition of Ready wymóg scenariusza negatywnego dla storek z walidacją, integracją lub decyzją — to problem w 6 z 9 storek.</p></div></div>`;
+};
+V.spojnosc=()=>{
+ if(!proc().full)return noAnalysis('ba-consistency-check');
+ const p=proc();const own=['A','B','C'];
+ return `<h1>Spójność między analitykami</h1><p class="lead">8 niespójności z analizy skillem <b>ba-consistency-check</b>. Najwyższe ryzyko na stykach S2→S3 (A → B) i S5→S6 (A → C).</p>
+ <h2>Mapa właścicieli</h2><div class="scroll"><table class="own-map"><thead><tr><th>Krok</th>${own.map(o=>`<th>${o}</th>`).join('')}<th>Przecięcie</th></tr></thead><tbody>${p.steps.map((n,i)=>{const os=own.map(o=>p.stories.filter(s=>s.s===i&&s.o===o).length);const x=i===0||i===2;return `<tr><td>S${i+1} ${esc(n)}</td>${os.map(c=>`<td>${c?`<span class="dot" title="${c} storek"></span> ${c}`:''}</td>`).join('')}<td>${x?'<span class="chip a">tak</span>':''}</td></tr>`}).join('')}</tbody></table></div>
+ <p style="font-size:13px;color:var(--mut)">S1: walidacja PESEL opisana przez A (A-02) i B (B-01). S3: B-01 dotyczy danych zebranych przez A.</p>
+ <h2>Niespójności</h2>${ISSUES.map(i=>`<div class="issue ${i.st!=='otwarta'?'done':''}"><h3>${i.id} · ${esc(i.t)}</h3><p><span class="chip">${i.ty}</span> <span class="chip ${SEV[i.sev]}">${i.sev}</span> <span class="chip">właściciele: ${i.own}</span> ${i.st!=='otwarta'?`<span class="chip g">${i.st}</span>`:''}</p>${i.ev.map(e=>`<p><q>${esc(e)}</q></p>`).join('')}<p><b>Propozycja:</b> ${esc(i.pr)}</p><p><b>Decyduje:</b> ${esc(i.dec)}</p>${i.st==='otwarta'?`<div style="display:flex;gap:6px;margin-top:8px"><button class="btn sm pri" data-a="res" data-k="${i.id}">Oznacz jako rozwiązaną</button><button class="btn sm" data-a="dis" data-k="${i.id}">Odrzuć</button></div>`:''}</div>`).join('')}`;
+};
+V.historia=()=>{
+ const f=S.hf;const list=[...HIST].reverse().filter(h=>f==='all'||(f==='ai'?h.ai:!h.ai));
+ return `<h1>Historia</h1><p class="lead">Każda zmiana w modelu — kto, co i kiedy, z rozróżnieniem pracy człowieka i AI. Zdarzenia z tej sesji pojawiają się na górze.</p>
+ <div class="filters">${[['all','Wszystko'],['hum','Człowiek'],['ai','AI']].map(([k,l])=>`<button class="f ${f===k?'on':''}" data-a="hf" data-v="${k}">${l}</button>`).join('')}</div>
+ <ul class="tl">${list.map(h=>`<li class="${h.ai?'ai':''}"><time>${h.t}</time> · <b>${h.ai?'AI':h.w==='Lider'?'Lider zespołu':'Analityk '+h.w}</b><p>${esc(h.x)}</p></li>`).join('')}</ul>`;
+};
+V.zuzycie=()=>{
+ const tot=OPS.reduce((a,o)=>({inp:a.inp+o.inp,out:a.out+o.out,cache:a.cache+o.cache,cost:a.cost+o.cost,props:a.props+o.props,acc:a.acc+o.acc}),{inp:0,out:0,cache:0,cost:0,props:0,acc:0});
+ const byDay=DAYS.map(d=>OPS.filter(o=>o.d===d).reduce((a,o)=>a+o.cost,0));const mx=Math.max(...byDay);const top=Math.ceil(mx*2)/2||1;
+ const byT=Object.keys(TYPES).map(k=>({k,m:TYPES[k].m,c:OPS.filter(o=>o.ty===k).reduce((a,o)=>a+o.cost,0),n:OPS.filter(o=>o.ty===k).length})).sort((a,b)=>b.c-a.c);
+ const share=byT[0].c/tot.cost;const accR=tot.props?tot.acc/tot.props:0;
+ const jak=byT.find(x=>x.k==='Ocena jakości');
+ const recos=[[`Spójność to ${Math.round(share*100)}% kosztu w 14 dni`,`Uruchamiaj ją zbiorczo raz dziennie zamiast po każdej zmianie i zawężaj kontekst do jednego procesu. Szacowana oszczędność: ok. ${pln(byT[0].c*.5)} w podobnym okresie.`],[`Ocena jakości uruchomiona ${jak.n} razy pojedynczo`,'Ocena całego procesu w jednym wywołaniu współdzieli kontekst (słownik, reguły) i lepiej korzysta z cache promptów.'],[`Akceptacja propozycji AI: ${Math.round(accR*100)}%`,'Najwięcej odrzuceń przy ekstrakcji z krótkich notatek. Dodaj do źródła nazwę procesu i kroku — model lepiej przypisze propozycje.'],['Prompt lint działa na najtańszym modelu','Klasyfikacja i lint nie wymagają dużego modelu — to dobry wzorzec dla kolejnych prostych operacji.']];
+ const topOps=[...OPS].sort((a,b)=>b.cost-a.cost).slice(0,6);
+ const grid=[0,.5,1].map(f=>`<div class="gl" style="bottom:${f*100}%"><span>${pln(top*f)}</span></div>`).join('');
+ return `<h1>Zużycie AI: ${pln(tot.cost)} w 14 dni</h1><p class="lead">${OPS.length} operacji AI w projekcie, 2026-11-17 – 2026-11-30. Koszt szacunkowy wg przykładowego cennika (za 1 mln tokenów: Haiku 5.5 $0,10/$0,50 · Sonnet 5.5 $2/$10 · Opus 5.5 $4/$20, odczyt z cache 10% ceny wejścia).</p>
+ <div class="kpis">${[['Tokeny wejściowe',num(tot.inp),`${Math.round(tot.cache/tot.inp*100)}% z cache`],['Tokeny wyjściowe',num(tot.out),''],['Koszt',pln(tot.cost),'14 dni'],['Operacje',OPS.length,`średnio ${(OPS.length/14).toFixed(1).replace('.',',')} dziennie`],['Akceptacja propozycji',Math.round(accR*100)+'%',`${tot.acc} z ${tot.props}`],['Koszt / zatwierdzony artefakt',pln(tot.cost/Math.max(tot.acc,1)),'wszystkie operacje']].map(([a,b,c])=>`<div class="kpi"><span>${a}</span><strong>${b}</strong><em>${c||'&nbsp;'}</em></div>`).join('')}</div>
+ <div class="grid2"><div class="panel"><h2>Koszt dzienny</h2><div class="cols">${grid}${byDay.map((v,i)=>`<div style="height:${v/top*100}%" data-tip="${DAYS[i]}: ${pln(v)} · ${OPS.filter(o=>o.d===DAYS[i]).length} operacji"></div>`).join('')}</div><div class="xl">${DAYS.map((d,i)=>`<span>${i%2?'':d.slice(8)+'.11'}</span>`).join('')}</div></div>
+ <div class="panel"><h2>Koszt według typu operacji</h2>${byT.map(x=>`<div class="hbar" data-tip="${x.k}: ${x.n} operacji · model ${x.m}"><span>${x.k}<br><small style="color:var(--mut)">${x.m} · ${x.n}×</small></span><span class="tr"><i style="width:${x.c/byT[0].c*100}%"></i></span><span class="v">${pln(x.c)}</span></div>`).join('')}</div></div>
+ <div class="grid2" style="margin-top:24px"><div><h2 style="margin-top:0">AI Coach — rekomendacje</h2>${recos.map(([a,b])=>`<div class="reco"><strong>${a}</strong><span>${b}</span></div>`).join('')}</div>
+ <div class="panel"><h2>Prompt lint — sprawdź prompt przed wysłaniem</h2><textarea id="pl" rows="4">Zrób mi storki z tego co było na spotkaniu, szybko i dokładnie.</textarea><div style="margin-top:8px"><button class="btn pri" data-a="lint">Oceń prompt</button></div><div id="plOut"></div></div></div>
+ <h2>Najdroższe operacje</h2><div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Operacja</th><th>Kto</th><th>Model</th><th>Tokeny we/wy</th><th>Koszt</th></tr></thead><tbody>${topOps.map(o=>`<tr><td class="n" data-l="Data">${o.d}</td><td data-l="Operacja">${o.ty}</td><td data-l="Kto">Analityk ${o.who}</td><td data-l="Model">${o.m}</td><td class="n" data-l="Tokeny we/wy">${num(o.inp)} / ${num(o.out)}</td><td class="n" data-l="Koszt">${pln(o.cost)}</td></tr>`).join('')}</tbody></table></div>`;
+};
+function noAnalysis(sk){return `<h1>${esc(proc().n)}</h1><div class="empty">Dla tego procesu nie uruchomiono jeszcze analizy <b>${sk}</b>.<br>W prototypie pełne wyniki analiz są dostępne dla procesu „Wniosek kredytowy online”.<br><br><button class="btn" data-a="goMain">Przejdź do procesu kredytowego</button></div>`}
+
+/* ---------- szczegóły storki ---------- */
+function drawer(id){
+ const s=PROJECTS.flatMap(p=>p.ps).flatMap(p=>p.stories).find(x=>x.id===id);if(!s)return;
+ const p=proc();const sus=S.suspect.has(id);
+ const sug={'A-01':'AC3: zmienić górną granicę kwoty z 50 000 zł na 60 000 zł.','A-04':'AC2: „Wnioskodawca może zmienić kwotę w ramach limitu 60 000 zł”.','B-03':'Bez wpływu na regułę R-01 — AC3 dotyczy limitu indywidualnego; nadal wymaga rozstrzygnięcia K-01.'}[id];
+ $('dr').innerHTML=`<button class="btn sm x" data-a="close">Zamknij</button><span class="id"><b>${s.id}</b></span><h2>${esc(s.t)}</h2>
+ <p>${ownChip(s.o)} ${esc(OWN[s.o])} · S${s.s+1} ${esc(p.steps[s.s]||'')} · sprint ${s.sp} · ${scChip(s.q)}</p>
+ ${sus?`<div class="notice"><span><b>Do przeglądu:</b> zmieniła się reguła R-01, z którą ta storka jest powiązana.<br><b>Propozycja AI:</b> ${esc(sug)}</span><button class="btn sm pri" data-a="okSus" data-s="${s.id}">Zatwierdź</button></div>`:''}
+ <p>${esc(s.d)}</p><h3>Kryteria akceptacji</h3><ol>${s.ac.map(a=>`<li>${esc(a)}</li>`).join('')}</ol>
+ ${s.f.length?`<h3>Uwagi jakościowe</h3><ul>${s.f.map(f=>`<li><b>${f}</b> ${QN[f]}</li>`).join('')}</ul>`:''}
+ ${p.full&&s.k.length?`<h3>Niespójności</h3><ul>${s.k.map(k=>{const i=ISSUES.find(x=>x.id===k);return `<li><b>${k}</b> ${esc(i.t)} <span class="chip ${SEV[i.sev]}">${i.sev}</span></li>`}).join('')}</ul>`:''}
+ ${p.full?`<h3>Pytania w tym kroku</h3><ul>${QUESTIONS.filter(q=>q.s===s.s).map(q=>`<li><b>${q.id}</b> ${esc(q.q)} <span class="chip">${q.st}</span></li>`).join('')||'<li>brak</li>'}</ul>`:''}
+ <h3>Źródło</h3><p style="color:var(--mut)">${s.id.startsWith('A')?'Notatka z warsztatu „Kredyt online — zakres”, 2026-11-18 (ekstrakcja AI, zatwierdzona przez Analityka A)':'Import z Jiry, epik KRED-120'}</p>`;
+ $('dr').hidden=false;$('dr').querySelector('.x').focus();
+}
+
+/* ---------- akcje ---------- */
+const now=()=>{const d=new Date();return '2026-11-30 '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+const PROPS=[
+ {ty:'User story',step:'S2',c:'wysoka',t:'Jako Wnioskodawca chcę zadeklarować dochód netto i miesięczne zobowiązania, aby bank mógł ocenić moją zdolność kredytową.',q:'[00:14:32] Ryzyko: Do scoringu potrzebujemy deklaracji dochodu netto i miesięcznych zobowiązań — klient wpisuje je we wniosku.',sim:'domyka niespójność K-02'},
+ {ty:'Reguła',step:'S4',c:'wysoka',t:'Wniosek ze scoringiem w szarej strefie trafia do analityka kredytowego; decyzja w ciągu 1 dnia roboczego.',q:'[00:15:10] Ryzyko: Jeżeli scoring wyjdzie w szarej strefie, wniosek trafia do analityka kredytowego…',sim:'odpowiada na pytanie P-10'},
+ {ty:'User story',step:'S4',c:'średnia',t:'Jako Wnioskodawca chcę wiedzieć, że mój wniosek jest rozpatrywany ręcznie, i dostać powiadomienie o decyzji.',q:'[00:16:45] Biznes: Klient powinien wtedy zobaczyć informację, że wniosek jest rozpatrywany, i dostać powiadomienie push.'},
+ {ty:'Pytanie otwarte',step:'S4',c:'wysoka',t:'Kto zatwierdza decyzje manualne dla kwot powyżej 30 000 zł?',q:'[00:17:20] Compliance: Nie wiemy jeszcze, kto zatwierdza decyzje manualne powyżej 30 tysięcy — do ustalenia z Ryzykiem.'},
+ {ty:'Pojęcie',step:'słownik',c:'średnia',t:'Analityk kredytowy — pracownik Departamentu Ryzyka podejmujący decyzje manualne.',q:'[00:15:10] …wniosek trafia do analityka kredytowego…'}];
+function act(a,el){
+ if(a==='rule'){S.ruleChanged=true;['A-01','A-04','B-03'].forEach(x=>S.suspect.add(x));HIST.push({t:now(),w:'A',ai:false,x:'Zmieniono regułę R-01: limit online 50 000 → 60 000 zł.'});HIST.push({t:now(),w:'AI',ai:true,x:'Aktualność: 3 powiązania oznaczone jako podejrzane (A-01, A-04, B-03); przygotowano propozycje poprawek.'});addOp('2026-11-30','Aktualność','A');}
+ else if(a==='reset'){S.ruleChanged=false;S.suspect.clear();}
+ else if(a==='okSus'){S.suspect.delete(el.dataset.s);HIST.push({t:now(),w:'A',ai:false,x:`Zatwierdzono propozycję AI dla ${el.dataset.s} — flaga „do przeglądu” zdjęta.`});$('dr').hidden=true;}
+ else if(a==='extract'){const txt=$('srcTxt').value.trim();if(!txt){$('exSt').textContent='Wpisz lub wklej treść źródła.';return}$('exSt').textContent='Maskowanie danych osobowych i ekstrakcja…';el.disabled=true;setTimeout(()=>{S.props=PROPS.map(p=>({...p}));addOp('2026-11-30','Ekstrakcja','A',{props:5,acc:0});HIST.push({t:now(),w:'AI',ai:true,x:'Ekstrakcja z transkryptu warsztatu 2026-11-28: 5 propozycji w skrzynce.'});render()},900);return}
+ else if(a==='acc'||a==='rej'){const p=S.props[+el.dataset.i];p.st=a==='acc'?'ok':'no';if(a==='acc'){const op=[...OPS].reverse().find(o=>o.ty==='Ekstrakcja');if(op)op.acc++}HIST.push({t:now(),w:'A',ai:false,x:`${a==='acc'?'Zaakceptowano':'Odrzucono'} propozycję AI: ${p.ty} „${p.t.slice(0,60)}…”.`});}
+ else if(a==='qf'){S.qf=el.dataset.v}
+ else if(a==='hf'){S.hf=el.dataset.v}
+ else if(a==='res'||a==='dis'){const i=ISSUES.find(x=>x.id===el.dataset.k);i.st=a==='res'?'rozwiązana':'odrzucona';HIST.push({t:now(),w:'Lider',ai:false,x:`${i.id} ${i.st}: ${i.t}.`});}
+ else if(a==='goMain'){S.pj='kredyt';S.pr='wniosek'}
+ else if(a==='close'){$('dr').hidden=true;return}
+ else if(a==='lint'){lint();return}
+ render();
+}
+function lint(){
+ const t=$('pl').value.trim();const toks=Math.max(1,Math.round(t.length/4));const issues=[];
+ if(t.length<80)issues.push('Za mało kontekstu: wskaż proces, krok i odbiorcę wyniku.');
+ if(!/(format|tabel|json|lista|markdown|kryteri)/i.test(t))issues.push('Brak oczekiwanego formatu wyniku (np. tabela: ID, treść, kryteria akceptacji).');
+ const vague=(t.match(/\b(szybko|dokładnie|dobrze|ładnie|jakoś|itp)\b/gi)||[]);if(vague.length)issues.push('Słowa niejednoznaczne: '+[...new Set(vague.map(v=>v.toLowerCase()))].join(', ')+' — nie mówią modelowi, co ma zrobić.');
+ if(!/(transkrypt|notat|źródł|załącz|poniż)/i.test(t))issues.push('Nie wskazano materiału źródłowego.');
+ const score=Math.max(0,100-issues.length*22);
+ const better='Na podstawie transkryptu warsztatu z 2026-11-28 (poniżej) zaproponuj user stories dla procesu „Wniosek kredytowy online”. Dla każdej podaj: krok procesu (S1–S7), treść w formacie „Jako… chcę… aby…”, 2–5 kryteriów akceptacji (w tym scenariusz negatywny) i cytat z transkryptu. Używaj pojęć ze słownika projektu. Nie dodawaj wymagań, których nie ma w transkrypcie — zamiast tego dopisz pytania otwarte.';
+ addOp('2026-11-30','Prompt lint','A');
+ $('plOut').innerHTML=`<p style="margin:12px 0 4px"><span class="chip ${score>=78?'g':score>=56?'a':'r'}">ocena ${score}/100</span> <span class="chip">ok. ${toks} tokenów promptu</span></p>${issues.length?`<ul class="lint">${issues.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:'<p>Prompt wygląda dobrze.</p>'}${issues.length?`<p style="margin:8px 0 4px"><b>Propozycja ulepszonej wersji</b></p><blockquote style="margin:0;padding:8px 10px;border-left:3px solid var(--line);background:var(--bg);font-size:14px">${esc(better)}</blockquote>`:''}`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){e.preventDefault();act(b.dataset.a,b);return}const c=e.target.closest('[data-s]');if(c){drawer(c.dataset.s)}});
+document.addEventListener('change',e=>{const q=e.target.dataset.q;if(q){const x=QUESTIONS.find(y=>y.id===q);x.st=e.target.value;HIST.push({t:now(),w:'A',ai:false,x:`Pytanie ${q}: status „${x.st}”.`});render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('dr').hidden=true});
+const tip=$('tip');
+document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.hidden=true;return}tip.textContent=t.dataset.tip;tip.hidden=false;tip.style.left=Math.min(e.clientX+12,innerWidth-270)+'px';tip.style.top=(e.clientY+14)+'px'});
+
+function render(){
+ const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))S.tab=h;
+ ctx();$('view').innerHTML=V[S.tab]();
+}
+addEventListener('hashchange',()=>{$('dr').hidden=true;render();scrollTo(0,0)});
+render();
+}
+</script>

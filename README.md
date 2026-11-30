@@ -18,10 +18,16 @@ analyst-workbench/
 │   │   └── SKILL.md
 │   └── ba-consistency-check/         ← spójność między analitykami
 │       └── SKILL.md
+├── prototype/index.html            ← klikalny prototyp (jeden plik HTML, dane przykładowe)
+├── CLAUDE.md                         ← instrukcje dla Claude w kolejnych sesjach
 └── examples/kredyt-gotowkowy/
     ├── wejscie/proces-i-storki.md    ← dane przykładowe (z celowo wprowadzonymi problemami)
     └── wyniki/                       ← przykładowe wyniki działania każdego skilla
 ```
+
+## Prototyp
+
+Link: https://claude.ai/artifact/4f3xK7WFusoxrJCAw31jGy — lub otwórz `prototype/index.html` w przeglądarce.
 
 ## Jak uruchomić skille
 
