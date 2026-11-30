@@ -1,0 +1,812 @@
+# Analyst Workbench — żywy model wymagań wspierany przez AI
+
+> **Projekt zaliczeniowy** — szkolenie *AI-First Analityk Architekt*, wariant B (Aplikacja)
+> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.2 (2026-11-30)
+> **Skille i przykładowe wyniki:** katalogi `skills/` i `examples/` w repozytorium projektu
+> **Prototyp:** _[link do prototypu]_
+
+---
+
+## Spis treści
+
+1. [Streszczenie](#1-streszczenie)
+2. [Kontekst biznesowy](#2-kontekst-biznesowy)
+3. [Koncepcja rozwiązania](#3-koncepcja-rozwiązania)
+4. [Zakres i etapy](#4-zakres-i-etapy)
+5. [Specyfikacja funkcjonalna](#5-specyfikacja-funkcjonalna)
+6. [Wymagania niefunkcjonalne](#6-wymagania-niefunkcjonalne)
+7. [Architektura rozwiązania](#7-architektura-rozwiązania)
+8. [Decyzje architektoniczne (ADR)](#8-decyzje-architektoniczne-adr)
+9. [Ryzyka i ograniczenia](#9-ryzyka-i-ograniczenia)
+10. [Przykład użycia — bankowość](#10-przykład-użycia--bankowość)
+11. [Słownik](#11-słownik)
+
+---
+
+## 1. Streszczenie
+
+**Analyst Workbench (AWB)** to uniwersalne narzędzie pracy analityka biznesowo-systemowego, w którym wymagania nie są luźną listą user stories, lecz **żywym modelem**: grafem powiązanych ze sobą procesów, kroków, storek, reguł biznesowych, pojęć, komponentów, pytań otwartych i ich właścicieli.
+
+Na tym wspólnym modelu działają moduły wspierane przez AI:
+
+- **Zasilanie** — import notatek, transkryptów, dokumentów, BPMN, Jiry/Confluence i automatyczna ekstrakcja artefaktów,
+- **Discovery** — wykrywanie luk w pytaniach do biznesu,
+- **Quality** — ocena jakości wymagań,
+- **Consistency** — spójność obszarów rozbitych między wielu analityków,
+- **Proces i zależności** — kolejność realizacji storek względem procesu,
+- **Aktualność** — wykrywanie storek, które zdezaktualizowały się w trakcie rozwoju,
+- **Diagramy i eksport**,
+- **Historia, dashboard zużycia AI i AI Coach** — przejrzystość kosztów AI i wsparcie analityka w optymalizacji pracy i promptowania.
+
+Aplikacja obsługuje **wiele przestrzeni roboczych, projektów i procesów** — nie jest budowana pod jeden konkretny proces. Przykłady w dokumencie pochodzą z sektora bankowego.
+
+Kluczowa zasada: **AI proponuje, analityk zatwierdza** (human-in-the-loop). Każdy artefakt ma źródło pochodzenia, wersję i historię.
+
+---
+
+## 2. Kontekst biznesowy
+
+### 2.1 Problem
+
+W zespołach wytwarzających oprogramowanie (szczególnie w bankowości — wiele systemów, regulacje, wielu analityków na jednej inicjatywie) wymagania żyją jako **niepowiązane ze sobą storki** w narzędziu do zarządzania backlogiem. Skutki obserwowane w praktyce:
+
+| # | Problem | Skutek biznesowy |
+|---|---|---|
+| P1 | **Luki w pytaniach do biznesu** — brakujące scenariusze wyjątków, aspekty regulacyjne, uprawnienia, wymagania niefunkcjonalne wychodzą na jaw w trakcie developmentu lub testów | Rework, przesunięte terminy, defekty produkcyjne, ryzyko niezgodności z regulacjami |
+| P2 | **Dezaktualizacja storek** — w trakcie rozwoju zmieniają się reguły, procesy, kontrakty API, a storki nie są aktualizowane | Zespół implementuje nieaktualne wymagania, testerzy testują według złej specyfikacji, dokumentacja przestaje być wiarygodna |
+| P3 | **Realizacja storek w złej kolejności** — storki planowane do sprintów bez uwzględnienia procesu i zależności; storka „trudna w implementacji” trafia do realizacji przed swoimi poprzednikami | Blokady w sprincie, mocki i obejścia, dług techniczny, niedotrzymane cele sprintu |
+| P4 | **Obszar przecinający się rozbity między wielu analityków** — jeden przekrojowy obszar (np. zgody klienta, limity, uprawnienia) opisany w storkach kilku analityków, różnym językiem i z różnym podejściem | Duplikaty, sprzeczne reguły, różne definicje tych samych pojęć, konflikty wychodzące dopiero na integracji |
+| P5 | **Ręczne przepisywanie ustaleń** z warsztatów i spotkań na storki, kryteria akceptacji i diagramy | Czasochłonność, utrata informacji, opóźnienie między ustaleniem a backlogiem |
+| P6 | **Nieprzejrzyste i nieoptymalne użycie AI** — analitycy używają AI ad hoc, bez wiedzy o kosztach, skuteczności i dobrych praktykach promptowania | Niekontrolowane koszty, niska powtarzalność wyników, brak dzielenia się dobrymi promptami w zespole |
+
+### 2.2 Proces obecny (AS-IS) vs docelowy (TO-BE)
+
+```mermaid
+flowchart LR
+    subgraph AS-IS
+        A1[Warsztat z biznesem] --> A2[Notatki w różnych miejscach]
+        A2 --> A3[Ręczne pisanie storek w Jirze]
+        A3 --> A4[Planowanie sprintu<br/>bez widoku zależności]
+        A4 --> A5[Development]
+        A5 -. zmiana reguły .-> A6[Storki nieaktualizowane]
+        A5 -. brakujące info .-> A1
+    end
+```
+
+```mermaid
+flowchart LR
+    subgraph TO-BE
+        B0[Discovery: lista pytań<br/>wg checklisty domenowej] --> B1[Warsztat z biznesem]
+        B1 --> B2[Zasilenie AWB<br/>transkrypt / notatki]
+        B2 --> B3[AI: propozycje storek, reguł,<br/>pojęć, pytań]
+        B3 --> B4[Analityk: przegląd i akceptacja]
+        B4 --> B5[Model wymagań<br/>+ Quality + Consistency]
+        B5 --> B6[Kolejność realizacji<br/>wg procesu i zależności]
+        B6 --> B7[Eksport do Jiry]
+        B7 --> B8[Development]
+        B8 -. zmiana .-> B9[Aktualność: flagi<br/>„do przeglądu” na zależnych storkach]
+        B9 --> B4
+    end
+```
+
+### 2.3 Persony
+
+| Persona | Potrzeby | Główne moduły |
+|---|---|---|
+| **Analityk biznesowo-systemowy** (użytkownik główny) | Szybko przejść od ustaleń do spójnego backlogu, nie zgubić pytań, utrzymywać aktualność, kontrolować koszt AI | Wszystkie |
+| **Lider zespołu analityków** | Spójność podejścia między analitykami, widok obszarów i właścicieli, standardy promptów | Consistency, Dashboard, Biblioteka promptów |
+| **Product Owner** | Wiedzieć, co można realizować teraz, a co jest zablokowane; status otwartych pytań do biznesu | Proces i zależności, Discovery |
+| **Architekt** | Powiązanie wymagań z komponentami, wpływ zmian | Graf, Aktualność, Diagramy |
+| **Developer / Tester** (odbiorca) | Aktualna storka z kryteriami akceptacji i kontekstem procesu | Eksport, Historia |
+
+### 2.4 Cele i mierniki sukcesu
+
+| Cel | Miernik (KPI) | Wartość docelowa (hipoteza) |
+|---|---|---|
+| Skrócenie czasu od warsztatu do backlogu | Mediana czasu od zasilenia materiału do zatwierdzonych storek | −50% |
+| Mniej luk w wymaganiach | Liczba pytań do biznesu zidentyfikowanych **przed** sprintem vs **w trakcie** | Stosunek ≥ 3:1 |
+| Aktualne wymagania | % storek w statusie „do przeglądu” dłużej niż 5 dni roboczych | < 5% |
+| Poprawna kolejność realizacji | Liczba storek w sprincie z niezrealizowanymi zależnościami | → 0 |
+| Spójność między analitykami | Liczba wykrytych i rozwiązanych konfliktów przed developmentem | Trend rosnący w pierwszych 3 mies., potem malejący |
+| Kontrolowane i efektywne użycie AI | Koszt AI na zatwierdzony artefakt; współczynnik akceptacji propozycji AI | Koszt malejący, akceptacja ≥ 70% |
+
+---
+
+## 3. Koncepcja rozwiązania
+
+### 3.1 Żywy model wymagań
+
+Sercem AWB jest **graf wiedzy o wymaganiach**. Każdy artefakt jest węzłem, a relacje między nimi są obiektami pierwszej klasy (z typem, wersją i statusem).
+
+```mermaid
+flowchart LR
+    PROC[Proces] -->|składa się z| STEP[Krok procesu]
+    STORY[User story] -->|realizuje| STEP
+    STORY -->|zależy od| STORY2[User story]
+    STORY -->|stosuje| RULE[Reguła biznesowa]
+    STORY -->|używa pojęcia| TERM[Pojęcie ze słownika]
+    STORY -->|dotyka| COMP[Komponent / system]
+    STORY -->|produkuje / konsumuje| DATA[Obiekt danych]
+    Q[Pytanie otwarte] -->|dotyczy| STEP
+    Q -->|blokuje| STORY
+    NFR[Wymaganie niefunkcjonalne] -->|ogranicza| STORY
+    STORY -->|właściciel| USER[Analityk]
+    SRC[Źródło: transkrypt, dokument] -->|pochodzenie| STORY
+```
+
+Typy artefaktów: **proces, krok procesu, user story (z kryteriami akceptacji), reguła biznesowa, pojęcie, obiekt danych, komponent, wymaganie niefunkcjonalne, pytanie otwarte, decyzja**.
+
+### 3.2 Hierarchia organizacyjna
+
+```
+Przestrzeń robocza (Workspace)      np. „Departament Kredytów Detalicznych”
+ ├── Słownik domenowy (współdzielony przez wszystkie projekty)
+ ├── Pakiety wiedzy (checklisty Discovery, np. „Bankowość — regulacje”)
+ ├── Biblioteka promptów zespołu
+ └── Projekt                         np. „Cyfrowy kredyt gotówkowy”
+      ├── Źródła (dokumenty, transkrypty, importy)
+      ├── Proces                     np. „Wniosek kredytowy online”
+      │    └── Kroki procesu
+      ├── Proces                     np. „Wypłata środków”
+      └── Artefakty (storki, reguły, pytania…) powiązane z procesami i krokami
+```
+
+- Analityk może prowadzić **dowolną liczbę projektów i procesów** równolegle.
+- Słownik i pakiety wiedzy są na poziomie przestrzeni roboczej, dzięki czemu spójność pojęć obejmuje wiele projektów.
+- Artefakt należy do jednego projektu, ale może być powiązany z wieloma procesami i krokami (np. storka o zgodach dotyczy kilku procesów).
+
+### 3.3 Zasady projektowe
+
+1. **AI proponuje, człowiek zatwierdza** — żaden wynik AI nie trafia do modelu bez akceptacji analityka (skrzynka propozycji).
+2. **Pochodzenie każdej informacji** — każdy artefakt wskazuje fragment źródła, z którego powstał („skąd to wiemy?”).
+3. **Model jest źródłem prawdy, dokumenty są widokami** — diagramy, eksporty i raporty generowane z modelu, więc zawsze aktualne.
+4. **Przejrzystość AI** — każda operacja AI jest mierzona (tokeny, koszt, czas, wynik) i widoczna w historii.
+5. **Domena jako konfiguracja** — specyfika branżowa (np. bankowa) to wymienne pakiety wiedzy, a nie kod aplikacji.
+6. **Operacje AI jako skille** — wiedza i procedura każdej operacji analitycznej (np. analiza luk, ocena jakości, spójność) jest zapisana jako przenośny skill, który działa w aplikacji i poza nią (Claude Code, claude.ai). Szczegóły: ADR-07.
+
+---
+
+## 4. Zakres i etapy
+
+| Moduł | MVP (prototyp) | Etap 2 | Etap 3 |
+|---|---|---|---|
+| M0 Projekty i procesy | ✅ Workspace, projekty, procesy, kroki | Role i uprawnienia | Multi-workspace, SSO |
+| M1 Zasilanie | ✅ Wklejony tekst, upload TXT/MD/DOCX | BPMN XML, import z Jiry | Confluence, synchronizacja dwukierunkowa |
+| M2 Discovery | ✅ Pytania wg checklisty + cykl życia pytań | Agenda warsztatu | Własne pakiety wiedzy |
+| M3 Quality | ✅ Ocena storki | Ocena całego procesu | Reguły jakości zespołu |
+| M4 Consistency | ✅ Duplikaty i konflikty pojęć | Sprzeczne reguły, mapa właścicieli | Spójność między projektami |
+| M5 Proces i zależności | ✅ Graf zależności, kolejność | Walidacja planu sprintów z Jiry | Symulacja „co jeśli” |
+| M6 Aktualność | ✅ Podejrzane powiązania po zmianie | Okresowa weryfikacja (TTL) | Sygnały z repozytorium / kontraktów API |
+| M7 Diagramy i eksport | ✅ Mermaid, Markdown | CSV/Jira | Confluence |
+| M8 Historia | ✅ Oś zdarzeń, wersje | Diff i przywracanie | — |
+| M9 Dashboard zużycia AI | ✅ Tokeny, koszt, operacje | Budżety i alerty | Raporty zespołowe |
+| M10 AI Coach | ✅ Prompt lint + rekomendacje | Biblioteka promptów z metrykami | Porównanie wersji promptów (A/B) |
+
+---
+
+## 5. Specyfikacja funkcjonalna
+
+> Konwencja: **US** — user story, **AC** — kryteria akceptacji (Gherkin). Dla czytelności pełne AC podano dla storek kluczowych.
+
+### M0. Przestrzenie robocze, projekty i procesy
+
+**Cel:** pozwolić analitykowi prowadzić wiele inicjatyw i procesów w jednym narzędziu.
+
+- **US-0.1** Jako analityk chcę utworzyć projekt i zdefiniować w nim procesy z krokami, aby osadzić wymagania w kontekście procesu.
+- **US-0.2** Jako analityk chcę zaimportować proces z pliku BPMN 2.0 albo opisać go tekstem i pozwolić AI zaproponować kroki.
+- **US-0.3** Jako analityk chcę przełączać się między projektami i widzieć dla każdego podsumowanie: liczba storek, otwartych pytań, konfliktów, storek do przeglądu.
+- **US-0.4** Jako lider chcę nadawać role (Właściciel, Analityk, Kontrybutor, Czytelnik) na poziomie przestrzeni i projektu.
+
+**Widok projektu** (główny ekran):
+- lewy panel: lista procesów i kroków,
+- środek: przełączane widoki — **lista / tablica procesu (storki pod krokami) / graf**,
+- prawy panel: szczegóły artefaktu, powiązania, źródło, historia, wyniki analiz.
+
+### M1. Zasilanie (Ingest)
+
+**Cel:** zamienić surowy materiał w propozycje artefaktów osadzone w modelu.
+
+**Obsługiwane źródła:**
+
+| Źródło | Format | Etap |
+|---|---|---|
+| Wklejony tekst / notatka | tekst | MVP |
+| Plik | TXT, MD, DOCX, PDF | MVP (PDF — etap 2) |
+| Transkrypt spotkania | VTT, SRT, TXT (np. eksport z Teams) | MVP |
+| Model procesu | BPMN 2.0 XML (Camunda, Signavio, Bizagi) | Etap 2 |
+| Kontrakt API | OpenAPI / JSON Schema | Etap 2 |
+| Backlog | Jira / Azure DevOps (import, później synchronizacja) | Etap 2–3 |
+| Dokumentacja | Confluence | Etap 3 |
+
+**Przebieg:**
+
+```mermaid
+flowchart LR
+    S[Źródło] --> P[Parsowanie<br/>i podział na fragmenty]
+    P --> M[Maskowanie danych<br/>wrażliwych]
+    M --> X[AI: ekstrakcja<br/>artefaktów + powiązań]
+    X --> D[Deduplikacja<br/>z istniejącym modelem]
+    D --> I[Skrzynka propozycji]
+    I -->|akceptuj / edytuj / odrzuć| G[Model wymagań]
+```
+
+- **US-1.1** Jako analityk chcę wgrać transkrypt warsztatu i wskazać projekt oraz proces, aby AI zaproponowało storki, reguły, pojęcia i pytania otwarte.
+- **US-1.2** Jako analityk chcę przeglądać propozycje w skrzynce, widzieć fragment źródła, z którego powstały, i zaakceptować, poprawić lub odrzucić każdą z nich.
+- **US-1.3** Jako analityk chcę, aby propozycja podobna do istniejącego artefaktu była oznaczona jako „możliwa aktualizacja” zamiast nowego elementu.
+
+```gherkin
+Scenariusz: Ekstrakcja artefaktów z transkryptu
+  Zakładając, że w projekcie "Cyfrowy kredyt gotówkowy" istnieje proces "Wniosek kredytowy online"
+  Gdy analityk wgra transkrypt warsztatu i uruchomi ekstrakcję
+  Wtedy w skrzynce propozycji pojawią się storki, reguły, pojęcia i pytania otwarte
+  Oraz każda propozycja wskazuje fragment transkryptu, z którego pochodzi
+  Oraz każda propozycja jest przypisana do kroku procesu lub oznaczona jako "do przypisania"
+  Oraz żadna propozycja nie trafia do modelu bez akceptacji analityka
+
+Scenariusz: Propozycja zbieżna z istniejącą storką
+  Zakładając, że w modelu istnieje storka "Klient wyraża zgodę na zapytanie do BIK"
+  Gdy ekstrakcja zaproponuje storkę o podobnej treści
+  Wtedy propozycja jest oznaczona jako "możliwa aktualizacja" z widokiem różnic
+```
+
+### M2. Discovery — luki w pytaniach do biznesu
+
+**Cel:** zanim zacznie się development, wiedzieć, o co jeszcze trzeba zapytać.
+
+**Mechanizm:**
+1. **Pakiety wiedzy** — konfigurowalne checklisty obszarów. Pakiet *Ogólny*: wyjątki i błędy, uprawnienia i role, audyt i logowanie, dane i migracja, raportowanie, powiadomienia, wydajność, dostępność, wycofanie zmiany. Pakiet *Bankowość*: KYC/AML, RODO (podstawa przetwarzania, retencja), zgody klienta, DORA (ciągłość działania, incydenty ICT), PSD2/SCA, limity i progi, reklamacje, wymogi informacyjne wobec klienta, kanały (oddział, aplikacja, contact center).
+2. AI porównuje **model procesu i storki** z checklistą i generuje **pytania przypięte do konkretnych kroków**, z uzasadnieniem i priorytetem.
+3. **Cykl życia pytania:** `otwarte → zaplanowane na spotkanie → zadane → odpowiedziane → przekształcone` (w regułę, storkę lub decyzję). Pytanie może **blokować** storkę.
+
+- **US-2.1** Jako analityk chcę wygenerować listę brakujących pytań dla procesu, aby przygotować się do warsztatu.
+- **US-2.2** Jako analityk chcę wygenerować agendę spotkania z pytaniami pogrupowanymi wg interesariusza i priorytetu.
+- **US-2.3** Jako analityk chcę zamienić odpowiedź na pytanie w regułę biznesową lub poprawkę storki jednym kliknięciem (z propozycją AI).
+- **US-2.4** Jako PO chcę widzieć, które storki są zablokowane przez nieodpowiedziane pytania.
+
+```gherkin
+Scenariusz: Wykrycie luki regulacyjnej
+  Zakładając, że proces "Wniosek kredytowy online" ma krok "Weryfikacja zdolności kredytowej"
+  Oraz projekt korzysta z pakietu wiedzy "Bankowość"
+  Gdy analityk uruchomi analizę luk
+  Wtedy otrzyma pytanie dotyczące podstawy prawnej i zgody na zapytanie do biura informacji kredytowej
+  Oraz pytanie jest przypięte do kroku "Weryfikacja zdolności kredytowej" z uzasadnieniem
+```
+
+### M3. Quality — jakość wymagań
+
+**Cel:** wychwycić słabe wymagania przed ich realizacją.
+
+Sprawdzenia:
+- kryteria **INVEST** (m.in. storka za duża, niezależność, testowalność),
+- **niejednoznaczne sformułowania** („szybko”, „intuicyjnie”, „odpowiednio”, „itp.”),
+- brak kryteriów akceptacji lub AC nietestowalne, brak scenariuszy negatywnych,
+- brak powiązanych **wymagań niefunkcjonalnych**,
+- **pojęcia spoza słownika**.
+
+Wynik: ocena 0–100, lista uwag z poziomem ważności i **propozycją poprawki** do akceptacji.
+
+- **US-3.1** Jako analityk chcę ocenić storkę lub cały proces i otrzymać uwagi z propozycjami poprawek.
+- **US-3.2** Jako lider chcę zdefiniować reguły jakości zespołu (np. „każda storka ma min. 1 scenariusz negatywny”).
+
+### M4. Consistency — spójność między analitykami
+
+**Cel:** jeden obszar opisany przez kilku analityków ma być spójny.
+
+Wykrywane problemy:
+| Typ | Przykład | Metoda |
+|---|---|---|
+| Duplikat / nakładanie | Dwie storki dwóch analityków opisują walidację numeru PESEL | Podobieństwo semantyczne (embeddingi) + ocena LLM |
+| Konflikt pojęć | „Klient” vs „Wnioskodawca” vs „Kredytobiorca” użyte zamiennie | Porównanie ze słownikiem, analiza LLM |
+| Sprzeczne reguły | Limit kwoty online 50 tys. zł w jednej storce, 80 tys. zł w innej | Analiza reguł dotyczących tego samego obiektu |
+| Różne podejście | Jeden analityk opisuje błędy w AC, drugi w osobnych storkach | Reguły jakości zespołu |
+
+- **Mapa obszarów i właścicieli** — widok, kto opisuje który obszar/krok, gdzie obszary się przecinają.
+- **Przepływ uzgodnienia** — konflikt jest zadaniem przypisanym do właścicieli obu artefaktów, z komentarzami i decyzją (decyzja zapisana jako artefakt typu *decyzja*).
+
+- **US-4.1** Jako analityk chcę być powiadomiony, gdy inny analityk tworzy storkę nakładającą się na moją.
+- **US-4.2** Jako lider chcę widzieć mapę przecinających się obszarów i listę nierozwiązanych konfliktów.
+
+```gherkin
+Scenariusz: Wykrycie sprzecznych reguł
+  Zakładając, że analityk A zatwierdził regułę "Maksymalna kwota kredytu online wynosi 50 000 zł"
+  Gdy analityk B zatwierdzi storkę z kryterium "kwota do 80 000 zł w kanale online"
+  Wtedy system utworzy konflikt typu "sprzeczne reguły" przypisany do analityków A i B
+  Oraz oba artefakty będą oznaczone jako "w konflikcie" do czasu podjęcia decyzji
+```
+
+### M5. Proces i zależności
+
+**Cel:** realizować storki w kolejności wynikającej z procesu i zależności.
+
+Mechanizm:
+- Każda storka jest przypięta do kroku procesu i deklaruje **obiekty danych, które produkuje i konsumuje** (AI proponuje, analityk potwierdza). Np. *„Zgoda na zapytanie BIK”* produkuje obiekt `zgoda_BIK`, a *„Scoring”* go konsumuje → zależność.
+- Zależności jawne (ręczne) + wywnioskowane (z danych i kolejności kroków).
+- **Sortowanie topologiczne** → proponowana kolejność realizacji; wykrywanie **cykli**.
+- **Walidacja planu** — porównanie z przypisaniem do sprintów/wydań (z Jiry): ostrzeżenie, gdy storka jest zaplanowana przed swoimi poprzednikami.
+- Widok **tablicy procesu** (story map): kroki w poziomie, storki pod krokami, kolorami status i blokady.
+
+- **US-5.1** Jako analityk chcę zobaczyć graf zależności storek procesu i proponowaną kolejność realizacji.
+- **US-5.2** Jako PO chcę dostać ostrzeżenie, gdy planuję do sprintu storkę, której poprzedniki nie są zrealizowane ani zaplanowane wcześniej.
+
+```gherkin
+Scenariusz: Naruszenie kolejności w planie sprintów
+  Zakładając, że storka "Prezentacja oferty" zależy od storki "Scoring klienta"
+  Oraz "Prezentacja oferty" jest zaplanowana na sprint 5
+  Oraz "Scoring klienta" jest zaplanowany na sprint 7
+  Gdy analityk uruchomi walidację planu
+  Wtedy otrzyma ostrzeżenie o naruszeniu kolejności z propozycją przesunięcia jednej ze storek
+```
+
+### M6. Aktualność — storki nie mogą się dezaktualizować
+
+**Cel:** zmiana gdziekolwiek w modelu ma być widoczna wszędzie, gdzie ma znaczenie.
+
+Mechanizm **podejrzanych powiązań** (*suspect links*):
+1. Każda relacja zapamiętuje **wersję** artefaktu docelowego w chwili powiązania.
+2. Gdy artefakt się zmienia (nowa wersja), wszystkie relacje do niego przechodzą w status **„podejrzana”**, a artefakty zależne dostają flagę **„do przeglądu”**.
+3. Propagacja przechodzi przez graf (z ograniczeniem głębokości) — to jednocześnie **analiza wpływu zmiany**.
+4. AI dla każdej oznaczonej storki proponuje **konkretną poprawkę (diff)** albo stwierdza „bez wpływu” z uzasadnieniem — analityk akceptuje.
+
+Dodatkowe sygnały:
+- **Okresowa weryfikacja** — TTL wg typu artefaktu (np. reguła regulacyjna co 90 dni),
+- **Zmiany zewnętrzne** — zmiana storki w Jirze, nowa wersja kontraktu API (etap 3),
+- **Wskaźnik aktualności** artefaktu: f(podejrzane powiązania, dni od weryfikacji, otwarte pytania).
+
+- **US-6.1** Jako analityk po zmianie reguły chcę zobaczyć wszystkie storki, na które wpływa, z propozycją aktualizacji.
+- **US-6.2** Jako analityk chcę widzieć listę swoich artefaktów „do przeglądu” posortowaną wg ważności.
+- **US-6.3** Jako architekt chcę przed zatwierdzeniem zmiany zobaczyć jej zasięg (analiza wpływu „co jeśli”).
+
+```gherkin
+Scenariusz: Propagacja zmiany reguły
+  Zakładając, że reguła "Maksymalna kwota kredytu online" jest powiązana z 4 storkami
+  Gdy analityk zmieni wartość reguły z 50 000 zł na 60 000 zł
+  Wtedy 4 powiązania otrzymają status "podejrzane"
+  Oraz 4 storki otrzymają flagę "do przeglądu" z propozycją poprawki od AI
+  Oraz po zaakceptowaniu poprawki lub oznaczeniu "bez wpływu" flaga zostaje zdjęta
+```
+
+### M7. Diagramy i eksport
+
+- Generowane z modelu: **diagram procesu** (flowchart/BPMN-like), **diagram sekwencji** dla storki, **graf zależności**, **mapa kontekstu** (komponenty).
+- Format: Mermaid (podgląd w aplikacji, wklejenie do Confluence/GitLab), PNG/SVG.
+- Eksport: Markdown (specyfikacja procesu), CSV (import do Jiry), etap 2–3: bezpośrednio do Jiry i Confluence.
+
+### M8. Historia
+
+**Cel:** pełna identyfikowalność — kto, co, kiedy, na jakiej podstawie (człowiek czy AI).
+
+- **Oś zdarzeń** projektu i artefaktu: utworzenie, zmiana, akceptacja propozycji AI, zmiana statusu, rozwiązanie konfliktu, import.
+- **Wersjonowanie artefaktów** — podgląd różnic między wersjami, przywrócenie wersji.
+- **Dziennik operacji AI** — każda operacja z: typem, użytkownikiem, projektem, wersją promptu, modelem, tokenami, kosztem, czasem, podglądem wejścia/wyjścia (po maskowaniu) i **wynikiem** (ile propozycji zaakceptowano, poprawiono, odrzucono).
+- Filtry: projekt, proces, użytkownik, typ zdarzenia, źródło (człowiek / AI), zakres dat.
+
+- **US-8.1** Jako analityk chcę zobaczyć historię storki i sprawdzić, która zmiana pochodzi od AI, a która od człowieka.
+- **US-8.2** Jako analityk chcę otworzyć dowolną operację AI i zobaczyć, co zostało wysłane, co wróciło i co z tym zrobiłem.
+
+### M9. Dashboard zużycia AI
+
+**Cel:** analityk i lider widzą, ile i na co zużywane jest AI.
+
+**Wskaźniki (KPI tiles):** tokeny wejściowe / wyjściowe / z cache, koszt szacunkowy, liczba operacji, średni czas odpowiedzi, **współczynnik akceptacji propozycji**, **koszt na zatwierdzony artefakt**.
+
+**Wykresy i tabele:**
+- zużycie w czasie (dzień/tydzień) z podziałem na moduły,
+- podział wg typu operacji (ekstrakcja, luki, jakość, spójność, aktualność…),
+- podział wg projektu i procesu,
+- **najdroższe operacje** (top 10) z linkiem do dziennika,
+- porównanie **wersji promptów** (koszt, akceptacja),
+- udział modeli (mały / duży).
+
+**Budżety (etap 2):** limit na użytkownika/projekt/miesiąc, alert przy 80%, blokada lub przełączenie na tańszy model przy 100% (konfigurowalne).
+
+- **US-9.1** Jako analityk chcę zobaczyć, ile tokenów i jaki koszt wygenerowały moje operacje w tym tygodniu, z podziałem na typ operacji.
+- **US-9.2** Jako lider chcę porównać zużycie AI między projektami i analitykami oraz ustawić budżety.
+
+```gherkin
+Scenariusz: Rejestracja zużycia operacji AI
+  Gdy analityk uruchomi ekstrakcję z transkryptu
+  Wtedy w dzienniku powstaje wpis z liczbą tokenów wejściowych, wyjściowych i z cache, modelem, wersją promptu, czasem i kosztem
+  Oraz po przeglądzie propozycji wpis zostaje uzupełniony o liczbę zaakceptowanych, poprawionych i odrzuconych propozycji
+  Oraz dashboard uwzględnia operację w ciągu 1 minuty
+```
+
+### M10. AI Coach — optymalizacja pracy i promptowania
+
+**Cel:** aplikacja aktywnie pomaga analitykowi używać AI lepiej i taniej.
+
+**a) Prompt Lint** — przy promptach pisanych ręcznie (tryb „zapytaj model”) analiza przed wysłaniem:
+- brak kontekstu (jaki proces, jaki odbiorca), brak oczekiwanego formatu wyniku,
+- niejednoznaczne polecenia, kilka zadań w jednym prompcie,
+- zbyt szeroki kontekst (np. cały projekt zamiast jednego procesu) → szacunek tokenów i kosztu **przed** wysłaniem,
+- propozycja ulepszonej wersji promptu (do akceptacji).
+
+**b) Rekomendacje na podstawie historii** — reguły + analiza AI nad dziennikiem operacji, np.:
+
+| Wzorzec w danych | Rekomendacja |
+|---|---|
+| Ta sama operacja powtarzana wielokrotnie z drobnymi zmianami | „Zapisz jako szablon w bibliotece promptów” |
+| Niski współczynnik akceptacji dla danego typu operacji | „Propozycje są często odrzucane — doprecyzuj kontekst / zobacz najlepszy prompt zespołu” |
+| Duży kontekst przy prostych operacjach | „Zawęź zakres do procesu — oszczędność ~X tokenów” |
+| Proste operacje na dużym modelu | „Ta operacja daje te same wyniki na mniejszym modelu przy niższym koszcie” |
+| Wiele pojedynczych ocen jakości | „Uruchom ocenę zbiorczo dla procesu” |
+| Duże poprawki po akceptacji (wysoka odległość edycyjna) | „Propozycje wymagają wielu poprawek — sprawdź słownik/przykłady w prompcie” |
+
+**c) Biblioteka promptów** — szablony zespołu ze zmiennymi (`{proces}`, `{krok}`, `{odbiorca}`), wersjonowane, z metrykami skuteczności (koszt, akceptacja) i oceną użytkowników.
+
+**d) Tygodniowy raport analityka** — co zrobił z AI, ile kosztowało, co można poprawić (3 najważniejsze rekomendacje).
+
+- **US-10.1** Jako analityk chcę przed wysłaniem promptu zobaczyć jego ocenę, szacowany koszt i propozycję ulepszenia.
+- **US-10.2** Jako analityk chcę dostawać rekomendacje, jak ograniczyć koszt i poprawić skuteczność moich operacji AI.
+- **US-10.3** Jako lider chcę promować najskuteczniejsze prompty jako standard zespołu.
+
+---
+
+## 6. Wymagania niefunkcjonalne
+
+| Obszar | Wymaganie |
+|---|---|
+| **Bezpieczeństwo danych** | Maskowanie danych osobowych i tajemnicy bankowej (PESEL, numery rachunków, imiona i nazwiska, kwoty powiązane z klientem) **przed** wysłaniem do modelu; odwracalna pseudonimizacja po stronie aplikacji |
+| **Dostawca LLM** | Wywołania przez korporacyjny endpoint w regionie UE (np. Claude przez AWS Bedrock lub Google Vertex AI) z umową wykluczającą trenowanie na danych i z ograniczoną retencją; dostawca wpisany do rejestru dostawców ICT (DORA) |
+| **Wdrożenie** | Chmura banku (tenant prywatny) lub on-premise; zgodność z komunikatem chmurowym KNF |
+| **Uwierzytelnianie i autoryzacja** | SSO (OIDC, np. Entra ID), RBAC na poziomie przestrzeni i projektu, zasada najmniejszych uprawnień |
+| **Audytowalność** | Niezmienialny dziennik zdarzeń (append-only), retencja konfigurowalna (domyślnie 5 lat) |
+| **Szyfrowanie** | TLS 1.2+ w tranzycie, szyfrowanie danych w spoczynku (klucze w KMS banku) |
+| **Wydajność** | Interfejs < 300 ms dla operacji bez AI (p95); operacje AI asynchroniczne z postępem; ekstrakcja transkryptu 1 h < 2 min |
+| **Skalowalność** | Do 500 użytkowników, 200 projektów, 50 000 artefaktów na przestrzeń |
+| **Dostępność** | 99,5% w godzinach pracy; brak dostępności LLM nie blokuje pracy na modelu (degradacja łagodna) |
+| **Koszty** | Pomiar kosztu każdej operacji; budżety; cache promptów; routing modeli |
+| **Jakość AI** | Zestaw referencyjny (golden set) do ewaluacji promptów przed wdrożeniem nowej wersji; strukturalne wyjście walidowane schematem |
+| **Użyteczność** | Interfejs po polsku (i18n gotowe na EN); WCAG 2.1 AA |
+
+---
+
+## 7. Architektura rozwiązania
+
+### 7.1 Diagram kontekstu (C4 — poziom 1)
+
+```mermaid
+flowchart TB
+    BA([Analityk / Lider / PO])
+    AWB[[Analyst Workbench]]
+    LLM[(Dostawca LLM<br/>endpoint korporacyjny UE)]
+    JIRA[Jira / Azure DevOps]
+    CONF[Confluence]
+    IDP[Dostawca tożsamości<br/>SSO]
+    BPMN[Narzędzia BPMN<br/>eksport XML]
+
+    BA -->|praca na modelu wymagań| AWB
+    AWB -->|operacje AI| LLM
+    AWB <-->|import / eksport storek, sprinty| JIRA
+    AWB -->|publikacja specyfikacji| CONF
+    AWB -->|uwierzytelnianie| IDP
+    BPMN -->|import procesów| AWB
+```
+
+### 7.2 Diagram kontenerów (C4 — poziom 2)
+
+```mermaid
+flowchart TB
+    subgraph Klient
+        WEB[Aplikacja webowa SPA<br/>React + TypeScript]
+    end
+
+    subgraph AWB[Analyst Workbench]
+        API[API aplikacji<br/>REST + WebSocket]
+        ORCH[Orkiestrator AI<br/>pipeline'y, rejestr promptów,<br/>routing modeli, maskowanie]
+        SKR[Rejestr skilli<br/>wersjonowane skille<br/>+ pakiety wiedzy]
+        WORK[Workery zadań<br/>ekstrakcja, analizy,<br/>propagacja zmian]
+        METER[Usługa pomiaru zużycia<br/>tokeny, koszt, wyniki]
+        COACH[AI Coach<br/>reguły + analiza historii]
+        INT[Konektory integracji<br/>Jira, Confluence, BPMN]
+        Q[[Kolejka / szyna zdarzeń]]
+        DB[(PostgreSQL<br/>model + graf + historia<br/>+ pgvector)]
+        OBJ[(Magazyn plików<br/>źródła)]
+    end
+
+    LLM[(Dostawca LLM)]
+
+    WEB --> API
+    API --> DB
+    API --> Q
+    API --> OBJ
+    Q --> WORK
+    WORK --> ORCH
+    ORCH --> SKR
+    SKR -. publikacja wersji .-> LLM
+    ORCH --> LLM
+    ORCH --> METER
+    METER --> DB
+    WORK --> DB
+    COACH --> DB
+    COACH --> ORCH
+    INT --> Q
+    INT --> DB
+    API -. powiadomienia na żywo .-> WEB
+```
+
+| Kontener | Odpowiedzialność | Technologia (propozycja) |
+|---|---|---|
+| Aplikacja webowa | UI: projekty, tablica procesu, graf, skrzynka propozycji, historia, dashboard | React, TypeScript, React Flow (graf), Mermaid, Recharts |
+| API aplikacji | CRUD modelu, uprawnienia, wersjonowanie, zapytania grafowe, powiadomienia | Python (FastAPI) lub TypeScript (NestJS) |
+| Orkiestrator AI | Budowa kontekstu z grafu, szablony promptów, maskowanie PII, wywołanie modelu, walidacja wyjścia (JSON Schema), ponowienia | Python, SDK dostawcy LLM |
+| Rejestr skilli | Przechowuje skille (instrukcje, pakiety wiedzy, schematy wyjścia) z wersjami; publikuje zatwierdzone wersje do Skills API dostawcy LLM; przypisuje skill do typu operacji | Repozytorium Git + Skills API |
+| Workery | Zadania asynchroniczne: ekstrakcja, analizy, propagacja zmian, embeddingi | Python, kolejka zadań |
+| Usługa pomiaru | Rejestracja zużycia z odpowiedzi API modelu, wyliczanie kosztu wg cennika, agregaty do dashboardu, budżety | Python, tabele agregatów |
+| AI Coach | Reguły nad dziennikiem operacji, prompt lint, rekomendacje | Python |
+| Konektory | Integracje z systemami zewnętrznymi | Python |
+| PostgreSQL | Model wymagań (tabele węzłów i relacji), wersje, historia, embeddingi (pgvector), dziennik AI | PostgreSQL 16 + pgvector |
+| Magazyn plików | Oryginały źródeł | S3-kompatybilny |
+| Kolejka / szyna zdarzeń | Zadania i zdarzenia domenowe (wzorzec outbox) | Redis Streams / RabbitMQ |
+
+### 7.3 Model danych (uproszczony)
+
+```mermaid
+erDiagram
+    WORKSPACE ||--o{ PROJECT : zawiera
+    WORKSPACE ||--o{ GLOSSARY_TERM : "słownik"
+    WORKSPACE ||--o{ KNOWLEDGE_PACK : "pakiety wiedzy"
+    WORKSPACE ||--o{ PROMPT_TEMPLATE : "biblioteka"
+    PROJECT ||--o{ PROCESS : zawiera
+    PROCESS ||--o{ PROCESS_STEP : "składa się z"
+    PROJECT ||--o{ ARTIFACT : zawiera
+    PROJECT ||--o{ SOURCE : zawiera
+    SOURCE ||--o{ SOURCE_CHUNK : "dzielone na"
+    ARTIFACT ||--o{ ARTIFACT_VERSION : wersje
+    ARTIFACT ||--o{ RELATION : "źródło relacji"
+    ARTIFACT ||--o{ RELATION : "cel relacji"
+    ARTIFACT }o--o{ SOURCE_CHUNK : "pochodzenie"
+    ARTIFACT ||--o{ FINDING : "uwagi analiz"
+    PROJECT ||--o{ SUGGESTION : "skrzynka propozycji"
+    AI_OPERATION ||--o{ SUGGESTION : generuje
+    AI_OPERATION }o--|| PROMPT_VERSION : używa
+    PROMPT_TEMPLATE ||--o{ PROMPT_VERSION : wersje
+    USER ||--o{ AI_OPERATION : wykonuje
+    USER ||--o{ AUDIT_EVENT : wykonuje
+
+    ARTIFACT {
+        uuid id
+        string type "story|rule|term|data|component|nfr|question|decision"
+        string title
+        uuid owner_id
+        string status
+        int current_version
+        float freshness_score
+        uuid step_id
+    }
+    RELATION {
+        uuid id
+        string type "realizes|depends_on|applies|uses_term|touches|produces|consumes|blocks"
+        uuid source_id
+        uuid target_id
+        int target_version_at_link
+        string status "ok|suspect"
+        string origin "human|ai"
+    }
+    FINDING {
+        uuid id
+        string module "quality|consistency|discovery|freshness"
+        string severity
+        string status "open|resolved|dismissed"
+        json details
+    }
+    AI_OPERATION {
+        uuid id
+        string operation_type
+        uuid project_id
+        string model
+        int input_tokens
+        int output_tokens
+        int cache_read_tokens
+        decimal cost
+        int latency_ms
+        int suggestions_accepted
+        int suggestions_edited
+        int suggestions_rejected
+    }
+```
+
+### 7.4 Kluczowe przepływy
+
+**a) Zasilanie i ekstrakcja**
+
+```mermaid
+sequenceDiagram
+    actor A as Analityk
+    participant W as Aplikacja web
+    participant API as API
+    participant Q as Kolejka
+    participant WK as Worker
+    participant O as Orkiestrator AI
+    participant L as LLM
+    participant M as Pomiar
+    participant DB as Baza
+
+    A->>W: Wgraj transkrypt (projekt, proces)
+    W->>API: POST /sources
+    API->>DB: Zapis źródła
+    API->>Q: Zadanie "extract"
+    Q->>WK: Zadanie
+    WK->>DB: Kontekst: kroki procesu, słownik, istniejące artefakty
+    WK->>O: Ekstrakcja (fragmenty + kontekst)
+    O->>O: Maskowanie PII
+    O->>L: Prompt + schemat wyjścia
+    L-->>O: Artefakty (JSON) + usage
+    O->>M: Zapis zużycia
+    O->>O: Walidacja schematu, odmaskowanie
+    O-->>WK: Propozycje
+    WK->>DB: Deduplikacja (embeddingi), zapis propozycji
+    WK-->>W: Powiadomienie "propozycje gotowe"
+    A->>W: Akceptuj / edytuj / odrzuć
+    W->>API: Decyzje
+    API->>DB: Artefakty + relacje + historia
+    API->>M: Uzupełnienie wyniku operacji
+```
+
+**b) Propagacja zmiany (Aktualność)**
+
+```mermaid
+sequenceDiagram
+    actor A as Analityk
+    participant API as API
+    participant DB as Baza
+    participant Q as Szyna zdarzeń
+    participant WK as Worker
+    participant O as Orkiestrator AI
+
+    A->>API: Zmiana reguły (nowa wersja)
+    API->>DB: Zapis wersji + zdarzenie w outbox
+    DB-->>Q: ArtifactVersionCreated
+    Q->>WK: Zdarzenie
+    WK->>DB: Relacje wskazujące na regułę → status "suspect"
+    WK->>DB: Artefakty zależne → flaga "do przeglądu" (propagacja do głębokości N)
+    WK->>O: Dla każdej storki: oceń wpływ, zaproponuj diff
+    O-->>WK: "bez wpływu" / propozycja zmiany
+    WK->>DB: Propozycje w skrzynce właściciela
+    WK-->>A: Powiadomienie: N storek do przeglądu
+```
+
+### 7.5 Warstwa AI
+
+**Typy operacji i routing modeli** — każda operacja ma przypisany model wg złożoności (konfigurowalne):
+
+| Operacja | Złożoność | Model |
+|---|---|---|
+| Klasyfikacja fragmentu, wykrycie pojęć, prompt lint | Niska | Mały, szybki model |
+| Ekstrakcja artefaktów, ocena jakości, propozycje poprawek | Średnia | Model średni |
+| Analiza luk, spójność między analitykami, wpływ zmian | Wysoka | Największy dostępny model |
+| Deduplikacja / podobieństwo | — | Model embeddingowy |
+
+**Budowa kontekstu z grafu (GraphRAG):** zamiast wysyłać cały projekt, orkiestrator pobiera z grafu tylko to, co dotyczy zadania — krok procesu, sąsiednie kroki, powiązane storki i reguły, pojęcia ze słownika — oraz najbardziej podobne fragmenty (pgvector). Ogranicza to tokeny i poprawia trafność.
+
+**Ustrukturyzowane wyjście:** każda operacja definiuje JSON Schema wyniku (np. lista artefaktów z typem, treścią, krokiem, cytatem źródła, pewnością). Wynik niezgodny ze schematem → ponowienie z informacją o błędzie.
+
+**Prompty jako wersjonowane artefakty:** rejestr promptów (systemowe + zespołowe) z wersjami; każda operacja zapisuje wersję promptu → metryki skuteczności per wersja.
+
+**Skille jako nośnik wiedzy operacji:** każda operacja analityczna ma swój skill (folder z `SKILL.md`, pakietami wiedzy i schematem wyjścia JSON). Orkiestrator wywołuje model z odpowiednim skillem, przekazując dane z grafu (skill nie ma dostępu do bazy aplikacji). Ten sam skill analityk może uruchomić poza aplikacją — w Claude Code lub claude.ai — co ułatwia rozwój i testowanie. Zaimplementowane skille (MVP):
+
+| Skill | Moduł | Wynik |
+|---|---|---|
+| `ba-gap-discovery` | M2 Discovery | Pytania do biznesu przypięte do kroków procesu, z priorytetem i adresatem |
+| `ba-story-quality` | M3 Quality | Ocena 0–100 wg 12 sprawdzeń, uwagi z cytatami, propozycje poprawek |
+| `ba-consistency-check` | M4 Consistency | Mapa właścicieli, niespójności K1–K5 z dowodami, propozycje do słownika |
+
+Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wyniki/`.
+
+**Optymalizacja kosztu:** stała część promptu (instrukcje, schemat, słownik) na początku i oznaczona do **cache promptów**; zmienna część na końcu. Szacowanie tokenów przed wysłaniem.
+
+**Pomiar zużycia:** każde wywołanie modelu przechodzi przez jedną bramkę w orkiestratorze, która z odpowiedzi API odczytuje liczbę tokenów (wejście, wyjście, zapis/odczyt cache), wylicza koszt wg **konfigurowalnej tabeli cen** i zapisuje rekord `AI_OPERATION` powiązany z użytkownikiem, projektem, typem operacji i wersją promptu. Wynik biznesowy (akceptacje/odrzucenia) dopisywany po przeglądzie — to pozwala liczyć **koszt na zatwierdzony artefakt**.
+
+**Guardrails:** maskowanie PII, wymuszenie cytatu źródła dla każdego wyekstrahowanego faktu (ograniczenie halucynacji), oznaczenie pewności, brak automatycznych zmian w modelu bez akceptacji.
+
+**Ewaluacja:** zestaw referencyjny (transkrypty + oczekiwane artefakty) uruchamiany przy zmianie wersji promptu lub modelu; metryki: precyzja/kompletność ekstrakcji, zgodność ze schematem, koszt.
+
+### 7.6 Model grafu w relacyjnej bazie
+
+- Węzły: tabela `artifact` (+ `process`, `process_step`), relacje: tabela `relation` z typem i statusem.
+- Przejścia grafu (zależności, propagacja, analiza wpływu): rekurencyjne CTE w PostgreSQL z limitem głębokości.
+- Kolejność realizacji: sortowanie topologiczne w warstwie aplikacji na podgrafie procesu.
+- Podobieństwo: kolumna wektorowa (pgvector) na artefaktach i fragmentach źródeł.
+
+---
+
+## 8. Decyzje architektoniczne (ADR)
+
+### ADR-01: PostgreSQL z tabelą relacji zamiast dedykowanej bazy grafowej
+- **Kontekst:** model jest grafem, ale skala (dziesiątki tysięcy węzłów na przestrzeń) jest umiarkowana; potrzebne są też transakcje, wersjonowanie, wyszukiwanie wektorowe i raporty.
+- **Decyzja:** PostgreSQL + rekurencyjne CTE + pgvector.
+- **Konsekwencje:** ➕ jedna baza, prostsza eksploatacja w banku, transakcyjność; ➖ złożone zapytania grafowe trudniejsze niż w Cypher. Możliwa migracja do bazy grafowej, jeśli analizy grafowe staną się wąskim gardłem.
+
+### ADR-02: Human-in-the-loop — skrzynka propozycji
+- **Kontekst:** wyniki LLM mogą być błędne; w bankowości wymagania mają konsekwencje regulacyjne.
+- **Decyzja:** AI nigdy nie zapisuje bezpośrednio do modelu; wszystkie wyniki trafiają do skrzynki propozycji z cytatem źródła.
+- **Konsekwencje:** ➕ kontrola, zaufanie, mierzalna skuteczność AI (akceptacje); ➖ dodatkowy krok pracy analityka (łagodzony akceptacją zbiorczą).
+
+### ADR-03: Routing modeli per typ operacji
+- **Kontekst:** operacje różnią się złożonością; koszt dużego modelu dla prostych zadań jest nieuzasadniony.
+- **Decyzja:** konfigurowalne przypisanie modelu do typu operacji + rekomendacje AI Coacha oparte na danych.
+- **Konsekwencje:** ➕ niższy koszt, krótszy czas; ➖ konieczność ewaluacji jakości per model.
+
+### ADR-04: Propagacja zmian zdarzeniami (outbox)
+- **Kontekst:** zmiana artefaktu musi niezawodnie oznaczyć zależne elementy, bez spowalniania interfejsu.
+- **Decyzja:** zapis wersji i zdarzenia w jednej transakcji (wzorzec outbox), asynchroniczne przetwarzanie przez workery.
+- **Konsekwencje:** ➕ niezawodność, brak utraty zdarzeń, skalowalność; ➖ opóźnienie (sekundy) między zmianą a flagami.
+
+### ADR-05: Prompty jako wersjonowane, mierzone artefakty
+- **Kontekst:** jakość i koszt AI zależą od promptów; bez wersjonowania nie da się porównać ani poprawiać.
+- **Decyzja:** rejestr promptów z wersjami, każda operacja AI zapisuje wersję promptu i wynik.
+- **Konsekwencje:** ➕ możliwy AI Coach, A/B, ewaluacja; ➖ dodatkowa złożoność zarządzania promptami.
+
+### ADR-06: Domena jako pakiety wiedzy
+- **Kontekst:** narzędzie ma być uniwersalne, a jednocześnie użyteczne w konkretnej branży.
+- **Decyzja:** wiedza domenowa (checklisty, słowniki startowe, reguły jakości) jako wymienne pakiety na poziomie przestrzeni roboczej.
+- **Konsekwencje:** ➕ jedna aplikacja dla wielu domen; ➖ jakość Discovery zależy od jakości pakietu.
+
+### ADR-07: Operacje AI jako przenośne skille
+- **Kontekst:** wiedza analityczna (jak szukać luk, jak oceniać jakość, jak wykrywać konflikty) jest najcenniejszą i najczęściej zmienianą częścią rozwiązania. Zaszyta w kodzie aplikacji byłaby trudna do rozwijania, testowania i współdzielenia przez analityków.
+- **Decyzja:** każda operacja AI jest opisana jako skill (`SKILL.md` + pakiety wiedzy + schemat wyjścia) w repozytorium. Skill ma dwa tryby wyjścia: raport Markdown (dla człowieka) i JSON (dla aplikacji). Aplikacja korzysta z opublikowanej wersji skilla przez Skills API; analitycy mogą używać tego samego skilla w Claude Code lub claude.ai.
+- **Alternatywy:** prompty zaszyte w kodzie (odrzucone — brak przenośności); sam rejestr promptów bez skilli (odrzucone — brak dołączanych materiałów referencyjnych i trybu pracy poza aplikacją).
+- **Konsekwencje:** ➕ jedna wersja wiedzy w aplikacji i poza nią; rozwój skilli przez analityków bez zmian w kodzie; wersjonowanie i metryki per wersja skilla (ADR-05); pakiety domenowe jako pliki referencyjne (ADR-06). ➖ zależność od mechanizmu skilli i code execution u dostawcy LLM — dostępność różni się między platformami (API Anthropic, AWS Bedrock, Google Vertex AI) i trzeba ją potwierdzić dla wybranego wariantu wdrożenia; dane do analizy muszą być przekazywane w wywołaniu.
+
+---
+
+## 9. Ryzyka i ograniczenia
+
+| Ryzyko | Prawdopodobieństwo | Wpływ | Mitygacja |
+|---|---|---|---|
+| Halucynacje / błędne propozycje AI | Średnie | Wysoki | Human-in-the-loop, wymagany cytat źródła, oznaczenie pewności, golden set |
+| Wyciek danych wrażliwych do LLM | Niskie | Bardzo wysoki | Maskowanie PII, endpoint korporacyjny w UE, brak retencji, audyt |
+| Niska adopcja — „kolejne narzędzie” | Średnie | Wysoki | Integracja z Jirą (praca w znanym miejscu), szybka wartość z zasilania |
+| Zbyt wiele flag „do przeglądu” (zmęczenie alertami) | Średnie | Średni | Ograniczenie głębokości propagacji, ocena AI „bez wpływu”, priorytetyzacja |
+| Niekontrolowane koszty AI | Średnie | Średni | Dashboard, budżety, routing modeli, cache, AI Coach |
+| Utrzymanie modelu wymaga dyscypliny | Wysokie | Średni | Automatyczne powiązania proponowane przez AI, minimalna liczba pól obowiązkowych |
+| Wymogi regulacyjne wobec dostawcy chmury/LLM | Średnie | Wysoki | Wariant wdrożenia w chmurze banku, rejestr dostawców ICT (DORA) |
+| Niedostępność skilli lub code execution na platformie wymaganej przez bank | Średnie | Średni | Skille przechowywane w repozytorium jako źródło prawdy; tryb awaryjny: orkiestrator wkleja treść `SKILL.md` i pakietu wiedzy do promptu systemowego |
+
+**Ograniczenia prototypu:** jeden użytkownik, brak integracji z Jirą (eksport CSV), dane przykładowe, maskowanie PII uproszczone.
+
+---
+
+## 10. Przykład użycia — bankowość
+
+**Przestrzeń:** Departament Kredytów Detalicznych · **Projekt:** Cyfrowy kredyt gotówkowy · **Procesy:** *Wniosek kredytowy online*, *Wypłata środków* · **Analitycy:** A (kanał cyfrowy), B (scoring i decyzja), C (core banking).
+
+**Proces „Wniosek kredytowy online”:**
+```mermaid
+flowchart LR
+    S1[Identyfikacja klienta] --> S2[Zgody i oświadczenia]
+    S2 --> S3[Weryfikacja zdolności<br/>BIK + scoring]
+    S3 --> S4[Decyzja kredytowa]
+    S4 --> S5[Prezentacja oferty]
+    S5 --> S6[Zawarcie umowy]
+    S6 --> S7[Wypłata środków]
+```
+
+**Przebieg w AWB:**
+
+1. **Discovery** — przed warsztatem AWB generuje m.in. pytania:
+   - *(S2)* „Jaka jest podstawa przetwarzania i treść zgody na zapytanie do BIK? Co, jeśli klient jej nie udzieli?”
+   - *(S3)* „Jaki jest maksymalny czas oczekiwania na odpowiedź z BIK i co widzi klient po przekroczeniu?”
+   - *(S4)* „Czy istnieje ścieżka decyzji manualnej (underwriter) i jak klient jest o niej informowany?”
+   - *(S6)* „Jakie dokumenty informacyjne muszą być przekazane przed zawarciem umowy i w jakiej formie?”
+2. **Zasilanie** — analityk A wgrywa transkrypt warsztatu → 14 propozycji (9 storek, 3 reguły, 2 pojęcia), zaakceptowano 11, poprawiono 2, odrzucono 1.
+3. **Consistency** — wykryto: analityk A używa „Wnioskodawca”, analityk B „Klient” dla tego samego pojęcia; reguła limitu kwoty online 50 tys. zł (A) vs 80 tys. zł (B) → konflikt do uzgodnienia, decyzja zapisana jako artefakt.
+4. **Proces i zależności** — „Prezentacja oferty” (sprint 5) zależy od „Scoring klienta” (sprint 7) → ostrzeżenie i propozycja przesunięcia.
+5. **Aktualność** — po decyzji biznesu limit zmieniony na 60 tys. zł → 4 storki „do przeglądu”, AI proponuje poprawki AC w 3, w 1 „bez wpływu”.
+6. **Dashboard** — analityk widzi, że analiza spójności to 40% kosztu tygodnia; **AI Coach** rekomenduje uruchamianie jej zbiorczo raz dziennie zamiast po każdej zmianie i zawężenie kontekstu do procesu.
+
+---
+
+## 11. Słownik
+
+| Pojęcie | Definicja |
+|---|---|
+| **Artefakt** | Dowolny element modelu wymagań: storka, reguła, pojęcie, pytanie, komponent itd. |
+| **Model wymagań / graf** | Zbiór artefaktów i relacji między nimi w ramach projektu |
+| **Skrzynka propozycji** | Miejsce, w którym analityk przegląda wyniki AI przed włączeniem do modelu |
+| **Podejrzane powiązanie** | Relacja, której artefakt docelowy zmienił się od chwili powiązania |
+| **Pakiet wiedzy** | Konfigurowalny zestaw checklist, pojęć i reguł jakości dla domeny |
+| **Pochodzenie** | Wskazanie fragmentu źródła, z którego powstał artefakt |
+| **Operacja AI** | Pojedyncze, mierzone użycie modelu językowego w aplikacji |
+| **Współczynnik akceptacji** | Udział propozycji AI zaakceptowanych (bez lub z drobną edycją) |
+| **GraphRAG** | Budowa kontekstu dla modelu na podstawie powiązań w grafie i wyszukiwania podobieństwa |
+| **Human-in-the-loop** | Zasada, że decyzję o wyniku AI zawsze podejmuje człowiek |

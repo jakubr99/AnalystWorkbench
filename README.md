@@ -1,0 +1,42 @@
+# Analyst Workbench
+
+Projekt zaliczeniowy — szkolenie *AI-First Analityk Architekt*, wariant B (Aplikacja).
+
+Uniwersalne narzędzie analityka biznesowo-systemowego oparte na **żywym modelu wymagań** i operacjach AI zapisanych jako przenośne skille.
+
+## Zawartość
+
+```
+analyst-workbench/
+├── docs/
+│   └── analyst-workbench.md          ← dokument do oddania: kontekst, specyfikacja, architektura
+├── skills/                           ← skille operacji AI (działają w aplikacji i w Claude Code / claude.ai)
+│   ├── ba-gap-discovery/             ← luki w pytaniach do biznesu
+│   │   ├── SKILL.md
+│   │   └── references/               ← pakiety wiedzy: ogólny, bankowość
+│   ├── ba-story-quality/             ← ocena jakości user stories
+│   │   └── SKILL.md
+│   └── ba-consistency-check/         ← spójność między analitykami
+│       └── SKILL.md
+└── examples/kredyt-gotowkowy/
+    ├── wejscie/proces-i-storki.md    ← dane przykładowe (z celowo wprowadzonymi problemami)
+    └── wyniki/                       ← przykładowe wyniki działania każdego skilla
+```
+
+## Jak uruchomić skille
+
+**Claude Code (lokalnie):** skopiuj foldery z `skills/` do `.claude/skills/` w swoim projekcie (lub do `~/.claude/skills/`, aby były dostępne wszędzie). Następnie poproś np.: *„Znajdź luki w wymaganiach w pliku examples/kredyt-gotowkowy/wejscie/proces-i-storki.md”*.
+
+**claude.ai:** jeśli Twój plan obsługuje skille, spakuj folder wybranego skilla do ZIP i dodaj go w ustawieniach claude.ai (sekcja dotycząca skilli).
+
+**Aplikacja (docelowo):** skille publikowane przez Skills API i wywoływane przez orkiestrator AI — zob. `docs/analyst-workbench.md`, sekcja 7.5 i ADR-07.
+
+## Przykładowe wyniki
+
+| Skill | Wynik na danych przykładowych |
+|---|---|
+| `ba-gap-discovery` | 23 pytania do biznesu (6 krytycznych), m.in. brak danych wejściowych do oceny zdolności |
+| `ba-story-quality` | Średnia jakość 68/100, najczęstszy problem: brak scenariuszy negatywnych (6 z 9 storek) |
+| `ba-consistency-check` | 8 niespójności, m.in. limit 50 000 vs 80 000 zł, trzy nazwy tej samej osoby, luki na styku analityków |
+
+Wyniki wygenerował Claude, wykonując instrukcje skilli w sesji Claude Code.
