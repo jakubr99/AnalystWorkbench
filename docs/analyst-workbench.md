@@ -1,7 +1,7 @@
 # Analyst Workbench — żywy model wymagań wspierany przez AI
 
 > **Projekt zaliczeniowy** — szkolenie *AI-First Analityk Architekt*, wariant B (Aplikacja)
-> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.3 (2026-12-07)
+> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.4 (2026-12-07)
 > **Skille i przykładowe wyniki:** katalogi `skills/` i `examples/` w repozytorium projektu
 > **Prototyp:** https://claude.ai/artifact/4f3xK7WFusoxrJCAw31jGy (kod: `prototype/index.html`)
 
@@ -527,7 +527,7 @@ flowchart TB
 
 | Kontener | Odpowiedzialność | Technologia (propozycja) |
 |---|---|---|
-| Aplikacja webowa | UI: projekty, tablica procesu, graf, skrzynka propozycji, historia, dashboard | React, TypeScript, React Flow (graf), Mermaid, Recharts |
+| Aplikacja webowa | UI: projekty, tablica procesu, graf, skrzynka propozycji, historia, dashboard; serwowana przez API (ADR-10) | React, TypeScript, Vite, TanStack Query, typy z OpenAPI |
 | API aplikacji | CRUD modelu, uprawnienia, wersjonowanie, zapytania grafowe, powiadomienia | Python 3.13, FastAPI, SQLAlchemy 2, Alembic (ADR-08) |
 | Orkiestrator AI | Budowa kontekstu z grafu, szablony promptów, maskowanie PII, wywołanie modelu, walidacja wyjścia (JSON Schema), ponowienia | Python, SDK dostawcy LLM |
 | Rejestr skilli | Przechowuje skille (instrukcje, pakiety wiedzy, schematy wyjścia) z wersjami; publikuje zatwierdzone wersje do Skills API dostawcy LLM; przypisuje skill do typu operacji | Repozytorium Git + Skills API |
@@ -760,6 +760,26 @@ Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wy
 - **Decyzja:** warstwa AI za jednym interfejsem z trzema trybami: **MCP** — aplikacja udostępnia swoje dane i operacje jako narzędzia MCP, a analizę wykonuje Claude w narzędziu analityka (w ramach jego planu), zapisując wyniki do skrzynki propozycji; **API** — backend sam wywołuje model (Anthropic API, docelowo AWS Bedrock / Google Vertex AI) i uruchamia analizy automatycznie; **symulacja** — przewidywalne odpowiedzi do testów.
 - **Konsekwencje:** ➕ AI dostępne od pierwszego dnia bez klucza API; aplikacja pozostaje jedynym źródłem prawdy niezależnie od trybu; ➖ w trybie MCP aplikacja nie zna liczby tokenów — rejestruje operacje, ale dokładny koszt na dashboardzie (M9) jest dostępny tylko w trybie API; automatyczne analizy w tle wymagają trybu API.
 
+### ADR-10: Jedna aplikacja do wdrożenia i kontrakt API generowany z kodu
+- **Kontekst:** aplikacja ma być łatwa do uruchomienia i wdrożenia przez jedną osobę (także na serwerze demonstracyjnym), a interfejs i backend rozwijają się równolegle w każdej iteracji.
+- **Decyzja:** backend serwuje zbudowany interfejs React (jeden obraz Docker, jeden adres, brak problemów CORS); w trybie deweloperskim interfejs działa osobno z przekierowaniem zapytań do API. Typy TypeScript interfejsu są generowane z opisu OpenAPI backendu, a CI blokuje zmianę, jeśli kontrakt i typy się rozjadą.
+- **Alternatywy:** osobne wdrożenie interfejsu (np. CDN) — lepsza skalowalność statycznych plików, ale dwa wdrożenia i konfiguracja CORS; ręcznie pisane typy — ryzyko niezgodności z API.
+- **Konsekwencje:** ➕ jedno wdrożenie, prostsza konfiguracja, błąd w kontrakcie wychodzi przy kompilacji, a nie u użytkownika; ➖ przy dużym ruchu pliki statyczne warto przenieść do CDN — bez zmian w kodzie interfejsu.
+
+### ADR-11: Przenośność wdrożenia — demo na Render, produkcja u klienta
+- **Kontekst:** aplikacja ma być dostępna do klikania po każdej iteracji (autor nie uruchamia jej lokalnie), a docelowo wdrażana w środowiskach o różnych wymaganiach: od małych firm po banki z własną chmurą i regulacjami (DORA, wymogi nadzoru wobec chmury).
+- **Decyzja:** wersja demonstracyjna na platformie Render (region UE — Frankfurt), wdrażana automatycznie po każdym merge do `main`; konfiguracja w jednym pliku `render.yaml`. Aplikacja pozostaje niezależna od dostawcy: jeden obraz Docker, standardowy PostgreSQL, konfiguracja wyłącznie przez zmienne środowiskowe (w tym adres bazy w formacie hostingów). Do czasu wdrożenia logowania firmowego (OIDC) demo chroni hasło (HTTP Basic, generowane przez Render).
+- **Warianty wdrożenia:**
+
+| Wariant | Dla kogo | Jak |
+|---|---|---|
+| Render (PaaS) | demo, małe firmy, narzędzia wewnętrzne | `render.yaml`, wdrożenie po merge |
+| Infrastruktura europejska (np. OVH) | klienci wymagający dostawcy z UE | VPS + `docker compose` + serwer pośredniczący z HTTPS albo zarządzany Kubernetes + zarządzany PostgreSQL |
+| Chmura klienta (Azure, AWS, GCP) | średnie i duże firmy | obraz w rejestrze klienta, usługa kontenerowa + zarządzany PostgreSQL |
+| Serwery klienta | bank, sektor publiczny | obraz Docker + PostgreSQL w infrastrukturze i procedurach klienta |
+
+- **Konsekwencje:** ➕ zero administracji na etapie rozwoju, klikanie każdej iteracji, przeniesienie do innego środowiska bez zmian w kodzie; ➖ plan darmowy Render usypia aplikację po bezczynności (pierwsze wejście trwa dłużej) i ma ograniczenia bazy — do demonstracji wystarczy, produkcja wymaga planu płatnego lub innego wariantu; hasło HTTP Basic to zabezpieczenie demonstracyjne, nie produkcyjne.
+
 ---
 
 ## 9. Ryzyka i ograniczenia
@@ -781,7 +801,7 @@ Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wy
 
 ## 10. Przykład użycia — bankowość
 
-**Przestrzeń:** Departament Kredytów Detalicznych · **Projekt:** Cyfrowy kredyt gotówkowy · **Procesy:** *Wniosek kredytowy online*, *Wypłata środków* · **Analitycy:** A (kanał cyfrowy), B (scoring i decyzja), C (core banking).
+**Przestrzeń:** Departament Kredytów Detalicznych · **Projekt:** Cyfrowy kredyt gotówkowy · **Procesy:** *Wniosek kredytowy online*, *Wcześniejsza spłata kredytu* · **Analitycy:** A (kanał cyfrowy), B (scoring i decyzja), C (core banking).
 
 **Proces „Wniosek kredytowy online”:**
 ```mermaid
@@ -794,32 +814,33 @@ flowchart LR
     S6 --> S7[Wypłata środków]
 ```
 
-**Przebieg w AWB:**
+**Przebieg w AWB** (w nawiasach — gdzie to dziś działa: skill, prototyp, backend):
 
-1. **Discovery** — przed warsztatem AWB generuje m.in. pytania:
+1. **Discovery** *(skill `ba-gap-discovery`)* — przed warsztatem AWB generuje 23 pytania, w tym 6 krytycznych, m.in.:
    - *(S2)* „Jaka jest podstawa przetwarzania i treść zgody na zapytanie do BIK? Co, jeśli klient jej nie udzieli?”
    - *(S3)* „Jaki jest maksymalny czas oczekiwania na odpowiedź z BIK i co widzi klient po przekroczeniu?”
    - *(S4)* „Czy istnieje ścieżka decyzji manualnej (underwriter) i jak klient jest o niej informowany?”
    - *(S6)* „Jakie dokumenty informacyjne muszą być przekazane przed zawarciem umowy i w jakiej formie?”
-2. **Zasilanie** — analityk A wgrywa transkrypt warsztatu → 14 propozycji (9 storek, 3 reguły, 2 pojęcia), zaakceptowano 11, poprawiono 2, odrzucono 1.
-3. **Consistency** — wykryto: analityk A używa „Wnioskodawca”, analityk B „Klient” dla tego samego pojęcia; reguła limitu kwoty online 50 tys. zł (A) vs 80 tys. zł (B) → konflikt do uzgodnienia, decyzja zapisana jako artefakt.
-4. **Proces i zależności** — „Prezentacja oferty” (sprint 5) zależy od „Scoring klienta” (sprint 7) → ostrzeżenie i propozycja przesunięcia.
-5. **Aktualność** — po decyzji biznesu limit zmieniony na 60 tys. zł → 4 storki „do przeglądu”, AI proponuje poprawki AC w 3, w 1 „bez wpływu”.
-6. **Dashboard** — analityk widzi, że analiza spójności to 40% kosztu tygodnia; **AI Coach** rekomenduje uruchamianie jej zbiorczo raz dziennie zamiast po każdej zmianie i zawężenie kontekstu do procesu.
+2. **Zasilanie** *(prototyp; w aplikacji — iteracja 2)* — analityk A wgrywa fragment transkryptu warsztatu → 5 propozycji (2 storki, 1 reguła, 1 pytanie otwarte, 1 pojęcie), każda z cytatem źródła; analityk akceptuje lub odrzuca każdą z nich.
+3. **Consistency** *(skill `ba-consistency-check`)* — 8 niespójności, m.in.: trzy nazwy tej samej osoby („Wnioskodawca” u A, „Klient” u B, „Kredytobiorca” u C); limit kwoty online 50 tys. zł (A) vs 80 tys. zł (B) → konflikt do uzgodnienia, decyzja zapisana jako artefakt; luki na styku analityków (dane do oceny zdolności, zaakceptowana oferta → umowa).
+4. **Proces i zależności** *(skill `ba-consistency-check`, K-03)* — „Prezentacja oferty” (sprint 5) zależy od decyzji kredytowej i scoringu (sprint 7) → ostrzeżenie i propozycja przesunięcia.
+5. **Aktualność** *(backend — działa; prototyp)* — po decyzji biznesu reguła R-01 zmieniona na 60 tys. zł → 3 storki „do przeglądu” (A-01, A-04, B-03), a analiza wpływu wskazuje dodatkowo C-01 na drugim poziomie zależności; w docelowej wersji AI proponuje poprawki kryteriów akceptacji lub stwierdza „bez wpływu”.
+6. **Dashboard** *(prototyp, dane symulowane)* — analityk widzi, że analiza spójności to 38% kosztu w ostatnich 14 dniach; **AI Coach** rekomenduje uruchamianie jej zbiorczo raz dziennie zamiast po każdej zmianie i zawężenie kontekstu do procesu.
 
 ---
 
 ## 11. Plan realizacji i stan prac
 
-Aplikacja jest budowana jako fundament pod użycie produkcyjne, w etapach. Kod: `backend/` (API), `prototype/` (klikalny prototyp interfejsu), `skills/` (operacje AI).
+Aplikacja jest budowana jako fundament pod użycie produkcyjne, **iteracyjnie**: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend + interfejs + testy), kończy się pull requestem z instrukcją sprawdzenia, a uwagi autora z przeglądu trafiają do backlogu kolejnych iteracji. Przebieg iteracji i backlog uwag: `docs/iteracje.md`. Kod: `backend/` (API), `frontend/` (interfejs), `prototype/` (pierwotny klikalny prototyp), `skills/` (operacje AI).
 
-| Etap | Zakres | Stan |
+| Iteracja | Zakres | Stan |
 |---|---|---|
 | **0. Fundamenty** | Model domeny (przestrzeń → projekt → proces → krok → artefakt → wersja → relacja), REST API (21 endpointów, OpenAPI), role i uprawnienia (RBAC), wersjonowanie artefaktów, aktualność (podejrzane powiązania), analiza wpływu (rekurencyjne zapytanie w PostgreSQL), dziennik audytu tylko do dopisywania (blokada w bazie), migracje, dane przykładowe, testy na prawdziwej bazie, Docker Compose, CI | ✅ gotowe |
-| **1. Framework importu** | Wspólny kontrakt konektora i potok: źródło → przechowalnia → mapowanie → podgląd → zatwierdzenie; idempotencja (system źródłowy + identyfikator zewnętrzny); pliki (DOCX, PDF, MD, TXT, VTT), CSV/XLSX z mapowaniem kolumn, BPMN XML, format wymiany AWB-JSON | planowany |
-| **2. Integracje zewnętrzne** | Konektory: Jira, Confluence, SharePoint/Teams, zewnętrzna baza PostgreSQL (zapytanie tylko do odczytu); szyfrowane dane dostępowe; synchronizacja w tle | planowany |
-| **3. Warstwa AI** | Tryby MCP / API / symulacja (ADR-09), orkiestrator skilli, skrzynka propozycji, pomiar zużycia, outbox i workery (ADR-04) | planowany |
-| **4. Interfejs i moduły** | Aplikacja React na prawdziwym API (ekrany z prototypu), moduły Aktualność i Zależności, uwierzytelnianie OIDC | planowany |
+| **1. Interfejs na prawdziwym API** | Aplikacja React: wybór przestrzeni/projektu/procesu, tablica procesu, szczegóły artefaktu z wersjami i relacjami, edycja i dodawanie storek, przegląd aktualności, analiza wpływu, historia, role w interfejsie; front serwowany przez backend (jeden obraz, ADR-10); testy end-to-end w przeglądarce | ✅ gotowe (do przeglądu) |
+| **2. Import** | Wspólny kontrakt konektora i potok: źródło → przechowalnia → mapowanie → podgląd → zatwierdzenie (kreator w interfejsie); idempotencja; pliki (DOCX, PDF, MD, TXT, VTT), CSV/XLSX, BPMN XML, format wymiany AWB-JSON | planowany |
+| **3. Integracje zewnętrzne** | Konektory: Jira, Confluence, SharePoint/Teams, zewnętrzna baza PostgreSQL jako źródło (zapytanie tylko do odczytu); szyfrowane dane dostępowe; synchronizacja w tle | planowany |
+| **4. Warstwa AI** | Tryby MCP / API / symulacja (ADR-09), orkiestrator skilli, skrzynka propozycji, dashboard zużycia, outbox i workery (ADR-04) | planowany |
+| **Kolejne** | Moduły Zależności i Spójność w interfejsie, uwierzytelnianie OIDC, poprawki z backlogu uwag | planowany |
 
 **Weryfikacja etapu 0:** 19 testów automatycznych na PostgreSQL (migracje w górę i w dół, uprawnienia, wersjonowanie, propagacja zmian, analiza wpływu z cyklami, niezmienność audytu). Scenariusz z sekcji 10 — zmiana reguły R-01 — odtworzony przez API na danych przykładowych: do przeglądu trafiają A-01, A-04 i B-03, a analiza wpływu wskazuje dodatkowo C-01 (poziom 2).
 

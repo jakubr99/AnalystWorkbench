@@ -8,17 +8,13 @@ API żywego modelu wymagań: przestrzenie robocze, projekty, procesy, artefakty 
 
 ### Docker (najprościej)
 
-Z katalogu głównego repozytorium:
+Z katalogu głównego repozytorium — obraz zawiera backend i zbudowany interfejs, dane przykładowe ładują się przy pierwszym starcie:
 
 ```bash
 docker compose up --build
 ```
 
-```bash
-docker compose exec backend python -m app.seed.kredyt
-```
-
-API: http://localhost:8000/docs (interaktywna dokumentacja Swagger).
+Aplikacja: http://localhost:8000 · API: http://localhost:8000/docs (interaktywna dokumentacja Swagger).
 
 ### Bez Dockera
 
@@ -51,6 +47,11 @@ Zmienne środowiskowe z prefiksem `AWB_` (lub plik `.env`):
 | `AWB_AUTH_MODE` | `dev` | `dev` — użytkownik z nagłówka `X-User-Email` (tylko rozwój i testy); `oidc` — planowany (etap 4) |
 | `AWB_FRESHNESS_PROPAGATION_DEPTH` | `1` | Jak daleko w grafie propagować flagę „do przeglądu” |
 | `AWB_IMPACT_MAX_DEPTH` | `5` | Maksymalna głębokość analizy wpływu |
+| `AWB_FRONTEND_DIST` | `../frontend/dist` | Katalog zbudowanego interfejsu; jeśli istnieje, backend serwuje go pod `/` |
+| `AWB_SEED_ON_START` | `false` | Załaduj dane przykładowe przy starcie, jeśli ich nie ma |
+| `AWB_DEMO_PASSWORD` | — | Hasło do publicznej wersji demonstracyjnej (HTTP Basic); puste = brak blokady |
+
+Adres bazy w formacie `postgres://…` (typowy dla hostingów) jest akceptowany.
 
 ## Testy
 

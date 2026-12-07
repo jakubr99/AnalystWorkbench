@@ -63,6 +63,21 @@ DEPENDENCY_RELATIONS = frozenset(
 )
 
 
+# Etykiety relacji do komunikatów dla użytkownika (np. w historii zmian).
+RELATION_LABEL_PL = {
+    RelationType.realizes: "realizuje",
+    RelationType.depends_on: "zależy od",
+    RelationType.applies: "stosuje regułę",
+    RelationType.uses_term: "używa pojęcia",
+    RelationType.touches: "dotyka komponentu",
+    RelationType.consumes: "konsumuje",
+    RelationType.produces: "produkuje",
+    RelationType.blocks: "blokuje",
+    RelationType.constrained_by: "jest ograniczony przez",
+    RelationType.derived_from: "wywodzi się z",
+}
+
+
 class RelationStatus(StrEnum):
     ok = "ok"
     suspect = "suspect"  # cel zmienił się od chwili powiązania
