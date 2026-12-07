@@ -9,7 +9,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 0 | Fundamenty backendu: model domeny, API, uprawnienia, wersje, aktualność, analiza wpływu, audyt, Docker, CI | [#1](https://github.com/jakubr99/AnalystWorkbench/pull/1) | ✅ połączona 2026-12-07 |
 | 1 | Interfejs React na prawdziwym API: tablica procesu, szczegóły artefaktu, edycja, przegląd aktualności, wpływ zmian, historia, role; jeden obraz Docker; testy end-to-end; wdrożenie demo na Render | [#2](https://github.com/jakubr99/AnalystWorkbench/pull/2) | ✅ połączona 2026-12-07 |
 | 2 | Odpowiedź na przegląd iteracji 1: wersja systemu, wygląd i motywy, historia zmian i notatki, powiązania w interfejsie, widoki tablicy, biblioteka projektu, tworzenie artefaktów, wyodrębnianie reguł; baza demo w Neon | [#3](https://github.com/jakubr99/AnalystWorkbench/pull/3) | ✅ połączona 2026-12-08 |
-| 3 | Odpowiedź na przegląd iteracji 2: statusy storek z przepływem i kontrolą DoR, pytania do biznesu per storka, edytor z formatowaniem, tabelami i grafikami, menu użytkownika, zwarta historia, „Do aktualizacji” | [PR 4](https://github.com/jakubr99/AnalystWorkbench/pull/4) | do przeglądu |
+| 3 | Odpowiedź na przegląd iteracji 2: statusy storek z przepływem i kontrolą DoR, pytania do biznesu per storka, edytor z formatowaniem, tabelami i grafikami, menu użytkownika, zwarta historia, „Do aktualizacji” | [PR 4](https://github.com/jakubr99/AnalystWorkbench/pull/4) | ✅ połączona 2026-12-08 |
 
 ## Backlog uwag
 
@@ -42,6 +42,18 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 23 | 2026-12-08 | Historia za długa → zwarte wpisy, grupowanie po dniach, filtry, stronicowanie | przegląd iteracji 2 | zrobiona (iteracja 3) |
 | 24 | 2026-12-08 | Wizja: AWB jako wspólny front pracy analitycznej z AI (spójność zespołu zamiast prywatnych Copilotów); storki po zatwierdzeniu trafiają do Jiry/Confluence → ADR-13, teza w kontekście biznesowym | rozmowa | zrobiona (dokument v0.6) |
 | 25 | 2026-12-08 | Termin oddania: połowa stycznia → plan iteracji 3–7 (sekcja 11 dokumentu) | rozmowa | zrobiona (plan) |
+| 26 | 2026-12-08 | Menu użytkownika (rola, przełącznik, motyw) — przyjęte bez uwag | przegląd iteracji 3 | zrobiona (iteracja 3) |
+| 27 | 2026-12-08 | „+ Dodaj user story” otwiera formularz z wyborem dowolnego typu — myli. Rozdzielić: na Procesie tylko user story, w Bibliotece „Dodaj element biblioteki” (reguła, pojęcie, …) | przegląd iteracji 3 | nowa |
+| 28 | 2026-12-08 | Przy tworzeniu elementu biblioteki — opcjonalne powiązanie od razu ze storkami (wielowybór) | przegląd iteracji 3 | nowa |
+| 29 | 2026-12-08 | Historia (zakładka i storka): długich wpisów nie da się rozwinąć; „szczegóły” powtarzają treść wpisu (np. zmiana statusu) → „rozwiń” dla obciętych wpisów, szczegóły tylko gdy wnoszą coś nowego (np. różnica treści) | przegląd iteracji 3 | nowa |
+| 30 | 2026-12-08 | Błąd: w widoku pytań filtry „Niezamknięte” i „otwarte” podświetlają i filtrują się razem | przegląd iteracji 3 | nowa |
+| 31 | 2026-12-08 | Adresat pytania: pole „trochę lista, trochę tekst” działa dziwnie → stała lista adresatów z wielowyborem (klik/odklik) | przegląd iteracji 3 | nowa |
+| 32 | 2026-12-08 | Widok pytań: usunąć „Grupuj według adresata”; przy wielu adresatach grupowanie dublowałoby pytania → do decyzji: bez grupowania + filtr adresatów | przegląd iteracji 3 | nowa |
+| 33 | 2026-12-08 | Graf powiązań — wizualizacja zależności między storkami i elementami biblioteki | pytanie z przeglądu iteracji 3 | nowa |
+| 34 | 2026-12-08 | Podpowiedź „wynieś do biblioteki”: ta sama treść (warunek, parametr) w wielu storkach → propozycja elementu reużywalnego | pytanie z przeglądu iteracji 3 | nowa |
+| 35 | 2026-12-08 | Zasada: skrypty deterministyczne wszędzie, gdzie się da; model tylko tam, gdzie potrzebny jest język/ocena | sugestia z przeglądu iteracji 3 | nowa (ADR) |
+| 36 | 2026-12-08 | Zużycie tokenów i AI Coach: kto liczy — model czy skrypt? | pytanie z przeglądu iteracji 3 | nowa (odpowiedź w rozmowie) |
+| 37 | 2026-12-08 | Czy budujemy agentów? Jakie nowe skille? | pytanie z przeglądu iteracji 3 | nowa (odpowiedź w rozmowie) |
 
 ## Iteracja 1 — jak sprawdzić
 
