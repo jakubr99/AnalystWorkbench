@@ -2,6 +2,7 @@
 
 import uuid
 from dataclasses import dataclass
+from enum import Enum
 from typing import Any
 
 from fastapi import HTTPException, status
@@ -16,15 +17,27 @@ from app.models import (
     ArtifactType,
     ArtifactVersion,
     Origin,
+    ProcessStep,
     Relation,
     RelationStatus,
     RelationType,
     User,
 )
-from app.models.enums import RELATION_LABEL_PL
+from app.models.enums import RELATION_LABEL_PL, STATUS_LABEL_PL
 from app.services import audit
 
 CONTENT_FIELDS = ("title", "body", "attributes")
+META_FIELDS = ("status", "step_id", "owner_id", "category")
+FIELD_LABELS = {
+    "title": "tytuł",
+    "body": "treść",
+    "status": "status",
+    "step_id": "krok procesu",
+    "owner_id": "właściciel",
+    "category": "kategoria",
+}
+ATTRIBUTE_LABELS = {"acceptance_criteria": "kryteria akceptacji", "sprint": "sprint"}
+_MAX_VALUE = 2000
 
 
 def current_version(session: Session, artifact: Artifact) -> ArtifactVersion:
@@ -64,6 +77,7 @@ def create_artifact(
     external_id: str | None = None,
     origin: Origin = Origin.human,
     change_note: str | None = None,
+    category: str | None = None,
 ) -> Artifact:
     if session.scalar(select(Artifact.id).where(Artifact.workspace_id == workspace_id, Artifact.key == key)):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Artefakt o kluczu „{key}” już istnieje w tej przestrzeni.")
@@ -79,6 +93,7 @@ def create_artifact(
         owner_id=owner_id,
         source_system=source_system,
         external_id=external_id,
+        category=category,
         current_version=1,
     )
     session.add(artifact)
@@ -117,6 +132,41 @@ class UpdateResult:
     flagged: list[Artifact]
 
 
+def _display(session: Session, field: str, value: Any) -> Any:
+    """Wartość czytelna dla człowieka (nazwa kroku/osoby zamiast identyfikatora, polski status)."""
+    if value is None:
+        return None
+    if field == "step_id":
+        step = session.get(ProcessStep, value)
+        return f"{step.code} {step.name}" if step else str(value)
+    if field == "owner_id":
+        user = session.get(User, value)
+        return user.display_name if user else str(value)
+    if field == "status":
+        return STATUS_LABEL_PL.get(str(value.value if isinstance(value, Enum) else value), str(value))
+    if isinstance(value, str) and len(value) > _MAX_VALUE:
+        return value[:_MAX_VALUE] + "…"
+    return value
+
+
+def _is_short(value: Any) -> bool:
+    return value is None or isinstance(value, int | float) or (isinstance(value, str) and len(value) <= 40)
+
+
+def _describe(changes: list[dict[str, Any]]) -> str:
+    """Krótki opis zmian do historii, np. „sprint: 7 → 8, kryteria akceptacji”."""
+    parts = []
+    for c in changes:
+        if _is_short(c["before"]) and _is_short(c["after"]):
+            parts.append(
+                f"{c['label']}: {c['before'] if c['before'] is not None else '—'} → "
+                f"{c['after'] if c['after'] is not None else '—'}"
+            )
+        else:
+            parts.append(c["label"])
+    return ", ".join(parts)
+
+
 def update_artifact(
     session: Session,
     artifact: Artifact,
@@ -124,24 +174,59 @@ def update_artifact(
     *,
     actor: User | None,
     origin: Origin = Origin.human,
+    propagate: bool = True,
 ) -> UpdateResult:
-    """Zmiana treści → nowa wersja + oznaczenie zależnych artefaktów do przeglądu. Metadane → bez wersji."""
+    """Zmiana treści → nowa wersja + oznaczenie zależnych artefaktów do przeglądu. Metadane → bez wersji.
+
+    Każda zmiana trafia do historii z wartościami „było → jest”.
+    """
     note = changes.pop("change_note", None)
     cur = current_version(session, artifact)
     content = {f: changes[f] for f in CONTENT_FIELDS if f in changes and changes[f] != getattr(cur, f)}
 
-    meta_changed: dict[str, Any] = {}
-    for field in ("status", "step_id", "owner_id"):
+    diff: list[dict[str, Any]] = []
+    for field in ("title", "body"):
+        if field in content:
+            diff.append(
+                {
+                    "field": field,
+                    "label": FIELD_LABELS[field],
+                    "before": _display(session, field, getattr(cur, field)),
+                    "after": _display(session, field, content[field]),
+                }
+            )
+    if "attributes" in content:
+        old, new = cur.attributes or {}, content["attributes"] or {}
+        for key in sorted(set(old) | set(new)):
+            if old.get(key) != new.get(key):
+                diff.append(
+                    {
+                        "field": f"attributes.{key}",
+                        "label": ATTRIBUTE_LABELS.get(key, key),
+                        "before": old.get(key),
+                        "after": new.get(key),
+                    }
+                )
+
+    meta_diff: list[dict[str, Any]] = []
+    for field in META_FIELDS:
         if field in changes and changes[field] != getattr(artifact, field):
             if field == "step_id":
                 _check_step(session, artifact.project_id, changes[field])
-            meta_changed[field] = changes[field]
+            meta_diff.append(
+                {
+                    "field": field,
+                    "label": FIELD_LABELS[field],
+                    "before": _display(session, field, getattr(artifact, field)),
+                    "after": _display(session, field, changes[field]),
+                }
+            )
             setattr(artifact, field, changes[field])
 
     flagged: list[Artifact] = []
     if content:
         artifact.current_version += 1
-        new = ArtifactVersion(
+        new_version = ArtifactVersion(
             artifact_id=artifact.id,
             version=artifact.current_version,
             title=content.get("title", cur.title),
@@ -151,8 +236,8 @@ def update_artifact(
             change_note=note,
             created_by=actor.id if actor else None,
         )
-        artifact.title = new.title
-        session.add(new)
+        artifact.title = new_version.title
+        session.add(new_version)
         session.flush()
         audit.record(
             session,
@@ -162,11 +247,13 @@ def update_artifact(
             action="artifact.updated",
             entity_type="artifact",
             entity_id=artifact.id,
-            summary=f"Zmieniono {artifact.key} (wersja {artifact.current_version})" + (f": {note}" if note else ""),
-            data={"version": artifact.current_version, "fields": sorted(content)},
+            summary=f"Zmieniono {artifact.key} (wersja {artifact.current_version}): {_describe(diff)}"
+            + (f" — „{note}”" if note else ""),
+            data={"version": artifact.current_version, "changes": diff, "note": note},
         )
-        flagged = propagate_change(session, artifact, actor=actor)
-    if meta_changed:
+        if propagate:
+            flagged = propagate_change(session, artifact, actor=actor)
+    if meta_diff:
         audit.record(
             session,
             workspace_id=artifact.workspace_id,
@@ -175,8 +262,8 @@ def update_artifact(
             action="artifact.metadata_changed",
             entity_type="artifact",
             entity_id=artifact.id,
-            summary=f"Zmieniono metadane {artifact.key}: {', '.join(sorted(meta_changed))}",
-            data={k: str(v) if v is not None else None for k, v in meta_changed.items()},
+            summary=f"Zmieniono {artifact.key}: {_describe(meta_diff)}",
+            data={"changes": meta_diff},
         )
     return UpdateResult(artifact=artifact, new_version=bool(content), flagged=flagged)
 
@@ -211,7 +298,13 @@ def propagate_change(session: Session, changed: Artifact, *, actor: User | None)
             entity_type="artifact",
             entity_id=changed.id,
             summary=f"Zmiana {changed.key}: do przeglądu {', '.join(a.key for a in flagged)}",
-            data={"trigger": changed.key, "flagged": [a.key for a in flagged], "by": str(actor.id) if actor else None},
+            data={
+                "trigger": changed.key,
+                "trigger_version": changed.current_version,
+                "flagged": [a.key for a in flagged],
+                "flagged_ids": [str(a.id) for a in flagged],
+                "by": str(actor.id) if actor else None,
+            },
         )
     return flagged
 
@@ -279,6 +372,7 @@ def create_relation(
         entity_type="relation",
         entity_id=rel.id,
         summary=f"Powiązano: {source.key} {RELATION_LABEL_PL[type]} {target.key}",
+        data={"source_id": str(source.id), "target_id": str(target.id), "type": type.value},
     )
     return rel
 
@@ -309,3 +403,71 @@ def impact(session: Session, root: Artifact, *, max_depth: int) -> list[tuple[Ar
         return []
     by_id = {a.id: a for a in session.scalars(select(Artifact).where(Artifact.id.in_([r.id for r in rows])))}
     return sorted(((by_id[r.id], r.depth) for r in rows), key=lambda x: (x[1], x[0].key))
+
+
+def extract_rule(
+    session: Session,
+    story: Artifact,
+    *,
+    actor: User,
+    criterion_index: int,
+    key: str,
+    title: str | None,
+    category: str | None,
+    workspace_level: bool,
+) -> Artifact:
+    """Punkt kryteriów akceptacji → osobna reguła powiązana ze storką (jedno źródło prawdy dla wielu storek).
+
+    Storka dostaje nową wersję z odnośnikiem do reguły; zależnych storek nie oznaczamy do przeglądu,
+    bo sens wymagania się nie zmienia.
+    """
+    cur = current_version(session, story)
+    criteria = list((cur.attributes or {}).get("acceptance_criteria") or [])
+    if not 0 <= criterion_index < len(criteria):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Nie ma takiego punktu kryteriów akceptacji.")
+    text_ = str(criteria[criterion_index])
+    rule = create_artifact(
+        session,
+        actor=actor,
+        workspace_id=story.workspace_id,
+        project_id=None if workspace_level else story.project_id,
+        type=ArtifactType.rule,
+        key=key,
+        title=title or text_,
+        body=text_,
+        category=category,
+        owner_id=story.owner_id,
+        change_note=f"Wyodrębniono z {story.key}",
+    )
+    criteria[criterion_index] = f"{text_} (reguła {key})"
+    update_artifact(
+        session,
+        story,
+        {
+            "attributes": {**(cur.attributes or {}), "acceptance_criteria": criteria},
+            "change_note": f"Wyodrębniono regułę {key}",
+        },
+        actor=actor,
+        propagate=False,
+    )
+    create_relation(session, actor=actor, type=RelationType.applies, source=story, target=rule)
+    return rule
+
+
+def add_note(session: Session, artifact: Artifact, *, actor: User, text_: str):
+    from app.models import ArtifactNote
+
+    note = ArtifactNote(artifact_id=artifact.id, author_id=actor.id, text=text_)
+    session.add(note)
+    session.flush()
+    preview = text_ if len(text_) <= 80 else text_[:80] + "…"
+    audit.record(
+        session,
+        workspace_id=artifact.workspace_id,
+        actor=actor,
+        action="note.added",
+        entity_type="artifact",
+        entity_id=artifact.id,
+        summary=f"Notatka do {artifact.key}: {preview}",
+    )
+    return note

@@ -1,19 +1,41 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import type { Artifact, Relation, Schemas, Version } from "../api/client";
+import type { Artifact, AuditEvent, Member, Relation, Schemas, Version } from "../api/client";
 import {
+  useAddNote,
   useArtifact,
+  useArtifactHistory,
+  useArtifacts,
+  useCategories,
+  useCreateRelation,
+  useDeleteRelation,
+  useExtractRule,
   useImpact,
   useMembers,
+  useNotes,
+  useProcesses,
   useRelations,
   useReviewArtifact,
   useUpdateArtifact,
   useVersions,
 } from "../api/hooks";
-import { acceptanceCriteria, canEdit, formatDate, ORIGIN_LABEL, RELATION_LABEL, STATUS_LABEL, TYPE_LABEL } from "../lib/labels";
-import { useMyRole } from "../lib/context";
+import { useCtx, useMyRole } from "../lib/context";
+import {
+  acceptanceCriteria,
+  canEdit,
+  formatDate,
+  nextKey,
+  ORIGIN_LABEL,
+  pluralPl,
+  RELATION_LABEL,
+  RELATION_OPTIONS,
+  STATUS_LABEL,
+  TYPE_LABEL,
+} from "../lib/labels";
+import { Avatar, TypePill } from "./Avatar";
+import { useOpenArtifact } from "../lib/navigation";
 
-type Tab = "relations" | "versions" | "impact";
+type Tab = "relations" | "history" | "notes" | "versions" | "impact";
 
 /** Panel szczegółów artefaktu — otwierany parametrem ?a=<id>, więc da się go podlinkować. */
 export function ArtifactDrawer() {
@@ -26,7 +48,7 @@ export function ArtifactDrawer() {
   };
   useEffect(() => {
     if (!id) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector(".modal") && close();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
@@ -41,34 +63,53 @@ export function ArtifactDrawer() {
   );
 }
 
-function DrawerContent({ id, close }: { id: string; close: () => void }) {
-  const artifact = useArtifact(id);
-  const relations = useRelations(id);
-  const members = useMembers(artifact.data?.workspace_id);
-  const role = useMyRole(artifact.data?.workspace_id);
-  const [tab, setTab] = useState<Tab>("relations");
-  const [editing, setEditing] = useState(false);
+function useToast() {
   const [toast, setToast] = useState<string | null>(null);
-
   useEffect(() => {
     if (!toast) return;
     const t = setTimeout(() => setToast(null), 6000);
     return () => clearTimeout(t);
   }, [toast]);
+  return [toast, setToast] as const;
+}
+
+function DrawerContent({ id, close }: { id: string; close: () => void }) {
+  const { projectId: routeProjectId } = useCtx();
+  const artifact = useArtifact(id);
+  const relations = useRelations(id);
+  const notes = useNotes(id);
+  const members = useMembers(artifact.data?.workspace_id);
+  const projectId = artifact.data?.project_id ?? routeProjectId;
+  const processes = useProcesses(projectId ?? undefined);
+  const role = useMyRole(artifact.data?.workspace_id);
+  const [tab, setTab] = useState<Tab>("relations");
+  const [editing, setEditing] = useState(false);
+  const [toast, setToast] = useToast();
 
   if (artifact.isPending) return <p className="muted">Ładowanie…</p>;
   if (artifact.isError) return <p className="error">{artifact.error.message}</p>;
   const a = artifact.data;
-  const owner = members.data?.find((m) => m.user.id === a.owner_id)?.user.display_name;
-  const ac = acceptanceCriteria(a.attributes as Record<string, unknown>);
-  const sprint = (a.attributes as Record<string, unknown>).sprint;
+  const attrs = a.attributes as Record<string, unknown>;
+  const sprint = attrs.sprint;
   const editable = canEdit(role);
+  const canNote = !!role && role !== "viewer";
+  const steps = (processes.data ?? []).flatMap((p) => p.steps);
+  const step = steps.find((s) => s.id === a.step_id);
+  const owner = members.data?.find((m) => m.user.id === a.owner_id)?.user.display_name;
+
+  const tabs: [Tab, string, number | null][] = [
+    ["relations", "Powiązania", relations.data?.length ?? null],
+    ["history", "Historia zmian", null],
+    ["notes", "Notatki", notes.data?.length ?? null],
+    ["versions", "Wersje", a.current_version],
+    ["impact", "Wpływ zmiany", null],
+  ];
 
   return (
     <>
       <div className="drawer-head">
         <div>
-          <span className="muted small">{TYPE_LABEL[a.type]}</span>
+          <TypePill type={a.type} label={TYPE_LABEL[a.type]} />
           <h2>
             {a.key} · {a.title}
           </h2>
@@ -79,10 +120,22 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
       </div>
       <div className="meta-row">
         <span className="chip">wersja {a.current_version}</span>
-        <span className="chip">{STATUS_LABEL[a.status]}</span>
+        {a.status !== "active" && <span className="chip">{STATUS_LABEL[a.status]}</span>}
+        {step && <span className="chip brand">Krok {step.code} · {step.name}</span>}
         {typeof sprint === "number" && <span className="chip">sprint {sprint}</span>}
-        {owner && <span>właściciel: {owner}</span>}
-        {a.source_system && <span>źródło: {a.source_system}</span>}
+        {a.category && <span className="chip">{a.category}</span>}
+        {!a.project_id && <span className="chip">wspólny dla przestrzeni</span>}
+        {a.used_by_count > 0 && (
+          <span className="chip">
+            używany przez {a.used_by_count} {pluralPl(a.used_by_count, "element", "elementy", "elementów")}
+          </span>
+        )}
+        {owner && (
+          <span className="row" style={{ gap: 6 }}>
+            <Avatar members={members.data} userId={a.owner_id} />
+            {owner}
+          </span>
+        )}
       </div>
 
       {a.review_required && relations.data && (
@@ -92,54 +145,35 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
       {editing ? (
         <EditForm
           a={a}
+          members={members.data}
+          steps={steps}
+          projectId={projectId ?? undefined}
           onCancel={() => setEditing(false)}
           onSaved={(res) => {
             setEditing(false);
             const flagged = res.flagged_for_review ?? [];
             setToast(
               res.current_version > a.current_version
-                ? `Zapisano wersję ${res.current_version}.` +
-                    (flagged.length ? ` Do przeglądu: ${flagged.map((f) => f.key).join(", ")}.` : "")
+                ? `Zapisano wersję ${res.current_version}.` + (flagged.length ? ` Do przeglądu: ${flagged.map((f) => f.key).join(", ")}.` : "")
                 : "Zapisano zmiany.",
             );
           }}
         />
       ) : (
-        <>
-          {a.body && <p className="body-text">{a.body}</p>}
-          {ac.length > 0 && (
-            <>
-              <h3>Kryteria akceptacji</h3>
-              <ol>
-                {ac.map((c, i) => (
-                  <li key={i}>{c}</li>
-                ))}
-              </ol>
-            </>
-          )}
-          {!a.body && ac.length === 0 && <p className="muted">Brak treści.</p>}
-          {editable && (
-            <button className="btn" onClick={() => setEditing(true)}>
-              Edytuj
-            </button>
-          )}
-        </>
+        <Content a={a} editable={editable} projectId={projectId ?? undefined} onExtracted={(key) => setToast(`Utworzono regułę ${key} i powiązano ją z ${a.key}.`)} onEdit={() => setEditing(true)} />
       )}
 
       <div className="subtabs" role="tablist">
-        {(
-          [
-            ["relations", "Powiązania"],
-            ["versions", "Wersje"],
-            ["impact", "Wpływ zmiany"],
-          ] as [Tab, string][]
-        ).map(([k, label]) => (
+        {tabs.map(([k, label, count]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>
             {label}
+            {count !== null && count > 0 && <span className="count">{count}</span>}
           </button>
         ))}
       </div>
-      {tab === "relations" && <Relations id={a.id} relations={relations.data} />}
+      {tab === "relations" && <Relations a={a} relations={relations.data} editable={editable} projectId={projectId ?? undefined} />}
+      {tab === "history" && <History id={a.id} members={members.data} />}
+      {tab === "notes" && <Notes id={a.id} members={members.data} canNote={canNote} />}
       {tab === "versions" && <Versions id={a.id} />}
       {tab === "impact" && <Impact id={a.id} />}
       {toast && (
@@ -151,8 +185,121 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
   );
 }
 
+/* ------------------------------------------------------------ treść i wyodrębnianie reguły */
+
+function Content({ a, editable, projectId, onEdit, onExtracted }: { a: Artifact; editable: boolean; projectId?: string; onEdit: () => void; onExtracted: (key: string) => void }) {
+  const ac = acceptanceCriteria(a.attributes as Record<string, unknown>);
+  const [extracting, setExtracting] = useState<number | null>(null);
+  return (
+    <>
+      {a.body && <p className="body-text">{a.body}</p>}
+      {ac.length > 0 && (
+        <>
+          <h3>Kryteria akceptacji</h3>
+          <ol className="ac">
+            {ac.map((c, i) => (
+              <li key={i}>
+                {c}
+                {editable && a.type === "story" && !/\(reguła [^)]+\)$/.test(c) && (
+                  <button className="btn link small act" onClick={() => setExtracting(i)} title="Wydziel ten punkt jako regułę współdzieloną przez wiele storek">
+                    → reguła
+                  </button>
+                )}
+              </li>
+            ))}
+          </ol>
+          {extracting !== null && projectId && (
+            <ExtractRuleForm
+              a={a}
+              index={extracting}
+              text={ac[extracting]}
+              projectId={projectId}
+              onCancel={() => setExtracting(null)}
+              onDone={(key) => {
+                setExtracting(null);
+                onExtracted(key);
+              }}
+            />
+          )}
+        </>
+      )}
+      {!a.body && ac.length === 0 && <p className="muted">Brak treści.</p>}
+      {editable && (
+        <button className="btn" onClick={onEdit}>
+          Edytuj
+        </button>
+      )}
+    </>
+  );
+}
+
+function ExtractRuleForm({ a, index, text, projectId, onCancel, onDone }: { a: Artifact; index: number; text: string; projectId: string; onCancel: () => void; onDone: (key: string) => void }) {
+  const all = useArtifacts(projectId);
+  const categories = useCategories(projectId);
+  const extract = useExtractRule(a.id);
+  const suggested = useMemo(() => nextKey((all.data ?? []).map((x) => x.key), "R-"), [all.data]);
+  const [key, setKey] = useState<string | null>(null);
+  const [title, setTitle] = useState(text);
+  const [category, setCategory] = useState("");
+  const [shared, setShared] = useState(false);
+  const k = key ?? suggested;
+  return (
+    <form
+      className="inline-form form"
+      aria-label="Wyodrębnij jako regułę"
+      onSubmit={(e) => {
+        e.preventDefault();
+        extract
+          .mutateAsync({ criterion_index: index, key: k.trim(), title: title.trim() || null, category: category.trim() || null, workspace_level: shared })
+          .then(() => onDone(k.trim()), () => undefined);
+      }}
+    >
+      <b>Wyodrębnij punkt {index + 1} jako regułę</b>
+      <span className="small muted">
+        Reguła trafi do biblioteki projektu i zostanie powiązana z {a.key}. Inne storki będą mogły z niej korzystać, a jej zmiana
+        oznaczy je wszystkie do przeglądu.
+      </span>
+      <div className="row">
+        <label style={{ width: 120 }}>
+          Klucz
+          <input type="text" value={k} onChange={(e) => setKey(e.target.value)} required />
+        </label>
+        <label style={{ flex: 1 }}>
+          Kategoria
+          <input type="text" list="awb-extract-categories" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="np. Limity i progi" />
+          <datalist id="awb-extract-categories">
+            {(categories.data ?? []).map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </label>
+      </div>
+      <label>
+        Nazwa reguły
+        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
+        Wspólna dla całej przestrzeni (wiele projektów)
+      </label>
+      {extract.isError && <p className="error">{extract.error.message}</p>}
+      <div className="row">
+        <button className="btn sm pri" disabled={extract.isPending || !k.trim()}>
+          Utwórz regułę
+        </button>
+        <button type="button" className="btn sm" onClick={onCancel}>
+          Anuluj
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* ------------------------------------------------------------ przegląd aktualności */
+
 function ReviewBanner({ a, relations, editable, onDone }: { a: Artifact; relations: Relation[]; editable: boolean; onDone: () => void }) {
   const review = useReviewArtifact(a.id);
+  const open = useOpenArtifact();
   const [note, setNote] = useState("");
   const suspect = relations.filter((r) => r.source_id === a.id && r.status === "suspect");
   return (
@@ -164,13 +311,16 @@ function ReviewBanner({ a, relations, editable, onDone }: { a: Artifact; relatio
           {suspect.map((r, i) => (
             <span key={r.id}>
               {i > 0 && ", "}
-              <OpenLink id={r.target.id}>{r.target.key}</OpenLink> (wersja {r.target_version_at_link} → {r.target.current_version})
+              <button className="btn link" onClick={() => open(r.target.id)}>
+                {r.target.key}
+              </button>{" "}
+              (wersja {r.target_version_at_link} → {r.target.current_version})
             </span>
           ))}
           . Sprawdź, czy ten artefakt nadal jest aktualny.
         </>
       ) : (
-        <>Zmieniło się coś, od czego ten artefakt zależy pośrednio — sprawdź zakładkę „Powiązania”.</>
+        <>Zmieniło się coś, od czego ten artefakt zależy pośrednio — sprawdź zakładkę „Historia zmian”.</>
       )}
       {editable && (
         <form
@@ -193,38 +343,45 @@ function ReviewBanner({ a, relations, editable, onDone }: { a: Artifact; relatio
   );
 }
 
-function OpenLink({ id, children }: { id: string; children: React.ReactNode }) {
-  const [params, setParams] = useSearchParams();
-  return (
-    <button
-      className="btn link"
-      onClick={() => {
-        const next = new URLSearchParams(params);
-        next.set("a", id);
-        setParams(next);
-      }}
-    >
-      {children}
-    </button>
-  );
-}
+/* ------------------------------------------------------------ powiązania */
 
-function Relations({ id, relations }: { id: string; relations?: Relation[] }) {
+function Relations({ a, relations, editable, projectId }: { a: Artifact; relations?: Relation[]; editable: boolean; projectId?: string }) {
+  const open = useOpenArtifact();
+  const remove = useDeleteRelation();
+  const [adding, setAdding] = useState(false);
   if (!relations) return <p className="muted">Ładowanie…</p>;
-  if (relations.length === 0) return <p className="muted">Brak powiązań.</p>;
-  const outgoing = relations.filter((r) => r.source_id === id);
-  const incoming = relations.filter((r) => r.target_id === id);
+  const outgoing = relations.filter((r) => r.source_id === a.id);
+  const incoming = relations.filter((r) => r.target_id === a.id);
   const row = (r: Relation, other: Schemas["ArtifactSummary"], label: string) => (
-    <div className="rel" key={r.id}>
+    <div className="rel" key={r.id} data-rel={`${label} ${other.key}`}>
       <span className="lbl">{label}</span>
-      <OpenLink id={other.id}>{other.key}</OpenLink>
-      <span>{other.title}</span>
-      {r.status === "suspect" && <span className="chip a">zmieniony od powiązania</span>}
-      {other.review_required && <span className="chip a">do przeglądu</span>}
+      <span className={`type-pill t-${other.type}`}>{other.key}</span>
+      <button className="btn link" onClick={() => open(other.id)}>
+        {other.title}
+      </button>
+      {r.status === "suspect" && <span className="chip warn">zmieniony od powiązania</span>}
+      {other.review_required && <span className="chip warn">do przeglądu</span>}
+      <span className="spacer" />
+      {editable && (
+        <button className="btn sm ghost danger" aria-label={`Usuń powiązanie z ${other.key}`} title="Usuń powiązanie" onClick={() => remove.mutate(r.id)}>
+          ✕
+        </button>
+      )}
     </div>
   );
   return (
     <>
+      <details className="explain">
+        <summary>Czym są powiązania?</summary>
+        Powiązanie mówi, <b>od czego zależy</b> ten artefakt. Dzięki temu aplikacja:
+        <ul>
+          <li>po zmianie reguły, pojęcia czy innej storki oznacza do przeglądu wszystko, co od nich zależy,</li>
+          <li>pokazuje wpływ zmiany (zakładka „Wpływ zmiany”),</li>
+          <li>w przyszłości podpowie kolejność realizacji storek.</li>
+        </ul>
+        Przykład: <i>A-04 Prezentacja oferty</i> <b>zależy od</b> <i>B-03 Decyzja kredytowa</i> i <b>stosuje regułę</b> <i>R-01 limit kwoty</i>.
+      </details>
+      {relations.length === 0 && <p className="muted">Brak powiązań.</p>}
       {outgoing.length > 0 && (
         <>
           <h3>Ten artefakt…</h3>
@@ -237,9 +394,220 @@ function Relations({ id, relations }: { id: string; relations?: Relation[] }) {
           {incoming.map((r) => row(r, r.source, RELATION_LABEL[r.type].in))}
         </>
       )}
+      {remove.isError && <p className="error">{remove.error.message}</p>}
+      {editable &&
+        (adding && projectId ? (
+          <AddRelation a={a} relations={relations} projectId={projectId} onDone={() => setAdding(false)} />
+        ) : (
+          <button className="btn" style={{ marginTop: 12 }} onClick={() => setAdding(true)}>
+            + Dodaj powiązanie
+          </button>
+        ))}
     </>
   );
 }
+
+function AddRelation({ a, relations, projectId, onDone }: { a: Artifact; relations: Relation[]; projectId: string; onDone: () => void }) {
+  const all = useArtifacts(projectId);
+  const create = useCreateRelation();
+  const [optionId, setOptionId] = useState(RELATION_OPTIONS[0].id);
+  const [query, setQuery] = useState("");
+  const [target, setTarget] = useState<Artifact | null>(null);
+  const option = RELATION_OPTIONS.find((o) => o.id === optionId)!;
+  const linked = new Set(
+    relations
+      .filter((r) => r.type === option.type && (option.outgoing ? r.source_id === a.id : r.target_id === a.id))
+      .map((r) => (option.outgoing ? r.target_id : r.source_id)),
+  );
+  const q = query.trim().toLowerCase();
+  const candidates = (all.data ?? [])
+    .filter((x) => x.id !== a.id && !linked.has(x.id))
+    .filter((x) => !option.targetTypes || option.targetTypes.includes(x.type))
+    .filter((x) => !q || x.key.toLowerCase().includes(q) || x.title.toLowerCase().includes(q))
+    .slice(0, 8);
+  return (
+    <form
+      className="inline-form form"
+      aria-label="Dodaj powiązanie"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!target) return;
+        const body = option.outgoing
+          ? { type: option.type, source_id: a.id, target_id: target.id }
+          : { type: option.type, source_id: target.id, target_id: a.id };
+        create.mutateAsync(body).then(onDone, () => undefined);
+      }}
+    >
+      <label>
+        {a.key}…
+        <select
+          value={optionId}
+          onChange={(e) => {
+            setOptionId(e.target.value);
+            setTarget(null);
+          }}
+        >
+          {RELATION_OPTIONS.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="small muted">{option.help}</span>
+      {target ? (
+        <div className="row">
+          <span className={`type-pill t-${target.type}`}>{target.key}</span>
+          <b>{target.title}</b>
+          <button type="button" className="btn link small" onClick={() => setTarget(null)}>
+            zmień
+          </button>
+        </div>
+      ) : (
+        <>
+          <label>
+            Wybierz artefakt
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="szukaj po kluczu lub nazwie" autoFocus />
+          </label>
+          <div>
+            {candidates.length === 0 && <p className="muted small">Brak pasujących artefaktów.</p>}
+            {candidates.map((x) => (
+              <button key={x.id} type="button" className="rel btn ghost" style={{ width: "100%", justifyContent: "flex-start" }} onClick={() => setTarget(x)}>
+                <span className={`type-pill t-${x.type}`}>{x.key}</span>
+                <span>{x.title}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {create.isError && <p className="error">{create.error.message}</p>}
+      <div className="row">
+        <button className="btn sm pri" disabled={!target || create.isPending}>
+          Dodaj powiązanie
+        </button>
+        <button type="button" className="btn sm" onClick={onDone}>
+          Anuluj
+        </button>
+      </div>
+    </form>
+  );
+}
+
+/* ------------------------------------------------------------ historia zmian (automatyczna) */
+
+type Change = { field: string; label: string; before: unknown; after: unknown };
+
+function ChangeDetail({ c }: { c: Change }) {
+  if (Array.isArray(c.before) || Array.isArray(c.after)) {
+    const before = (Array.isArray(c.before) ? c.before : []).map(String);
+    const after = (Array.isArray(c.after) ? c.after : []).map(String);
+    const removed = before.filter((x) => !after.includes(x));
+    const added = after.filter((x) => !before.includes(x));
+    return (
+      <div>
+        <span className="lbl">{c.label}:</span>
+        <ul>
+          {removed.map((x, i) => (
+            <li key={`r${i}`}>
+              <del>{x}</del>
+            </li>
+          ))}
+          {added.map((x, i) => (
+            <li key={`a${i}`}>
+              <ins>{x}</ins>
+            </li>
+          ))}
+          {removed.length === 0 && added.length === 0 && <li className="muted">zmieniona kolejność</li>}
+        </ul>
+      </div>
+    );
+  }
+  const show = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
+  return (
+    <div>
+      <span className="lbl">{c.label}:</span> <del>{show(c.before)}</del> → <ins>{show(c.after)}</ins>
+    </div>
+  );
+}
+
+function History({ id, members }: { id: string; members?: Member[] }) {
+  const history = useArtifactHistory(id);
+  if (history.isPending) return <p className="muted">Ładowanie…</p>;
+  if (history.isError) return <p className="error">{history.error.message}</p>;
+  return (
+    <>
+      <p className="muted small">Każda zmiana zapisywana automatycznie: treść, status, krok, właściciel, powiązania, przeglądy i notatki.</p>
+      <ul className="timeline">
+        {history.data.map((e: AuditEvent) => {
+          const changes = (e.data as { changes?: Change[] }).changes;
+          const note = (e.data as { note?: string }).note;
+          return (
+            <li key={e.id} className={e.actor_type}>
+              <time dateTime={e.occurred_at}>{formatDate(e.occurred_at)}</time> ·{" "}
+              <span className="row" style={{ display: "inline-flex", gap: 4 }}>
+                {e.actor_id && <Avatar members={members} userId={e.actor_id} />}
+                <b>{e.actor_name ?? ORIGIN_LABEL[e.actor_type]}</b>
+              </span>
+              <p>{e.summary}</p>
+              {changes && changes.length > 0 && (
+                <div className="diff">
+                  {changes.map((c) => (
+                    <ChangeDetail key={c.field} c={c} />
+                  ))}
+                  {note && <div className="muted">„{note}”</div>}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------ notatki (ręczne) */
+
+function Notes({ id, members, canNote }: { id: string; members?: Member[]; canNote: boolean }) {
+  const notes = useNotes(id);
+  const add = useAddNote(id);
+  const [text, setText] = useState("");
+  return (
+    <>
+      <p className="muted small">Ręczne notatki: ustalenia, pytania, kontekst — niezależne od wersji treści.</p>
+      {canNote && (
+        <form
+          className="form"
+          style={{ marginBottom: 12 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            add.mutateAsync(text.trim()).then(() => setText(""), () => undefined);
+          }}
+        >
+          <textarea rows={3} aria-label="Treść notatki" value={text} onChange={(e) => setText(e.target.value)} placeholder="np. Uzgodnione z PO 05.12 — czekamy na odpowiedź Compliance" />
+          {add.isError && <p className="error">{add.error.message}</p>}
+          <div>
+            <button className="btn sm pri" disabled={!text.trim() || add.isPending}>
+              Dodaj notatkę
+            </button>
+          </div>
+        </form>
+      )}
+      {notes.isPending && <p className="muted">Ładowanie…</p>}
+      {notes.data && notes.data.length === 0 && <p className="muted">Brak notatek.</p>}
+      {notes.data?.map((n) => (
+        <div className="note" key={n.id}>
+          <div className="row small muted">
+            <Avatar members={members} userId={n.author_id} />
+            <b style={{ color: "var(--ink)" }}>{n.author_name ?? "—"}</b> · {formatDate(n.created_at)}
+          </div>
+          <p>{n.text}</p>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------ wersje i wpływ */
 
 function changedFields(v: Version, prev?: Version): string[] {
   if (!prev) return ["utworzenie"];
@@ -258,6 +626,7 @@ function Versions({ id }: { id: string }) {
   const list = versions.data;
   return (
     <>
+      <p className="muted small">Migawki treści: nowa wersja powstaje przy zmianie tytułu, treści lub atrybutów (np. kryteriów, sprintu).</p>
       {[...list].reverse().map((v) => {
         const prev = list.find((x) => x.version === v.version - 1);
         const ac = acceptanceCriteria(v.attributes as Record<string, unknown>);
@@ -285,11 +654,6 @@ function Versions({ id }: { id: string }) {
                     ))}
                   </ol>
                 )}
-                {Object.keys(v.attributes).length > 0 && (
-                  <pre className="scroll muted" style={{ fontSize: 12 }}>
-                    {JSON.stringify(v.attributes, null, 2)}
-                  </pre>
-                )}
               </div>
             )}
           </div>
@@ -301,6 +665,7 @@ function Versions({ id }: { id: string }) {
 
 function Impact({ id }: { id: string }) {
   const impact = useImpact(id, 3);
+  const open = useOpenArtifact();
   if (impact.isPending) return <p className="muted">Ładowanie…</p>;
   if (impact.isError) return <p className="error">{impact.error.message}</p>;
   const items = impact.data.impacted;
@@ -316,9 +681,11 @@ function Impact({ id }: { id: string }) {
         items.map((i) => (
           <div className="rel" key={i.artifact.id}>
             <span className="lbl">poziom {i.depth}</span>
-            <OpenLink id={i.artifact.id}>{i.artifact.key}</OpenLink>
-            <span>{i.artifact.title}</span>
-            {i.artifact.review_required && <span className="chip a">do przeglądu</span>}
+            <span className={`type-pill t-${i.artifact.type}`}>{i.artifact.key}</span>
+            <button className="btn link" onClick={() => open(i.artifact.id)}>
+              {i.artifact.title}
+            </button>
+            {i.artifact.review_required && <span className="chip warn">do przeglądu</span>}
           </div>
         ))
       )}
@@ -326,15 +693,29 @@ function Impact({ id }: { id: string }) {
   );
 }
 
-function EditForm({ a, onCancel, onSaved }: { a: Artifact; onCancel: () => void; onSaved: (res: Artifact) => void }) {
+/* ------------------------------------------------------------ edycja */
+
+function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
+  a: Artifact;
+  members?: Member[];
+  steps: { id: string; code: string; name: string }[];
+  projectId?: string;
+  onCancel: () => void;
+  onSaved: (res: Artifact) => void;
+}) {
   const attrs = a.attributes as Record<string, unknown>;
+  const categories = useCategories(projectId);
   const [title, setTitle] = useState(a.title);
   const [body, setBody] = useState(a.body ?? "");
   const [ac, setAc] = useState(acceptanceCriteria(attrs).join("\n"));
   const [sprint, setSprint] = useState(typeof attrs.sprint === "number" ? String(attrs.sprint) : "");
   const [status, setStatus] = useState(a.status);
+  const [stepId, setStepId] = useState(a.step_id ?? "");
+  const [ownerId, setOwnerId] = useState(a.owner_id ?? "");
+  const [category, setCategory] = useState(a.category ?? "");
   const [note, setNote] = useState("");
   const update = useUpdateArtifact(a.id);
+  const isStory = a.type === "story";
 
   return (
     <form
@@ -348,7 +729,16 @@ function EditForm({ a, onCancel, onSaved }: { a: Artifact; onCancel: () => void;
         if (sprint.trim()) attributes.sprint = Number(sprint);
         else delete attributes.sprint;
         update.mutate(
-          { title: title.trim(), body: body.trim() || null, attributes, status, change_note: note.trim() || null },
+          {
+            title: title.trim(),
+            body: body.trim() || null,
+            attributes,
+            status,
+            step_id: stepId || null,
+            owner_id: ownerId || null,
+            category: category.trim() || null,
+            change_note: note.trim() || null,
+          },
           { onSuccess: onSaved },
         );
       }}
@@ -361,14 +751,55 @@ function EditForm({ a, onCancel, onSaved }: { a: Artifact; onCancel: () => void;
         Treść
         <textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} />
       </label>
-      <label>
-        Kryteria akceptacji (jedno w linii)
-        <textarea rows={6} value={ac} onChange={(e) => setAc(e.target.value)} />
-      </label>
-      <div className="row">
+      {isStory && (
         <label>
-          Sprint
-          <input type="number" min={0} value={sprint} onChange={(e) => setSprint(e.target.value)} style={{ width: 90 }} />
+          Kryteria akceptacji (jedno w linii)
+          <textarea rows={6} value={ac} onChange={(e) => setAc(e.target.value)} />
+        </label>
+      )}
+      <div className="row">
+        {isStory && (
+          <label style={{ flex: 1 }}>
+            Krok procesu
+            <select value={stepId} onChange={(e) => setStepId(e.target.value)}>
+              <option value="">— bez kroku —</option>
+              {steps.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.code} · {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {isStory && (
+          <label style={{ width: 90 }}>
+            Sprint
+            <input type="number" min={0} value={sprint} onChange={(e) => setSprint(e.target.value)} />
+          </label>
+        )}
+        {!isStory && (
+          <label style={{ flex: 1 }}>
+            Kategoria
+            <input type="text" list="awb-edit-categories" value={category} onChange={(e) => setCategory(e.target.value)} />
+            <datalist id="awb-edit-categories">
+              {(categories.data ?? []).map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+          </label>
+        )}
+      </div>
+      <div className="row">
+        <label style={{ flex: 1 }}>
+          Właściciel
+          <select value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
+            <option value="">— brak —</option>
+            {(members ?? []).map((m) => (
+              <option key={m.user.id} value={m.user.id}>
+                {m.user.display_name}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
           Status
@@ -382,11 +813,12 @@ function EditForm({ a, onCancel, onSaved }: { a: Artifact; onCancel: () => void;
         </label>
       </div>
       <label>
-        Opis zmiany (trafi do historii wersji)
+        Opis zmiany (opcjonalnie — trafi do historii)
         <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="np. decyzja z warsztatu 02.12" />
       </label>
       <p className="muted small" style={{ margin: 0 }}>
-        Zmiana tytułu, treści lub atrybutów tworzy nową wersję i oznacza zależne artefakty jako „do przeglądu”.
+        Każda zmiana trafia do historii. Zmiana tytułu, treści lub atrybutów tworzy też nową wersję i oznacza zależne artefakty
+        jako „do przeglądu”.
       </p>
       {update.isError && <p className="error">{update.error.message}</p>}
       <div className="row">

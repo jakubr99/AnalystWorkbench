@@ -35,7 +35,42 @@ export const useProcesses = (projectId?: string) =>
       unwrap(api.GET("/api/v1/projects/{project_id}/processes", { params: { path: { project_id: projectId! } } })),
   });
 
-export const useArtifacts = (projectId?: string, query: { review_required?: boolean } = {}) =>
+export type ArtifactQuery = {
+  review_required?: boolean;
+  type?: Schemas["ArtifactType"][];
+  category?: string;
+  q?: string;
+};
+
+export const useSystemInfo = () =>
+  useQuery({ queryKey: ["system"], queryFn: () => unwrap(api.GET("/api/v1/system")), staleTime: Infinity });
+
+export const useCategories = (projectId?: string) =>
+  useQuery({
+    queryKey: ["categories", projectId],
+    enabled: on(projectId),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/categories", { params: { path: { project_id: projectId! } } })),
+  });
+
+export const useArtifactHistory = (id?: string) =>
+  useQuery({
+    queryKey: ["history", id],
+    enabled: on(id),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/artifacts/{artifact_id}/history", { params: { path: { artifact_id: id! }, query: { limit: 200 } } }),
+      ),
+  });
+
+export const useNotes = (id?: string) =>
+  useQuery({
+    queryKey: ["notes", id],
+    enabled: on(id),
+    queryFn: () => unwrap(api.GET("/api/v1/artifacts/{artifact_id}/notes", { params: { path: { artifact_id: id! } } })),
+  });
+
+export const useArtifacts = (projectId?: string, query: ArtifactQuery = {}) =>
   useQuery({
     queryKey: ["artifacts", projectId, query],
     enabled: on(projectId),
@@ -102,7 +137,7 @@ function useRefresh() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["artifacts", "artifact", "relations", "versions", "impact", "audit"].map((k) =>
+      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories"].map((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       ),
     );
@@ -140,5 +175,51 @@ export function useCreateWorkspace() {
   return useMutation({
     mutationFn: (body: Schemas["WorkspaceCreate"]) => unwrap(api.POST("/api/v1/workspaces", { body })),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
+  });
+}
+
+export function useCreateWorkspaceArtifact(workspaceId: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["ArtifactCreate"]): Promise<Artifact> =>
+      unwrap(
+        api.POST("/api/v1/workspaces/{workspace_id}/artifacts", { params: { path: { workspace_id: workspaceId } }, body }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useAddNote(id: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (text: string) =>
+      unwrap(api.POST("/api/v1/artifacts/{artifact_id}/notes", { params: { path: { artifact_id: id } }, body: { text } })),
+    onSuccess: refresh,
+  });
+}
+
+export function useCreateRelation() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["RelationCreate"]) => unwrap(api.POST("/api/v1/relations", { body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteRelation() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (relationId: string) =>
+      unwrap(api.DELETE("/api/v1/relations/{relation_id}", { params: { path: { relation_id: relationId } } })),
+    onSuccess: refresh,
+  });
+}
+
+export function useExtractRule(storyId: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["ExtractRuleIn"]): Promise<Artifact> =>
+      unwrap(api.POST("/api/v1/artifacts/{artifact_id}/extract-rule", { params: { path: { artifact_id: storyId } }, body })),
+    onSuccess: refresh,
   });
 }

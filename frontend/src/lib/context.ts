@@ -20,10 +20,13 @@ export function useMyRole(workspaceId?: string) {
   return me.data?.workspaces.find((w) => w.id === workspaceId)?.role ?? null;
 }
 
-export function ownerInitial(members: Member[] | undefined, ownerId?: string | null) {
-  const m = members?.find((x) => x.user.id === ownerId);
-  if (!m) return null;
+/** Osoba do znaczka: litera, nazwa i stały kolor (z identyfikatora). */
+export function person(members: Member[] | undefined, userId?: string | null) {
+  const m = members?.find((x) => x.user.id === userId);
+  if (!m || !userId) return null;
   const name = m.user.display_name;
-  const letter = /Analityk ([A-Z])\b/.exec(name)?.[1] ?? name.trim()[0]?.toUpperCase();
-  return { letter, name };
+  const letter = /Analityk ([A-Z])\b/.exec(name)?.[1] ?? name.trim()[0]?.toUpperCase() ?? "?";
+  let h = 0;
+  for (const ch of userId) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return { letter, name, color: `var(--p${h % 6})` };
 }

@@ -132,6 +132,7 @@ class Artifact(Base):
             unique=True,
             postgresql_where=text("external_id IS NOT NULL"),
         ),
+        Index("ix_artifacts_workspace_category", "workspace_id", "category"),
     )
 
     id: Mapped[uuid.UUID] = _pk()
@@ -148,6 +149,8 @@ class Artifact(Base):
     )
     owner_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     step_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("process_steps.id", ondelete="SET NULL"), index=True)
+    # Kategoria w bibliotece projektu (np. „Limity i progi”) — swobodny tekst, podpowiadany z istniejących.
+    category: Mapped[str | None] = mapped_column(String(80))
     current_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     review_required: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     source_system: Mapped[str | None] = mapped_column(String(40))
@@ -178,6 +181,20 @@ class ArtifactVersion(Base):
     origin: Mapped[Origin] = mapped_column(_enum(Origin, "origin"), default=Origin.human, nullable=False)
     change_note: Mapped[str | None] = mapped_column(String(500))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+
+
+class ArtifactNote(Base):
+    """Ręczna notatka analityka do artefaktu (komentarz) — niezależna od wersji treści."""
+
+    __tablename__ = "artifact_notes"
+
+    id: Mapped[uuid.UUID] = _pk()
+    artifact_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("artifacts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    author_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    text: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = _created()
 
 

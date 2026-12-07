@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Nazwa i wersja systemu */
+        get: operations["system_info_api_v1_system_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/info": {
         parameters: {
             query?: never;
@@ -264,6 +281,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kategorie w bibliotece projektu */
+        get: operations["list_categories_api_v1_projects__project_id__categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/artifacts/{artifact_id}": {
         parameters: {
             query?: never;
@@ -293,6 +327,58 @@ export interface paths {
         get: operations["list_versions_api_v1_artifacts__artifact_id__versions_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{artifact_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historia zmian artefaktu (automatyczna): treść, metadane, przeglądy, powiązania, notatki */
+        get: operations["artifact_history_api_v1_artifacts__artifact_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{artifact_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Notatki do artefaktu */
+        get: operations["list_notes_api_v1_artifacts__artifact_id__notes_get"];
+        put?: never;
+        /** Dodaj notatkę (kontrybutor i wyżej — także PO czy architekt) */
+        post: operations["add_note_api_v1_artifacts__artifact_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{artifact_id}/extract-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wyodrębnij punkt kryteriów akceptacji jako regułę */
+        post: operations["extract_rule_api_v1_artifacts__artifact_id__extract_rule_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -433,6 +519,8 @@ export interface components {
             external_id?: string | null;
             /** Change Note */
             change_note?: string | null;
+            /** Category */
+            category?: string | null;
         };
         /** ArtifactOut */
         ArtifactOut: {
@@ -466,6 +554,8 @@ export interface components {
             source_system: string | null;
             /** External Id */
             external_id: string | null;
+            /** Category */
+            category: string | null;
             /**
              * Created At
              * Format: date-time
@@ -476,6 +566,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Used By Count
+             * @default 0
+             */
+            used_by_count: number;
             /** Body */
             body?: string | null;
             /**
@@ -537,6 +632,8 @@ export interface components {
             step_id?: string | null;
             /** Owner Id */
             owner_id?: string | null;
+            /** Category */
+            category?: string | null;
             /** Change Note */
             change_note?: string | null;
         };
@@ -573,6 +670,25 @@ export interface components {
             mode: string;
             /** Dev User Email */
             dev_user_email?: string | null;
+        };
+        /**
+         * ExtractRuleIn
+         * @description Wyodrębnienie punktu kryteriów akceptacji jako osobnej, współdzielonej reguły.
+         */
+        ExtractRuleIn: {
+            /** Criterion Index */
+            criterion_index: number;
+            /** Key */
+            key: string;
+            /** Title */
+            title?: string | null;
+            /** Category */
+            category?: string | null;
+            /**
+             * Workspace Level
+             * @default false
+             */
+            workspace_level: boolean;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -614,6 +730,30 @@ export interface components {
         MemberOut: {
             user: components["schemas"]["UserOut"];
             role: components["schemas"]["Role"];
+        };
+        /** NoteCreate */
+        NoteCreate: {
+            /** Text */
+            text: string;
+        };
+        /** NoteOut */
+        NoteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Text */
+            text: string;
+            /** Author Id */
+            author_id: string | null;
+            /** Author Name */
+            author_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * Origin
@@ -836,6 +976,22 @@ export interface components {
             /** Position */
             position?: number | null;
         };
+        /** SystemInfo */
+        SystemInfo: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /** Environment */
+            environment: string;
+            /** Commit */
+            commit: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
         /** UserOut */
         UserOut: {
             /**
@@ -934,6 +1090,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    system_info_api_v1_system_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemInfo"];
                 };
             };
         };
@@ -1487,6 +1663,7 @@ export interface operations {
                 step_id?: string | null;
                 review_required?: boolean | null;
                 q?: string | null;
+                category?: string | null;
                 include_workspace?: boolean;
                 limit?: number;
                 offset?: number;
@@ -1598,6 +1775,40 @@ export interface operations {
             };
         };
     };
+    list_categories_api_v1_projects__project_id__categories_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_artifact_api_v1_artifacts__artifact_id__get: {
         parameters: {
             query?: never;
@@ -1691,6 +1902,153 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    artifact_history_api_v1_artifacts__artifact_id__history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_notes_api_v1_artifacts__artifact_id__notes_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_note_api_v1_artifacts__artifact_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extract_rule_api_v1_artifacts__artifact_id__extract_rule_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtractRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactOut"];
                 };
             };
             /** @description Validation Error */

@@ -59,3 +59,62 @@ export function acceptanceCriteria(attributes: Record<string, unknown> | undefin
 
 export const pluralPl = (n: number, one: string, few: string, many: string) =>
   n === 1 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many;
+
+export const TYPE_LABEL_PLURAL: Record<Schemas["ArtifactType"], string> = {
+  story: "Storki",
+  rule: "Reguły",
+  term: "Pojęcia",
+  question: "Pytania",
+  nfr: "Wymagania niefunkcjonalne",
+  component: "Komponenty",
+  decision: "Decyzje",
+  data_object: "Obiekty danych",
+};
+
+/** Kolejność typów w bibliotece projektu (storki są na tablicy procesu). */
+export const LIBRARY_TYPES: Schemas["ArtifactType"][] = ["rule", "term", "question", "nfr", "component", "decision", "data_object"];
+
+/** Podpowiedź prefiksu klucza dla nowego artefaktu. */
+export const KEY_PREFIX: Record<Schemas["ArtifactType"], string> = {
+  story: "S-",
+  rule: "R-",
+  term: "T-",
+  question: "Q-",
+  nfr: "NFR-",
+  component: "C-",
+  decision: "D-",
+  data_object: "DO-",
+};
+
+/** Następny wolny klucz z danym prefiksem, np. R-03 → R-04 (numeracja dwucyfrowa). */
+export function nextKey(existingKeys: string[], prefix: string): string {
+  const nums = existingKeys
+    .filter((k) => k.startsWith(prefix))
+    .map((k) => Number(/^\d+$/.exec(k.slice(prefix.length))?.[0] ?? NaN))
+    .filter((n) => !Number.isNaN(n));
+  const n = (nums.length ? Math.max(...nums) : 0) + 1;
+  return `${prefix}${String(n).padStart(2, "0")}`;
+}
+
+/** Opcje „Dodaj powiązanie” — z perspektywy otwartego artefaktu, w ludzkim języku. */
+export type RelationOption = {
+  id: string;
+  label: string;
+  type: Schemas["RelationType"];
+  /** true: otwarty artefakt jest źródłem (zależy od wybranego); false: jest celem */
+  outgoing: boolean;
+  targetTypes?: Schemas["ArtifactType"][];
+  help: string;
+};
+
+export const RELATION_OPTIONS: RelationOption[] = [
+  { id: "depends", label: "zależy od…", type: "depends_on", outgoing: true, help: "Nie da się go zrealizować bez wybranego artefaktu (np. oferta zależy od decyzji kredytowej)." },
+  { id: "required", label: "jest wymagany przez…", type: "depends_on", outgoing: false, help: "Wybrany artefakt zależy od tego (odwrotność „zależy od”)." },
+  { id: "applies", label: "stosuje regułę…", type: "applies", outgoing: true, targetTypes: ["rule"], help: "Korzysta ze wspólnej reguły — zmiana reguły oznaczy go do przeglądu." },
+  { id: "term", label: "używa pojęcia…", type: "uses_term", outgoing: true, targetTypes: ["term"], help: "Posługuje się pojęciem ze słownika." },
+  { id: "nfr", label: "jest ograniczony przez wymaganie…", type: "constrained_by", outgoing: true, targetTypes: ["nfr"], help: "Musi spełnić wymaganie niefunkcjonalne (wydajność, bezpieczeństwo, audyt)." },
+  { id: "component", label: "dotyka komponentu…", type: "touches", outgoing: true, targetTypes: ["component"], help: "Wymaga zmian lub integracji z systemem/komponentem." },
+  { id: "blocked", label: "jest zablokowany przez pytanie…", type: "blocks", outgoing: false, targetTypes: ["question"], help: "Czeka na odpowiedź na pytanie do biznesu." },
+  { id: "consumes", label: "konsumuje dane…", type: "consumes", outgoing: true, targetTypes: ["data_object"], help: "Korzysta z obiektu danych wytworzonego gdzie indziej." },
+  { id: "produces", label: "produkuje dane…", type: "produces", outgoing: true, targetTypes: ["data_object"], help: "Wytwarza obiekt danych dla kolejnych kroków." },
+];

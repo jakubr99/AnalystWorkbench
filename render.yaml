@@ -1,5 +1,9 @@
 # Wdrożenie demonstracyjne na Render (Blueprint). Render buduje obraz z Dockerfile i wdraża
 # automatycznie po każdej zmianie na gałęzi main. Jedyny plik zależny od dostawcy — zob. ADR-11.
+#
+# Baza danych: zarządzany PostgreSQL poza Renderem (Neon, region Frankfurt) — darmowy plan bez daty
+# wygaśnięcia i podgląd tabel w przeglądarce. Adres bazy (z hasłem) wpisuje się w panelu Render:
+# usługa analyst-workbench → Environment → AWB_DATABASE_URL. Nie trafia do repozytorium.
 services:
   - type: web
     name: analyst-workbench
@@ -12,9 +16,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: AWB_DATABASE_URL
-        fromDatabase:
-          name: analyst-workbench-db
-          property: connectionString
+        sync: false # sekret — podawany ręcznie w panelu Render
       - key: AWB_ENVIRONMENT
         value: prod
       # Logowanie deweloperskie (przełącznik użytkownika) + hasło do całej wersji demonstracyjnej.
@@ -24,12 +26,3 @@ services:
         generateValue: true
       - key: AWB_SEED_ON_START
         value: "true"
-
-databases:
-  - name: analyst-workbench-db
-    region: frankfurt
-    plan: free
-    databaseName: awb
-    user: awb
-    postgresMajorVersion: "16"
-    ipAllowList: [] # baza dostępna tylko dla usług Render, nie z internetu

@@ -2,8 +2,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { getUserEmail, setUserEmail } from "../api/client";
-import { useArtifacts, useAuthInfo, useDevUsers, useMe, useProcesses, useProjects } from "../api/hooks";
-import { ROLE_LABEL } from "../lib/labels";
+import { useArtifacts, useAuthInfo, useDevUsers, useMe, useProcesses, useProjects, useSystemInfo } from "../api/hooks";
+import { formatDate, LIBRARY_TYPES, ROLE_LABEL } from "../lib/labels";
+import { useTheme, type Theme } from "../lib/theme";
 import { useCtx, useMyRole } from "../lib/context";
 import { ArtifactDrawer } from "./ArtifactDrawer";
 
@@ -39,6 +40,48 @@ function UserSwitcher() {
   );
 }
 
+function ThemeSwitch() {
+  const [theme, setTheme] = useTheme();
+  const options: [Theme, string][] = [
+    ["light", "Jasny"],
+    ["system", "Systemowy"],
+    ["dark", "Ciemny"],
+  ];
+  return (
+    <div className="row" style={{ gap: 6, flex: "none", paddingBlock: 4 }}>
+      <span className="small muted">Motyw</span>
+      <div className="segmented" role="group" aria-label="Motyw">
+        {options.map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={theme === value} onClick={() => setTheme(value)}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Footer() {
+  const info = useSystemInfo();
+  return (
+    <footer className="foot">
+      <div className="wrap">
+        <span>
+          <b>Analyst Workbench</b> {info.data ? `v${info.data.version}` : ""}
+          {info.data?.commit && <span className="muted"> · wersja kodu {info.data.commit}</span>}
+          {info.data && <span className="muted"> · uruchomiono {formatDate(info.data.started_at)}</span>}
+        </span>
+        <span>
+          <a href="https://github.com/jakubr99/AnalystWorkbench/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">
+            Co nowego
+          </a>{" "}
+          · <a href="/docs">Dokumentacja API</a>
+        </span>
+      </div>
+    </footer>
+  );
+}
+
 export function Layout() {
   const { workspaceId, projectId, processId } = useCtx();
   const navigate = useNavigate();
@@ -46,6 +89,7 @@ export function Layout() {
   const projects = useProjects(workspaceId);
   const processes = useProcesses(projectId);
   const review = useArtifacts(projectId, { review_required: true });
+  const library = useArtifacts(projectId, { type: LIBRARY_TYPES });
   const role = useMyRole(workspaceId);
   const base = workspaceId && projectId ? `/w/${workspaceId}/p/${projectId}` : null;
   // Na stronach bez procesu w adresie (przegląd, historia) pamiętamy ostatnio oglądany proces.
@@ -111,12 +155,19 @@ export function Layout() {
             <nav className="tabs" aria-label="Sekcje">
               {base && currentProcess && <NavLink to={`${base}/proc/${currentProcess}`}>Proces</NavLink>}
               {base && (
+                <NavLink to={`${base}/biblioteka`}>
+                  Biblioteka{library.data && <span className="count">{library.data.length}</span>}
+                </NavLink>
+              )}
+              {base && (
                 <NavLink to={`${base}/przeglad`}>
                   Do przeglądu{review.data && review.data.length > 0 && <b>{review.data.length}</b>}
                 </NavLink>
               )}
               <NavLink to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</NavLink>
-              {role && <span className="chip" style={{ alignSelf: "center", marginLeft: "auto" }}>rola: {ROLE_LABEL[role]}</span>}
+              <span className="spacer" />
+              {role && <span className="chip">rola: {ROLE_LABEL[role]}</span>}
+              <ThemeSwitch />
             </nav>
           )}
         </div>
@@ -124,6 +175,7 @@ export function Layout() {
       <main className="wrap">
         <Outlet />
       </main>
+      <Footer />
       <ArtifactDrawer />
     </>
   );

@@ -1,6 +1,6 @@
 import { useParams } from "react-router-dom";
 import { useArtifacts, useMembers } from "../api/hooks";
-import { ArtifactCard } from "../components/ArtifactCard";
+import { ItemRow } from "../components/ItemRow";
 
 /** Lista artefaktów, które straciły aktualność po zmianach w modelu. */
 export function Review() {
@@ -19,11 +19,11 @@ export function Review() {
       {list.data.length === 0 ? (
         <div className="notice g">Wszystko aktualne — nic nie czeka na przegląd.</div>
       ) : (
-        <div className="grid-cards">
+        <section className="group">
           {list.data.map((a) => (
-            <ArtifactCard key={a.id} a={a} members={members.data} showType />
+            <ItemRow key={a.id} a={a} members={members.data} showType />
           ))}
-        </div>
+        </section>
       )}
     </>
   );
