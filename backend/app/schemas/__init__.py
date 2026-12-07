@@ -163,6 +163,8 @@ class ArtifactOut(ArtifactSummary):
     updated_at: datetime
     body: str | None = None
     attributes: dict[str, Any] = {}
+    # Wypełniane tylko w odpowiedzi na zmianę: artefakty, które ta zmiana oznaczyła „do przeglądu”.
+    flagged_for_review: list[ArtifactSummary] = []
 
 
 class VersionOut(ORM):
@@ -200,6 +202,13 @@ class RelationOut(ORM):
     created_at: datetime
 
 
+class RelationDetailOut(RelationOut):
+    """Relacja z podsumowaniem obu końców — do wyświetlania bez dodatkowych zapytań."""
+
+    source: ArtifactSummary
+    target: ArtifactSummary
+
+
 class ImpactItem(BaseModel):
     artifact: ArtifactSummary
     depth: int
@@ -224,3 +233,9 @@ class AuditOut(ORM):
     entity_id: str | None
     summary: str
     data: dict[str, Any]
+    actor_name: str | None = None
+
+
+class AuthInfo(BaseModel):
+    mode: str
+    dev_user_email: str | None = None

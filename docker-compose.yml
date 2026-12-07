@@ -1,5 +1,6 @@
 # Uruchomienie całości lokalnie lub na serwerze:  docker compose up --build
-# API: http://localhost:8000/docs    Dane przykładowe: docker compose exec backend python -m app.seed.kredyt
+# Aplikacja: http://localhost:8000    API: http://localhost:8000/docs
+# Dane przykładowe ładują się przy pierwszym starcie (AWB_SEED_ON_START).
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -15,12 +16,13 @@ services:
       timeout: 3s
       retries: 20
 
-  backend:
-    build: ./backend
+  app:
+    build: .
     environment:
       AWB_DATABASE_URL: postgresql+psycopg://awb:${AWB_DB_PASSWORD:-awb}@db:5432/awb
       AWB_ENVIRONMENT: ${AWB_ENVIRONMENT:-dev}
       AWB_AUTH_MODE: ${AWB_AUTH_MODE:-dev}
+      AWB_SEED_ON_START: ${AWB_SEED_ON_START:-true}
     ports:
       - "8000:8000"
     depends_on:

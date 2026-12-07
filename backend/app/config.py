@@ -3,6 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,6 +24,20 @@ class Settings(BaseSettings):
     impact_max_depth: int = 5
 
     api_page_size_max: int = 200
+
+    @field_validator("database_url")
+    @classmethod
+    def _psycopg_driver(cls, url: str) -> str:
+        """Hostingi podają adres jako postgres://… — SQLAlchemy potrzebuje wskazania sterownika psycopg."""
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url.removeprefix(prefix)
+        return url
+
+    # Katalog ze zbudowanym frontendem (npm run build). Jeśli istnieje, backend serwuje interfejs pod „/”.
+    frontend_dist: str = "../frontend/dist"
+    # Załaduj dane przykładowe przy starcie, jeśli ich nie ma (np. na serwerze demonstracyjnym).
+    seed_on_start: bool = False
 
 
 @lru_cache

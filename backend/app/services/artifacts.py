@@ -21,6 +21,7 @@ from app.models import (
     RelationType,
     User,
 )
+from app.models.enums import RELATION_LABEL_PL
 from app.services import audit
 
 CONTENT_FIELDS = ("title", "body", "attributes")
@@ -277,7 +278,7 @@ def create_relation(
         action="relation.created",
         entity_type="relation",
         entity_id=rel.id,
-        summary=f"Powiązano {source.key} —{type.value}→ {target.key}",
+        summary=f"Powiązano: {source.key} {RELATION_LABEL_PL[type]} {target.key}",
     )
     return rel
 

@@ -1,0 +1,36 @@
+import { defineConfig } from "@playwright/test";
+
+/**
+ * Testy end-to-end: prawdziwy backend (z bazą testową i danymi przykładowymi) serwuje zbudowany interfejs.
+ * Wymagają zbudowanego frontu (npm run build) i PostgreSQL z bazą awb_test.
+ */
+const port = 8765;
+const db = process.env.AWB_E2E_DATABASE_URL ?? "postgresql+psycopg://awb:awb@localhost:5432/awb_test";
+
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: [["list"]],
+  use: {
+    baseURL: `http://localhost:${port}`,
+    locale: "pl-PL",
+    viewport: { width: 1360, height: 900 },
+    deviceScaleFactor: process.env.AWB_SCREENSHOTS ? 2 : 1,
+    launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
+  },
+  webServer: {
+    cwd: "../backend",
+    command: `uv run alembic downgrade base && uv run alembic upgrade head && uv run uvicorn app.main:app --port ${port}`,
+    url: `http://localhost:${port}/health`,
+    timeout: 120_000,
+    reuseExistingServer: false,
+    env: {
+      AWB_DATABASE_URL: db,
+      AWB_SEED_ON_START: "true",
+      AWB_FRONTEND_DIST: "../frontend/dist",
+      AWB_AUTH_MODE: "dev",
+    },
+  },
+});

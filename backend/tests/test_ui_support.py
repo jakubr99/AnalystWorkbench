@@ -1,0 +1,61 @@
+"""Elementy API potrzebne interfejsowi: szczegóły relacji, nazwy osób w historii, tryb logowania, serwowanie frontu."""
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.main import _mount_frontend
+
+
+def test_relations_include_both_ends(owner, make_artifact):
+    rule = make_artifact("R-01", type="rule", title="Limit online")
+    story = make_artifact("A-01", title="Rozpoczęcie wniosku")
+    owner.post("/relations", 201, json={"type": "applies", "source_id": story["id"], "target_id": rule["id"]})
+    (rel,) = owner.get(f"/artifacts/{rule['id']}/relations", 200).json()
+    assert rel["source"]["key"] == "A-01" and rel["target"]["title"] == "Limit online"
+
+
+def test_audit_shows_actor_name(owner, workspace):
+    (event,) = owner.get(f"/workspaces/{workspace['id']}/audit", 200).json()
+    assert event["actor_name"]  # użytkownik dev zakładany przy pierwszym żądaniu ma nazwę
+
+
+def test_auth_info_in_dev_mode(client):
+    info = client.get("/api/v1/auth/info").json()
+    assert info["mode"] == "dev" and info["dev_user_email"]
+
+
+def test_frontend_served_with_spa_fallback(tmp_path):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<div id=root></div>")
+    (tmp_path / "assets" / "app.js").write_text("console.log(1)")
+    (tmp_path / "favicon.svg").write_text("<svg/>")
+    app = FastAPI()
+    _mount_frontend(app, tmp_path)
+    c = TestClient(app)
+    assert c.get("/").text == "<div id=root></div>"
+    assert c.get("/projekt/123/proces/456").text == "<div id=root></div>"  # ścieżka aplikacji
+    assert c.get("/assets/app.js").text == "console.log(1)"
+    assert c.get("/favicon.svg").text == "<svg/>"
+    assert c.get("/api/v1/nieistniejace").status_code == 404
+    assert c.get("/../../etc/passwd").text == "<div id=root></div>"  # bez wyjścia poza katalog frontu
+
+
+def test_update_reports_flagged_artifacts(owner, make_artifact):
+    rule = make_artifact("R-01", type="rule")
+    story = make_artifact("A-01")
+    owner.post("/relations", 201, json={"type": "applies", "source_id": story["id"], "target_id": rule["id"]})
+    out = owner.patch(f"/artifacts/{rule['id']}", 200, json={"body": "nowa treść"}).json()
+    assert [a["key"] for a in out["flagged_for_review"]] == ["A-01"]
+    assert owner.get(f"/artifacts/{rule['id']}", 200).json()["flagged_for_review"] == []
+
+
+def test_dev_users_lists_known_users(client, owner, workspace):
+    emails = [u["email"] for u in client.get("/api/v1/auth/dev-users").json()]
+    assert "wlasciciel@bank.example.com" in emails
+
+
+def test_database_url_from_hosting_is_normalized():
+    from app.config import Settings
+
+    assert Settings(database_url="postgres://u:p@h:5432/db").database_url == "postgresql+psycopg://u:p@h:5432/db"
+    assert Settings(database_url="postgresql://u:p@h/db").database_url == "postgresql+psycopg://u:p@h/db"

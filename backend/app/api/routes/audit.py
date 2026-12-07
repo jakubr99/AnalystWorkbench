@@ -8,7 +8,7 @@ from fastapi import APIRouter, Query
 from sqlalchemy import select
 
 from app.api.deps import PageDep, SessionDep, UserDep, require_role
-from app.models import AuditEvent, Origin, Role
+from app.models import AuditEvent, Origin, Role, User
 from app.schemas import AuditOut
 
 router = APIRouter(tags=["Historia"])
@@ -36,4 +36,7 @@ def list_audit(
     if since:
         stmt = stmt.where(AuditEvent.occurred_at >= since)
     stmt = stmt.order_by(AuditEvent.id.desc()).limit(page.limit).offset(page.offset)
-    return session.scalars(stmt).all()
+    events = session.scalars(stmt).all()
+    actor_ids = {e.actor_id for e in events if e.actor_id}
+    names = dict(session.execute(select(User.id, User.display_name).where(User.id.in_(actor_ids))).all())
+    return [AuditOut.model_validate(e).model_copy(update={"actor_name": names.get(e.actor_id)}) for e in events]

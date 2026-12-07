@@ -9,6 +9,7 @@ from sqlalchemy import or_, select
 from app.api.deps import PageDep, SessionDep, UserDep, load_artifact, load_project, require_role
 from app.config import get_settings
 from app.models import Artifact, ArtifactType, ArtifactVersion, Relation, Role
+from app.models.enums import RELATION_LABEL_PL
 from app.schemas import (
     ArtifactCreate,
     ArtifactOut,
@@ -17,6 +18,7 @@ from app.schemas import (
     ImpactItem,
     ImpactOut,
     RelationCreate,
+    RelationDetailOut,
     RelationOut,
     ReviewIn,
     VersionOut,
@@ -104,8 +106,9 @@ def get_artifact(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
 @router.patch("/artifacts/{artifact_id}", response_model=ArtifactOut, summary="Zmień artefakt (treść → nowa wersja)")
 def update_artifact_endpoint(artifact_id: uuid.UUID, body: ArtifactUpdate, session: SessionDep, user: UserDep):
     artifact = load_artifact(session, user, artifact_id, Role.analyst)
-    svc.update_artifact(session, artifact, body.model_dump(exclude_unset=True), actor=user)
-    return _out(session, artifact)
+    result = svc.update_artifact(session, artifact, body.model_dump(exclude_unset=True), actor=user)
+    flagged = [ArtifactSummary.model_validate(a) for a in result.flagged]
+    return _out(session, artifact).model_copy(update={"flagged_for_review": flagged})
 
 
 @router.get("/artifacts/{artifact_id}/versions", response_model=list[VersionOut])
@@ -140,14 +143,24 @@ def get_impact(
     )
 
 
-@router.get("/artifacts/{artifact_id}/relations", response_model=list[RelationOut])
+@router.get("/artifacts/{artifact_id}/relations", response_model=list[RelationDetailOut])
 def list_relations(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
     artifact = load_artifact(session, user, artifact_id, Role.viewer)
-    return session.scalars(
+    rels = session.scalars(
         select(Relation)
         .where(or_(Relation.source_id == artifact.id, Relation.target_id == artifact.id))
         .order_by(Relation.created_at)
     ).all()
+    ids = {r.source_id for r in rels} | {r.target_id for r in rels}
+    ends = {
+        a.id: ArtifactSummary.model_validate(a) for a in session.scalars(select(Artifact).where(Artifact.id.in_(ids)))
+    }
+    return [
+        RelationDetailOut(
+            **RelationOut.model_validate(r).model_dump(), source=ends[r.source_id], target=ends[r.target_id]
+        )
+        for r in rels
+    ]
 
 
 @router.post("/relations", response_model=RelationOut, status_code=status.HTTP_201_CREATED)
@@ -171,6 +184,6 @@ def delete_relation(relation_id: uuid.UUID, session: SessionDep, user: UserDep):
         action="relation.deleted",
         entity_type="relation",
         entity_id=rel.id,
-        summary=f"Usunięto powiązanie {source.key} —{rel.type.value}→ {target.key}",
+        summary=f"Usunięto powiązanie: {source.key} {RELATION_LABEL_PL[rel.type]} {target.key}",
     )
     session.delete(rel)

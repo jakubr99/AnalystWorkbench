@@ -9,7 +9,8 @@ Uniwersalne narzędzie analityka biznesowo-systemowego oparte na **żywym modelu
 ```
 analyst-workbench/
 ├── backend/                          ← API (Python, FastAPI, PostgreSQL) — zob. backend/README.md
-├── docker-compose.yml                ← uruchomienie bazy i backendu: docker compose up --build
+├── frontend/                         ← interfejs (React, TypeScript) — zob. frontend/README.md
+├── Dockerfile, docker-compose.yml    ← cała aplikacja w jednym obrazie: docker compose up --build
 ├── docs/
 │   └── analyst-workbench.md          ← dokument do oddania: kontekst, specyfikacja, architektura
 ├── skills/                           ← skille operacji AI (działają w aplikacji i w Claude Code / claude.ai)
@@ -27,9 +28,13 @@ analyst-workbench/
     └── wyniki/                       ← przykładowe wyniki działania każdego skilla
 ```
 
-## Backend
+## Aplikacja
 
-Szczegóły uruchomienia i testów: `backend/README.md`. Po starcie dokumentacja API jest pod http://localhost:8000/docs.
+```bash
+docker compose up --build
+```
+
+Aplikacja: http://localhost:8000 (dane przykładowe ładują się przy pierwszym starcie; w polu „Zalogowany jako” wybierz np. „Lider zespołu analityków”). Dokumentacja API: http://localhost:8000/docs. Szczegóły: `backend/README.md`, `frontend/README.md`. Przebieg iteracji i backlog uwag: `docs/iteracje.md`.
 
 ## Prototyp
 

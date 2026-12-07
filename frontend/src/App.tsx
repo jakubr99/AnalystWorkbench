@@ -1,0 +1,25 @@
+import { Route, Routes } from "react-router-dom";
+import { Layout } from "./components/Layout";
+import { Board } from "./pages/Board";
+import { History } from "./pages/History";
+import { Home, ProjectHome, WorkspaceHome } from "./pages/Home";
+import { NotFound } from "./pages/NotFound";
+import { Review } from "./pages/Review";
+
+/** Ścieżki aplikacji: przestrzeń (w) → projekt (p) → proces (proc). Panel artefaktu: parametr ?a=<id>. */
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<Home />} />
+        <Route path="w/:workspaceId" element={<WorkspaceHome />} />
+        <Route path="w/:workspaceId/historia" element={<History />} />
+        <Route path="w/:workspaceId/p/:projectId/historia" element={<History />} />
+        <Route path="w/:workspaceId/p/:projectId" element={<ProjectHome />} />
+        <Route path="w/:workspaceId/p/:projectId/przeglad" element={<Review />} />
+        <Route path="w/:workspaceId/p/:projectId/proc/:processId" element={<Board />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  );
+}
