@@ -212,6 +212,7 @@ export function Layout() {
                   Biblioteka{library.data && <span className="count">{library.data.length}</span>}
                 </NavLink>
               )}
+              {base && <NavLink to={`${base}/mapa`}>Mapa powiązań</NavLink>}
               {base && (
                 <NavLink to={`${base}/pytania`}>
                   Pytania do biznesu{openQuestions > 0 && <span className="count">{openQuestions}</span>}

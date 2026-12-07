@@ -139,6 +139,17 @@ QUESTION_STATUS_LABEL_PL = {
     "closed": "zamknięte",
     "obsolete": "nieaktualne",
 }
+# Słownik adresatów pytań do biznesu (wspólny dla projektów; później konfigurowalny per projekt).
+QUESTION_ADDRESSEES = [
+    "Biznes/Produkt",
+    "Ryzyko",
+    "Compliance",
+    "Prawny",
+    "IT/Architektura",
+    "Bezpieczeństwo",
+    "Operacje",
+    "Dane/Raportowanie",
+]
 QUESTION_ENTRY_LABEL_PL = {"answer": "odpowiedź biznesu", "clarification": "doprecyzowanie", "note": "notatka"}
 
 

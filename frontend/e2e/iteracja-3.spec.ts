@@ -85,7 +85,7 @@ test("nowe pytanie i widok zbiorczy pytań do biznesu (uwaga 21)", async ({ page
   await drawer.getByRole("button", { name: "+ Dodaj pytanie" }).click();
   const form = drawer.getByRole("form", { name: "Nowe pytanie do biznesu" });
   await form.getByLabel("Pytanie").fill("Czy adres korespondencyjny ma być weryfikowany z rejestrem?");
-  await form.getByLabel("Adresat").fill("Compliance");
+  await form.getByRole("group", { name: "Adresaci" }).getByRole("button", { name: "Compliance" }).click();
   await form.getByLabel("Priorytet").selectOption("wysoki");
   await form.getByRole("button", { name: "Dodaj pytanie" }).click();
   await expect(drawer.getByRole("article", { name: "Pytanie 1" })).toContainText("adresat: Compliance");
@@ -93,12 +93,11 @@ test("nowe pytanie i widok zbiorczy pytań do biznesu (uwaga 21)", async ({ page
 
   await page.getByRole("link", { name: /Pytania do biznesu/ }).click();
   await expect(page.getByRole("heading", { name: "Pytania do biznesu" })).toBeVisible();
-  const addressee = page.getByRole("combobox", { name: "Adresat" });
-  await addressee.selectOption("Compliance");
-  await expect(page.locator(".qrow[data-story]")).toHaveCount(1);
-  await addressee.selectOption("");
-  await page.getByLabel("Grupuj według adresata").check();
-  await expect(page.locator("section[data-addressee='Ryzyko']")).toBeVisible();
+  // iteracja 4: adresaci jako wielowybór, bez grupowania (uwagi 31–32)
+  const addressees = page.getByRole("group", { name: "Filtr adresatów" });
+  await addressees.getByRole("button", { name: /^Compliance/ }).click();
+  await expect(page.locator(".qrow[data-story]")).toHaveCount(4); // A-01, A-02 (nowe), A-03, C-01 — także pytania wspólne z innymi działami
+  await addressees.getByRole("button", { name: /^Compliance/ }).click();
   await shot(page, "05-pytania-do-biznesu");
   await page.locator(".qrow[data-story='A-02']").click();
   await expect(page.getByRole("dialog", { name: "Szczegóły artefaktu" }).getByRole("heading", { name: /A-02/ })).toBeVisible();
@@ -143,8 +142,11 @@ test("zwarta historia: grupy dni, filtry, stronicowanie (uwaga 23)", async ({ pa
   await expect.poll(() => page.locator(".h-row").count()).toBeGreaterThan(40);
   await page.getByRole("group", { name: "Filtr historii" }).getByRole("button", { name: "Pytania" }).click();
   await expect(page.locator(".h-row").first()).toContainText("Pytanie");
-  const detail = page.locator(".h-row", { hasText: "status:" }).first();
-  await detail.getByRole("button", { name: "szczegóły" }).click();
+  // iteracja 4: zmiana statusu nie ma „szczegółów” (wszystko jest w opisie); zmiana treści — „rozwiń” pokazuje różnicę
+  await expect(page.locator(".h-row", { hasText: "status:" }).first().getByRole("button", { name: "rozwiń" })).toHaveCount(0);
+  await page.getByRole("group", { name: "Filtr historii" }).getByRole("button", { name: "Treść" }).click();
+  const detail = page.locator(".h-row", { hasText: "C-02" }).first();
+  await detail.getByRole("button", { name: "rozwiń" }).click();
   await expect(detail.locator(".diff")).toBeVisible();
   await shot(page, "07-historia");
 });

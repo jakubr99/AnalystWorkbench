@@ -157,4 +157,3 @@ export const RELATION_OPTIONS: RelationOption[] = [
 ];
 
 /** Podpowiedzi adresatów pytań do biznesu. */
-export const ADDRESSEES = ["Biznes/Produkt", "Ryzyko", "Compliance", "Prawny", "IT/Architektura", "Bezpieczeństwo", "Operacje"];

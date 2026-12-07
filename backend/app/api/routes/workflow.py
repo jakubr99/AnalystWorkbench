@@ -17,6 +17,7 @@ from app.models import (
     StoryQuestion,
     User,
 )
+from app.models.enums import QUESTION_ADDRESSEES
 from app.schemas import (
     ArtifactOut,
     ArtifactSummary,
@@ -96,9 +97,8 @@ def list_questions(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
 def create_question(artifact_id: uuid.UUID, body: QuestionCreate, session: SessionDep, user: UserDep):
     story = load_artifact(session, user, artifact_id, Role.analyst)
     q = qsvc.create_question(
-        session, story, actor=user, text=body.text.strip(), addressee=(body.addressee or "").strip() or None,
-        priority=body.priority,
-    )  # fmt: skip
+        session, story, actor=user, text=body.text.strip(), addressees=body.addressees, priority=body.priority
+    )
     return _question_out(session, q)
 
 
@@ -119,6 +119,11 @@ def add_question_entry(question_id: uuid.UUID, body: QuestionEntryCreate, sessio
     q, story = _load_question(session, user, question_id, Role.contributor)
     qsvc.add_entry(session, story, q, actor=user, kind=body.kind, text=body.text.strip())
     return _question_out(session, q)
+
+
+@router.get("/dictionaries/question-addressees", response_model=list[str], summary="Słownik adresatów pytań")
+def question_addressees(user: UserDep):
+    return QUESTION_ADDRESSEES
 
 
 @router.get(

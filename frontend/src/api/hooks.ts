@@ -90,6 +90,37 @@ export const useProjectQuestions = (projectId?: string) =>
       unwrap(api.GET("/api/v1/projects/{project_id}/questions", { params: { path: { project_id: projectId! } } })),
   });
 
+export const useAddressees = () =>
+  useQuery({
+    queryKey: ["addressees"],
+    staleTime: Infinity,
+    queryFn: () => unwrap(api.GET("/api/v1/dictionaries/question-addressees")),
+  });
+
+export const useArtifactGraph = (id: string | undefined, depth: number) =>
+  useQuery({
+    queryKey: ["graph", id, depth],
+    enabled: on(id),
+    placeholderData: (prev) => prev,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/artifacts/{artifact_id}/graph", { params: { path: { artifact_id: id! }, query: { depth } } })),
+  });
+
+export const useProjectGraph = (projectId?: string) =>
+  useQuery({
+    queryKey: ["graph", "project", projectId],
+    enabled: on(projectId),
+    queryFn: () => unwrap(api.GET("/api/v1/projects/{project_id}/graph", { params: { path: { project_id: projectId! } } })),
+  });
+
+export const useReuseCandidates = (projectId?: string) =>
+  useQuery({
+    queryKey: ["reuse", projectId],
+    enabled: on(projectId),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/reuse-candidates", { params: { path: { project_id: projectId! } } })),
+  });
+
 export const useNotes = (id?: string) =>
   useQuery({
     queryKey: ["notes", id],
@@ -165,7 +196,7 @@ function useRefresh() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions"].map((k) =>
+      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse"].map((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       ),
     );

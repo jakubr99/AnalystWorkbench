@@ -271,7 +271,7 @@ QUESTIONS = [
       ("note", "Uwzględnione w kryterium 2; do rozważenia wydzielenie reguły.", "A")]),
     ("B-02", "Skąd pochodzą dane o dochodach i zobowiązaniach do oceny zdolności?", "Ryzyko", "krytyczny", "open", []),
     ("B-02", "Jak ma się zachować proces, gdy BIK jest niedostępny lub nie odpowie na czas?", "Ryzyko, IT/Architektura", "wysoki", "open", []),
-    ("B-03", "Czy istnieje ścieżka decyzji manualnej i kto ją podejmuje?", "Ryzyko, Biznes", "krytyczny", "open", []),
+    ("B-03", "Czy istnieje ścieżka decyzji manualnej i kto ją podejmuje?", "Ryzyko, Biznes/Produkt", "krytyczny", "open", []),
     ("C-01", "Jakie dokumenty przekazujemy klientowi przed zawarciem umowy?", "Prawny, Compliance", "krytyczny", "asked", []),
     ("C-01", "Jakim mechanizmem klient zawiera umowę i czy spełnia on wymogi silnego uwierzytelnienia?", "Bezpieczeństwo, Prawny", "wysoki", "open", []),
 ]  # fmt: skip
@@ -401,7 +401,14 @@ def _ensure_questions(session: Session, by_key: dict, people: dict) -> None:
         if exists:
             continue
         author = people.get(story_key[0], next(iter(people.values())))
-        q = qsvc.create_question(session, story, actor=author, text=text_, addressee=addressee, priority=priority)
+        q = qsvc.create_question(
+            session,
+            story,
+            actor=author,
+            text=text_,
+            addressees=[a.strip() for a in addressee.split(",")],
+            priority=priority,
+        )
         for kind, entry_text, who in entries:
             qsvc.add_entry(session, story, q, actor=people[who], kind=QuestionEntryKind(kind), text=entry_text)
         if q.status != QuestionStatus(status_):

@@ -2,6 +2,14 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.5.0 — iteracja 4 (odpowiedź na przegląd iteracji 3)
+
+- Mapa powiązań: zakładka „Mapa” w każdym artefakcie (zasięg 1–3 kroki) i widok całego projektu z filtrem typów i trybem „tylko do aktualizacji”; podejrzane powiązania i artefakty do aktualizacji wyróżnione.
+- Kandydaci do biblioteki (bez AI, ADR-15): ten sam warunek w kryteriach akceptacji kilku storek oraz treść podobna do istniejącej reguły — z ostrzeżeniem o rozbieżnych wartościach; „Utwórz regułę i powiąż ze storkami”.
+- Rozdzielone dodawanie: na procesie „Dodaj user story”, w bibliotece „Dodaj element biblioteki” z opcjonalnym powiązaniem ze storkami.
+- Pytania do biznesu: adresaci ze stałego słownika, wielowybór (klik / odklik), także przy zmianie istniejącego pytania; widok zbiorczy bez grupowania, z filtrem adresatów; poprawiony filtr „Niezamknięte” / „otwarte”.
+- Historia: „rozwiń” dla obciętych wpisów; szczegóły tylko tam, gdzie pokazują coś nowego (np. różnica treści).
+
 ## 0.4.0 — iteracja 3 (odpowiedź na przegląd iteracji 2)
 
 - Przepływ statusów storki: szkic → w analizie → do weryfikacji → do poprawy → zatwierdzona → przekazana do realizacji (+ wstrzymana, anulowana); elementy biblioteki: szkic → obowiązuje → wycofany. Przejścia z rolami (zatwierdza kontrybutor, np. PO) i komentarzem.

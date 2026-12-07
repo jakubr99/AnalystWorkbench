@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { Member, Schemas } from "../api/client";
-import { useAddQuestionEntry, useCreateQuestion, useQuestions, useUpdateQuestion } from "../api/hooks";
-import { ADDRESSEES, ENTRY_KIND_LABEL, formatDate, OPEN_QUESTION, PRIORITY_LABEL, QUESTION_STATUS_LABEL, QUESTION_STATUSES } from "../lib/labels";
+import { useAddQuestionEntry, useAddressees, useCreateQuestion, useQuestions, useUpdateQuestion } from "../api/hooks";
+import { ChipSelect } from "./ChipSelect";
+import { ENTRY_KIND_LABEL, formatDate, OPEN_QUESTION, PRIORITY_LABEL, QUESTION_STATUS_LABEL, QUESTION_STATUSES } from "../lib/labels";
 import { Avatar } from "./Avatar";
 
 type Question = Schemas["QuestionOut"];
@@ -46,8 +47,9 @@ export function QuestionsPanel({ storyId, members, canEdit, canWrite }: { storyI
 
 function NewQuestion({ storyId, onDone }: { storyId: string; onDone: () => void }) {
   const create = useCreateQuestion(storyId);
+  const dictionary = useAddressees();
   const [text, setText] = useState("");
-  const [addressee, setAddressee] = useState("");
+  const [addressees, setAddressees] = useState<string[]>([]);
   const [priority, setPriority] = useState<"krytyczny" | "wysoki" | "sredni" | "niski">("sredni");
   return (
     <form
@@ -55,23 +57,18 @@ function NewQuestion({ storyId, onDone }: { storyId: string; onDone: () => void 
       aria-label="Nowe pytanie do biznesu"
       onSubmit={(e) => {
         e.preventDefault();
-        create.mutateAsync({ text: text.trim(), addressee: addressee.trim() || null, priority }).then(onDone, () => undefined);
+        create.mutateAsync({ text: text.trim(), addressees, priority }).then(onDone, () => undefined);
       }}
     >
       <label>
         Pytanie
         <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} required autoFocus />
       </label>
+      <div className="field">
+        <span>Adresaci (kliknij, aby zaznaczyć lub odznaczyć)</span>
+        <ChipSelect label="Adresaci" options={dictionary.data ?? []} value={addressees} onChange={setAddressees} />
+      </div>
       <div className="row">
-        <label style={{ flex: 1 }}>
-          Adresat
-          <input type="text" list="awb-addressees" value={addressee} onChange={(e) => setAddressee(e.target.value)} placeholder="np. Ryzyko" />
-          <datalist id="awb-addressees">
-            {ADDRESSEES.map((a) => (
-              <option key={a} value={a} />
-            ))}
-          </datalist>
-        </label>
         <label>
           Priorytet
           <select value={priority} onChange={(e) => setPriority(e.target.value as typeof priority)}>
@@ -102,12 +99,27 @@ function QuestionCard({ q, members, canEdit, canWrite }: { q: Question; members?
   const [writing, setWriting] = useState(false);
   const [kind, setKind] = useState<Schemas["QuestionEntryKind"]>("answer");
   const [text, setText] = useState("");
+  const [editingAddressees, setEditingAddressees] = useState(false);
+  const dictionary = useAddressees();
+  const addresseeText = q.addressees.length ? `adresat: ${q.addressees.join(", ")}` : "bez adresata";
   return (
     <article className={`question q-${q.status}`} data-question={q.number} aria-label={`Pytanie ${q.number}`}>
       <div className="row">
         <b>#{q.number}</b>
         {q.priority && <span className={`chip ${PRIORITY_TONE[q.priority] ?? ""}`}>{PRIORITY_LABEL[q.priority] ?? q.priority}</span>}
-        {q.addressee && <span className="small muted">adresat: {q.addressee}</span>}
+        {canEdit ? (
+          <button
+            type="button"
+            className="btn link small muted"
+            aria-expanded={editingAddressees}
+            title="Zmień adresatów"
+            onClick={() => setEditingAddressees(!editingAddressees)}
+          >
+            {addresseeText} ✎
+          </button>
+        ) : (
+          <span className="small muted">{addresseeText}</span>
+        )}
         <span className="spacer" />
         {canEdit ? (
           <select
@@ -125,6 +137,14 @@ function QuestionCard({ q, members, canEdit, canWrite }: { q: Question; members?
           <QuestionStatusChip status={q.status} />
         )}
       </div>
+      {editingAddressees && (
+        <ChipSelect
+          label={`Adresaci pytania ${q.number}`}
+          options={[...(dictionary.data ?? []), ...q.addressees.filter((a) => !dictionary.data?.includes(a))]}
+          value={q.addressees}
+          onChange={(addressees) => update.mutate({ id: q.id, addressees })}
+        />
+      )}
       <p className="qtext">{q.text}</p>
       {q.entries.length > 0 && (
         <ul className="entries">

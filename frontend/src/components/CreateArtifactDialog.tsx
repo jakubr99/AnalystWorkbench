@@ -2,24 +2,36 @@ import { useEffect, useMemo, useState } from "react";
 import type { Artifact, Process, Schemas } from "../api/client";
 import { useArtifacts, useCategories, useCreateArtifact, useCreateWorkspaceArtifact, useMe, useMembers } from "../api/hooks";
 import { person } from "../lib/context";
-import { KEY_PREFIX, nextKey, TYPE_LABEL } from "../lib/labels";
+import { KEY_PREFIX, LIBRARY_TYPES, nextKey, TYPE_LABEL } from "../lib/labels";
 import { RichEditor } from "./RichText";
 
 type Props = {
   workspaceId: string;
   projectId: string;
   processes?: Process[];
+  /** „story” — z tablicy procesu; „library” — z biblioteki (reguła, pojęcie…). */
+  kind: "story" | "library";
   defaultType?: Schemas["ArtifactType"];
   defaultStepId?: string;
+  defaultTitle?: string;
+  defaultLinkStoryIds?: string[];
   onClose: () => void;
   onCreated: (a: Artifact) => void;
 };
 
-/** Pytania do biznesu dodaje się w storkach, nie jako osobne artefakty. */
-const TYPES = (Object.keys(TYPE_LABEL) as Schemas["ArtifactType"][]).filter((t) => t !== "question");
-
-/** Tworzenie dowolnego artefaktu: storki (w kroku procesu) albo elementu biblioteki (reguła, pojęcie…). */
-export function CreateArtifactDialog({ workspaceId, projectId, processes, defaultType = "story", defaultStepId, onClose, onCreated }: Props) {
+/** Tworzenie storki (w kroku procesu) albo elementu biblioteki, opcjonalnie od razu powiązanego ze storkami. */
+export function CreateArtifactDialog({
+  workspaceId,
+  projectId,
+  processes,
+  kind,
+  defaultType,
+  defaultStepId,
+  defaultTitle,
+  defaultLinkStoryIds,
+  onClose,
+  onCreated,
+}: Props) {
   const me = useMe();
   const members = useMembers(workspaceId);
   const all = useArtifacts(projectId);
@@ -27,16 +39,17 @@ export function CreateArtifactDialog({ workspaceId, projectId, processes, defaul
   const createInProject = useCreateArtifact(projectId);
   const createInWorkspace = useCreateWorkspaceArtifact(workspaceId);
 
-  const [type, setType] = useState(defaultType);
+  const [type, setType] = useState<Schemas["ArtifactType"]>(kind === "story" ? "story" : (defaultType ?? "rule"));
+  const [linkIds, setLinkIds] = useState<string[]>(defaultLinkStoryIds ?? []);
   const [key, setKey] = useState("");
   const [keyTouched, setKeyTouched] = useState(false);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(defaultTitle ?? "");
   const [body, setBody] = useState("");
   const [ac, setAc] = useState("");
   const [sprint, setSprint] = useState("");
   const [stepId, setStepId] = useState(defaultStepId ?? "");
   const [category, setCategory] = useState("");
-  const [shared, setShared] = useState(defaultType === "term");
+  const [shared, setShared] = useState(type === "term");
   const [sharedTouched, setSharedTouched] = useState(false);
   // Pojęcia (słownik) są domyślnie wspólne dla całej przestrzeni — dopóki użytkownik sam nie zdecyduje.
   useEffect(() => {
@@ -72,7 +85,7 @@ export function CreateArtifactDialog({ workspaceId, projectId, processes, defaul
         <p className="muted small" style={{ marginTop: 0 }}>
           {isStory
             ? "Storka trafia na tablicę procesu, do wybranego kroku."
-            : "Element biblioteki projektu — wspólny dla wielu storek (reguła, pojęcie, pytanie…)."}
+            : "Element biblioteki projektu — wspólny dla wielu storek (reguła, pojęcie, wymaganie niefunkcjonalne…)."}
         </p>
         <form
           className="form"
@@ -93,23 +106,26 @@ export function CreateArtifactDialog({ workspaceId, projectId, processes, defaul
                 owner_id: me.data?.user.id,
                 step_id: isStory && stepId ? stepId : null,
                 category: !isStory && category.trim() ? category.trim() : null,
+                link_story_ids: isStory ? [] : linkIds,
               },
               { onSuccess: onCreated },
             );
           }}
         >
           <div className="row">
-            <label style={{ flex: 1 }}>
-              Typ
-              <select value={type} onChange={(e) => setType(e.target.value as Schemas["ArtifactType"])}>
-                {TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {TYPE_LABEL[t]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label style={{ width: 140 }}>
+            {!isStory && (
+              <label style={{ flex: 1 }}>
+                Typ
+                <select value={type} onChange={(e) => setType(e.target.value as Schemas["ArtifactType"])}>
+                  {LIBRARY_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {TYPE_LABEL[t]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label style={isStory ? { width: 160 } : { width: 140 }}>
               Klucz
               <input
                 type="text"
@@ -178,6 +194,7 @@ export function CreateArtifactDialog({ workspaceId, projectId, processes, defaul
                 />
                 Wspólny dla całej przestrzeni (np. słownik pojęć używany w wielu projektach)
               </label>
+              <StoryPicker stories={(all.data ?? []).filter((a) => a.type === "story")} value={linkIds} onChange={setLinkIds} />
             </>
           )}
           {mutation.isError && <p className="error">{mutation.error.message}</p>}
@@ -192,5 +209,30 @@ export function CreateArtifactDialog({ workspaceId, projectId, processes, defaul
         </form>
       </div>
     </div>
+  );
+}
+
+/** Opcjonalne powiązanie nowego elementu biblioteki ze storkami (storka będzie z niego korzystać). */
+function StoryPicker({ stories, value, onChange }: { stories: Artifact[]; value: string[]; onChange: (ids: string[]) => void }) {
+  const [q, setQ] = useState("");
+  const needle = q.trim().toLowerCase();
+  const visible = stories.filter((s) => !needle || `${s.key} ${s.title}`.toLowerCase().includes(needle));
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
+  return (
+    <fieldset className="story-picker">
+      <legend>
+        Powiąż ze storkami <span className="muted">(opcjonalnie{value.length ? ` · wybrano ${value.length}` : ""})</span>
+      </legend>
+      <input type="search" aria-label="Szukaj storki" placeholder="szukaj po kluczu lub tytule" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="picker-list">
+        {visible.map((s) => (
+          <label key={s.id} className="check">
+            <input type="checkbox" checked={value.includes(s.id)} onChange={() => toggle(s.id)} />
+            <b>{s.key}</b> {s.title}
+          </label>
+        ))}
+        {visible.length === 0 && <span className="muted small">Brak storek.</span>}
+      </div>
+    </fieldset>
   );
 }

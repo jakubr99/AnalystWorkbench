@@ -2,6 +2,7 @@ import { Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { Board } from "./pages/Board";
 import { History } from "./pages/History";
+import { Graph } from "./pages/Graph";
 import { Library } from "./pages/Library";
 import { Home, ProjectHome, WorkspaceHome } from "./pages/Home";
 import { NotFound } from "./pages/NotFound";
@@ -22,6 +23,7 @@ export default function App() {
         <Route path="w/:workspaceId/p/:projectId/przeglad" element={<Review />} />
         <Route path="w/:workspaceId/p/:projectId/pytania" element={<Questions />} />
         <Route path="w/:workspaceId/p/:projectId/biblioteka" element={<Library />} />
+        <Route path="w/:workspaceId/p/:projectId/mapa" element={<Graph />} />
         <Route path="w/:workspaceId/p/:projectId/proc/:processId" element={<Board />} />
         <Route path="*" element={<NotFound />} />
       </Route>

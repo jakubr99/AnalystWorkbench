@@ -18,7 +18,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, utcnow
@@ -219,7 +219,7 @@ class StoryQuestion(Base):
     )
     number: Mapped[int] = mapped_column(Integer, nullable=False)  # kolejny numer w storce (#1, #2…)
     text: Mapped[str] = mapped_column(Text, nullable=False)
-    addressee: Mapped[str | None] = mapped_column(String(200))
+    addressees: Mapped[list[str]] = mapped_column(ARRAY(String(60)), default=list, nullable=False)
     priority: Mapped[str] = mapped_column(String(20), default="sredni", nullable=False)
     status: Mapped[QuestionStatus] = mapped_column(
         _enum(QuestionStatus, "question_status"), default=QuestionStatus.open, nullable=False

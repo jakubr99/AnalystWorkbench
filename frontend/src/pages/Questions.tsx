@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
-import { useProjectQuestions } from "../api/hooks";
+import { useAddressees, useProjectQuestions } from "../api/hooks";
+import { ChipSelect } from "../components/ChipSelect";
 import { QuestionStatusChip } from "../components/Questions";
 import { useOpenArtifact } from "../lib/navigation";
 import { OPEN_QUESTION, PRIORITY_LABEL, QUESTION_STATUS_LABEL, QUESTION_STATUSES } from "../lib/labels";
@@ -15,101 +16,90 @@ export function Questions() {
   const { projectId } = useParams();
   const questions = useProjectQuestions(projectId);
   const open = useOpenArtifact();
-  const [status, setStatus] = useState<"open" | "all" | Schemas["QuestionStatus"]>("open");
-  const [addressee, setAddressee] = useState("");
-  const [byAddressee, setByAddressee] = useState(false);
+  // „unclosed” to filtr zbiorczy (otwarte + zadane + odpowiedziane) — nie myli się ze statusem „otwarte”
+  const [status, setStatus] = useState<"unclosed" | "all" | Schemas["QuestionStatus"]>("unclosed");
+  const [addressees, setAddressees] = useState<string[]>([]);
   const [query, setQuery] = useState("");
+  const dictionary = useAddressees();
 
   const all = questions.data ?? [];
-  const who = (q: Q) => q.addressee ?? NO_ADDRESSEE;
-  const addressees = [...new Set(all.map(who))].sort((a, b) => a.localeCompare(b, "pl"));
+  const who = (q: Q) => (q.addressees.length ? q.addressees : [NO_ADDRESSEE]);
+  const used = new Set(all.flatMap(who));
+  const options = [...(dictionary.data ?? []), ...[...used].filter((a) => a !== NO_ADDRESSEE && !dictionary.data?.includes(a))];
+  if (used.has(NO_ADDRESSEE)) options.push(NO_ADDRESSEE);
+  const byStatus = all.filter((x) =>
+    status === "all" ? true : status === "unclosed" ? OPEN_QUESTION.includes(x.status) : x.status === status,
+  );
+  const counts = Object.fromEntries(options.map((o) => [o, byStatus.filter((x) => who(x).includes(o)).length]));
   const q = query.trim().toLowerCase();
-  const visible = all
-    .filter((x) => (status === "all" ? true : status === "open" ? OPEN_QUESTION.includes(x.status) : x.status === status))
-    .filter((x) => !addressee || who(x) === addressee)
+  const visible = byStatus
+    .filter((x) => addressees.length === 0 || who(x).some((a) => addressees.includes(a)))
     .filter((x) => !q || x.text.toLowerCase().includes(q) || x.story.key.toLowerCase().includes(q))
     .sort((a, b) => PRIORITY_ORDER.indexOf(a.priority) - PRIORITY_ORDER.indexOf(b.priority));
-  const groups = byAddressee
-    ? [...new Set(visible.map(who))].map((g) => ({ g, items: visible.filter((x) => who(x) === g) }))
-    : [{ g: "", items: visible }];
 
   return (
     <>
       <h1>Pytania do biznesu</h1>
       <p className="lead">
         Pytania zadawane w storkach projektu — w jednym miejscu, np. do przygotowania warsztatu z Ryzykiem czy Compliance.
+        Zaznacz adresatów, aby zobaczyć pytania skierowane do nich (także wspólne z innymi działami).
         Odpowiedzi i statusy prowadzi się w storce (zakładka „Pytania do biznesu”).
       </p>
       <div className="filters" role="group" aria-label="Status pytania">
-        <button className={`f${status === "open" ? " on" : ""}`} onClick={() => setStatus("open")}>
+        <button className={`f${status === "unclosed" ? " on" : ""}`} aria-pressed={status === "unclosed"} onClick={() => setStatus("unclosed")}>
           Niezamknięte<span className="n">{all.filter((x) => OPEN_QUESTION.includes(x.status)).length}</span>
         </button>
         {QUESTION_STATUSES.map((s) => (
-          <button key={s} className={`f${status === s ? " on" : ""}`} onClick={() => setStatus(s)}>
+          <button key={s} className={`f${status === s ? " on" : ""}`} aria-pressed={status === s} onClick={() => setStatus(s)}>
             {QUESTION_STATUS_LABEL[s]}
             <span className="n">{all.filter((x) => x.status === s).length}</span>
           </button>
         ))}
-        <button className={`f${status === "all" ? " on" : ""}`} onClick={() => setStatus("all")}>
+        <button className={`f${status === "all" ? " on" : ""}`} aria-pressed={status === "all"} onClick={() => setStatus("all")}>
           Wszystkie<span className="n">{all.length}</span>
         </button>
       </div>
+      <div className="filters addressees">
+        <span className="small muted">Adresaci:</span>
+        <ChipSelect label="Filtr adresatów" options={options} value={addressees} onChange={setAddressees} counts={counts} />
+        {addressees.length > 0 && (
+          <button className="btn link small" onClick={() => setAddressees([])}>
+            wyczyść
+          </button>
+        )}
+      </div>
       <div className="filters">
-        <label className="field">
-          Adresat
-          <select value={addressee} onChange={(e) => setAddressee(e.target.value)}>
-            <option value="">Wszyscy adresaci</option>
-            {addressees.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
-        </label>
         <label className="field" style={{ flex: "1 1 240px" }}>
           Szukaj
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="treść pytania lub klucz storki" />
-        </label>
-        <label className="row small" style={{ alignSelf: "flex-end", paddingBottom: 6 }}>
-          <input type="checkbox" checked={byAddressee} onChange={(e) => setByAddressee(e.target.checked)} /> Grupuj według adresata
         </label>
       </div>
       {questions.isPending && <p className="muted">Ładowanie…</p>}
       {questions.isError && <p className="error">{questions.error.message}</p>}
       {questions.data && visible.length === 0 && <div className="empty">Brak pytań spełniających filtry.</div>}
-      {groups.map(
-        ({ g, items }) =>
-          items.length > 0 && (
-            <section className="group" key={g || "all"} data-addressee={g || undefined}>
-              {g && (
-                <div className="group-head" style={{ cursor: "default" }}>
-                  <span className="name">{g}</span>
-                  <span className="spacer" />
-                  <span className="chip">{items.length}</span>
-                </div>
-              )}
-              <div className="qrow head" aria-hidden="true">
-                <span>Storka</span>
-                <span>Pytanie</span>
-                <span>Adresat</span>
-                <span>Priorytet</span>
-                <span>Status</span>
-              </div>
-              {items.map((x) => (
-                <button key={x.id} className="qrow" data-story={x.story.key} onClick={() => open(x.story.id)} title={`Otwórz ${x.story.key}`}>
-                  <span className="key">
-                    {x.story.key} <span className="muted small">#{x.number}</span>
-                  </span>
-                  <span>{x.text}</span>
-                  <span className="small muted">{x.addressee ?? "—"}</span>
-                  <span className={`small${x.priority === "krytyczny" ? " error" : ""}`}>{PRIORITY_LABEL[x.priority] ?? x.priority}</span>
-                  <span>
-                    <QuestionStatusChip status={x.status} />
-                  </span>
-                </button>
-              ))}
-            </section>
-          ),
+      {visible.length > 0 && (
+        <section className="group">
+          <div className="qrow head" aria-hidden="true">
+            <span>Storka</span>
+            <span>Pytanie</span>
+            <span>Adresaci</span>
+            <span>Priorytet</span>
+            <span>Status</span>
+          </div>
+          {visible.map((x) => (
+            <button key={x.id} className="qrow" data-story={x.story.key} onClick={() => open(x.story.id)} title={`Otwórz ${x.story.key}`}>
+              <span className="key">
+                {x.story.key} <span className="muted small">#{x.number}</span>
+              </span>
+              <span>{x.text}</span>
+              <span className="small muted">{x.addressees.join(", ") || "—"}</span>
+              <span className={`small${x.priority === "krytyczny" ? " error" : ""}`}>{PRIORITY_LABEL[x.priority] ?? x.priority}</span>
+              <span>
+                <QuestionStatusChip status={x.status} />
+              </span>
+            </button>
+          ))}
+        </section>
       )}
     </>
   );

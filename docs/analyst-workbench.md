@@ -1,7 +1,7 @@
 # Analyst Workbench — żywy model wymagań wspierany przez AI
 
 > **Projekt zaliczeniowy** — szkolenie *AI-First Analityk Architekt*, wariant B (Aplikacja)
-> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.7 (2026-12-08)
+> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.8 (2026-12-08)
 > **Skille i przykładowe wyniki:** katalogi `skills/` i `examples/` w repozytorium projektu
 > **Prototyp:** https://claude.ai/artifact/4f3xK7WFusoxrJCAw31jGy (kod: `prototype/index.html`)
 
@@ -800,6 +800,11 @@ Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wy
 - **Decyzja:** edytor WYSIWYG (Tiptap) zapisuje HTML; serwer oczyszcza go do bezpiecznego podzbioru (biblioteka nh3: dozwolone znaczniki, atrybuty i właściwości stylu; grafiki tylko z magazynu plików aplikacji). Grafiki są przechowywane w bazie danych (limit 2 MB, PNG/JPEG/GIF/WebP) i serwowane pod nieodgadywalnym adresem (UUID), żeby ładowały się w treści bez nagłówków logowania; demo dodatkowo chroni hasło. Kryteria akceptacji pozostają listą punktów (pod „→ reguła” i przyszłe generowanie testów).
 - **Konsekwencje:** ➕ bogata treść bez ryzyka XSS, trwałość grafik niezależnie od hostingu, przenośność (wszystko w PostgreSQL); ➖ baza rośnie o grafiki — przy większej skali przeniesienie do magazynu obiektowego (S3-kompatybilnego) bez zmian w interfejsie; przy logowaniu OIDC dostęp do plików powinien być sprawdzany sesją zamiast samym adresem.
 
+### ADR-15: Najpierw skrypt, potem model, agent tylko gdy kontekst się nie mieści
+- **Kontekst:** w bankowości liczy się przewidywalność, koszt i ślad audytowy. Wiele „inteligentnych” funkcji (aktualność storek, analiza wpływu, gotowość do zatwierdzenia, wykrywanie powtórzeń) da się policzyć bez modelu językowego. Pojawiło się też pytanie, czy budować agentów (model w pętli z narzędziami) zamiast skilli.
+- **Decyzja:** (1) wszystko, co da się policzyć regułą, liczy kod deterministyczny — aktualność, analiza wpływu, Definition of Ready, graf powiązań, kandydaci do biblioteki (podobieństwo zdań: wspólne rdzenie słów, porównanie wartości liczbowych), zużycie tokenów; (2) model językowy dostaje tylko to, co wymaga języka lub oceny — i to na wejściu już zawężonym przez skrypt (np. skrypt znajduje powtórzenia, model proponuje treść reguły); (3) operacje AI są skillami w potoku (skrypt zbiera kontekst → jedno wywołanie modelu → walidacja wyniku → propozycja do akceptacji analityka); (4) narzędzia (wyszukaj storki, pokaż regułę, analiza wpływu, dodaj propozycję) budujemy jako osobną warstwę — używa ich tryb MCP (sesja Claude Code działa wtedy jak agent sterowany przez analityka), a w trybie API ta sama warstwa pozwoli dodać „import pogłębiony” z pętlą agenta, gdy projekt przestanie mieścić się w jednym kontekście; (5) żaden automat nie zmienia modelu wymagań bez akceptacji człowieka.
+- **Konsekwencje:** ➕ niższy koszt i powtarzalne wyniki, łatwe testy (wyniki skryptów sprawdzają testy automatyczne), zrozumiały ślad audytowy, gotowość na agenta bez przebudowy; ➖ heurystyki skryptów (np. podobieństwo zdań) mogą przeoczyć parafrazy — wtedy pomaga model jako drugi krok; agent w trybie API dopiero w iteracji z AI przez API.
+
 ---
 
 ## 9. Ryzyka i ograniczenia
@@ -856,14 +861,15 @@ Aplikacja jest budowana jako fundament pod użycie produkcyjne, **iteracyjnie**:
 | Iteracja | Zakres | Stan |
 |---|---|---|
 | **0. Fundamenty** | Model domeny (przestrzeń → projekt → proces → krok → artefakt → wersja → relacja), REST API (21 endpointów, OpenAPI), role i uprawnienia (RBAC), wersjonowanie artefaktów, aktualność (podejrzane powiązania), analiza wpływu (rekurencyjne zapytanie w PostgreSQL), dziennik audytu tylko do dopisywania (blokada w bazie), migracje, dane przykładowe, testy na prawdziwej bazie, Docker Compose, CI | ✅ gotowe |
-| **1. Interfejs na prawdziwym API** | Aplikacja React: wybór przestrzeni/projektu/procesu, tablica procesu, szczegóły artefaktu z wersjami i relacjami, edycja i dodawanie storek, przegląd aktualności, analiza wpływu, historia, role w interfejsie; front serwowany przez backend (jeden obraz, ADR-10); testy end-to-end w przeglądarce | ✅ gotowe (do przeglądu) |
-| **2. Odpowiedź na przegląd iteracji 1** | Wersja systemu w stopce i `CHANGELOG.md`, przełącznik motywu i odświeżony wygląd, historia zmian artefaktu (automatyczna, „było → jest”) i notatki (ręczne), dodawanie/usuwanie powiązań, widoki tablicy (kroki / sprinty / linia), biblioteka projektu z kategoriami (ADR-12), tworzenie dowolnych artefaktów, wyodrębnianie reguł z kryteriów akceptacji; baza demo w Neon | ✅ gotowe (do przeglądu) |
-| **3. Odpowiedź na przegląd iteracji 2** | Przepływ statusów storki z kontrolą Definition of Ready, pytania do biznesu per storka (statusy, wątek wpisów, widok zbiorczy), edytor treści z formatowaniem, tabelami i grafikami (ADR-14), menu użytkownika, zwarta historia ze stronicowaniem, „Do aktualizacji” | ✅ gotowe (do przeglądu) |
-| **4. Import + AI (MCP)** | Import transkryptów i dokumentów; AI w trybie MCP: transkrypt → propozycje storek i pytań do skrzynki propozycji; skille jakości i spójności na danych aplikacji | planowany |
-| **5. Jira i Confluence** | Import istniejących storek, przekazywanie zatwierdzonych storek do Jiry i specyfikacji do Confluence, podgląd statusu realizacji (ADR-13) | planowany |
-| **6. AI przez API** | Analizy w tle, dashboard zużycia AI, AI Coach, outbox i workery (ADR-04, ADR-09) | planowany |
-| **7. Szlif i oddanie** | Dokument do oddania, prezentacja, poprawki z backlogu | planowany |
-| **Później** | SharePoint/Teams, zewnętrzna baza jako źródło, logowanie OIDC, wdrożenie na infrastrukturze UE | backlog |
+| **1. Interfejs na prawdziwym API** | Aplikacja React: wybór przestrzeni/projektu/procesu, tablica procesu, szczegóły artefaktu z wersjami i relacjami, edycja i dodawanie storek, przegląd aktualności, analiza wpływu, historia, role w interfejsie; front serwowany przez backend (jeden obraz, ADR-10); testy end-to-end w przeglądarce | ✅ gotowe |
+| **2. Odpowiedź na przegląd iteracji 1** | Wersja systemu w stopce i `CHANGELOG.md`, przełącznik motywu i odświeżony wygląd, historia zmian artefaktu (automatyczna, „było → jest”) i notatki (ręczne), dodawanie/usuwanie powiązań, widoki tablicy (kroki / sprinty / linia), biblioteka projektu z kategoriami (ADR-12), tworzenie dowolnych artefaktów, wyodrębnianie reguł z kryteriów akceptacji; baza demo w Neon | ✅ gotowe |
+| **3. Odpowiedź na przegląd iteracji 2** | Przepływ statusów storki z kontrolą Definition of Ready, pytania do biznesu per storka (statusy, wątek wpisów, widok zbiorczy), edytor treści z formatowaniem, tabelami i grafikami (ADR-14), menu użytkownika, zwarta historia ze stronicowaniem, „Do aktualizacji” | ✅ gotowe |
+| **4. Porządki i mapa powiązań** | Odpowiedź na przegląd iteracji 3: mapa powiązań (w artefakcie i dla projektu), kandydaci do biblioteki wykrywani skryptem (ADR-15), rozdzielone dodawanie storek i elementów biblioteki z powiązaniem ze storkami, adresaci pytań ze słownika (wielowybór), historia z „rozwiń” | ✅ gotowe (do przeglądu) |
+| **5. Import + AI (MCP)** | Import transkryptów i dokumentów jako skill w potoku (ADR-15); warstwa narzędzi dla trybu MCP; AI: transkrypt → propozycje storek i pytań do akceptacji, propozycja reguły dla kandydatów do biblioteki; skille jakości i spójności na danych aplikacji | planowany |
+| **6. Jira i Confluence** | Import istniejących storek, przekazywanie zatwierdzonych storek do Jiry i specyfikacji do Confluence, podgląd statusu realizacji (ADR-13) | planowany |
+| **7. AI przez API** | Analizy w tle, licznik tokenów z odpowiedzi API (deterministycznie), AI Coach, opcjonalny „import pogłębiony” z agentem (ADR-15), outbox i workery (ADR-04, ADR-09) | planowany |
+| **8. Szlif i oddanie** | Dokument do oddania, prezentacja, poprawki z backlogu | planowany |
+| **Później** | Eksport do Obsidiana (pliki Markdown z linkami), SharePoint/Teams, zewnętrzna baza jako źródło, logowanie OIDC, wdrożenie na infrastrukturze UE | backlog |
 
 **Weryfikacja etapu 0:** 19 testów automatycznych na PostgreSQL (migracje w górę i w dół, uprawnienia, wersjonowanie, propagacja zmian, analiza wpływu z cyklami, niezmienność audytu). Scenariusz z sekcji 10 — zmiana reguły R-01 — odtworzony przez API na danych przykładowych: do przeglądu trafiają A-01, A-04 i B-03, a analiza wpływu wskazuje dodatkowo C-01 (poziom 2).
 

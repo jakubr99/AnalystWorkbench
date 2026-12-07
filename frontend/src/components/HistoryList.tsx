@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { AuditEvent, Member } from "../api/client";
 import { HISTORY_FILTERS } from "../lib/history";
 import { ORIGIN_LABEL } from "../lib/labels";
@@ -34,7 +34,7 @@ function ChangeDetail({ c }: { c: Change }) {
   }
   const show = (v: unknown) => {
     const t = typeof v === "object" && v !== null ? JSON.stringify(v) : plainText(v);
-    return t === "" ? "—" : t.length > 300 ? t.slice(0, 300) + "…" : t;
+    return t === "" ? "—" : t;
   };
   return (
     <div>
@@ -46,10 +46,30 @@ function ChangeDetail({ c }: { c: Change }) {
 const dayFmt = new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const timeFmt = new Intl.DateTimeFormat("pl-PL", { hour: "2-digit", minute: "2-digit" });
 
+/** Wartość krótka trafia w całości do opisu wpisu (por. backend: _is_short) — nie ma sensu pokazywać jej drugi raz. */
+const isShort = (v: unknown) => v == null || typeof v === "number" || (typeof v === "string" && v.length <= 40);
+
 function Row({ e, members }: { e: AuditEvent; members?: Member[] }) {
   const [open, setOpen] = useState(false);
+  const [truncated, setTruncated] = useState(false);
+  const sumRef = useRef<HTMLSpanElement>(null);
   const data = e.data as { changes?: Change[]; note?: string };
-  const hasDetail = !!(data.changes?.length || data.note);
+  // Szczegóły tylko, gdy wnoszą coś ponad opis: długie treści („było → jest”), notatka spoza opisu.
+  const detailChanges = (data.changes ?? []).filter((c) => !(isShort(c.before) && isShort(c.after)));
+  const note = data.note && !e.summary.includes(data.note) ? data.note : null;
+  const hasDetail = detailChanges.length > 0 || !!note;
+
+  useLayoutEffect(() => {
+    const el = sumRef.current;
+    if (!el || open) return;
+    const check = () => setTruncated(el.scrollWidth > el.clientWidth + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open, e.summary]);
+
+  const expandable = hasDetail || truncated;
   return (
     <div className={`h-row${open ? " open" : ""}`}>
       <time dateTime={e.occurred_at}>{timeFmt.format(new Date(e.occurred_at))}</time>
@@ -57,22 +77,22 @@ function Row({ e, members }: { e: AuditEvent; members?: Member[] }) {
         {e.actor_id ? <Avatar members={members} userId={e.actor_id} /> : <span className={`h-kind ${e.actor_type}`} />}
         {e.actor_name ?? ORIGIN_LABEL[e.actor_type]}
       </span>
-      <span className="sum" title={e.summary}>
+      <span className="sum" ref={sumRef}>
         {e.summary}
       </span>
-      {hasDetail ? (
+      {expandable || open ? (
         <button className="btn link small" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? "zwiń" : "szczegóły"}
+          {open ? "zwiń" : "rozwiń"}
         </button>
       ) : (
         <span />
       )}
       {open && hasDetail && (
         <div className="h-detail diff">
-          {data.changes?.map((c) => (
+          {detailChanges.map((c) => (
             <ChangeDetail key={c.field} c={c} />
           ))}
-          {data.note && <div className="muted">„{data.note}”</div>}
+          {note && <div className="muted">„{note}”</div>}
         </div>
       )}
     </div>

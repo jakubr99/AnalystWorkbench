@@ -110,7 +110,7 @@ test("biblioteka projektu: kategorie, filtry, nowy element (uwagi 12, 13)", asyn
   await expect(page.locator(".lib-row[data-key]")).toHaveCount(1);
   await page.getByLabel("Szukaj").fill("");
 
-  await page.getByRole("button", { name: "+ Nowy element" }).click();
+  await page.getByRole("button", { name: "+ Dodaj element biblioteki" }).click();
   const dialog = page.getByRole("dialog", { name: "Nowy artefakt" });
   await dialog.getByLabel("Typ").selectOption("term");
   await expect(dialog.getByLabel("Klucz")).toHaveValue("T-01");
