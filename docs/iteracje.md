@@ -7,7 +7,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | Iteracja | Zakres | Pull request | Stan |
 |---|---|---|---|
 | 0 | Fundamenty backendu: model domeny, API, uprawnienia, wersje, aktualność, analiza wpływu, audyt, Docker, CI | [#1](https://github.com/jakubr99/AnalystWorkbench/pull/1) | ✅ połączona 2026-12-07 |
-| 1 | Interfejs React na prawdziwym API: tablica procesu, szczegóły artefaktu, edycja, przegląd aktualności, wpływ zmian, historia, role; jeden obraz Docker; testy end-to-end | [#2](https://github.com/jakubr99/AnalystWorkbench/pull/2) | do przeglądu |
+| 1 | Interfejs React na prawdziwym API: tablica procesu, szczegóły artefaktu, edycja, przegląd aktualności, wpływ zmian, historia, role; jeden obraz Docker; testy end-to-end; wdrożenie demo na Render | [#2](https://github.com/jakubr99/AnalystWorkbench/pull/2) | do przeglądu |
 
 ## Backlog uwag
 
@@ -18,7 +18,8 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 1 | 2026-12-07 | Kolejność: interfejs przed importem — każda iteracja ma dawać coś do kliknięcia | rozmowa | zrobiona (zmiana planu) |
 | 2 | 2026-12-07 | Integracja „PostgreSQL” = zewnętrzna baza jako źródło danych | rozmowa | zaplanowana (iteracja 3) |
 | 3 | 2026-12-07 | Sekcja 10 dokumentu: zaktualizować liczby do wyników skilli i prototypu (5 propozycji, 3 storki do przeglądu, 38%) | przegląd stanu | zrobiona (iteracja 1) |
-| 4 | 2026-12-07 | Hosting do klikania aplikacji bez uruchamiania lokalnie | rozmowa | do decyzji po iteracji 1 |
+| 4 | 2026-12-07 | Hosting do klikania aplikacji bez uruchamiania lokalnie → Render (region UE), wdrożenie po każdym merge, hasło do demo; decyzja ADR-11 | rozmowa | zrobiona (iteracja 1) |
+| 5 | 2026-12-07 | Wdrożenie na infrastrukturze europejskiej (OVH) — przećwiczenie pod przyszłe usługi dla firm | rozmowa | daleki backlog (po projekcie zaliczeniowym) |
 
 ## Iteracja 1 — jak sprawdzić
 

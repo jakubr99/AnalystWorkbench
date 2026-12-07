@@ -49,6 +49,7 @@ Zmienne środowiskowe z prefiksem `AWB_` (lub plik `.env`):
 | `AWB_IMPACT_MAX_DEPTH` | `5` | Maksymalna głębokość analizy wpływu |
 | `AWB_FRONTEND_DIST` | `../frontend/dist` | Katalog zbudowanego interfejsu; jeśli istnieje, backend serwuje go pod `/` |
 | `AWB_SEED_ON_START` | `false` | Załaduj dane przykładowe przy starcie, jeśli ich nie ma |
+| `AWB_DEMO_PASSWORD` | — | Hasło do publicznej wersji demonstracyjnej (HTTP Basic); puste = brak blokady |
 
 Adres bazy w formacie `postgres://…` (typowy dla hostingów) jest akceptowany.
 

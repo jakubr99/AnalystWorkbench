@@ -1,9 +1,11 @@
 """Elementy API potrzebne interfejsowi: szczegóły relacji, nazwy osób w historii, tryb logowania, serwowanie frontu."""
 
+import base64
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.main import _mount_frontend
+from app.main import _add_demo_guard, _mount_frontend
 
 
 def test_relations_include_both_ends(owner, make_artifact):
@@ -59,3 +61,25 @@ def test_database_url_from_hosting_is_normalized():
 
     assert Settings(database_url="postgres://u:p@h:5432/db").database_url == "postgresql+psycopg://u:p@h:5432/db"
     assert Settings(database_url="postgresql://u:p@h/db").database_url == "postgresql+psycopg://u:p@h/db"
+
+
+def test_demo_password_guard():
+    app = FastAPI()
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
+
+    @app.get("/api/v1/me")
+    def me():
+        return {"ok": True}
+
+    _add_demo_guard(app, "tajne-haslo")
+    c = TestClient(app)
+    basic = lambda pw: {"Authorization": "Basic " + base64.b64encode(f"demo:{pw}".encode()).decode()}  # noqa: E731
+    assert c.get("/health").status_code == 200  # hosting sprawdza stan bez hasła
+    r = c.get("/api/v1/me")
+    assert r.status_code == 401 and "Basic" in r.headers["www-authenticate"]
+    assert c.get("/api/v1/me", headers=basic("zle")).status_code == 401
+    assert c.get("/api/v1/me", headers={"Authorization": "Basic !!!"}).status_code == 401
+    assert c.get("/api/v1/me", headers=basic("tajne-haslo")).status_code == 200

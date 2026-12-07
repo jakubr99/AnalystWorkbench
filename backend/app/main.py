@@ -1,10 +1,13 @@
 """Analyst Workbench — aplikacja FastAPI (API + serwowanie zbudowanego interfejsu)."""
 
+import base64
+import binascii
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
 
@@ -66,7 +69,32 @@ def create_app() -> FastAPI:
         app.include_router(module.router, prefix=API_PREFIX)
 
     _mount_frontend(app, Path(settings.frontend_dist))
+    if settings.demo_password:
+        _add_demo_guard(app, settings.demo_password)
     return app
+
+
+def _add_demo_guard(app: FastAPI, password: str) -> None:
+    """Hasło do wersji demonstracyjnej (HTTP Basic) na wszystko poza /health (sprawdzanym przez hosting)."""
+
+    def authorized(header: str | None) -> bool:
+        if not header or not header.startswith("Basic "):
+            return False
+        try:
+            _, _, given = base64.b64decode(header[6:]).decode("utf-8").partition(":")
+        except (binascii.Error, UnicodeDecodeError):
+            return False
+        return secrets.compare_digest(given.encode(), password.encode())
+
+    @app.middleware("http")
+    async def demo_guard(request: Request, call_next):
+        if request.url.path == "/health" or authorized(request.headers.get("authorization")):
+            return await call_next(request)
+        return PlainTextResponse(
+            "Wersja demonstracyjna Analyst Workbench — podaj hasło.",
+            status_code=401,
+            headers={"WWW-Authenticate": 'Basic realm="Analyst Workbench (demo)", charset="UTF-8"'},
+        )
 
 
 def _mount_frontend(app: FastAPI, dist: Path) -> None:

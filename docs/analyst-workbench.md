@@ -766,6 +766,20 @@ Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wy
 - **Alternatywy:** osobne wdrożenie interfejsu (np. CDN) — lepsza skalowalność statycznych plików, ale dwa wdrożenia i konfiguracja CORS; ręcznie pisane typy — ryzyko niezgodności z API.
 - **Konsekwencje:** ➕ jedno wdrożenie, prostsza konfiguracja, błąd w kontrakcie wychodzi przy kompilacji, a nie u użytkownika; ➖ przy dużym ruchu pliki statyczne warto przenieść do CDN — bez zmian w kodzie interfejsu.
 
+### ADR-11: Przenośność wdrożenia — demo na Render, produkcja u klienta
+- **Kontekst:** aplikacja ma być dostępna do klikania po każdej iteracji (autor nie uruchamia jej lokalnie), a docelowo wdrażana w środowiskach o różnych wymaganiach: od małych firm po banki z własną chmurą i regulacjami (DORA, wymogi nadzoru wobec chmury).
+- **Decyzja:** wersja demonstracyjna na platformie Render (region UE — Frankfurt), wdrażana automatycznie po każdym merge do `main`; konfiguracja w jednym pliku `render.yaml`. Aplikacja pozostaje niezależna od dostawcy: jeden obraz Docker, standardowy PostgreSQL, konfiguracja wyłącznie przez zmienne środowiskowe (w tym adres bazy w formacie hostingów). Do czasu wdrożenia logowania firmowego (OIDC) demo chroni hasło (HTTP Basic, generowane przez Render).
+- **Warianty wdrożenia:**
+
+| Wariant | Dla kogo | Jak |
+|---|---|---|
+| Render (PaaS) | demo, małe firmy, narzędzia wewnętrzne | `render.yaml`, wdrożenie po merge |
+| Infrastruktura europejska (np. OVH) | klienci wymagający dostawcy z UE | VPS + `docker compose` + serwer pośredniczący z HTTPS albo zarządzany Kubernetes + zarządzany PostgreSQL |
+| Chmura klienta (Azure, AWS, GCP) | średnie i duże firmy | obraz w rejestrze klienta, usługa kontenerowa + zarządzany PostgreSQL |
+| Serwery klienta | bank, sektor publiczny | obraz Docker + PostgreSQL w infrastrukturze i procedurach klienta |
+
+- **Konsekwencje:** ➕ zero administracji na etapie rozwoju, klikanie każdej iteracji, przeniesienie do innego środowiska bez zmian w kodzie; ➖ plan darmowy Render usypia aplikację po bezczynności (pierwsze wejście trwa dłużej) i ma ograniczenia bazy — do demonstracji wystarczy, produkcja wymaga planu płatnego lub innego wariantu; hasło HTTP Basic to zabezpieczenie demonstracyjne, nie produkcyjne.
+
 ---
 
 ## 9. Ryzyka i ograniczenia

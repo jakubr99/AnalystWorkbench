@@ -36,6 +36,10 @@ docker compose up --build
 
 Aplikacja: http://localhost:8000 (dane przykładowe ładują się przy pierwszym starcie; w polu „Zalogowany jako” wybierz np. „Lider zespołu analityków”). Dokumentacja API: http://localhost:8000/docs. Szczegóły: `backend/README.md`, `frontend/README.md`. Przebieg iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Wersja demonstracyjna (Render)
+
+Aplikacja jest wdrażana automatycznie na Render po każdym merge do `main` (konfiguracja: `render.yaml`, decyzja: ADR-11). Wejście wymaga hasła demo — nazwa użytkownika dowolna, hasło w panelu Render: usługa *analyst-workbench* → *Environment* → `AWB_DEMO_PASSWORD`. Na planie darmowym aplikacja usypia po bezczynności, więc pierwsze wejście może potrwać około minuty.
+
 ## Prototyp
 
 Link: https://claude.ai/artifact/4f3xK7WFusoxrJCAw31jGy — lub otwórz `prototype/index.html` w przeglądarce.
