@@ -2,11 +2,20 @@
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from app.models import ArtifactStatus, ArtifactType, Origin, RelationStatus, RelationType, Role
+from app.models import (
+    ArtifactStatus,
+    ArtifactType,
+    Origin,
+    QuestionEntryKind,
+    QuestionStatus,
+    RelationStatus,
+    RelationType,
+    Role,
+)
 
 
 class ORM(BaseModel):
@@ -122,7 +131,7 @@ class ArtifactCreate(BaseModel):
     title: str = Field(min_length=1, max_length=500)
     body: str | None = None
     attributes: dict[str, Any] = {}
-    status: ArtifactStatus = ArtifactStatus.active
+    status: ArtifactStatus | None = None  # domyślnie: storka — szkic, element biblioteki — obowiązuje
     step_id: uuid.UUID | None = None
     owner_id: uuid.UUID | None = None
     source_system: str | None = Field(default=None, max_length=40)
@@ -132,12 +141,16 @@ class ArtifactCreate(BaseModel):
 
 
 class ArtifactUpdate(BaseModel):
-    """Zmiana treści (title, body, attributes) tworzy nową wersję; metadane nie tworzą wersji."""
+    """Zmiana treści (title, body, attributes) tworzy nową wersję; metadane nie tworzą wersji.
+
+    Status zmienia się wyłącznie przez przepływ pracy: POST /artifacts/{id}/status.
+    """
+
+    model_config = ConfigDict(extra="forbid")
 
     title: str | None = Field(default=None, min_length=1, max_length=500)
     body: str | None = None
     attributes: dict[str, Any] | None = None
-    status: ArtifactStatus | None = None
     step_id: uuid.UUID | None = None
     owner_id: uuid.UUID | None = None
     category: str | None = Field(default=None, max_length=80)
@@ -166,6 +179,8 @@ class ArtifactOut(ArtifactSummary):
     updated_at: datetime
     # Ile artefaktów zależy od tego (np. ile storek stosuje regułę) — pokazywane w bibliotece projektu.
     used_by_count: int = 0
+    # Niezamknięte pytania do biznesu (otwarte, zadane, odpowiedziane) — tylko storki.
+    open_questions: int = 0
     body: str | None = None
     attributes: dict[str, Any] = {}
     # Wypełniane tylko w odpowiedzi na zmianę: artefakty, które ta zmiana oznaczyła „do przeglądu”.
@@ -203,6 +218,73 @@ class ExtractRuleIn(BaseModel):
     title: str | None = Field(default=None, max_length=500)
     category: str | None = Field(default=None, max_length=80)
     workspace_level: bool = False
+
+
+class StatusChange(BaseModel):
+    status: ArtifactStatus
+    comment: str | None = Field(default=None, max_length=500)
+
+
+class StatusOptionOut(BaseModel):
+    status: ArtifactStatus
+    label: str
+    allowed: bool
+    reason: str | None = None
+
+
+class QuestionCreate(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
+    addressee: str | None = Field(default=None, max_length=200)
+    priority: Literal["krytyczny", "wysoki", "sredni", "niski"] = "sredni"
+
+
+class QuestionUpdate(BaseModel):
+    text: str | None = Field(default=None, min_length=1, max_length=5000)
+    addressee: str | None = Field(default=None, max_length=200)
+    priority: Literal["krytyczny", "wysoki", "sredni", "niski"] | None = None
+    status: QuestionStatus | None = None
+
+
+class QuestionEntryCreate(BaseModel):
+    kind: QuestionEntryKind
+    text: str = Field(min_length=1, max_length=5000)
+
+
+class QuestionEntryOut(ORM):
+    id: uuid.UUID
+    kind: QuestionEntryKind
+    text: str
+    author_id: uuid.UUID | None
+    author_name: str | None = None
+    created_at: datetime
+
+
+class QuestionOut(ORM):
+    id: uuid.UUID
+    artifact_id: uuid.UUID
+    number: int
+    text: str
+    addressee: str | None
+    priority: str
+    status: QuestionStatus
+    created_by: uuid.UUID | None
+    created_at: datetime
+    updated_at: datetime
+    entries: list[QuestionEntryOut] = []
+
+
+class ProjectQuestionOut(QuestionOut):
+    """Pytanie w widoku zbiorczym projektu — z informacją, której storki dotyczy."""
+
+    story: ArtifactSummary
+
+
+class FileOut(BaseModel):
+    id: uuid.UUID
+    url: str
+    filename: str
+    content_type: str
+    size: int
 
 
 class ReviewIn(BaseModel):

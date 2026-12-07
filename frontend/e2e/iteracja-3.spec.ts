@@ -1,0 +1,150 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** Iteracja 3 — odpowiedź na przegląd iteracji 2 (uwagi 16–23 w docs/iteracje.md). */
+
+const SHOTS = process.env.AWB_SCREENSHOTS?.endsWith("iteracja-3") ? process.env.AWB_SCREENSHOTS : undefined;
+const shot = async (page: Page, name: string) => {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
+};
+
+async function loginAs(page: Page, email: string) {
+  await page.addInitScript((e) => localStorage.setItem("awb.userEmail", e), email);
+}
+
+// 1×1 PNG
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
+test("menu użytkownika: rola, przełącznik i motyw w jednym miejscu (uwaga 16)", async ({ page }) => {
+  await loginAs(page, "lider@bank.example.com");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu użytkownika" }).click();
+  const menu = page.getByRole("dialog", { name: "Ustawienia użytkownika" });
+  await expect(menu).toContainText("właściciel");
+  await expect(menu.getByRole("group", { name: "Motyw" })).toBeVisible();
+  await shot(page, "01-menu-uzytkownika");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+});
+
+test("statusy na tablicy i filtr statusu (uwagi 19, 20, 22)", async ({ page }) => {
+  await loginAs(page, "lider@bank.example.com");
+  await page.goto("/");
+  await expect(page.locator(".item[data-key='A-02'] .status")).toHaveText("zatwierdzona");
+  await expect(page.locator(".item[data-key='C-01'] .status")).toHaveText("do poprawy");
+  await expect(page.locator(".item[data-key='B-02']")).toContainText("2 pytania");
+  await expect(page.getByRole("button", { name: "Dodaj user story w kroku S1" })).toBeVisible();
+  await shot(page, "02-tablica-statusy");
+  await page.getByRole("group", { name: "Filtr statusu" }).getByRole("button", { name: /zatwierdzona/ }).click();
+  await expect(page.locator(".item[data-key]")).toHaveCount(2);
+});
+
+test("przepływ: weryfikacja i zatwierdzenie blokowane przez otwarte pytanie (uwagi 19, 21)", async ({ page }) => {
+  await loginAs(page, "analityk.b@bank.example.com");
+  await page.goto("/");
+  await page.locator(".item[data-key='B-03']").click();
+  const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
+  await drawer.getByRole("button", { name: "Przekaż do weryfikacji" }).click();
+  await drawer.getByLabel("Komentarz do zmiany statusu").fill("gotowe do przeglądu PO");
+  await drawer.getByRole("button", { name: /Potwierdź/ }).click();
+  await expect(drawer.locator(".workflow .status")).toHaveText("do weryfikacji");
+  await expect(drawer.locator(".workflow")).toContainText("„Zatwierdź” niedostępne: Storka ma niezamknięte pytanie do biznesu");
+  await shot(page, "03-zatwierdzenie-zablokowane");
+
+  // pytanie: odpowiedź biznesu → „odpowiedziane”, analityk zamyka
+  await drawer.getByRole("tab", { name: /Pytania do biznesu/ }).click();
+  const q1 = drawer.getByRole("article", { name: "Pytanie 1" });
+  await q1.getByRole("button", { name: /dopisz/ }).click();
+  await q1.getByLabel("Treść wpisu do pytania 1").fill("Tak — wnioski w szarej strefie trafiają do analityka kredytowego, decyzja w 1 dzień roboczy.");
+  await q1.getByRole("button", { name: "Dodaj wpis" }).click();
+  await expect(q1.getByLabel("Status pytania 1")).toHaveValue("answered");
+  await shot(page, "04-pytanie-z-watkiem");
+  await q1.getByLabel("Status pytania 1").selectOption("closed");
+  // Drugi warunek gotowości: jeśli wcześniejsza zmiana reguły R-01 oznaczyła storkę do aktualizacji — potwierdzamy.
+  const confirm = drawer.getByRole("button", { name: "Potwierdzam aktualność" });
+  if (await confirm.isVisible()) {
+    await expect(drawer.locator(".workflow")).toContainText("wymaga aktualizacji");
+    await confirm.click();
+  }
+  await expect(drawer.locator(".workflow")).not.toContainText("niedostępne");
+
+  await drawer.getByRole("button", { name: "Zatwierdź" }).click();
+  await drawer.getByRole("button", { name: /Potwierdź/ }).click();
+  await expect(drawer.locator(".workflow .status")).toHaveText("zatwierdzona");
+  await expect(page.locator(".item[data-key='B-03'] .status")).toHaveText("zatwierdzona");
+});
+
+test("nowe pytanie i widok zbiorczy pytań do biznesu (uwaga 21)", async ({ page }) => {
+  await loginAs(page, "analityk.a@bank.example.com");
+  await page.goto("/");
+  await page.locator(".item[data-key='A-02']").click();
+  const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
+  await drawer.getByRole("tab", { name: /Pytania do biznesu/ }).click();
+  await drawer.getByRole("button", { name: "+ Dodaj pytanie" }).click();
+  const form = drawer.getByRole("form", { name: "Nowe pytanie do biznesu" });
+  await form.getByLabel("Pytanie").fill("Czy adres korespondencyjny ma być weryfikowany z rejestrem?");
+  await form.getByLabel("Adresat").fill("Compliance");
+  await form.getByLabel("Priorytet").selectOption("wysoki");
+  await form.getByRole("button", { name: "Dodaj pytanie" }).click();
+  await expect(drawer.getByRole("article", { name: "Pytanie 1" })).toContainText("adresat: Compliance");
+  await drawer.getByRole("button", { name: "Zamknij" }).click();
+
+  await page.getByRole("link", { name: /Pytania do biznesu/ }).click();
+  await expect(page.getByRole("heading", { name: "Pytania do biznesu" })).toBeVisible();
+  const addressee = page.getByRole("combobox", { name: "Adresat" });
+  await addressee.selectOption("Compliance");
+  await expect(page.locator(".qrow[data-story]")).toHaveCount(1);
+  await addressee.selectOption("");
+  await page.getByLabel("Grupuj według adresata").check();
+  await expect(page.locator("section[data-addressee='Ryzyko']")).toBeVisible();
+  await shot(page, "05-pytania-do-biznesu");
+  await page.locator(".qrow[data-story='A-02']").click();
+  await expect(page.getByRole("dialog", { name: "Szczegóły artefaktu" }).getByRole("heading", { name: /A-02/ })).toBeVisible();
+});
+
+test("treść z formatowaniem, tabelą i grafiką (uwaga 17)", async ({ page }) => {
+  await loginAs(page, "analityk.c@bank.example.com");
+  await page.goto("/");
+  await page.locator(".item[data-key='C-02']").click();
+  const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
+  await drawer.getByRole("button", { name: "Edytuj" }).click();
+  const editor = drawer.getByRole("textbox", { name: "Treść" });
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("Enter");
+  await drawer.getByRole("button", { name: "Pogrubienie" }).click();
+  await page.keyboard.type("Raty równe");
+  await drawer.getByRole("button", { name: "Pogrubienie" }).click();
+  await page.keyboard.type(" — przykład dla 12 rat:");
+  await drawer.getByRole("button", { name: "Wstaw tabelę" }).click();
+  await page.keyboard.type("Rata");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("Kwota");
+  await drawer.getByLabel("Plik grafiki").setInputFiles({ name: "harmonogram.png", mimeType: "image/png", buffer: PNG });
+  await expect(editor.locator("img")).toHaveCount(1);
+  await shot(page, "06-edytor-formatowanie");
+  await drawer.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.getByRole("status")).toContainText("Zapisano wersję 2.");
+  const content = drawer.locator(".rich");
+  await expect(content.locator("strong")).toHaveText("Raty równe");
+  await expect(content.locator("table th").first()).toHaveText("Rata");
+  await expect(content.locator("img")).toHaveAttribute("src", /^\/api\/v1\/files\//);
+});
+
+test("zwarta historia: grupy dni, filtry, stronicowanie (uwaga 23)", async ({ page }) => {
+  await loginAs(page, "lider@bank.example.com");
+  await page.goto("/");
+  await page.getByRole("link", { name: "Historia" }).click();
+  await expect(page.locator(".history-day").first()).toBeVisible();
+  await expect(page.locator(".h-row")).toHaveCount(40);
+  await page.getByRole("button", { name: "Pokaż starsze" }).click();
+  await expect.poll(() => page.locator(".h-row").count()).toBeGreaterThan(40);
+  await page.getByRole("group", { name: "Filtr historii" }).getByRole("button", { name: "Pytania" }).click();
+  await expect(page.locator(".h-row").first()).toContainText("Pytanie");
+  const detail = page.locator(".h-row", { hasText: "status:" }).first();
+  await detail.getByRole("button", { name: "szczegóły" }).click();
+  await expect(detail.locator(".diff")).toBeVisible();
+  await shot(page, "07-historia");
+});

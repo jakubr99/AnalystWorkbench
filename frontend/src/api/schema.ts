@@ -470,6 +470,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/artifacts/{artifact_id}/status-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status Options */
+        get: operations["status_options_api_v1_artifacts__artifact_id__status_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{artifact_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zmień status (przepływ pracy) */
+        post: operations["change_status_api_v1_artifacts__artifact_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{artifact_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Questions */
+        get: operations["list_questions_api_v1_artifacts__artifact_id__questions_get"];
+        put?: never;
+        /** Create Question */
+        post: operations["create_question_api_v1_artifacts__artifact_id__questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Question */
+        patch: operations["update_question_api_v1_questions__question_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dopisz wpis do wątku pytania (odpowiedź biznesu, doprecyzowanie, notatka) */
+        post: operations["add_question_entry_api_v1_questions__question_id__entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pytania do biznesu w projekcie */
+        get: operations["project_questions_api_v1_projects__project_id__questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload File */
+        post: operations["upload_file_api_v1_workspaces__workspace_id__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/audit": {
         parameters: {
             query?: never;
@@ -507,8 +627,7 @@ export interface components {
             attributes: {
                 [key: string]: unknown;
             };
-            /** @default active */
-            status: components["schemas"]["ArtifactStatus"];
+            status?: components["schemas"]["ArtifactStatus"] | null;
             /** Step Id */
             step_id?: string | null;
             /** Owner Id */
@@ -571,6 +690,11 @@ export interface components {
              * @default 0
              */
             used_by_count: number;
+            /**
+             * Open Questions
+             * @default 0
+             */
+            open_questions: number;
             /** Body */
             body?: string | null;
             /**
@@ -588,9 +712,10 @@ export interface components {
         };
         /**
          * ArtifactStatus
+         * @description Statusy artefaktów. Storki mają przepływ pracy analitycznej (ADR-13), elementy biblioteki — prosty cykl.
          * @enum {string}
          */
-        ArtifactStatus: "draft" | "active" | "archived";
+        ArtifactStatus: "draft" | "in_analysis" | "in_review" | "changes_requested" | "approved" | "handed_over" | "on_hold" | "cancelled" | "active" | "archived";
         /** ArtifactSummary */
         ArtifactSummary: {
             /**
@@ -617,6 +742,8 @@ export interface components {
         /**
          * ArtifactUpdate
          * @description Zmiana treści (title, body, attributes) tworzy nową wersję; metadane nie tworzą wersji.
+         *
+         *     Status zmienia się wyłącznie przez przepływ pracy: POST /artifacts/{id}/status.
          */
         ArtifactUpdate: {
             /** Title */
@@ -627,7 +754,6 @@ export interface components {
             attributes?: {
                 [key: string]: unknown;
             } | null;
-            status?: components["schemas"]["ArtifactStatus"] | null;
             /** Step Id */
             step_id?: string | null;
             /** Owner Id */
@@ -671,6 +797,14 @@ export interface components {
             /** Dev User Email */
             dev_user_email?: string | null;
         };
+        /** Body_upload_file_api_v1_workspaces__workspace_id__files_post */
+        Body_upload_file_api_v1_workspaces__workspace_id__files_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /**
          * ExtractRuleIn
          * @description Wyodrębnienie punktu kryteriów akceptacji jako osobnej, współdzielonej reguły.
@@ -689,6 +823,22 @@ export interface components {
              * @default false
              */
             workspace_level: boolean;
+        };
+        /** FileOut */
+        FileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size */
+            size: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -831,6 +981,49 @@ export interface components {
              */
             created_at: string;
         };
+        /**
+         * ProjectQuestionOut
+         * @description Pytanie w widoku zbiorczym projektu — z informacją, której storki dotyczy.
+         */
+        ProjectQuestionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Artifact Id
+             * Format: uuid
+             */
+            artifact_id: string;
+            /** Number */
+            number: number;
+            /** Text */
+            text: string;
+            /** Addressee */
+            addressee: string | null;
+            /** Priority */
+            priority: string;
+            status: components["schemas"]["QuestionStatus"];
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Entries
+             * @default []
+             */
+            entries: components["schemas"]["QuestionEntryOut"][];
+            story: components["schemas"]["ArtifactSummary"];
+        };
         /** ProjectUpdate */
         ProjectUpdate: {
             /** Name */
@@ -839,6 +1032,104 @@ export interface components {
             description?: string | null;
             /** Archived */
             archived?: boolean | null;
+        };
+        /** QuestionCreate */
+        QuestionCreate: {
+            /** Text */
+            text: string;
+            /** Addressee */
+            addressee?: string | null;
+            /**
+             * Priority
+             * @default sredni
+             * @enum {string}
+             */
+            priority: "krytyczny" | "wysoki" | "sredni" | "niski";
+        };
+        /** QuestionEntryCreate */
+        QuestionEntryCreate: {
+            kind: components["schemas"]["QuestionEntryKind"];
+            /** Text */
+            text: string;
+        };
+        /**
+         * QuestionEntryKind
+         * @enum {string}
+         */
+        QuestionEntryKind: "answer" | "clarification" | "note";
+        /** QuestionEntryOut */
+        QuestionEntryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["QuestionEntryKind"];
+            /** Text */
+            text: string;
+            /** Author Id */
+            author_id: string | null;
+            /** Author Name */
+            author_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** QuestionOut */
+        QuestionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Artifact Id
+             * Format: uuid
+             */
+            artifact_id: string;
+            /** Number */
+            number: number;
+            /** Text */
+            text: string;
+            /** Addressee */
+            addressee: string | null;
+            /** Priority */
+            priority: string;
+            status: components["schemas"]["QuestionStatus"];
+            /** Created By */
+            created_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Entries
+             * @default []
+             */
+            entries: components["schemas"]["QuestionEntryOut"][];
+        };
+        /**
+         * QuestionStatus
+         * @enum {string}
+         */
+        QuestionStatus: "open" | "asked" | "answered" | "closed" | "obsolete";
+        /** QuestionUpdate */
+        QuestionUpdate: {
+            /** Text */
+            text?: string | null;
+            /** Addressee */
+            addressee?: string | null;
+            /** Priority */
+            priority?: ("krytyczny" | "wysoki" | "sredni" | "niski") | null;
+            status?: components["schemas"]["QuestionStatus"] | null;
         };
         /** RelationCreate */
         RelationCreate: {
@@ -937,6 +1228,22 @@ export interface components {
          * @enum {string}
          */
         Role: "viewer" | "contributor" | "analyst" | "owner";
+        /** StatusChange */
+        StatusChange: {
+            status: components["schemas"]["ArtifactStatus"];
+            /** Comment */
+            comment?: string | null;
+        };
+        /** StatusOptionOut */
+        StatusOptionOut: {
+            status: components["schemas"]["ArtifactStatus"];
+            /** Label */
+            label: string;
+            /** Allowed */
+            allowed: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
         /** StepCreate */
         StepCreate: {
             /** Code */
@@ -1664,6 +1971,7 @@ export interface operations {
                 review_required?: boolean | null;
                 q?: string | null;
                 category?: string | null;
+                status?: components["schemas"]["ArtifactStatus"][] | null;
                 include_workspace?: boolean;
                 limit?: number;
                 offset?: number;
@@ -1918,6 +2226,8 @@ export interface operations {
     artifact_history_api_v1_artifacts__artifact_id__history_get: {
         parameters: {
             query?: {
+                /** @description Prefiksy akcji, np. artifact.updated, relation. */
+                action?: string[] | null;
                 limit?: number;
                 offset?: number;
             };
@@ -2238,12 +2548,308 @@ export interface operations {
             };
         };
     };
+    status_options_api_v1_artifacts__artifact_id__status_options_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOptionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_status_api_v1_artifacts__artifact_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_questions_api_v1_artifacts__artifact_id__questions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_question_api_v1_artifacts__artifact_id__questions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_question_api_v1_questions__question_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_question_entry_api_v1_questions__question_id__entries_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionEntryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_questions_api_v1_projects__project_id__questions_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["QuestionStatus"][] | null;
+                open_only?: boolean;
+            };
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectQuestionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_file_api_v1_workspaces__workspace_id__files_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_file_api_v1_workspaces__workspace_id__files_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_audit_api_v1_workspaces__workspace_id__audit_get: {
         parameters: {
             query?: {
                 actor_type?: components["schemas"]["Origin"][] | null;
                 entity_id?: string | null;
-                action?: string | null;
+                /** @description Prefiksy akcji, np. artifact.updated, relation. */
+                action?: string[] | null;
                 since?: string | null;
                 limit?: number;
                 offset?: number;

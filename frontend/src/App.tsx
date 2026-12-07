@@ -5,6 +5,7 @@ import { History } from "./pages/History";
 import { Library } from "./pages/Library";
 import { Home, ProjectHome, WorkspaceHome } from "./pages/Home";
 import { NotFound } from "./pages/NotFound";
+import { Questions } from "./pages/Questions";
 import { Review } from "./pages/Review";
 
 /** Ścieżki aplikacji: przestrzeń (w) → projekt (p) → proces (proc). Panel artefaktu: parametr ?a=<id>. */
@@ -17,7 +18,9 @@ export default function App() {
         <Route path="w/:workspaceId/historia" element={<History />} />
         <Route path="w/:workspaceId/p/:projectId/historia" element={<History />} />
         <Route path="w/:workspaceId/p/:projectId" element={<ProjectHome />} />
+        <Route path="w/:workspaceId/p/:projectId/aktualizacja" element={<Review />} />
         <Route path="w/:workspaceId/p/:projectId/przeglad" element={<Review />} />
+        <Route path="w/:workspaceId/p/:projectId/pytania" element={<Questions />} />
         <Route path="w/:workspaceId/p/:projectId/biblioteka" element={<Library />} />
         <Route path="w/:workspaceId/p/:projectId/proc/:processId" element={<Board />} />
         <Route path="*" element={<NotFound />} />

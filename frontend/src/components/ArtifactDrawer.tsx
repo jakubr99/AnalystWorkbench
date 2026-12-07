@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import type { Artifact, AuditEvent, Member, Relation, Schemas, Version } from "../api/client";
+import type { Artifact, Member, Relation, Schemas, Version } from "../api/client";
 import {
   useAddNote,
   useArtifact,
@@ -29,13 +29,17 @@ import {
   pluralPl,
   RELATION_LABEL,
   RELATION_OPTIONS,
-  STATUS_LABEL,
   TYPE_LABEL,
 } from "../lib/labels";
 import { Avatar, TypePill } from "./Avatar";
+import { HISTORY_FILTERS, PAGE } from "../lib/history";
+import { HistoryList } from "./HistoryList";
+import { QuestionsPanel } from "./Questions";
+import { RichContent, RichEditor } from "./RichText";
+import { WorkflowBar } from "./Workflow";
 import { useOpenArtifact } from "../lib/navigation";
 
-type Tab = "relations" | "history" | "notes" | "versions" | "impact";
+type Tab = "relations" | "questions" | "history" | "notes" | "versions" | "impact";
 
 /** Panel szczegółów artefaktu — otwierany parametrem ?a=<id>, więc da się go podlinkować. */
 export function ArtifactDrawer() {
@@ -99,6 +103,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
 
   const tabs: [Tab, string, number | null][] = [
     ["relations", "Powiązania", relations.data?.length ?? null],
+    ...(a.type === "story" ? ([["questions", "Pytania do biznesu", a.open_questions]] as [Tab, string, number][]) : []),
     ["history", "Historia zmian", null],
     ["notes", "Notatki", notes.data?.length ?? null],
     ["versions", "Wersje", a.current_version],
@@ -120,7 +125,6 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
       </div>
       <div className="meta-row">
         <span className="chip">wersja {a.current_version}</span>
-        {a.status !== "active" && <span className="chip">{STATUS_LABEL[a.status]}</span>}
         {step && <span className="chip brand">Krok {step.code} · {step.name}</span>}
         {typeof sprint === "number" && <span className="chip">sprint {sprint}</span>}
         {a.category && <span className="chip">{a.category}</span>}
@@ -138,6 +142,8 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
         )}
       </div>
 
+      <WorkflowBar a={a} onChanged={setToast} />
+
       {a.review_required && relations.data && (
         <ReviewBanner a={a} relations={relations.data} editable={editable} onDone={() => setToast(`${a.key}: potwierdzono aktualność.`)} />
       )}
@@ -154,7 +160,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
             const flagged = res.flagged_for_review ?? [];
             setToast(
               res.current_version > a.current_version
-                ? `Zapisano wersję ${res.current_version}.` + (flagged.length ? ` Do przeglądu: ${flagged.map((f) => f.key).join(", ")}.` : "")
+                ? `Zapisano wersję ${res.current_version}.` + (flagged.length ? ` Do aktualizacji: ${flagged.map((f) => f.key).join(", ")}.` : "")
                 : "Zapisano zmiany.",
             );
           }}
@@ -172,6 +178,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
         ))}
       </div>
       {tab === "relations" && <Relations a={a} relations={relations.data} editable={editable} projectId={projectId ?? undefined} />}
+      {tab === "questions" && <QuestionsPanel storyId={a.id} members={members.data} canEdit={editable} canWrite={canNote} />}
       {tab === "history" && <History id={a.id} members={members.data} />}
       {tab === "notes" && <Notes id={a.id} members={members.data} canNote={canNote} />}
       {tab === "versions" && <Versions id={a.id} />}
@@ -192,7 +199,7 @@ function Content({ a, editable, projectId, onEdit, onExtracted }: { a: Artifact;
   const [extracting, setExtracting] = useState<number | null>(null);
   return (
     <>
-      {a.body && <p className="body-text">{a.body}</p>}
+      <RichContent value={a.body} />
       {ac.length > 0 && (
         <>
           <h3>Kryteria akceptacji</h3>
@@ -257,7 +264,7 @@ function ExtractRuleForm({ a, index, text, projectId, onCancel, onDone }: { a: A
       <b>Wyodrębnij punkt {index + 1} jako regułę</b>
       <span className="small muted">
         Reguła trafi do biblioteki projektu i zostanie powiązana z {a.key}. Inne storki będą mogły z niej korzystać, a jej zmiana
-        oznaczy je wszystkie do przeglądu.
+        oznaczy je wszystkie do aktualizacji.
       </span>
       <div className="row">
         <label style={{ width: 120 }}>
@@ -304,7 +311,7 @@ function ReviewBanner({ a, relations, editable, onDone }: { a: Artifact; relatio
   const suspect = relations.filter((r) => r.source_id === a.id && r.status === "suspect");
   return (
     <div className="notice">
-      <b>Do przeglądu.</b>{" "}
+      <b>Do aktualizacji.</b>{" "}
       {suspect.length > 0 ? (
         <>
           Zmieniło się:{" "}
@@ -317,7 +324,7 @@ function ReviewBanner({ a, relations, editable, onDone }: { a: Artifact; relatio
               (wersja {r.target_version_at_link} → {r.target.current_version})
             </span>
           ))}
-          . Sprawdź, czy ten artefakt nadal jest aktualny.
+          . Sprawdź, czy ten artefakt nadal jest aktualny — popraw go albo potwierdź aktualność.
         </>
       ) : (
         <>Zmieniło się coś, od czego ten artefakt zależy pośrednio — sprawdź zakładkę „Historia zmian”.</>
@@ -360,7 +367,7 @@ function Relations({ a, relations, editable, projectId }: { a: Artifact; relatio
         {other.title}
       </button>
       {r.status === "suspect" && <span className="chip warn">zmieniony od powiązania</span>}
-      {other.review_required && <span className="chip warn">do przeglądu</span>}
+      {other.review_required && <span className="chip warn">do aktualizacji</span>}
       <span className="spacer" />
       {editable && (
         <button className="btn sm ghost danger" aria-label={`Usuń powiązanie z ${other.key}`} title="Usuń powiązanie" onClick={() => remove.mutate(r.id)}>
@@ -375,7 +382,7 @@ function Relations({ a, relations, editable, projectId }: { a: Artifact; relatio
         <summary>Czym są powiązania?</summary>
         Powiązanie mówi, <b>od czego zależy</b> ten artefakt. Dzięki temu aplikacja:
         <ul>
-          <li>po zmianie reguły, pojęcia czy innej storki oznacza do przeglądu wszystko, co od nich zależy,</li>
+          <li>po zmianie reguły, pojęcia czy innej storki oznacza do aktualizacji wszystko, co od nich zależy,</li>
           <li>pokazuje wpływ zmiany (zakładka „Wpływ zmiany”),</li>
           <li>w przyszłości podpowie kolejność realizacji storek.</li>
         </ul>
@@ -495,72 +502,27 @@ function AddRelation({ a, relations, projectId, onDone }: { a: Artifact; relatio
 
 /* ------------------------------------------------------------ historia zmian (automatyczna) */
 
-type Change = { field: string; label: string; before: unknown; after: unknown };
-
-function ChangeDetail({ c }: { c: Change }) {
-  if (Array.isArray(c.before) || Array.isArray(c.after)) {
-    const before = (Array.isArray(c.before) ? c.before : []).map(String);
-    const after = (Array.isArray(c.after) ? c.after : []).map(String);
-    const removed = before.filter((x) => !after.includes(x));
-    const added = after.filter((x) => !before.includes(x));
-    return (
-      <div>
-        <span className="lbl">{c.label}:</span>
-        <ul>
-          {removed.map((x, i) => (
-            <li key={`r${i}`}>
-              <del>{x}</del>
-            </li>
-          ))}
-          {added.map((x, i) => (
-            <li key={`a${i}`}>
-              <ins>{x}</ins>
-            </li>
-          ))}
-          {removed.length === 0 && added.length === 0 && <li className="muted">zmieniona kolejność</li>}
-        </ul>
-      </div>
-    );
-  }
-  const show = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
-  return (
-    <div>
-      <span className="lbl">{c.label}:</span> <del>{show(c.before)}</del> → <ins>{show(c.after)}</ins>
-    </div>
-  );
-}
-
 function History({ id, members }: { id: string; members?: Member[] }) {
-  const history = useArtifactHistory(id);
-  if (history.isPending) return <p className="muted">Ładowanie…</p>;
-  if (history.isError) return <p className="error">{history.error.message}</p>;
+  const [filter, setFilter] = useState("all");
+  const [limit, setLimit] = useState(PAGE);
+  const actions = HISTORY_FILTERS.find(([k]) => k === filter)![2];
+  const history = useArtifactHistory(id, actions, limit);
   return (
     <>
-      <p className="muted small">Każda zmiana zapisywana automatycznie: treść, status, krok, właściciel, powiązania, przeglądy i notatki.</p>
-      <ul className="timeline">
-        {history.data.map((e: AuditEvent) => {
-          const changes = (e.data as { changes?: Change[] }).changes;
-          const note = (e.data as { note?: string }).note;
-          return (
-            <li key={e.id} className={e.actor_type}>
-              <time dateTime={e.occurred_at}>{formatDate(e.occurred_at)}</time> ·{" "}
-              <span className="row" style={{ display: "inline-flex", gap: 4 }}>
-                {e.actor_id && <Avatar members={members} userId={e.actor_id} />}
-                <b>{e.actor_name ?? ORIGIN_LABEL[e.actor_type]}</b>
-              </span>
-              <p>{e.summary}</p>
-              {changes && changes.length > 0 && (
-                <div className="diff">
-                  {changes.map((c) => (
-                    <ChangeDetail key={c.field} c={c} />
-                  ))}
-                  {note && <div className="muted">„{note}”</div>}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <p className="muted small">Każda zmiana zapisywana automatycznie: treść, status, krok, właściciel, powiązania, pytania, przeglądy i notatki.</p>
+      <HistoryList
+        events={history.data}
+        loading={history.isFetching}
+        error={history.error?.message}
+        members={members}
+        filter={filter}
+        onFilter={(k) => {
+          setFilter(k);
+          setLimit(PAGE);
+        }}
+        hasMore={(history.data?.length ?? 0) >= limit}
+        onMore={() => setLimit(limit + PAGE)}
+      />
     </>
   );
 }
@@ -673,7 +635,7 @@ function Impact({ id }: { id: string }) {
     <>
       <p className="muted small">
         Co zależy od tego artefaktu — bezpośrednio (poziom 1) i pośrednio (do poziomu {impact.data.max_depth}). Zmiana treści oznacza
-        artefakty z poziomu 1 jako „do przeglądu”.
+        artefakty z poziomu 1 jako „do aktualizacji”.
       </p>
       {items.length === 0 ? (
         <p className="muted">Nic nie zależy od tego artefaktu.</p>
@@ -685,7 +647,7 @@ function Impact({ id }: { id: string }) {
             <button className="btn link" onClick={() => open(i.artifact.id)}>
               {i.artifact.title}
             </button>
-            {i.artifact.review_required && <span className="chip warn">do przeglądu</span>}
+            {i.artifact.review_required && <span className="chip warn">do aktualizacji</span>}
           </div>
         ))
       )}
@@ -709,7 +671,6 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
   const [body, setBody] = useState(a.body ?? "");
   const [ac, setAc] = useState(acceptanceCriteria(attrs).join("\n"));
   const [sprint, setSprint] = useState(typeof attrs.sprint === "number" ? String(attrs.sprint) : "");
-  const [status, setStatus] = useState(a.status);
   const [stepId, setStepId] = useState(a.step_id ?? "");
   const [ownerId, setOwnerId] = useState(a.owner_id ?? "");
   const [category, setCategory] = useState(a.category ?? "");
@@ -731,9 +692,8 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
         update.mutate(
           {
             title: title.trim(),
-            body: body.trim() || null,
+            body: body || null,
             attributes,
-            status,
             step_id: stepId || null,
             owner_id: ownerId || null,
             category: category.trim() || null,
@@ -747,10 +707,10 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
         Tytuł
         <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required />
       </label>
-      <label>
-        Treść
-        <textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} />
-      </label>
+      <div className="form">
+        <span className="small muted" style={{ fontWeight: 600 }}>Treść</span>
+        <RichEditor value={a.body} onChange={setBody} workspaceId={a.workspace_id} label="Treść" placeholder="Opis wymagania — formatowanie, tabele, grafiki (wklej ze schowka)" />
+      </div>
       {isStory && (
         <label>
           Kryteria akceptacji (jedno w linii)
@@ -801,16 +761,6 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
             ))}
           </select>
         </label>
-        <label>
-          Status
-          <select value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-            {(Object.keys(STATUS_LABEL) as (keyof typeof STATUS_LABEL)[]).map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABEL[s]}
-              </option>
-            ))}
-          </select>
-        </label>
       </div>
       <label>
         Opis zmiany (opcjonalnie — trafi do historii)
@@ -818,7 +768,7 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
       </label>
       <p className="muted small" style={{ margin: 0 }}>
         Każda zmiana trafia do historii. Zmiana tytułu, treści lub atrybutów tworzy też nową wersję i oznacza zależne artefakty
-        jako „do przeglądu”.
+        jako „do aktualizacji”. Status zmieniasz przyciskami przepływu nad treścią.
       </p>
       {update.isError && <p className="error">{update.error.message}</p>}
       <div className="row">

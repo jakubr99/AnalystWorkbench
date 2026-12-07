@@ -1,7 +1,7 @@
 # Analyst Workbench — żywy model wymagań wspierany przez AI
 
 > **Projekt zaliczeniowy** — szkolenie *AI-First Analityk Architekt*, wariant B (Aplikacja)
-> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.5 (2026-12-08)
+> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.7 (2026-12-08)
 > **Skille i przykładowe wyniki:** katalogi `skills/` i `examples/` w repozytorium projektu
 > **Prototyp:** https://claude.ai/artifact/4f3xK7WFusoxrJCAw31jGy (kod: `prototype/index.html`)
 
@@ -59,6 +59,9 @@ W zespołach wytwarzających oprogramowanie (szczególnie w bankowości — wiel
 | P4 | **Obszar przecinający się rozbity między wielu analityków** — jeden przekrojowy obszar (np. zgody klienta, limity, uprawnienia) opisany w storkach kilku analityków, różnym językiem i z różnym podejściem | Duplikaty, sprzeczne reguły, różne definicje tych samych pojęć, konflikty wychodzące dopiero na integracji |
 | P5 | **Ręczne przepisywanie ustaleń** z warsztatów i spotkań na storki, kryteria akceptacji i diagramy | Czasochłonność, utrata informacji, opóźnienie między ustaleniem a backlogiem |
 | P6 | **Nieprzejrzyste i nieoptymalne użycie AI** — analitycy używają AI ad hoc, bez wiedzy o kosztach, skuteczności i dobrych praktykach promptowania | Niekontrolowane koszty, niska powtarzalność wyników, brak dzielenia się dobrymi promptami w zespole |
+| P7 | **Każdy analityk „we własnym Copilocie”** — AI używane indywidualnie, bez wspólnego kontekstu projektu (słownik, reguły, decyzje), wspólnych standardów i śladu, co wygenerowało AI | Rozjazd stylu i jakości wymagań między analitykami, utrata spójności zespołu, brak kontroli i audytu nad pracą AI |
+
+**Teza rozwiązania:** Analyst Workbench jest **wspólnym frontem pracy analitycznej z AI** — warsztatem, w którym analitycy przygotowują, doprecyzowują i weryfikują wymagania z pomocą AI na wspólnym kontekście (biblioteka projektu, skille zespołu), zanim trafią do narzędzi realizacji (Jira, Confluence). Zamiast wielu prywatnych promptów: wspólne skille, wspólna wiedza projektu, historia z oznaczeniem pracy AI i kontrola kosztów (ADR-13).
 
 ### 2.2 Proces obecny (AS-IS) vs docelowy (TO-BE)
 
@@ -786,6 +789,17 @@ Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wy
 - **Decyzja:** wspólne elementy (reguły, pojęcia, pytania, wymagania niefunkcjonalne, komponenty, decyzje, obiekty danych) żyją w **bibliotece projektu** — osobnym ekranie z kategoriami, filtrami i wyszukiwaniem; tablica procesu pokazuje tylko storki. Element biblioteki tworzy się świadomie, gdy coś jest współdzielone przez wiele storek albo jest zmiennym parametrem biznesowym; najszybciej przez „→ reguła” przy punkcie kryteriów akceptacji (punkt zostaje w storce z odnośnikiem, reguła jest powiązana). Pojęcia domyślnie są wspólne dla całej przestrzeni (słownik).
 - **Konsekwencje:** ➕ storki pozostają samowystarczalne, a biblioteka rośnie tylko tam, gdzie daje wartość (jedno źródło prawdy, propagacja zmian, spójność między analitykami); ➖ wymaga dyscypliny zespołu — wsparciem będą podpowiedzi AI („ten warunek występuje w 3 storkach”) i import istniejących słowników.
 
+### ADR-13: AWB jako warsztat analityczny, Jira/Confluence jako system realizacji
+- **Kontekst:** zespoły już pracują w Jirze i Confluence; nowe narzędzie nie może stać się „drugą Jirą” ani systemem przejściowym, w którym te same dane edytuje się w dwóch miejscach.
+- **Decyzja:** jasny podział odpowiedzialności. **AWB** jest źródłem prawdy dla pracy analitycznej: treści wymagania, powiązań, biblioteki projektu, pytań do biznesu i historii analizy — aż do zatwierdzenia storki. Po zatwierdzeniu storka jest **przekazywana** do Jiry (storka) i Confluence (specyfikacja); **Jira** jest źródłem prawdy dla realizacji (sprinty, status wykonania), który wraca do AWB tylko do podglądu. Przepływ statusów storki w AWB kończy się na „Przekazana do realizacji”.
+- **Alternatywy:** praca analityczna bezpośrednio w Jirze z wtyczkami (brak wspólnego kontekstu dla AI, słabe powiązania i analiza wpływu); AWB jako pełny zamiennik Jiry (dublowanie systemu realizacji, opór zespołów).
+- **Konsekwencje:** ➕ AWB nie konkuruje z Jirą, tylko ją zasila lepszymi wymaganiami; jasne, kto i gdzie edytuje; ➖ adopcja wymaga, by praca w AWB była wygodniejsza niż bezpośrednio w Jirze — stąd import z Jiry, przekazywanie jednym kliknięciem i AI na wspólnym kontekście.
+
+### ADR-14: Treść z formatowaniem — HTML oczyszczany na serwerze, grafiki w bazie
+- **Kontekst:** storki rzadko są płaskim tekstem — potrzebne są wyróżnienia, tabele i grafiki (np. makiety, schematy). Treść wprowadzana w przeglądarce nie może pozwolić na wstrzyknięcie złośliwego kodu, a hosting demo nie ma trwałego dysku.
+- **Decyzja:** edytor WYSIWYG (Tiptap) zapisuje HTML; serwer oczyszcza go do bezpiecznego podzbioru (biblioteka nh3: dozwolone znaczniki, atrybuty i właściwości stylu; grafiki tylko z magazynu plików aplikacji). Grafiki są przechowywane w bazie danych (limit 2 MB, PNG/JPEG/GIF/WebP) i serwowane pod nieodgadywalnym adresem (UUID), żeby ładowały się w treści bez nagłówków logowania; demo dodatkowo chroni hasło. Kryteria akceptacji pozostają listą punktów (pod „→ reguła” i przyszłe generowanie testów).
+- **Konsekwencje:** ➕ bogata treść bez ryzyka XSS, trwałość grafik niezależnie od hostingu, przenośność (wszystko w PostgreSQL); ➖ baza rośnie o grafiki — przy większej skali przeniesienie do magazynu obiektowego (S3-kompatybilnego) bez zmian w interfejsie; przy logowaniu OIDC dostęp do plików powinien być sprawdzany sesją zamiast samym adresem.
+
 ---
 
 ## 9. Ryzyka i ograniczenia
@@ -844,10 +858,12 @@ Aplikacja jest budowana jako fundament pod użycie produkcyjne, **iteracyjnie**:
 | **0. Fundamenty** | Model domeny (przestrzeń → projekt → proces → krok → artefakt → wersja → relacja), REST API (21 endpointów, OpenAPI), role i uprawnienia (RBAC), wersjonowanie artefaktów, aktualność (podejrzane powiązania), analiza wpływu (rekurencyjne zapytanie w PostgreSQL), dziennik audytu tylko do dopisywania (blokada w bazie), migracje, dane przykładowe, testy na prawdziwej bazie, Docker Compose, CI | ✅ gotowe |
 | **1. Interfejs na prawdziwym API** | Aplikacja React: wybór przestrzeni/projektu/procesu, tablica procesu, szczegóły artefaktu z wersjami i relacjami, edycja i dodawanie storek, przegląd aktualności, analiza wpływu, historia, role w interfejsie; front serwowany przez backend (jeden obraz, ADR-10); testy end-to-end w przeglądarce | ✅ gotowe (do przeglądu) |
 | **2. Odpowiedź na przegląd iteracji 1** | Wersja systemu w stopce i `CHANGELOG.md`, przełącznik motywu i odświeżony wygląd, historia zmian artefaktu (automatyczna, „było → jest”) i notatki (ręczne), dodawanie/usuwanie powiązań, widoki tablicy (kroki / sprinty / linia), biblioteka projektu z kategoriami (ADR-12), tworzenie dowolnych artefaktów, wyodrębnianie reguł z kryteriów akceptacji; baza demo w Neon | ✅ gotowe (do przeglądu) |
-| **3. Import** | Wspólny kontrakt konektora i potok: źródło → przechowalnia → mapowanie → podgląd → zatwierdzenie (kreator w interfejsie); idempotencja; pliki (DOCX, PDF, MD, TXT, VTT), CSV/XLSX, BPMN XML, format wymiany AWB-JSON | planowany |
-| **4. Integracje zewnętrzne** | Konektory: Jira, Confluence, SharePoint/Teams, zewnętrzna baza PostgreSQL jako źródło (zapytanie tylko do odczytu); szyfrowane dane dostępowe; synchronizacja w tle | planowany |
-| **5. Warstwa AI** | Tryby MCP / API / symulacja (ADR-09), orkiestrator skilli, skrzynka propozycji, dashboard zużycia, outbox i workery (ADR-04) | planowany |
-| **Kolejne** | Moduły Zależności i Spójność w interfejsie, uwierzytelnianie OIDC, poprawki z backlogu uwag | planowany |
+| **3. Odpowiedź na przegląd iteracji 2** | Przepływ statusów storki z kontrolą Definition of Ready, pytania do biznesu per storka (statusy, wątek wpisów, widok zbiorczy), edytor treści z formatowaniem, tabelami i grafikami (ADR-14), menu użytkownika, zwarta historia ze stronicowaniem, „Do aktualizacji” | ✅ gotowe (do przeglądu) |
+| **4. Import + AI (MCP)** | Import transkryptów i dokumentów; AI w trybie MCP: transkrypt → propozycje storek i pytań do skrzynki propozycji; skille jakości i spójności na danych aplikacji | planowany |
+| **5. Jira i Confluence** | Import istniejących storek, przekazywanie zatwierdzonych storek do Jiry i specyfikacji do Confluence, podgląd statusu realizacji (ADR-13) | planowany |
+| **6. AI przez API** | Analizy w tle, dashboard zużycia AI, AI Coach, outbox i workery (ADR-04, ADR-09) | planowany |
+| **7. Szlif i oddanie** | Dokument do oddania, prezentacja, poprawki z backlogu | planowany |
+| **Później** | SharePoint/Teams, zewnętrzna baza jako źródło, logowanie OIDC, wdrożenie na infrastrukturze UE | backlog |
 
 **Weryfikacja etapu 0:** 19 testów automatycznych na PostgreSQL (migracje w górę i w dół, uprawnienia, wersjonowanie, propagacja zmian, analiza wpływu z cyklami, niezmienność audytu). Scenariusz z sekcji 10 — zmiana reguły R-01 — odtworzony przez API na danych przykładowych: do przeglądu trafiają A-01, A-04 i B-03, a analiza wpływu wskazuje dodatkowo C-01 (poziom 2).
 

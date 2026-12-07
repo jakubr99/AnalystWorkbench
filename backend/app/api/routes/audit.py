@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Query
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from app.api.deps import PageDep, SessionDep, UserDep, require_role
 from app.models import AuditEvent, Origin, Role, User
@@ -22,7 +22,7 @@ def list_audit(
     page: PageDep,
     actor_type: Annotated[list[Origin] | None, Query()] = None,
     entity_id: str | None = None,
-    action: Annotated[str | None, Query(max_length=80)] = None,
+    action: Annotated[list[str] | None, Query(description="Prefiksy akcji, np. artifact.updated, relation.")] = None,
     since: datetime | None = None,
 ):
     require_role(session, user, workspace_id, Role.viewer)
@@ -32,7 +32,7 @@ def list_audit(
     if entity_id:
         stmt = stmt.where(AuditEvent.entity_id == entity_id)
     if action:
-        stmt = stmt.where(AuditEvent.action.startswith(action))
+        stmt = stmt.where(or_(*[AuditEvent.action.startswith(a) for a in action]))
     if since:
         stmt = stmt.where(AuditEvent.occurred_at >= since)
     stmt = stmt.order_by(AuditEvent.id.desc()).limit(page.limit).offset(page.offset)

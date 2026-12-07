@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import type { Artifact, Member, Schemas } from "../api/client";
 import { useArtifacts, useMembers, useProcesses } from "../api/hooks";
 import { Avatar, TypePill } from "../components/Avatar";
+import { StatusChip } from "../components/Status";
 import { CreateArtifactDialog } from "../components/CreateArtifactDialog";
 import { useOpenArtifact } from "../lib/navigation";
 import { useMyRole } from "../lib/context";
@@ -44,8 +45,8 @@ export function Library() {
         <div>
           <h1>Biblioteka projektu</h1>
           <p className="lead">
-            Wspólne elementy, z których korzysta wiele storek: reguły, pojęcia, pytania do biznesu, wymagania niefunkcjonalne,
-            komponenty. Zmiana elementu biblioteki automatycznie oznacza do przeglądu storki, które z niego korzystają.
+            Wiedza projektu, z której korzysta wiele storek: reguły, pojęcia, wymagania niefunkcjonalne, komponenty, decyzje.
+            Pytania do biznesu prowadzi się w storkach. Zmiana elementu biblioteki automatycznie oznacza do aktualizacji storki, które z niego korzystają.
           </p>
         </div>
         {canEdit(role) && (
@@ -156,7 +157,8 @@ function LibraryRow({ a, members, onOpen }: { a: Artifact; members?: Member[]; o
     <button className={`lib-row t-${a.type}`} data-key={a.key} onClick={onOpen}>
       <span className="key">{a.key}</span>
       <span className="title">
-        {a.title} {a.review_required && <span className="chip warn">do przeglądu</span>}
+        {a.title} {a.review_required && <span className="chip warn">do aktualizacji</span>}
+        {a.status !== "active" && <StatusChip status={a.status} />}
       </span>
       <span>
         <TypePill type={a.type} label={TYPE_LABEL[a.type]} />

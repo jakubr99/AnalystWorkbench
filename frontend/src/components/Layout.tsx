@@ -1,62 +1,113 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { getUserEmail, setUserEmail } from "../api/client";
-import { useArtifacts, useAuthInfo, useDevUsers, useMe, useProcesses, useProjects, useSystemInfo } from "../api/hooks";
-import { formatDate, LIBRARY_TYPES, ROLE_LABEL } from "../lib/labels";
+import {
+  useArtifacts,
+  useAuthInfo,
+  useDevUsers,
+  useMe,
+  useProcesses,
+  useProjectQuestions,
+  useProjects,
+  useSystemInfo,
+} from "../api/hooks";
+import { formatDate, LIBRARY_TYPES, OPEN_QUESTION, ROLE_LABEL } from "../lib/labels";
 import { useTheme, type Theme } from "../lib/theme";
 import { useCtx, useMyRole } from "../lib/context";
 import { ArtifactDrawer } from "./ArtifactDrawer";
 
-function UserSwitcher() {
+/** Menu użytkownika: kto jest zalogowany, jaka rola, przełącznik użytkownika (tryb dev) i motyw. */
+function UserMenu({ role }: { role: ReturnType<typeof useMyRole> }) {
   const auth = useAuthInfo();
   const dev = auth.data?.mode === "dev";
   const users = useDevUsers(dev);
   const me = useMe();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  if (!dev) return null;
-  const current = getUserEmail() ?? me.data?.user.email ?? "";
-  const options = users.data ?? [];
-  return (
-    <label className="field" title="Tryb deweloperski: wybierz, w czyim imieniu działasz">
-      Zalogowany jako (tryb dev)
-      <select
-        value={current}
-        onChange={(e) => {
-          setUserEmail(e.target.value);
-          qc.clear();
-          navigate("/");
-        }}
-      >
-        {!options.some((u) => u.email === current) && current && <option value={current}>{current}</option>}
-        {options.map((u) => (
-          <option key={u.id} value={u.email}>
-            {u.display_name} ({u.email})
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function ThemeSwitch() {
   const [theme, setTheme] = useTheme();
-  const options: [Theme, string][] = [
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === "Escape" : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  const user = me.data?.user;
+  const current = getUserEmail() ?? user?.email ?? "";
+  const options = users.data ?? [];
+  const initial = user?.display_name.trim()[0]?.toUpperCase() ?? "?";
+  const themes: [Theme, string][] = [
     ["light", "Jasny"],
     ["system", "Systemowy"],
     ["dark", "Ciemny"],
   ];
   return (
-    <div className="row" style={{ gap: 6, flex: "none", paddingBlock: 4 }}>
-      <span className="small muted">Motyw</span>
-      <div className="segmented" role="group" aria-label="Motyw">
-        {options.map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={theme === value} onClick={() => setTheme(value)}>
-            {label}
-          </button>
-        ))}
-      </div>
+    <div className="user-menu" ref={ref}>
+      <button className="user-btn" aria-haspopup="true" aria-expanded={open} aria-label="Menu użytkownika" onClick={() => setOpen(!open)}>
+        <span className="avatar lg" style={{ "--pc": "var(--brand)" } as React.CSSProperties}>
+          {initial}
+        </span>
+        <span className="user-name">{user?.display_name.split(" — ")[0] ?? "…"}</span>
+        <span className="muted caret">▾</span>
+      </button>
+      {open && (
+        <div className="user-panel" role="dialog" aria-label="Ustawienia użytkownika">
+          <div className="who">
+            <span className="avatar lg" style={{ "--pc": "var(--brand)" } as React.CSSProperties}>
+              {initial}
+            </span>
+            <div>
+              <b>{user?.display_name}</b>
+              <span className="small muted">{user?.email}</span>
+            </div>
+          </div>
+          {role && (
+            <div className="row small">
+              <span className="muted">Rola w przestrzeni:</span>
+              <span className="chip brand">{ROLE_LABEL[role]}</span>
+            </div>
+          )}
+          {dev && (
+            <label className="field">
+              Przełącz użytkownika (tryb deweloperski)
+              <select
+                value={current}
+                onChange={(e) => {
+                  setUserEmail(e.target.value);
+                  qc.clear();
+                  setOpen(false);
+                  navigate("/");
+                }}
+              >
+                {!options.some((u) => u.email === current) && current && <option value={current}>{current}</option>}
+                {options.map((u) => (
+                  <option key={u.id} value={u.email}>
+                    {u.display_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <div className="field">
+            Motyw
+            <div className="segmented" role="group" aria-label="Motyw">
+              {themes.map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={theme === value} onClick={() => setTheme(value)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -90,6 +141,8 @@ export function Layout() {
   const processes = useProcesses(projectId);
   const review = useArtifacts(projectId, { review_required: true });
   const library = useArtifacts(projectId, { type: LIBRARY_TYPES });
+  const questions = useProjectQuestions(projectId);
+  const openQuestions = questions.data?.filter((q) => OPEN_QUESTION.includes(q.status)).length ?? 0;
   const role = useMyRole(workspaceId);
   const base = workspaceId && projectId ? `/w/${workspaceId}/p/${projectId}` : null;
   // Na stronach bez procesu w adresie (przegląd, historia) pamiętamy ostatnio oglądany proces.
@@ -148,8 +201,8 @@ export function Layout() {
                   </select>
                 </label>
               )}
-              <UserSwitcher />
             </div>
+            <UserMenu role={role} />
           </div>
           {workspaceId && (
             <nav className="tabs" aria-label="Sekcje">
@@ -160,14 +213,17 @@ export function Layout() {
                 </NavLink>
               )}
               {base && (
-                <NavLink to={`${base}/przeglad`}>
-                  Do przeglądu{review.data && review.data.length > 0 && <b>{review.data.length}</b>}
+                <NavLink to={`${base}/pytania`}>
+                  Pytania do biznesu{openQuestions > 0 && <span className="count">{openQuestions}</span>}
+                </NavLink>
+              )}
+              {base && (
+                <NavLink to={`${base}/aktualizacja`}>
+                  Do aktualizacji{review.data && review.data.length > 0 && <b>{review.data.length}</b>}
                 </NavLink>
               )}
               <NavLink to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</NavLink>
-              <span className="spacer" />
-              {role && <span className="chip">rola: {ROLE_LABEL[role]}</span>}
-              <ThemeSwitch />
+
             </nav>
           )}
         </div>

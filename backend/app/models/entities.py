@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -21,7 +22,16 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, utcnow
-from app.models.enums import ArtifactStatus, ArtifactType, Origin, RelationStatus, RelationType, Role
+from app.models.enums import (
+    ArtifactStatus,
+    ArtifactType,
+    Origin,
+    QuestionEntryKind,
+    QuestionStatus,
+    RelationStatus,
+    RelationType,
+    Role,
+)
 
 
 def _enum(e: type, name: str) -> Enum:
@@ -195,6 +205,65 @@ class ArtifactNote(Base):
     )
     author_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     text: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+class StoryQuestion(Base):
+    """Pytanie do biznesu przypięte do storki, ze statusem i wątkiem wpisów."""
+
+    __tablename__ = "story_questions"
+
+    id: Mapped[uuid.UUID] = _pk()
+    artifact_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("artifacts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    number: Mapped[int] = mapped_column(Integer, nullable=False)  # kolejny numer w storce (#1, #2…)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    addressee: Mapped[str | None] = mapped_column(String(200))
+    priority: Mapped[str] = mapped_column(String(20), default="sredni", nullable=False)
+    status: Mapped[QuestionStatus] = mapped_column(
+        _enum(QuestionStatus, "question_status"), default=QuestionStatus.open, nullable=False
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+    entries: Mapped[list["QuestionEntry"]] = relationship(
+        order_by="QuestionEntry.created_at", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class QuestionEntry(Base):
+    """Wpis w wątku pytania: odpowiedź biznesu, doprecyzowanie, notatka — dodawany wielokrotnie."""
+
+    __tablename__ = "question_entries"
+
+    id: Mapped[uuid.UUID] = _pk()
+    question_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("story_questions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    kind: Mapped[QuestionEntryKind] = mapped_column(_enum(QuestionEntryKind, "question_entry_kind"), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    author_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+
+
+class StoredFile(Base):
+    """Plik (np. grafika wklejona w treść storki) przechowywany w bazie — trwały także na hostingu bez dysku."""
+
+    __tablename__ = "files"
+
+    id: Mapped[uuid.UUID] = _pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    filename: Mapped[str] = mapped_column(String(255), nullable=False)
+    content_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    size: Mapped[int] = mapped_column(Integer, nullable=False)
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = _created()
 
 

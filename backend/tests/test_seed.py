@@ -16,13 +16,12 @@ def test_seed_is_idempotent_and_reproduces_freshness_scenario(as_user):
     stories = lead.get(f"/projects/{project['id']}/artifacts?type=story", 200).json()
     assert len(stories) == 9
     library = lead.get(f"/projects/{project['id']}/artifacts?include_workspace=true", 200).json()
-    assert len(library) == 9 + 14
+    assert len(library) == 9 + 11
     assert lead.get(f"/projects/{project['id']}/categories", 200).json() == [
         "Audyt i zgodność",
         "Decyzja kredytowa",
         "Integracje",
         "Limity i progi",
-        "Pytania do biznesu",
         "Słownik",
         "Wydajność",
     ]
@@ -31,6 +30,11 @@ def test_seed_is_idempotent_and_reproduces_freshness_scenario(as_user):
     lead.patch(f"/artifacts/{rule['id']}", 200, json={"attributes": {"limit_pln": 60000}})
     flagged = lead.get(f"/projects/{project['id']}/artifacts?review_required=true", 200).json()
     assert sorted(a["key"] for a in flagged) == ["A-01", "A-04", "B-03"]
+
+    questions = lead.get(f"/projects/{project['id']}/questions", 200).json()
+    assert len(questions) == 8 and sum(q["status"] in ("open", "asked", "answered") for q in questions) == 7
+    statuses = {a["key"]: a["status"] for a in stories}
+    assert statuses["A-02"] == "approved" and statuses["C-01"] == "changes_requested"
 
     impact = lead.get(f"/artifacts/{rule['id']}/impact?depth=3", 200).json()["impacted"]
     assert [(i["artifact"]["key"], i["depth"]) for i in impact] == [("A-01", 1), ("A-04", 1), ("B-03", 1), ("C-01", 2)]

@@ -2,6 +2,16 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.4.0 — iteracja 3 (odpowiedź na przegląd iteracji 2)
+
+- Przepływ statusów storki: szkic → w analizie → do weryfikacji → do poprawy → zatwierdzona → przekazana do realizacji (+ wstrzymana, anulowana); elementy biblioteki: szkic → obowiązuje → wycofany. Przejścia z rolami (zatwierdza kontrybutor, np. PO) i komentarzem.
+- Kontrola Definition of Ready: storki z niezamkniętymi pytaniami do biznesu albo oczekującej aktualizacji nie można zatwierdzić.
+- Kolorowe etykiety statusów na tablicy (czerwony → zielony wg gotowości), filtr statusu, nowe wskaźniki.
+- Pytania do biznesu przypięte do storek: adresat, priorytet, statusy (otwarte → zadane → odpowiedziane → zamknięte, nieaktualne), wątek wpisów (odpowiedź biznesu, doprecyzowanie, notatka); widok zbiorczy projektu z grupowaniem według adresata. Pytania z biblioteki przeniesione do storek (migracja).
+- Edytor treści z formatowaniem: pogrubienie, kursywa, podkreślenie, kolor, wyróżnienie, nagłówki, listy, cytaty, tabele i grafiki (wklejanie, przeciąganie, wybór pliku); treść oczyszczana na serwerze.
+- Menu użytkownika (rola, przełącznik użytkownika, motyw); „Do aktualizacji” zamiast „Do przeglądu”; „Dodaj user story”.
+- Zwarta historia: grupowanie po dniach, filtry kategorii, stronicowanie, szczegóły „było → jest” po kliknięciu.
+
 ## 0.3.0 — iteracja 2 (odpowiedź na przegląd iteracji 1)
 
 - Wersja systemu w stopce aplikacji; ten plik.

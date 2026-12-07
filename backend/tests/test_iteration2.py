@@ -5,12 +5,14 @@ def test_history_records_before_and_after(owner, make_artifact, process):
     step1, step2 = process["steps"][0]["id"], process["steps"][1]["id"]
     a = make_artifact("A-01", step_id=step1, attributes={"sprint": 7, "acceptance_criteria": ["AC1"]})
     owner.patch(f"/artifacts/{a['id']}", 200, json={"attributes": {"sprint": 8, "acceptance_criteria": ["AC1"]}})
-    owner.patch(f"/artifacts/{a['id']}", 200, json={"status": "draft", "step_id": step2})
+    owner.patch(f"/artifacts/{a['id']}", 200, json={"step_id": step2})
+    owner.post(f"/artifacts/{a['id']}/status", 200, json={"status": "in_analysis"})
 
     history = owner.get(f"/artifacts/{a['id']}/history", 200).json()
-    meta, content, created = history[0], history[1], history[-1]
+    status_change, meta, content, created = history[0], history[1], history[2], history[-1]
+    assert status_change["summary"] == "Zmieniono status A-01: szkic → w analizie"
     assert meta["action"] == "artifact.metadata_changed"
-    assert meta["summary"] == "Zmieniono A-01: status: aktywny → szkic, krok procesu: S1 Identyfikacja → S2 Zgody"
+    assert meta["summary"] == "Zmieniono A-01: krok procesu: S1 Identyfikacja → S2 Zgody"
     assert content["action"] == "artifact.updated"
     assert "sprint: 7 → 8" in content["summary"]
     assert content["data"]["changes"] == [{"field": "attributes.sprint", "label": "sprint", "before": 7, "after": 8}]
