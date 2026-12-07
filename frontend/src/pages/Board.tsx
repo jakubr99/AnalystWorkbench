@@ -154,6 +154,7 @@ export function Board() {
           workspaceId={workspaceId!}
           projectId={projectId!}
           processes={[process, ...(processes.data ?? []).filter((p) => p.id !== process.id)]}
+          kind="story"
           defaultStepId={creating.stepId}
           onClose={() => setCreating(null)}
           onCreated={(a) => {

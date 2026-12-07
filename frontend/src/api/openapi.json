@@ -3,7 +3,7 @@
   "info": {
     "title": "Analyst Workbench API",
     "description": "Żywy model wymagań: przestrzenie, projekty, procesy, artefakty z wersjami, relacje, aktualność (podejrzane powiązania), analiza wpływu i dziennik audytu.",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "paths": {
     "/health": {
@@ -3171,6 +3171,75 @@
         }
       }
     },
+    "/api/v1/dictionaries/question-addressees": {
+      "get": {
+        "tags": [
+          "Przepływ, pytania, pliki"
+        ],
+        "summary": "Słownik adresatów pytań",
+        "operationId": "question_addressees_api_v1_dictionaries_question_addressees_get",
+        "parameters": [
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Question Addressees Api V1 Dictionaries Question Addressees Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{project_id}/questions": {
       "get": {
         "tags": [
@@ -3347,6 +3416,247 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FileOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artifacts/{artifact_id}/graph": {
+      "get": {
+        "tags": [
+          "Graf powiązań"
+        ],
+        "summary": "Otoczenie artefaktu w grafie",
+        "operationId": "artifact_graph_api_v1_artifacts__artifact_id__graph_get",
+        "parameters": [
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Artifact Id"
+            }
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1,
+              "default": 2,
+              "title": "Depth"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/graph": {
+      "get": {
+        "tags": [
+          "Graf powiązań"
+        ],
+        "summary": "Graf powiązań projektu",
+        "operationId": "project_graph_api_v1_projects__project_id__graph_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/reuse-candidates": {
+      "get": {
+        "tags": [
+          "Graf powiązań"
+        ],
+        "summary": "Kandydaci do biblioteki: powtarzające się kryteria akceptacji",
+        "operationId": "reuse_candidates_api_v1_projects__project_id__reuse_candidates_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReuseCandidateOut"
+                  },
+                  "title": "Response Reuse Candidates Api V1 Projects  Project Id  Reuse Candidates Get"
                 }
               }
             }
@@ -3656,6 +3966,17 @@
               }
             ],
             "title": "Category"
+          },
+          "link_story_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Link Story Ids",
+            "description": "Storki, które mają od razu korzystać z nowego elementu biblioteki",
+            "default": []
           }
         },
         "type": "object",
@@ -4205,6 +4526,144 @@
         ],
         "title": "FileOut"
       },
+      "GraphEdge": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RelationType"
+          },
+          "source_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Id"
+          },
+          "target_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RelationStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "source_id",
+          "target_id",
+          "status"
+        ],
+        "title": "GraphEdge"
+      },
+      "GraphNode": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ArtifactType"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ArtifactStatus"
+          },
+          "current_version": {
+            "type": "integer",
+            "title": "Current Version"
+          },
+          "review_required": {
+            "type": "boolean",
+            "title": "Review Required"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "step_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "key",
+          "title",
+          "status",
+          "current_version",
+          "review_required",
+          "project_id",
+          "step_id"
+        ],
+        "title": "GraphNode"
+      },
+      "GraphOut": {
+        "properties": {
+          "root_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Root Id"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nodes",
+          "edges"
+        ],
+        "title": "GraphOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4592,16 +5051,12 @@
             "type": "string",
             "title": "Text"
           },
-          "addressee": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Addressee"
+          "addressees": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Addressees"
           },
           "priority": {
             "type": "string",
@@ -4650,7 +5105,7 @@
           "artifact_id",
           "number",
           "text",
-          "addressee",
+          "addressees",
           "priority",
           "status",
           "created_by",
@@ -4710,17 +5165,14 @@
             "minLength": 1,
             "title": "Text"
           },
-          "addressee": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Addressee"
+          "addressees": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Addressees",
+            "default": []
           },
           "priority": {
             "type": "string",
@@ -4841,16 +5293,12 @@
             "type": "string",
             "title": "Text"
           },
-          "addressee": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Addressee"
+          "addressees": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Addressees"
           },
           "priority": {
             "type": "string",
@@ -4896,7 +5344,7 @@
           "artifact_id",
           "number",
           "text",
-          "addressee",
+          "addressees",
           "priority",
           "status",
           "created_by",
@@ -4931,17 +5379,20 @@
             ],
             "title": "Text"
           },
-          "addressee": {
+          "addressees": {
             "anyOf": [
               {
-                "type": "string",
-                "maxLength": 200
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 10
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Addressee"
+            "title": "Addressees"
           },
           "priority": {
             "anyOf": [
@@ -5129,6 +5580,82 @@
         ],
         "title": "RelationType",
         "description": "Relacje są skierowane: źródło → cel. Źródło zależy od celu (zmiana celu dotyczy źródła)."
+      },
+      "ReuseCandidateOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "repeated",
+              "library_match"
+            ],
+            "title": "Kind"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "occurrences": {
+            "items": {
+              "$ref": "#/components/schemas/ReuseOccurrence"
+            },
+            "type": "array",
+            "title": "Occurrences"
+          },
+          "library": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ArtifactSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "linked": {
+            "type": "boolean",
+            "title": "Linked",
+            "default": false
+          },
+          "value_conflict": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Value Conflict",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "text",
+          "occurrences"
+        ],
+        "title": "ReuseCandidateOut"
+      },
+      "ReuseOccurrence": {
+        "properties": {
+          "story": {
+            "$ref": "#/components/schemas/ArtifactSummary"
+          },
+          "index": {
+            "type": "integer",
+            "title": "Index",
+            "description": "Numer punktu kryteriów akceptacji (od 0)"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "story",
+          "index",
+          "text"
+        ],
+        "title": "ReuseOccurrence"
       },
       "ReviewIn": {
         "properties": {

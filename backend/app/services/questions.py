@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Artifact, ArtifactType, QuestionEntry, QuestionEntryKind, QuestionStatus, StoryQuestion, User
-from app.models.enums import QUESTION_ENTRY_LABEL_PL, QUESTION_STATUS_LABEL_PL
+from app.models.enums import QUESTION_ADDRESSEES, QUESTION_ENTRY_LABEL_PL, QUESTION_STATUS_LABEL_PL
 from app.services import audit
 
 PRIORITY_LABEL = {"krytyczny": "krytyczny", "wysoki": "wysoki", "sredni": "średni", "niski": "niski"}
@@ -17,16 +17,30 @@ def _preview(text: str, n: int = 80) -> str:
     return text if len(text) <= n else text[:n] + "…"
 
 
+def normalize_addressees(values: list[str], *, keep: list[str] | None = None) -> list[str]:
+    """Adresaci ze słownika, bez powtórzeń, w kolejności słownika; wartości już zapisane (`keep`) są dozwolone."""
+    clean = list(dict.fromkeys(v.strip() for v in values if v.strip()))
+    unknown = [v for v in clean if v not in QUESTION_ADDRESSEES and v not in (keep or [])]
+    if unknown:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Nieznany adresat: {', '.join(unknown)}. Dostępni: {', '.join(QUESTION_ADDRESSEES)}.",
+        )
+    order = {a: i for i, a in enumerate(QUESTION_ADDRESSEES)}
+    return sorted(clean, key=lambda a: order.get(a, len(order)))
+
+
 def create_question(
-    session: Session, story: Artifact, *, actor: User, text: str, addressee: str | None, priority: str
+    session: Session, story: Artifact, *, actor: User, text: str, addressees: list[str], priority: str
 ) -> StoryQuestion:
+    addressees = normalize_addressees(addressees)
     if story.type != ArtifactType.story:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Pytania do biznesu dodaje się do storek.")
     number = (
         session.scalar(select(func.max(StoryQuestion.number)).where(StoryQuestion.artifact_id == story.id)) or 0
     ) + 1
     q = StoryQuestion(
-        artifact_id=story.id, number=number, text=text, addressee=addressee, priority=priority, created_by=actor.id
+        artifact_id=story.id, number=number, text=text, addressees=addressees, priority=priority, created_by=actor.id
     )
     session.add(q)
     session.flush()
@@ -38,7 +52,7 @@ def create_question(
         entity_type="artifact",
         entity_id=story.id,
         summary=f"Pytanie #{number} do {story.key}"
-        + (f" (adresat: {addressee})" if addressee else "")
+        + (f" (adresat: {', '.join(addressees)})" if addressees else "")
         + f": {_preview(text)}",
         data={"question_id": str(q.id)},
     )
@@ -49,7 +63,9 @@ def update_question(
     session: Session, story: Artifact, q: StoryQuestion, changes: dict[str, Any], *, actor: User
 ) -> StoryQuestion:
     diff = []
-    labels = {"text": "treść", "addressee": "adresat", "priority": "priorytet", "status": "status"}
+    labels = {"text": "treść", "addressees": "adresat", "priority": "priorytet", "status": "status"}
+    if changes.get("addressees") is not None:
+        changes["addressees"] = normalize_addressees(changes["addressees"], keep=q.addressees)
     for field, value in changes.items():
         before = getattr(q, field)
         if value == before:
@@ -58,6 +74,8 @@ def update_question(
             shown = (QUESTION_STATUS_LABEL_PL[before.value], QUESTION_STATUS_LABEL_PL[value.value])
         elif field == "priority":
             shown = (PRIORITY_LABEL.get(before, before), PRIORITY_LABEL.get(value, value))
+        elif field == "addressees":
+            shown = (", ".join(before), ", ".join(value))
         else:
             shown = (before, value)
         diff.append({"field": field, "label": labels[field], "before": shown[0], "after": shown[1]})

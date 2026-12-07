@@ -556,6 +556,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dictionaries/question-addressees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Słownik adresatów pytań */
+        get: operations["question_addressees_api_v1_dictionaries_question_addressees_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/questions": {
         parameters: {
             query?: never;
@@ -584,6 +601,57 @@ export interface paths {
         put?: never;
         /** Upload File */
         post: operations["upload_file_api_v1_workspaces__workspace_id__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{artifact_id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Otoczenie artefaktu w grafie */
+        get: operations["artifact_graph_api_v1_artifacts__artifact_id__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Graf powiązań projektu */
+        get: operations["project_graph_api_v1_projects__project_id__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/reuse-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kandydaci do biblioteki: powtarzające się kryteria akceptacji */
+        get: operations["reuse_candidates_api_v1_projects__project_id__reuse_candidates_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -640,6 +708,12 @@ export interface components {
             change_note?: string | null;
             /** Category */
             category?: string | null;
+            /**
+             * Link Story Ids
+             * @description Storki, które mają od razu korzystać z nowego elementu biblioteki
+             * @default []
+             */
+            link_story_ids: string[];
         };
         /** ArtifactOut */
         ArtifactOut: {
@@ -840,6 +914,57 @@ export interface components {
             /** Size */
             size: number;
         };
+        /** GraphEdge */
+        GraphEdge: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["RelationType"];
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            status: components["schemas"]["RelationStatus"];
+        };
+        /** GraphNode */
+        GraphNode: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["ArtifactType"];
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            status: components["schemas"]["ArtifactStatus"];
+            /** Current Version */
+            current_version: number;
+            /** Review Required */
+            review_required: boolean;
+            /** Project Id */
+            project_id: string | null;
+            /** Step Id */
+            step_id: string | null;
+        };
+        /** GraphOut */
+        GraphOut: {
+            /** Root Id */
+            root_id?: string | null;
+            /** Nodes */
+            nodes: components["schemas"]["GraphNode"][];
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1000,8 +1125,8 @@ export interface components {
             number: number;
             /** Text */
             text: string;
-            /** Addressee */
-            addressee: string | null;
+            /** Addressees */
+            addressees: string[];
             /** Priority */
             priority: string;
             status: components["schemas"]["QuestionStatus"];
@@ -1037,8 +1162,11 @@ export interface components {
         QuestionCreate: {
             /** Text */
             text: string;
-            /** Addressee */
-            addressee?: string | null;
+            /**
+             * Addressees
+             * @default []
+             */
+            addressees: string[];
             /**
              * Priority
              * @default sredni
@@ -1093,8 +1221,8 @@ export interface components {
             number: number;
             /** Text */
             text: string;
-            /** Addressee */
-            addressee: string | null;
+            /** Addressees */
+            addressees: string[];
             /** Priority */
             priority: string;
             status: components["schemas"]["QuestionStatus"];
@@ -1125,8 +1253,8 @@ export interface components {
         QuestionUpdate: {
             /** Text */
             text?: string | null;
-            /** Addressee */
-            addressee?: string | null;
+            /** Addressees */
+            addressees?: string[] | null;
             /** Priority */
             priority?: ("krytyczny" | "wysoki" | "sredni" | "niski") | null;
             status?: components["schemas"]["QuestionStatus"] | null;
@@ -1217,6 +1345,40 @@ export interface components {
          * @enum {string}
          */
         RelationType: "realizes" | "depends_on" | "applies" | "uses_term" | "touches" | "consumes" | "produces" | "blocks" | "constrained_by" | "derived_from";
+        /** ReuseCandidateOut */
+        ReuseCandidateOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "repeated" | "library_match";
+            /** Text */
+            text: string;
+            /** Occurrences */
+            occurrences: components["schemas"]["ReuseOccurrence"][];
+            library?: components["schemas"]["ArtifactSummary"] | null;
+            /**
+             * Linked
+             * @default false
+             */
+            linked: boolean;
+            /**
+             * Value Conflict
+             * @default []
+             */
+            value_conflict: string[];
+        };
+        /** ReuseOccurrence */
+        ReuseOccurrence: {
+            story: components["schemas"]["ArtifactSummary"];
+            /**
+             * Index
+             * @description Numer punktu kryteriów akceptacji (od 0)
+             */
+            index: number;
+            /** Text */
+            text: string;
+        };
         /** ReviewIn */
         ReviewIn: {
             /** Note */
@@ -2768,6 +2930,38 @@ export interface operations {
             };
         };
     };
+    question_addressees_api_v1_dictionaries_question_addressees_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     project_questions_api_v1_projects__project_id__questions_get: {
         parameters: {
             query?: {
@@ -2830,6 +3024,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    artifact_graph_api_v1_artifacts__artifact_id__graph_get: {
+        parameters: {
+            query?: {
+                depth?: number;
+            };
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_graph_api_v1_projects__project_id__graph_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reuse_candidates_api_v1_projects__project_id__reuse_candidates_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReuseCandidateOut"][];
                 };
             };
             /** @description Validation Error */

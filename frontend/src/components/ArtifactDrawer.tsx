@@ -4,6 +4,7 @@ import type { Artifact, Member, Relation, Schemas, Version } from "../api/client
 import {
   useAddNote,
   useArtifact,
+  useArtifactGraph,
   useArtifactHistory,
   useArtifacts,
   useCategories,
@@ -34,12 +35,13 @@ import {
 import { Avatar, TypePill } from "./Avatar";
 import { HISTORY_FILTERS, PAGE } from "../lib/history";
 import { HistoryList } from "./HistoryList";
+import { LazyGraph } from "./LazyGraph";
 import { QuestionsPanel } from "./Questions";
 import { RichContent, RichEditor } from "./RichText";
 import { WorkflowBar } from "./Workflow";
 import { useOpenArtifact } from "../lib/navigation";
 
-type Tab = "relations" | "questions" | "history" | "notes" | "versions" | "impact";
+type Tab = "relations" | "map" | "questions" | "history" | "notes" | "versions" | "impact";
 
 /** Panel szczegółów artefaktu — otwierany parametrem ?a=<id>, więc da się go podlinkować. */
 export function ArtifactDrawer() {
@@ -103,6 +105,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
 
   const tabs: [Tab, string, number | null][] = [
     ["relations", "Powiązania", relations.data?.length ?? null],
+    ["map", "Mapa", null],
     ...(a.type === "story" ? ([["questions", "Pytania do biznesu", a.open_questions]] as [Tab, string, number][]) : []),
     ["history", "Historia zmian", null],
     ["notes", "Notatki", notes.data?.length ?? null],
@@ -178,6 +181,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
         ))}
       </div>
       {tab === "relations" && <Relations a={a} relations={relations.data} editable={editable} projectId={projectId ?? undefined} />}
+      {tab === "map" && <MapTab id={a.id} />}
       {tab === "questions" && <QuestionsPanel storyId={a.id} members={members.data} canEdit={editable} canWrite={canNote} />}
       {tab === "history" && <History id={a.id} members={members.data} />}
       {tab === "notes" && <Notes id={a.id} members={members.data} canNote={canNote} />}
@@ -780,5 +784,31 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
         </button>
       </div>
     </form>
+  );
+}
+
+/** Mapa powiązań artefaktu: on w środku, sąsiedzi do wybranej głębokości. */
+function MapTab({ id }: { id: string }) {
+  const [depth, setDepth] = useState(2);
+  const graph = useArtifactGraph(id, depth);
+  const open = useOpenArtifact();
+  return (
+    <>
+      <div className="row" style={{ marginBottom: 8 }}>
+        <span className="small muted">Zasięg:</span>
+        <div className="segmented" role="group" aria-label="Zasięg mapy">
+          {[1, 2, 3].map((d) => (
+            <button key={d} className={depth === d ? "on" : ""} aria-pressed={depth === d} onClick={() => setDepth(d)}>
+              {d} {d === 1 ? "krok" : "kroki"}
+            </button>
+          ))}
+        </div>
+      </div>
+      {graph.isError && <p className="error">{graph.error.message}</p>}
+      {graph.data && graph.data.nodes.length <= 1 && <div className="empty">Ten artefakt nie ma jeszcze powiązań.</div>}
+      {graph.data && graph.data.nodes.length > 1 && (
+        <LazyGraph graph={graph.data} onOpen={(x) => x !== id && open(x)} layout="concentric" height={380} label="Mapa powiązań artefaktu" />
+      )}
+    </>
   );
 }

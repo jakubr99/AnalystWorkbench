@@ -5,6 +5,7 @@ import { useArtifacts, useMembers, useProcesses } from "../api/hooks";
 import { Avatar, TypePill } from "../components/Avatar";
 import { StatusChip } from "../components/Status";
 import { CreateArtifactDialog } from "../components/CreateArtifactDialog";
+import { ReuseCandidates } from "../components/ReuseCandidates";
 import { useOpenArtifact } from "../lib/navigation";
 import { useMyRole } from "../lib/context";
 import { canEdit, LIBRARY_TYPES, pluralPl, TYPE_LABEL, TYPE_LABEL_PLURAL } from "../lib/labels";
@@ -22,7 +23,7 @@ export function Library() {
   const [type, setType] = useState<Schemas["ArtifactType"] | "all">("all");
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<false | { title?: string; storyIds?: string[]; type?: Schemas["ArtifactType"] }>(false);
 
   const all = useMemo(() => artifacts.data ?? [], [artifacts.data]);
   const categories = [...new Set(all.map((a) => a.category ?? NO_CATEGORY))].sort((a, b) =>
@@ -50,8 +51,8 @@ export function Library() {
           </p>
         </div>
         {canEdit(role) && (
-          <button className="btn pri" onClick={() => setCreating(true)}>
-            + Nowy element
+          <button className="btn pri" onClick={() => setCreating({})}>
+            + Dodaj element biblioteki
           </button>
         )}
       </div>
@@ -75,6 +76,13 @@ export function Library() {
           </li>
         </ul>
       </details>
+
+      <ReuseCandidates
+        projectId={projectId}
+        canCreate={canEdit(role)}
+        onOpen={open}
+        onCreateRule={(title, storyIds) => setCreating({ title, storyIds, type: "rule" })}
+      />
 
       <div className="filters" role="group" aria-label="Typ">
         <button className={`f${type === "all" ? " on" : ""}`} onClick={() => setType("all")}>
@@ -140,7 +148,10 @@ export function Library() {
           workspaceId={workspaceId!}
           projectId={projectId!}
           processes={processes.data}
-          defaultType={type === "all" ? "rule" : type}
+          kind="library"
+          defaultType={creating.type ?? (type === "all" ? "rule" : type)}
+          defaultTitle={creating.title}
+          defaultLinkStoryIds={creating.storyIds}
           onClose={() => setCreating(false)}
           onCreated={(a) => {
             setCreating(false);

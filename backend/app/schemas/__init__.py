@@ -138,6 +138,9 @@ class ArtifactCreate(BaseModel):
     external_id: str | None = Field(default=None, max_length=200)
     change_note: str | None = Field(default=None, max_length=500)
     category: str | None = Field(default=None, max_length=80)
+    link_story_ids: list[uuid.UUID] = Field(
+        default=[], max_length=50, description="Storki, które mają od razu korzystać z nowego elementu biblioteki"
+    )
 
 
 class ArtifactUpdate(BaseModel):
@@ -234,13 +237,13 @@ class StatusOptionOut(BaseModel):
 
 class QuestionCreate(BaseModel):
     text: str = Field(min_length=1, max_length=5000)
-    addressee: str | None = Field(default=None, max_length=200)
+    addressees: list[str] = Field(default=[], max_length=10)
     priority: Literal["krytyczny", "wysoki", "sredni", "niski"] = "sredni"
 
 
 class QuestionUpdate(BaseModel):
     text: str | None = Field(default=None, min_length=1, max_length=5000)
-    addressee: str | None = Field(default=None, max_length=200)
+    addressees: list[str] | None = Field(default=None, max_length=10)
     priority: Literal["krytyczny", "wysoki", "sredni", "niski"] | None = None
     status: QuestionStatus | None = None
 
@@ -264,7 +267,7 @@ class QuestionOut(ORM):
     artifact_id: uuid.UUID
     number: int
     text: str
-    addressee: str | None
+    addressees: list[str]
     priority: str
     status: QuestionStatus
     created_by: uuid.UUID | None
@@ -356,3 +359,40 @@ class SystemInfo(BaseModel):
 class AuthInfo(BaseModel):
     mode: str
     dev_user_email: str | None = None
+
+
+# ---------------------------------------------------------------- graf i powtórzenia (iteracja 4)
+
+
+class GraphNode(ArtifactSummary):
+    project_id: uuid.UUID | None
+    step_id: uuid.UUID | None
+
+
+class GraphEdge(ORM):
+    id: uuid.UUID
+    type: RelationType
+    source_id: uuid.UUID
+    target_id: uuid.UUID
+    status: RelationStatus
+
+
+class GraphOut(BaseModel):
+    root_id: uuid.UUID | None = None
+    nodes: list[GraphNode]
+    edges: list[GraphEdge]
+
+
+class ReuseOccurrence(BaseModel):
+    story: ArtifactSummary
+    index: int = Field(description="Numer punktu kryteriów akceptacji (od 0)")
+    text: str
+
+
+class ReuseCandidateOut(BaseModel):
+    kind: Literal["repeated", "library_match"]
+    text: str
+    occurrences: list[ReuseOccurrence]
+    library: ArtifactSummary | None = None
+    linked: bool = False
+    value_conflict: list[str] = []

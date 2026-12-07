@@ -91,6 +91,7 @@ def _out(
 
 def _create(session, user, workspace_id: uuid.UUID, project_id: uuid.UUID | None, body: ArtifactCreate):
     data = body.model_dump()
+    link_story_ids = data.pop("link_story_ids")
     artifact = svc.create_artifact(
         session,
         actor=user,
@@ -99,6 +100,7 @@ def _create(session, user, workspace_id: uuid.UUID, project_id: uuid.UUID | None
         status_=data.pop("status"),
         **data,
     )
+    svc.link_stories(session, artifact, link_story_ids, actor=user)
     return _out(session, artifact)
 
 

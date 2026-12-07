@@ -355,3 +355,34 @@ footer.foot b { color: var(--ink); }
   .user-btn { padding: 3px; }
   .ctx select { max-width: 100%; }
 }
+
+/* ---------- iteracja 4: wielowybór, powiązanie ze storkami, kandydaci do biblioteki, mapa ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.chip-select { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-select .f { min-height: 30px; padding: 3px 11px; font-size: 13px; }
+.field > span { font-size: 13px; font-weight: 600; color: var(--mut); display: block; margin-bottom: 4px; }
+.h-row.open .sum { white-space: normal; overflow-wrap: anywhere; }
+
+.story-picker { border: 1px solid var(--rule); border-radius: 10px; padding: 8px 10px 10px; margin: 0; }
+.story-picker legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
+.story-picker input[type="search"] { width: 100%; margin-bottom: 6px; }
+.picker-list { max-height: 11rem; overflow: auto; display: grid; gap: 2px; }
+.picker-list .check { font-weight: 400; font-size: 14px; padding: 3px 4px; border-radius: 6px; }
+.picker-list .check:hover { background: var(--surface-2); }
+
+.reuse { border: 1px solid var(--warn, #b45309); border-left-width: 4px; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; background: var(--surface); }
+.reuse summary { cursor: pointer; font-weight: 700; }
+.reuse-card { border-top: 1px solid var(--rule); padding-top: 10px; margin-top: 10px; }
+.reuse-card ul { margin: 6px 0 8px; padding-left: 18px; }
+.reuse-card li { margin: 2px 0; }
+.reuse-head { margin: 0; }
+.reuse-conflict { margin: 6px 0; color: var(--danger); font-weight: 600; font-size: 14px; }
+
+.graph { margin: 0; }
+.graph-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.graph-canvas { border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); width: 100%; }
+.graph-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-size: 12px; color: var(--mut); }
+.graph-legend .lg { display: inline-flex; align-items: center; gap: 5px; }
+.graph-legend .lg i { width: 11px; height: 11px; border-radius: 50%; background: var(--tc, var(--mut)); display: inline-block; }
+.graph-legend .lg.flag i { background: transparent; border: 2px solid var(--danger); }
+.graph-legend .lg.suspect i { width: 18px; height: 0; border-radius: 0; background: none; border-top: 2px dashed var(--danger); }

@@ -47,7 +47,9 @@ def test_definition_of_ready_blocks_approval(owner, make_artifact):
     a = make_artifact("A-01")
     _status(owner, a, "in_analysis")
     _status(owner, a, "in_review")
-    q = owner.post(f"/artifacts/{a['id']}/questions", 201, json={"text": "Jaki limit?", "addressee": "Ryzyko"}).json()
+    q = owner.post(
+        f"/artifacts/{a['id']}/questions", 201, json={"text": "Jaki limit?", "addressees": ["Ryzyko"]}
+    ).json()
 
     options = {o["status"]: o for o in owner.get(f"/artifacts/{a['id']}/status-options", 200).json()}
     assert options["approved"]["allowed"] is False and "pytanie" in options["approved"]["reason"]
@@ -72,7 +74,7 @@ def test_questions_thread_and_statuses(owner, as_user, workspace, project, make_
     a = make_artifact("B-02")
     q1 = owner.post(
         f"/artifacts/{a['id']}/questions", 201,
-        json={"text": "Skąd dane o dochodach?", "addressee": "Ryzyko", "priority": "krytyczny"},
+        json={"text": "Skąd dane o dochodach?", "addressees": ["Ryzyko"], "priority": "krytyczny"},
     ).json()  # fmt: skip
     q2 = owner.post(f"/artifacts/{a['id']}/questions", 201, json={"text": "Co przy niedostępności BIK?"}).json()
     assert (q1["number"], q2["number"], q1["status"]) == (1, 2, "open")

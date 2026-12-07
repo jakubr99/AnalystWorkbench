@@ -414,6 +414,32 @@ def impact(session: Session, root: Artifact, *, max_depth: int) -> list[tuple[Ar
     return sorted(((by_id[r.id], r.depth) for r in rows), key=lambda x: (x[1], x[0].key))
 
 
+# Jakim powiązaniem storka korzysta z elementu biblioteki danego typu.
+LINK_FOR_TYPE = {
+    ArtifactType.rule: RelationType.applies,
+    ArtifactType.term: RelationType.uses_term,
+    ArtifactType.component: RelationType.touches,
+    ArtifactType.nfr: RelationType.constrained_by,
+    ArtifactType.data_object: RelationType.consumes,
+}
+
+
+def link_stories(session: Session, element: Artifact, story_ids: list[uuid.UUID], *, actor: User) -> None:
+    """Powiązuje wskazane storki z nowym elementem biblioteki (storka zależy od elementu)."""
+    if not story_ids:
+        return
+    if element.type == ArtifactType.story:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Storki wiąże się z elementami biblioteki.")
+    stories = session.scalars(select(Artifact).where(Artifact.id.in_(set(story_ids)))).all()
+    if len(stories) != len(set(story_ids)) or any(
+        s.type != ArtifactType.story or s.workspace_id != element.workspace_id for s in stories
+    ):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Wskazane storki nie istnieją w tej przestrzeni.")
+    rel_type = LINK_FOR_TYPE.get(element.type, RelationType.depends_on)
+    for story in sorted(stories, key=lambda s: s.key):
+        create_relation(session, actor=actor, type=rel_type, source=story, target=element)
+
+
 def extract_rule(
     session: Session,
     story: Artifact,
