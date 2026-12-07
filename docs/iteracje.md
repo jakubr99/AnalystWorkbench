@@ -10,7 +10,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 1 | Interfejs React na prawdziwym API: tablica procesu, szczegóły artefaktu, edycja, przegląd aktualności, wpływ zmian, historia, role; jeden obraz Docker; testy end-to-end; wdrożenie demo na Render | [#2](https://github.com/jakubr99/AnalystWorkbench/pull/2) | ✅ połączona 2026-12-07 |
 | 2 | Odpowiedź na przegląd iteracji 1: wersja systemu, wygląd i motywy, historia zmian i notatki, powiązania w interfejsie, widoki tablicy, biblioteka projektu, tworzenie artefaktów, wyodrębnianie reguł; baza demo w Neon | [#3](https://github.com/jakubr99/AnalystWorkbench/pull/3) | ✅ połączona 2026-12-08 |
 | 3 | Odpowiedź na przegląd iteracji 2: statusy storek z przepływem i kontrolą DoR, pytania do biznesu per storka, edytor z formatowaniem, tabelami i grafikami, menu użytkownika, zwarta historia, „Do aktualizacji” | [PR 4](https://github.com/jakubr99/AnalystWorkbench/pull/4) | ✅ połączona 2026-12-08 |
-| 4 | Odpowiedź na przegląd iteracji 3: mapa powiązań (w artefakcie i projektu), kandydaci do biblioteki wykrywani skryptem (ADR-15), rozdzielone dodawanie z powiązaniem ze storkami, adresaci pytań ze słownika (wielowybór), historia z „rozwiń” | (link po utworzeniu) | do przeglądu |
+| 4 | Odpowiedź na przegląd iteracji 3: mapa powiązań (w artefakcie i projektu), kandydaci do biblioteki wykrywani skryptem (ADR-15), rozdzielone dodawanie z powiązaniem ze storkami, adresaci pytań ze słownika (wielowybór), historia z „rozwiń” | [PR 5](https://github.com/jakubr99/AnalystWorkbench/pull/5) | do przeglądu |
 
 ## Backlog uwag
 
