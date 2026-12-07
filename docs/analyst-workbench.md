@@ -1,7 +1,7 @@
 # Analyst Workbench — żywy model wymagań wspierany przez AI
 
 > **Projekt zaliczeniowy** — szkolenie *AI-First Analityk Architekt*, wariant B (Aplikacja)
-> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.2 (2026-11-30)
+> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.3 (2026-12-07)
 > **Skille i przykładowe wyniki:** katalogi `skills/` i `examples/` w repozytorium projektu
 > **Prototyp:** https://claude.ai/artifact/4f3xK7WFusoxrJCAw31jGy (kod: `prototype/index.html`)
 
@@ -19,7 +19,8 @@
 8. [Decyzje architektoniczne (ADR)](#8-decyzje-architektoniczne-adr)
 9. [Ryzyka i ograniczenia](#9-ryzyka-i-ograniczenia)
 10. [Przykład użycia — bankowość](#10-przykład-użycia--bankowość)
-11. [Słownik](#11-słownik)
+11. [Plan realizacji i stan prac](#11-plan-realizacji-i-stan-prac)
+12. [Słownik](#12-słownik)
 
 ---
 
@@ -527,7 +528,7 @@ flowchart TB
 | Kontener | Odpowiedzialność | Technologia (propozycja) |
 |---|---|---|
 | Aplikacja webowa | UI: projekty, tablica procesu, graf, skrzynka propozycji, historia, dashboard | React, TypeScript, React Flow (graf), Mermaid, Recharts |
-| API aplikacji | CRUD modelu, uprawnienia, wersjonowanie, zapytania grafowe, powiadomienia | Python (FastAPI) lub TypeScript (NestJS) |
+| API aplikacji | CRUD modelu, uprawnienia, wersjonowanie, zapytania grafowe, powiadomienia | Python 3.13, FastAPI, SQLAlchemy 2, Alembic (ADR-08) |
 | Orkiestrator AI | Budowa kontekstu z grafu, szablony promptów, maskowanie PII, wywołanie modelu, walidacja wyjścia (JSON Schema), ponowienia | Python, SDK dostawcy LLM |
 | Rejestr skilli | Przechowuje skille (instrukcje, pakiety wiedzy, schematy wyjścia) z wersjami; publikuje zatwierdzone wersje do Skills API dostawcy LLM; przypisuje skill do typu operacji | Repozytorium Git + Skills API |
 | Workery | Zadania asynchroniczne: ekstrakcja, analizy, propagacja zmian, embeddingi | Python, kolejka zadań |
@@ -730,6 +731,7 @@ Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wy
 - **Kontekst:** zmiana artefaktu musi niezawodnie oznaczyć zależne elementy, bez spowalniania interfejsu.
 - **Decyzja:** zapis wersji i zdarzenia w jednej transakcji (wzorzec outbox), asynchroniczne przetwarzanie przez workery.
 - **Konsekwencje:** ➕ niezawodność, brak utraty zdarzeń, skalowalność; ➖ opóźnienie (sekundy) między zmianą a flagami.
+- **Stan realizacji (etap 0):** propagacja działa synchronicznie, w tej samej transakcji co zmiana (głębokość konfigurowalna, domyślnie 1). Przy obecnej skali to wystarcza i daje natychmiastową spójność. Outbox i workery zostaną wprowadzone w etapie 3 razem z analizami AI, które są wolne i muszą działać w tle.
 
 ### ADR-05: Prompty jako wersjonowane, mierzone artefakty
 - **Kontekst:** jakość i koszt AI zależą od promptów; bez wersjonowania nie da się porównać ani poprawiać.
@@ -746,6 +748,17 @@ Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wy
 - **Decyzja:** każda operacja AI jest opisana jako skill (`SKILL.md` + pakiety wiedzy + schemat wyjścia) w repozytorium. Skill ma dwa tryby wyjścia: raport Markdown (dla człowieka) i JSON (dla aplikacji). Aplikacja korzysta z opublikowanej wersji skilla przez Skills API; analitycy mogą używać tego samego skilla w Claude Code lub claude.ai.
 - **Alternatywy:** prompty zaszyte w kodzie (odrzucone — brak przenośności); sam rejestr promptów bez skilli (odrzucone — brak dołączanych materiałów referencyjnych i trybu pracy poza aplikacją).
 - **Konsekwencje:** ➕ jedna wersja wiedzy w aplikacji i poza nią; rozwój skilli przez analityków bez zmian w kodzie; wersjonowanie i metryki per wersja skilla (ADR-05); pakiety domenowe jako pliki referencyjne (ADR-06). ➖ zależność od mechanizmu skilli i code execution u dostawcy LLM — dostępność różni się między platformami (API Anthropic, AWS Bedrock, Google Vertex AI) i trzeba ją potwierdzić dla wybranego wariantu wdrożenia; dane do analizy muszą być przekazywane w wywołaniu.
+
+### ADR-08: Stos technologiczny — Python, FastAPI, PostgreSQL
+- **Kontekst:** aplikacja ma być fundamentem pod użycie produkcyjne, rozwijanym przez jedną osobę z pomocą AI; kluczowe obszary to integracje, przetwarzanie dokumentów (DOCX, PDF, transkrypty) i warstwa AI.
+- **Decyzja:** backend w Pythonie 3.13 (FastAPI, SQLAlchemy 2, Alembic, Pydantic), PostgreSQL 16 z pgvector, zarządzanie zależnościami przez uv, frontend React + TypeScript. Uruchamianie w kontenerach (Docker Compose), CI w GitHub Actions: lint, testy na prawdziwym PostgreSQL z migracjami, budowa obrazu.
+- **Alternatywy:** Java/Kotlin + Spring Boot — standard w wielu bankach, łatwiejsze przejęcie przez IT banku, ale wolniejszy rozwój i słabszy ekosystem AI/parsowania dokumentów; TypeScript + NestJS — jeden język, ale słabsze biblioteki do dokumentów i danych.
+- **Konsekwencje:** ➕ najszybszy rozwój, najlepsze biblioteki AI i dokumentów, kontrakt API opisany automatycznie (OpenAPI); ➖ w banku z dominującą Javą potrzebna zgoda na nową technologię — łagodzi to konteneryzacja i jawny kontrakt API.
+
+### ADR-09: Trzy tryby warstwy AI — MCP, API, symulacja
+- **Kontekst:** produkcyjne wywołania modelu wymagają klucza API lub dostępu przez chmurę banku, a analitycy już pracują z Claude (np. w Claude Code). Testy automatyczne nie mogą zależeć od zewnętrznej usługi.
+- **Decyzja:** warstwa AI za jednym interfejsem z trzema trybami: **MCP** — aplikacja udostępnia swoje dane i operacje jako narzędzia MCP, a analizę wykonuje Claude w narzędziu analityka (w ramach jego planu), zapisując wyniki do skrzynki propozycji; **API** — backend sam wywołuje model (Anthropic API, docelowo AWS Bedrock / Google Vertex AI) i uruchamia analizy automatycznie; **symulacja** — przewidywalne odpowiedzi do testów.
+- **Konsekwencje:** ➕ AI dostępne od pierwszego dnia bez klucza API; aplikacja pozostaje jedynym źródłem prawdy niezależnie od trybu; ➖ w trybie MCP aplikacja nie zna liczby tokenów — rejestruje operacje, ale dokładny koszt na dashboardzie (M9) jest dostępny tylko w trybie API; automatyczne analizy w tle wymagają trybu API.
 
 ---
 
@@ -796,7 +809,23 @@ flowchart LR
 
 ---
 
-## 11. Słownik
+## 11. Plan realizacji i stan prac
+
+Aplikacja jest budowana jako fundament pod użycie produkcyjne, w etapach. Kod: `backend/` (API), `prototype/` (klikalny prototyp interfejsu), `skills/` (operacje AI).
+
+| Etap | Zakres | Stan |
+|---|---|---|
+| **0. Fundamenty** | Model domeny (przestrzeń → projekt → proces → krok → artefakt → wersja → relacja), REST API (21 endpointów, OpenAPI), role i uprawnienia (RBAC), wersjonowanie artefaktów, aktualność (podejrzane powiązania), analiza wpływu (rekurencyjne zapytanie w PostgreSQL), dziennik audytu tylko do dopisywania (blokada w bazie), migracje, dane przykładowe, testy na prawdziwej bazie, Docker Compose, CI | ✅ gotowe |
+| **1. Framework importu** | Wspólny kontrakt konektora i potok: źródło → przechowalnia → mapowanie → podgląd → zatwierdzenie; idempotencja (system źródłowy + identyfikator zewnętrzny); pliki (DOCX, PDF, MD, TXT, VTT), CSV/XLSX z mapowaniem kolumn, BPMN XML, format wymiany AWB-JSON | planowany |
+| **2. Integracje zewnętrzne** | Konektory: Jira, Confluence, SharePoint/Teams, zewnętrzna baza PostgreSQL (zapytanie tylko do odczytu); szyfrowane dane dostępowe; synchronizacja w tle | planowany |
+| **3. Warstwa AI** | Tryby MCP / API / symulacja (ADR-09), orkiestrator skilli, skrzynka propozycji, pomiar zużycia, outbox i workery (ADR-04) | planowany |
+| **4. Interfejs i moduły** | Aplikacja React na prawdziwym API (ekrany z prototypu), moduły Aktualność i Zależności, uwierzytelnianie OIDC | planowany |
+
+**Weryfikacja etapu 0:** 19 testów automatycznych na PostgreSQL (migracje w górę i w dół, uprawnienia, wersjonowanie, propagacja zmian, analiza wpływu z cyklami, niezmienność audytu). Scenariusz z sekcji 10 — zmiana reguły R-01 — odtworzony przez API na danych przykładowych: do przeglądu trafiają A-01, A-04 i B-03, a analiza wpływu wskazuje dodatkowo C-01 (poziom 2).
+
+---
+
+## 12. Słownik
 
 | Pojęcie | Definicja |
 |---|---|

@@ -1,0 +1,36 @@
+[project]
+name = "awb-backend"
+version = "0.1.0"
+description = "Analyst Workbench — backend (API, model wymagań, importy, warstwa AI)"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.14",
+    "email-validator>=2.2",
+    "fastapi>=0.115",
+    "psycopg[binary]>=3.2",
+    "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0.36",
+    "uvicorn[standard]>=0.32",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/seed/*" = ["E501"]

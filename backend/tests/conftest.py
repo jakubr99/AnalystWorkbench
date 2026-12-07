@@ -1,0 +1,98 @@
+"""Testy działają na prawdziwym PostgreSQL (baza testowa), z migracjami Alembic — jak produkcja."""
+
+import os
+
+os.environ.setdefault("AWB_DATABASE_URL", "postgresql+psycopg://awb:awb@localhost:5432/awb_test")
+os.environ["AWB_ENVIRONMENT"] = "test"
+os.environ["AWB_AUTH_MODE"] = "dev"
+
+import pytest  # noqa: E402
+from alembic.config import Config  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import text  # noqa: E402
+
+from alembic import command  # noqa: E402
+from app.db import engine  # noqa: E402
+from app.main import app  # noqa: E402
+
+BACKEND_DIR = os.path.dirname(os.path.dirname(__file__))
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _migrated_database():
+    cfg = Config(os.path.join(BACKEND_DIR, "alembic.ini"))
+    cfg.set_main_option("script_location", os.path.join(BACKEND_DIR, "alembic"))
+    command.downgrade(cfg, "base")
+    command.upgrade(cfg, "head")
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _clean_tables():
+    yield
+    with engine.begin() as conn:
+        tables = conn.execute(
+            text("SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> 'alembic_version'")
+        ).scalars()
+        conn.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
+
+
+class Api:
+    """Klient API w imieniu konkretnego użytkownika (tryb uwierzytelniania dev)."""
+
+    def __init__(self, client: TestClient, email: str):
+        self.client, self.headers = client, {"X-User-Email": email}
+
+    def __getattr__(self, method):
+        def call(path, expected=None, **kw):
+            resp = getattr(self.client, method)("/api/v1" + path, headers=self.headers, **kw)
+            if expected is not None:
+                assert resp.status_code == expected, resp.text
+            return resp
+
+        return call
+
+
+@pytest.fixture
+def client():
+    with TestClient(app) as c:
+        yield c
+
+
+@pytest.fixture
+def owner(client):
+    return Api(client, "wlasciciel@bank.example.com")
+
+
+@pytest.fixture
+def as_user(client):
+    return lambda email: Api(client, email)
+
+
+@pytest.fixture
+def workspace(owner):
+    return owner.post("/workspaces", 201, json={"name": "Kredyty detaliczne", "slug": "kredyty"}).json()
+
+
+@pytest.fixture
+def project(owner, workspace):
+    return owner.post(
+        f"/workspaces/{workspace['id']}/projects", 201, json={"key": "KRED", "name": "Cyfrowy kredyt gotówkowy"}
+    ).json()
+
+
+@pytest.fixture
+def process(owner, project):
+    steps = [{"code": f"S{i}", "name": n} for i, n in enumerate(["Identyfikacja", "Zgody", "Scoring"], 1)]
+    return owner.post(
+        f"/projects/{project['id']}/processes", 201, json={"name": "Wniosek kredytowy online", "steps": steps}
+    ).json()
+
+
+@pytest.fixture
+def make_artifact(owner, project):
+    def make(key, type="story", title=None, **extra):
+        body = {"type": type, "key": key, "title": title or f"Artefakt {key}", **extra}
+        return owner.post(f"/projects/{project['id']}/artifacts", 201, json=body).json()
+
+    return make
