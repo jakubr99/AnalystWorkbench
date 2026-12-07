@@ -128,6 +128,7 @@ class ArtifactCreate(BaseModel):
     source_system: str | None = Field(default=None, max_length=40)
     external_id: str | None = Field(default=None, max_length=200)
     change_note: str | None = Field(default=None, max_length=500)
+    category: str | None = Field(default=None, max_length=80)
 
 
 class ArtifactUpdate(BaseModel):
@@ -139,6 +140,7 @@ class ArtifactUpdate(BaseModel):
     status: ArtifactStatus | None = None
     step_id: uuid.UUID | None = None
     owner_id: uuid.UUID | None = None
+    category: str | None = Field(default=None, max_length=80)
     change_note: str | None = Field(default=None, max_length=500)
 
 
@@ -159,8 +161,11 @@ class ArtifactOut(ArtifactSummary):
     step_id: uuid.UUID | None
     source_system: str | None
     external_id: str | None
+    category: str | None
     created_at: datetime
     updated_at: datetime
+    # Ile artefaktów zależy od tego (np. ile storek stosuje regułę) — pokazywane w bibliotece projektu.
+    used_by_count: int = 0
     body: str | None = None
     attributes: dict[str, Any] = {}
     # Wypełniane tylko w odpowiedzi na zmianę: artefakty, które ta zmiana oznaczyła „do przeglądu”.
@@ -176,6 +181,28 @@ class VersionOut(ORM):
     change_note: str | None
     created_by: uuid.UUID | None
     created_at: datetime
+
+
+class NoteCreate(BaseModel):
+    text: str = Field(min_length=1, max_length=5000)
+
+
+class NoteOut(ORM):
+    id: uuid.UUID
+    text: str
+    author_id: uuid.UUID | None
+    author_name: str | None = None
+    created_at: datetime
+
+
+class ExtractRuleIn(BaseModel):
+    """Wyodrębnienie punktu kryteriów akceptacji jako osobnej, współdzielonej reguły."""
+
+    criterion_index: int = Field(ge=0)
+    key: str = Field(min_length=1, max_length=40)
+    title: str | None = Field(default=None, max_length=500)
+    category: str | None = Field(default=None, max_length=80)
+    workspace_level: bool = False
 
 
 class ReviewIn(BaseModel):
@@ -234,6 +261,14 @@ class AuditOut(ORM):
     summary: str
     data: dict[str, Any]
     actor_name: str | None = None
+
+
+class SystemInfo(BaseModel):
+    name: str
+    version: str
+    environment: str
+    commit: str | None
+    started_at: datetime
 
 
 class AuthInfo(BaseModel):

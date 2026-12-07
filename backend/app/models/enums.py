@@ -78,6 +78,9 @@ RELATION_LABEL_PL = {
 }
 
 
+STATUS_LABEL_PL = {"draft": "szkic", "active": "aktywny", "archived": "zarchiwizowany"}
+
+
 class RelationStatus(StrEnum):
     ok = "ok"
     suspect = "suspect"  # cel zmienił się od chwili powiązania

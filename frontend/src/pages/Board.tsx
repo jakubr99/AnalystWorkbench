@@ -1,19 +1,32 @@
 import { useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
-import type { Artifact } from "../api/client";
-import { useArtifacts, useCreateArtifact, useMe, useMembers, useProcesses } from "../api/hooks";
-import { ArtifactCard } from "../components/ArtifactCard";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import type { Artifact, Member, Process } from "../api/client";
+import { useArtifacts, useMembers, useProcesses } from "../api/hooks";
+import { CreateArtifactDialog } from "../components/CreateArtifactDialog";
+import { ArtifactCard, ItemRow } from "../components/ItemRow";
+import { useOpenArtifact } from "../lib/navigation";
 import { useMyRole } from "../lib/context";
-import { canEdit, pluralPl, TYPE_LABEL } from "../lib/labels";
+import { canEdit, LIBRARY_TYPES, pluralPl } from "../lib/labels";
 
-/** Tablica procesu: kroki jako stacje linii, storki pod krokami, pozostałe artefakty pod spodem. */
+type View = "kroki" | "sprinty" | "linia";
+const VIEWS: [View, string][] = [
+  ["kroki", "Kroki procesu"],
+  ["sprinty", "Sprinty"],
+  ["linia", "Linia procesu"],
+];
+
+/** Tablica procesu: storki w krokach procesu — jako lista kroków, według sprintów albo jako linia procesu. */
 export function Board() {
   const { workspaceId, projectId, processId } = useParams();
+  const [params, setParams] = useSearchParams();
   const processes = useProcesses(projectId);
   const artifacts = useArtifacts(projectId);
   const members = useMembers(workspaceId);
   const role = useMyRole(workspaceId);
+  const open = useOpenArtifact();
+  const [creating, setCreating] = useState<{ stepId?: string } | null>(null);
   const process = processes.data?.find((p) => p.id === processId);
+  const view = (VIEWS.some(([v]) => v === params.get("widok")) ? params.get("widok") : "kroki") as View;
 
   if (processes.isPending || artifacts.isPending) return <p className="muted">Ładowanie…</p>;
   if (processes.isError) return <p className="error">{processes.error.message}</p>;
@@ -22,132 +35,210 @@ export function Board() {
 
   const all = artifacts.data;
   const stepIds = new Set(process.steps.map((s) => s.id));
-  const inProcess = all.filter((a) => a.step_id && stepIds.has(a.step_id));
+  const inProcess = all.filter((a) => a.step_id && stepIds.has(a.step_id) && a.status !== "archived");
   const stories = inProcess.filter((a) => a.type === "story");
-  const others = all.filter((a) => !(a.step_id && stepIds.has(a.step_id)) && a.status !== "archived");
   const review = all.filter((a) => a.review_required);
-  const owners = new Set(stories.map((s) => s.owner_id).filter(Boolean));
+  const library = all.filter((a) => LIBRARY_TYPES.includes(a.type));
   const editable = canEdit(role);
-
-  const kpis: [string, number | string, boolean?][] = [
-    ["Storki w procesie", stories.length],
-    ["Analitycy", owners.size],
-    ["Reguły", all.filter((a) => a.type === "rule").length],
-    ["Pojęcia", all.filter((a) => a.type === "term").length],
-    ["Do przeglądu", review.length, review.length > 0],
-  ];
+  const setView = (v: View) => {
+    const next = new URLSearchParams(params);
+    next.set("widok", v);
+    setParams(next, { replace: true });
+  };
 
   return (
     <>
-      <h1>{process.name}</h1>
-      <p className="lead">
-        {process.steps.length} {pluralPl(process.steps.length, "krok", "kroki", "kroków")} · kliknij artefakt, aby zobaczyć treść,
-        powiązania, wersje i wpływ zmian.
-      </p>
-      <div className="kpis">
-        {kpis.map(([label, value, warn]) => (
-          <div key={label} className={`kpi${warn ? " warn" : ""}`}>
-            <span>{label}</span>
-            <strong>{value}</strong>
-          </div>
-        ))}
+      <div className="page-head">
+        <div>
+          <h1>{process.name}</h1>
+          <p className="lead">
+            Proces ma {process.steps.length} {pluralPl(process.steps.length, "krok", "kroki", "kroków")}. Storki są przypisane
+            do kroków procesu; reguły, pojęcia i inne wspólne elementy są w <Link to={`/w/${workspaceId}/p/${projectId}/biblioteka`}>bibliotece projektu</Link>.
+          </p>
+        </div>
+        {editable && (
+          <button className="btn pri" onClick={() => setCreating({})}>
+            + Nowy artefakt
+          </button>
+        )}
       </div>
+
+      <div className="kpis">
+        <div className="kpi brand">
+          <span>Storki w procesie</span>
+          <strong>{stories.length}</strong>
+        </div>
+        <div className={`kpi${review.length ? " warn" : ""}`}>
+          <span>Do przeglądu</span>
+          <strong>{review.length}</strong>
+        </div>
+        <Link className="kpi" to={`/w/${workspaceId}/p/${projectId}/biblioteka`}>
+          <span>W bibliotece projektu</span>
+          <strong>{library.length}</strong>
+        </Link>
+        <div className="kpi">
+          <span>Analitycy</span>
+          <strong>{new Set(stories.map((s) => s.owner_id).filter(Boolean)).size}</strong>
+        </div>
+      </div>
+
       {review.length > 0 && (
         <div className="notice">
-          <b>{review.length} {pluralPl(review.length, "artefakt wymaga", "artefakty wymagają", "artefaktów wymaga")} przeglądu</b> —
-          zmieniło się coś, od czego zależą. Otwórz artefakt, sprawdź zmianę i potwierdź aktualność.
+          <b>
+            {review.length} {pluralPl(review.length, "artefakt wymaga", "artefakty wymagają", "artefaktów wymaga")} przeglądu
+          </b>{" "}
+          — zmieniło się coś, od czego zależą. Otwórz artefakt, sprawdź zmianę i potwierdź aktualność.
         </div>
       )}
-      <div className="scroll">
-        <div className="metro" style={{ "--n": process.steps.length } as React.CSSProperties}>
-          {process.steps.map((step) => {
-            const here = inProcess.filter((a) => a.step_id === step.id);
-            return (
-              <section className="st" key={step.id} data-step={step.code}>
-                <div className="stop">
-                  <i className={here.some((a) => a.review_required) ? "warn" : ""} />
-                </div>
-                <h3>
-                  <small>{step.code}</small>
-                  {step.name}
-                </h3>
-                {here.map((a) => (
-                  <ArtifactCard key={a.id} a={a} members={members.data} showType={a.type !== "story"} />
-                ))}
-                {editable && <AddStory projectId={projectId!} stepId={step.id} existing={all} />}
-              </section>
-            );
-          })}
-        </div>
-      </div>
-      <h2>Reguły, pojęcia i pozostałe artefakty</h2>
-      {others.length === 0 ? (
-        <div className="empty">Brak artefaktów poza krokami procesu.</div>
-      ) : (
-        <div className="grid-cards">
-          {others.map((a) => (
-            <ArtifactCard key={a.id} a={a} members={members.data} showType />
+
+      <div className="toolbar">
+        <div className="segmented" role="group" aria-label="Widok tablicy">
+          {VIEWS.map(([v, label]) => (
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
+              {label}
+            </button>
           ))}
         </div>
+        <span className="hint">
+          {view === "kroki" && "Storki pogrupowane według kroków procesu — czytelne przy dowolnej liczbie kroków."}
+          {view === "sprinty" && "Storki pogrupowane według sprintów — do planowania realizacji."}
+          {view === "linia" && "Poglądowy widok procesu jako linii — najlepszy przy krótkich procesach."}
+        </span>
+      </div>
+
+      {view === "kroki" && (
+        <StepsView process={process} items={inProcess} members={members.data} editable={editable} onAdd={(stepId) => setCreating({ stepId })} />
+      )}
+      {view === "sprinty" && <SprintsView process={process} items={stories} members={members.data} />}
+      {view === "linia" && <LineView process={process} items={inProcess} members={members.data} />}
+
+      {creating && (
+        <CreateArtifactDialog
+          workspaceId={workspaceId!}
+          projectId={projectId!}
+          processes={[process, ...(processes.data ?? []).filter((p) => p.id !== process.id)]}
+          defaultStepId={creating.stepId}
+          onClose={() => setCreating(null)}
+          onCreated={(a) => {
+            setCreating(null);
+            open(a.id);
+          }}
+        />
       )}
     </>
   );
 }
 
-function AddStory({ projectId, stepId, existing }: { projectId: string; stepId: string; existing: Artifact[] }) {
-  const [open, setOpen] = useState(false);
-  const [key, setKey] = useState("");
-  const [title, setTitle] = useState("");
-  const create = useCreateArtifact(projectId);
-  const me = useMe();
-  const [params, setParams] = useSearchParams();
-  const taken = existing.some((a) => a.key === key.trim());
-  if (!open)
-    return (
-      <button className="add" onClick={() => setOpen(true)}>
-        + storka
-      </button>
-    );
+function Group({ head, count, children, foot }: { head: React.ReactNode; count: number; children: React.ReactNode; foot?: React.ReactNode }) {
+  const [collapsed, setCollapsed] = useState(false);
   return (
-    <form
-      className="addform"
-      onSubmit={(e) => {
-        e.preventDefault();
-        create.mutate(
-          {
-            type: "story",
-            key: key.trim(),
-            title: title.trim(),
-            step_id: stepId,
-            owner_id: me.data?.user.id,
-            attributes: {},
-            status: "active",
-          },
-          {
-            onSuccess: (a) => {
-              setOpen(false);
-              setKey("");
-              setTitle("");
-              const next = new URLSearchParams(params);
-              next.set("a", a.id);
-              setParams(next);
-            },
-          },
+    <section className={`group${collapsed ? " collapsed" : ""}`}>
+      <button className="group-head" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>
+        <span className="caret">{collapsed ? "▸" : "▾"}</span>
+        {head}
+        <span className="spacer" />
+        <span className="chip">{count}</span>
+      </button>
+      {!collapsed && (
+        <>
+          {children}
+          {foot && <div className="group-foot">{foot}</div>}
+        </>
+      )}
+    </section>
+  );
+}
+
+function StepsView({ process, items, members, editable, onAdd }: { process: Process; items: Artifact[]; members?: Member[]; editable: boolean; onAdd: (stepId: string) => void }) {
+  return (
+    <>
+      {process.steps.map((step) => {
+        const here = items.filter((a) => a.step_id === step.id);
+        const warn = here.some((a) => a.review_required);
+        return (
+          <div key={step.id} data-step={step.code}>
+            <Group
+              count={here.length}
+              head={
+                <>
+                  <span className="code">Krok {step.code}</span>
+                  <span className="name">{step.name}</span>
+                  {warn && <span className="chip warn">do przeglądu</span>}
+                </>
+              }
+              foot={
+                editable && (
+                  <button className="add" onClick={() => onAdd(step.id)}>
+                    + storka w kroku {step.code}
+                  </button>
+                )
+              }
+            >
+              {here.length === 0 && <p className="muted small" style={{ margin: "8px 14px" }}>Brak storek w tym kroku.</p>}
+              {here.map((a) => (
+                <ItemRow key={a.id} a={a} members={members} showType={a.type !== "story"} />
+              ))}
+            </Group>
+          </div>
         );
-      }}
-    >
-      <input type="text" aria-label="Klucz" placeholder="Klucz, np. A-05" value={key} onChange={(e) => setKey(e.target.value)} required />
-      <input type="text" aria-label="Tytuł" placeholder={`Tytuł (${TYPE_LABEL.story})`} value={title} onChange={(e) => setTitle(e.target.value)} required />
-      {taken && <span className="error">Klucz „{key}” jest już zajęty.</span>}
-      {create.isError && <span className="error">{create.error.message}</span>}
-      <div className="row">
-        <button className="btn sm pri" disabled={!key.trim() || !title.trim() || taken || create.isPending}>
-          Dodaj
-        </button>
-        <button type="button" className="btn sm" onClick={() => setOpen(false)}>
-          Anuluj
-        </button>
+      })}
+    </>
+  );
+}
+
+function SprintsView({ process, items, members }: { process: Process; items: Artifact[]; members?: Member[] }) {
+  const sprintOf = (a: Artifact) => {
+    const s = (a.attributes as Record<string, unknown>).sprint;
+    return typeof s === "number" ? s : null;
+  };
+  const sprints = [...new Set(items.map(sprintOf))].sort((x, y) => (x ?? Infinity) - (y ?? Infinity));
+  const stepCode = (a: Artifact) => process.steps.find((s) => s.id === a.step_id)?.code;
+  if (items.length === 0) return <div className="empty">Brak storek w tym procesie.</div>;
+  return (
+    <>
+      {sprints.map((sprint) => {
+        const here = items
+          .filter((a) => sprintOf(a) === sprint)
+          .sort((x, y) => (stepCode(x) ?? "").localeCompare(stepCode(y) ?? "", "pl", { numeric: true }));
+        return (
+          <div key={String(sprint)} data-sprint={sprint ?? "brak"}>
+            <Group
+              count={here.length}
+              head={sprint === null ? <span className="name">Bez sprintu</span> : <><span className="code">Sprint {sprint}</span></>}
+            >
+              {here.map((a) => (
+                <ItemRow key={a.id} a={a} members={members} extra={<span className="chip brand">krok {stepCode(a)}</span>} />
+              ))}
+            </Group>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function LineView({ process, items, members }: { process: Process; items: Artifact[]; members?: Member[] }) {
+  return (
+    <div className="scroll">
+      <div className="metro" style={{ "--n": process.steps.length } as React.CSSProperties}>
+        {process.steps.map((step) => {
+          const here = items.filter((a) => a.step_id === step.id);
+          return (
+            <section className="st" key={step.id} data-step={step.code}>
+              <div className="stop">
+                <i className={here.some((a) => a.review_required) ? "warn" : ""} />
+              </div>
+              <h3>
+                <small>Krok {step.code}</small>
+                {step.name}
+              </h3>
+              {here.map((a) => (
+                <ArtifactCard key={a.id} a={a} members={members} />
+              ))}
+            </section>
+          );
+        })}
       </div>
-    </form>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
 # Analyst Workbench — żywy model wymagań wspierany przez AI
 
 > **Projekt zaliczeniowy** — szkolenie *AI-First Analityk Architekt*, wariant B (Aplikacja)
-> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.4 (2026-12-07)
+> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.5 (2026-12-08)
 > **Skille i przykładowe wyniki:** katalogi `skills/` i `examples/` w repozytorium projektu
 > **Prototyp:** https://claude.ai/artifact/4f3xK7WFusoxrJCAw31jGy (kod: `prototype/index.html`)
 
@@ -778,7 +778,13 @@ Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wy
 | Chmura klienta (Azure, AWS, GCP) | średnie i duże firmy | obraz w rejestrze klienta, usługa kontenerowa + zarządzany PostgreSQL |
 | Serwery klienta | bank, sektor publiczny | obraz Docker + PostgreSQL w infrastrukturze i procedurach klienta |
 
+- **Aktualizacja (iteracja 2):** darmowa baza Rendera wygasa po określonym czasie, więc baza demo została przeniesiona do zarządzanego PostgreSQL w Neon (region Frankfurt, darmowy plan bez daty wygaśnięcia, podgląd tabel w przeglądarce). Aplikacja na Renderze bez zmian — zmienił się tylko adres bazy w konfiguracji, co potwierdza przenośność.
 - **Konsekwencje:** ➕ zero administracji na etapie rozwoju, klikanie każdej iteracji, przeniesienie do innego środowiska bez zmian w kodzie; ➖ plan darmowy Render usypia aplikację po bezczynności (pierwsze wejście trwa dłużej) i ma ograniczenia bazy — do demonstracji wystarczy, produkcja wymaga planu płatnego lub innego wariantu; hasło HTTP Basic to zabezpieczenie demonstracyjne, nie produkcyjne.
+
+### ADR-12: Reguły i pojęcia jako opcjonalna biblioteka projektu
+- **Kontekst:** przegląd iteracji 1 pokazał, że osobne reguły budzą wątpliwości — większość warunków naturalnie jest punktem kryteriów akceptacji storki, a lista kafelków reguł i pojęć nie skaluje się przy setkach elementów.
+- **Decyzja:** wspólne elementy (reguły, pojęcia, pytania, wymagania niefunkcjonalne, komponenty, decyzje, obiekty danych) żyją w **bibliotece projektu** — osobnym ekranie z kategoriami, filtrami i wyszukiwaniem; tablica procesu pokazuje tylko storki. Element biblioteki tworzy się świadomie, gdy coś jest współdzielone przez wiele storek albo jest zmiennym parametrem biznesowym; najszybciej przez „→ reguła” przy punkcie kryteriów akceptacji (punkt zostaje w storce z odnośnikiem, reguła jest powiązana). Pojęcia domyślnie są wspólne dla całej przestrzeni (słownik).
+- **Konsekwencje:** ➕ storki pozostają samowystarczalne, a biblioteka rośnie tylko tam, gdzie daje wartość (jedno źródło prawdy, propagacja zmian, spójność między analitykami); ➖ wymaga dyscypliny zespołu — wsparciem będą podpowiedzi AI („ten warunek występuje w 3 storkach”) i import istniejących słowników.
 
 ---
 
@@ -837,9 +843,10 @@ Aplikacja jest budowana jako fundament pod użycie produkcyjne, **iteracyjnie**:
 |---|---|---|
 | **0. Fundamenty** | Model domeny (przestrzeń → projekt → proces → krok → artefakt → wersja → relacja), REST API (21 endpointów, OpenAPI), role i uprawnienia (RBAC), wersjonowanie artefaktów, aktualność (podejrzane powiązania), analiza wpływu (rekurencyjne zapytanie w PostgreSQL), dziennik audytu tylko do dopisywania (blokada w bazie), migracje, dane przykładowe, testy na prawdziwej bazie, Docker Compose, CI | ✅ gotowe |
 | **1. Interfejs na prawdziwym API** | Aplikacja React: wybór przestrzeni/projektu/procesu, tablica procesu, szczegóły artefaktu z wersjami i relacjami, edycja i dodawanie storek, przegląd aktualności, analiza wpływu, historia, role w interfejsie; front serwowany przez backend (jeden obraz, ADR-10); testy end-to-end w przeglądarce | ✅ gotowe (do przeglądu) |
-| **2. Import** | Wspólny kontrakt konektora i potok: źródło → przechowalnia → mapowanie → podgląd → zatwierdzenie (kreator w interfejsie); idempotencja; pliki (DOCX, PDF, MD, TXT, VTT), CSV/XLSX, BPMN XML, format wymiany AWB-JSON | planowany |
-| **3. Integracje zewnętrzne** | Konektory: Jira, Confluence, SharePoint/Teams, zewnętrzna baza PostgreSQL jako źródło (zapytanie tylko do odczytu); szyfrowane dane dostępowe; synchronizacja w tle | planowany |
-| **4. Warstwa AI** | Tryby MCP / API / symulacja (ADR-09), orkiestrator skilli, skrzynka propozycji, dashboard zużycia, outbox i workery (ADR-04) | planowany |
+| **2. Odpowiedź na przegląd iteracji 1** | Wersja systemu w stopce i `CHANGELOG.md`, przełącznik motywu i odświeżony wygląd, historia zmian artefaktu (automatyczna, „było → jest”) i notatki (ręczne), dodawanie/usuwanie powiązań, widoki tablicy (kroki / sprinty / linia), biblioteka projektu z kategoriami (ADR-12), tworzenie dowolnych artefaktów, wyodrębnianie reguł z kryteriów akceptacji; baza demo w Neon | ✅ gotowe (do przeglądu) |
+| **3. Import** | Wspólny kontrakt konektora i potok: źródło → przechowalnia → mapowanie → podgląd → zatwierdzenie (kreator w interfejsie); idempotencja; pliki (DOCX, PDF, MD, TXT, VTT), CSV/XLSX, BPMN XML, format wymiany AWB-JSON | planowany |
+| **4. Integracje zewnętrzne** | Konektory: Jira, Confluence, SharePoint/Teams, zewnętrzna baza PostgreSQL jako źródło (zapytanie tylko do odczytu); szyfrowane dane dostępowe; synchronizacja w tle | planowany |
+| **5. Warstwa AI** | Tryby MCP / API / symulacja (ADR-09), orkiestrator skilli, skrzynka propozycji, dashboard zużycia, outbox i workery (ADR-04) | planowany |
 | **Kolejne** | Moduły Zależności i Spójność w interfejsie, uwierzytelnianie OIDC, poprawki z backlogu uwag | planowany |
 
 **Weryfikacja etapu 0:** 19 testów automatycznych na PostgreSQL (migracje w górę i w dół, uprawnienia, wersjonowanie, propagacja zmian, analiza wpływu z cyklami, niezmienność audytu). Scenariusz z sekcji 10 — zmiana reguły R-01 — odtworzony przez API na danych przykładowych: do przeglądu trafiają A-01, A-04 i B-03, a analiza wpływu wskazuje dodatkowo C-01 (poziom 2).

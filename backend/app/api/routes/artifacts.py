@@ -4,19 +4,33 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 
 from app.api.deps import PageDep, SessionDep, UserDep, load_artifact, load_project, require_role
 from app.config import get_settings
-from app.models import Artifact, ArtifactType, ArtifactVersion, Relation, Role
+from app.models import (
+    DEPENDENCY_RELATIONS,
+    Artifact,
+    ArtifactNote,
+    ArtifactType,
+    ArtifactVersion,
+    AuditEvent,
+    Relation,
+    Role,
+    User,
+)
 from app.models.enums import RELATION_LABEL_PL
 from app.schemas import (
     ArtifactCreate,
     ArtifactOut,
     ArtifactSummary,
     ArtifactUpdate,
+    AuditOut,
+    ExtractRuleIn,
     ImpactItem,
     ImpactOut,
+    NoteCreate,
+    NoteOut,
     RelationCreate,
     RelationDetailOut,
     RelationOut,
@@ -29,9 +43,24 @@ from app.services import audit
 router = APIRouter(tags=["Artefakty i relacje"])
 
 
-def _out(session, artifact: Artifact) -> ArtifactOut:
+def _used_by(session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    if not ids:
+        return {}
+    rows = session.execute(
+        select(Relation.target_id, func.count())
+        .where(Relation.target_id.in_(ids), Relation.type.in_(DEPENDENCY_RELATIONS))
+        .group_by(Relation.target_id)
+    ).all()
+    return dict(rows)
+
+
+def _out(session, artifact: Artifact, used_by: dict[uuid.UUID, int] | None = None) -> ArtifactOut:
     v = svc.current_version(session, artifact)
-    return ArtifactOut.model_validate(artifact).model_copy(update={"body": v.body, "attributes": v.attributes})
+    if used_by is None:
+        used_by = _used_by(session, [artifact.id])
+    return ArtifactOut.model_validate(artifact).model_copy(
+        update={"body": v.body, "attributes": v.attributes, "used_by_count": used_by.get(artifact.id, 0)}
+    )
 
 
 def _create(session, user, workspace_id: uuid.UUID, project_id: uuid.UUID | None, body: ArtifactCreate):
@@ -76,6 +105,7 @@ def list_project_artifacts(
     step_id: uuid.UUID | None = None,
     review_required: bool | None = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
+    category: Annotated[str | None, Query(max_length=80)] = None,
     include_workspace: bool = False,
 ):
     project = load_project(session, user, project_id, Role.viewer)
@@ -91,11 +121,29 @@ def list_project_artifacts(
         stmt = stmt.where(Artifact.step_id == step_id)
     if review_required is not None:
         stmt = stmt.where(Artifact.review_required.is_(review_required))
+    if category:
+        stmt = stmt.where(Artifact.category == category)
     if q:
         like = f"%{q}%"
         stmt = stmt.where(or_(Artifact.key.ilike(like), Artifact.title.ilike(like)))
     rows = session.scalars(stmt.order_by(Artifact.key).limit(page.limit).offset(page.offset)).all()
-    return [_out(session, a) for a in rows]
+    used_by = _used_by(session, [a.id for a in rows])
+    return [_out(session, a, used_by) for a in rows]
+
+
+@router.get("/projects/{project_id}/categories", response_model=list[str], summary="Kategorie w bibliotece projektu")
+def list_categories(project_id: uuid.UUID, session: SessionDep, user: UserDep):
+    project = load_project(session, user, project_id, Role.viewer)
+    return session.scalars(
+        select(Artifact.category)
+        .where(
+            Artifact.workspace_id == project.workspace_id,
+            or_(Artifact.project_id == project.id, Artifact.project_id.is_(None)),
+            Artifact.category.is_not(None),
+        )
+        .distinct()
+        .order_by(Artifact.category)
+    ).all()
 
 
 @router.get("/artifacts/{artifact_id}", response_model=ArtifactOut)
@@ -117,6 +165,80 @@ def list_versions(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
     return session.scalars(
         select(ArtifactVersion).where(ArtifactVersion.artifact_id == artifact.id).order_by(ArtifactVersion.version)
     ).all()
+
+
+@router.get(
+    "/artifacts/{artifact_id}/history",
+    response_model=list[AuditOut],
+    summary="Historia zmian artefaktu (automatyczna): treść, metadane, przeglądy, powiązania, notatki",
+)
+def artifact_history(artifact_id: uuid.UUID, session: SessionDep, user: UserDep, page: PageDep):
+    artifact = load_artifact(session, user, artifact_id, Role.viewer)
+    aid = str(artifact.id)
+    events = session.scalars(
+        select(AuditEvent)
+        .where(
+            AuditEvent.workspace_id == artifact.workspace_id,
+            or_(
+                AuditEvent.entity_id == aid,
+                AuditEvent.data["source_id"].astext == aid,
+                AuditEvent.data["target_id"].astext == aid,
+                AuditEvent.data["flagged_ids"].contains([aid]),
+            ),
+        )
+        .order_by(AuditEvent.id.desc())
+        .limit(page.limit)
+        .offset(page.offset)
+    ).all()
+    names = dict(
+        session.execute(select(User.id, User.display_name).where(User.id.in_({e.actor_id for e in events}))).all()
+    )
+    return [AuditOut.model_validate(e).model_copy(update={"actor_name": names.get(e.actor_id)}) for e in events]
+
+
+@router.get("/artifacts/{artifact_id}/notes", response_model=list[NoteOut], summary="Notatki do artefaktu")
+def list_notes(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
+    artifact = load_artifact(session, user, artifact_id, Role.viewer)
+    rows = session.execute(
+        select(ArtifactNote, User.display_name)
+        .outerjoin(User, User.id == ArtifactNote.author_id)
+        .where(ArtifactNote.artifact_id == artifact.id)
+        .order_by(ArtifactNote.created_at.desc())
+    ).all()
+    return [NoteOut.model_validate(n).model_copy(update={"author_name": name}) for n, name in rows]
+
+
+@router.post(
+    "/artifacts/{artifact_id}/notes",
+    response_model=NoteOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Dodaj notatkę (kontrybutor i wyżej — także PO czy architekt)",
+)
+def add_note(artifact_id: uuid.UUID, body: NoteCreate, session: SessionDep, user: UserDep):
+    artifact = load_artifact(session, user, artifact_id, Role.contributor)
+    note = svc.add_note(session, artifact, actor=user, text_=body.text.strip())
+    return NoteOut.model_validate(note).model_copy(update={"author_name": user.display_name})
+
+
+@router.post(
+    "/artifacts/{artifact_id}/extract-rule",
+    response_model=ArtifactOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Wyodrębnij punkt kryteriów akceptacji jako regułę",
+)
+def extract_rule(artifact_id: uuid.UUID, body: ExtractRuleIn, session: SessionDep, user: UserDep):
+    story = load_artifact(session, user, artifact_id, Role.analyst)
+    rule = svc.extract_rule(
+        session,
+        story,
+        actor=user,
+        criterion_index=body.criterion_index,
+        key=body.key.strip(),
+        title=body.title,
+        category=body.category,
+        workspace_level=body.workspace_level,
+    )
+    return _out(session, rule)
 
 
 @router.post("/artifacts/{artifact_id}/review", response_model=ArtifactOut, summary="Potwierdź aktualność artefaktu")
@@ -185,5 +307,6 @@ def delete_relation(relation_id: uuid.UUID, session: SessionDep, user: UserDep):
         entity_type="relation",
         entity_id=rel.id,
         summary=f"Usunięto powiązanie: {source.key} {RELATION_LABEL_PL[rel.type]} {target.key}",
+        data={"source_id": str(source.id), "target_id": str(target.id), "type": rel.type.value},
     )
     session.delete(rel)

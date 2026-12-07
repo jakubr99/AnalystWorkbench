@@ -4,7 +4,16 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { ApiError } from "./api/client";
 import App from "./App";
+import { applyTheme } from "./lib/theme";
 import "./styles.css";
+
+// Motyw ustawiony przed pierwszym renderem — bez mignięcia jasnego/ciemnego.
+try {
+  const saved = localStorage.getItem("awb.theme");
+  applyTheme(saved === "light" || saved === "dark" ? saved : "system");
+} catch {
+  /* brak localStorage */
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {

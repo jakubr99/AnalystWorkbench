@@ -3,7 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     # Hasło do publicznej wersji demonstracyjnej (HTTP Basic, dowolna nazwa użytkownika).
     # Chroni demo, dopóki logowanie jest deweloperskie. Puste = brak blokady.
     demo_password: str | None = None
+    # Identyfikator wdrożonego kodu (commit) — Render ustawia RENDER_GIT_COMMIT automatycznie.
+    build_commit: str | None = Field(
+        default=None, validation_alias=AliasChoices("AWB_BUILD_COMMIT", "RENDER_GIT_COMMIT")
+    )
 
 
 @lru_cache

@@ -1,5 +1,6 @@
 from app.models.entities import (
     Artifact,
+    ArtifactNote,
     ArtifactVersion,
     AuditEvent,
     Membership,
@@ -23,6 +24,7 @@ from app.models.enums import (
 __all__ = [
     "DEPENDENCY_RELATIONS",
     "Artifact",
+    "ArtifactNote",
     "ArtifactStatus",
     "ArtifactType",
     "ArtifactVersion",

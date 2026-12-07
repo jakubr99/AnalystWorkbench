@@ -11,11 +11,12 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
 
+from app import __version__
 from app.api.routes import artifacts, audit, projects, workspaces
 from app.config import get_settings
-from app.db import SessionLocal, engine
+from app.db import SessionLocal, engine, utcnow
 from app.models import User
-from app.schemas import AuthInfo, UserOut
+from app.schemas import AuthInfo, SystemInfo, UserOut
 
 API_PREFIX = "/api/v1"
 
@@ -34,7 +35,7 @@ def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
         title="Analyst Workbench API",
-        version="0.2.0",
+        version=__version__,
         description=(
             "Żywy model wymagań: przestrzenie, projekty, procesy, artefakty z wersjami, relacje, "
             "aktualność (podejrzane powiązania), analiza wpływu i dziennik audytu."
@@ -47,6 +48,19 @@ def create_app() -> FastAPI:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return {"status": "ok", "database": "ok"}
+
+    started_at = utcnow()
+
+    @app.get(f"{API_PREFIX}/system", response_model=SystemInfo, tags=["System"], summary="Nazwa i wersja systemu")
+    def system_info():
+        commit = settings.build_commit[:7] if settings.build_commit else None
+        return SystemInfo(
+            name="Analyst Workbench",
+            version=__version__,
+            environment=settings.environment,
+            commit=commit,
+            started_at=started_at,
+        )
 
     @app.get(f"{API_PREFIX}/auth/info", response_model=AuthInfo, tags=["System"], summary="Tryb uwierzytelniania")
     def auth_info():
