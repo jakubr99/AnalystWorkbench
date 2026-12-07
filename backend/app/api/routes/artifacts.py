@@ -10,13 +10,16 @@ from app.api.deps import PageDep, SessionDep, UserDep, load_artifact, load_proje
 from app.config import get_settings
 from app.models import (
     DEPENDENCY_RELATIONS,
+    OPEN_QUESTION_STATUSES,
     Artifact,
     ArtifactNote,
+    ArtifactStatus,
     ArtifactType,
     ArtifactVersion,
     AuditEvent,
     Relation,
     Role,
+    StoryQuestion,
     User,
 )
 from app.models.enums import RELATION_LABEL_PL
@@ -54,12 +57,35 @@ def _used_by(session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
     return dict(rows)
 
 
-def _out(session, artifact: Artifact, used_by: dict[uuid.UUID, int] | None = None) -> ArtifactOut:
+def _open_questions(session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    if not ids:
+        return {}
+    rows = session.execute(
+        select(StoryQuestion.artifact_id, func.count())
+        .where(StoryQuestion.artifact_id.in_(ids), StoryQuestion.status.in_(OPEN_QUESTION_STATUSES))
+        .group_by(StoryQuestion.artifact_id)
+    ).all()
+    return dict(rows)
+
+
+def _out(
+    session,
+    artifact: Artifact,
+    used_by: dict[uuid.UUID, int] | None = None,
+    questions: dict[uuid.UUID, int] | None = None,
+) -> ArtifactOut:
     v = svc.current_version(session, artifact)
     if used_by is None:
         used_by = _used_by(session, [artifact.id])
+    if questions is None:
+        questions = _open_questions(session, [artifact.id])
     return ArtifactOut.model_validate(artifact).model_copy(
-        update={"body": v.body, "attributes": v.attributes, "used_by_count": used_by.get(artifact.id, 0)}
+        update={
+            "body": v.body,
+            "attributes": v.attributes,
+            "used_by_count": used_by.get(artifact.id, 0),
+            "open_questions": questions.get(artifact.id, 0),
+        }
     )
 
 
@@ -106,6 +132,7 @@ def list_project_artifacts(
     review_required: bool | None = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
     category: Annotated[str | None, Query(max_length=80)] = None,
+    status_: Annotated[list[ArtifactStatus] | None, Query(alias="status")] = None,
     include_workspace: bool = False,
 ):
     project = load_project(session, user, project_id, Role.viewer)
@@ -123,12 +150,15 @@ def list_project_artifacts(
         stmt = stmt.where(Artifact.review_required.is_(review_required))
     if category:
         stmt = stmt.where(Artifact.category == category)
+    if status_:
+        stmt = stmt.where(Artifact.status.in_(status_))
     if q:
         like = f"%{q}%"
         stmt = stmt.where(or_(Artifact.key.ilike(like), Artifact.title.ilike(like)))
     rows = session.scalars(stmt.order_by(Artifact.key).limit(page.limit).offset(page.offset)).all()
-    used_by = _used_by(session, [a.id for a in rows])
-    return [_out(session, a, used_by) for a in rows]
+    ids = [a.id for a in rows]
+    used_by, questions = _used_by(session, ids), _open_questions(session, ids)
+    return [_out(session, a, used_by, questions) for a in rows]
 
 
 @router.get("/projects/{project_id}/categories", response_model=list[str], summary="Kategorie w bibliotece projektu")
@@ -172,12 +202,20 @@ def list_versions(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
     response_model=list[AuditOut],
     summary="Historia zmian artefaktu (automatyczna): treść, metadane, przeglądy, powiązania, notatki",
 )
-def artifact_history(artifact_id: uuid.UUID, session: SessionDep, user: UserDep, page: PageDep):
+def artifact_history(
+    artifact_id: uuid.UUID,
+    session: SessionDep,
+    user: UserDep,
+    page: PageDep,
+    action: Annotated[list[str] | None, Query(description="Prefiksy akcji, np. artifact.updated, relation.")] = None,
+):
     artifact = load_artifact(session, user, artifact_id, Role.viewer)
     aid = str(artifact.id)
+    stmt = select(AuditEvent)
+    if action:
+        stmt = stmt.where(or_(*[AuditEvent.action.startswith(a) for a in action]))
     events = session.scalars(
-        select(AuditEvent)
-        .where(
+        stmt.where(
             AuditEvent.workspace_id == artifact.workspace_id,
             or_(
                 AuditEvent.entity_id == aid,

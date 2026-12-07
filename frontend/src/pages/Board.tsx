@@ -6,7 +6,8 @@ import { CreateArtifactDialog } from "../components/CreateArtifactDialog";
 import { ArtifactCard, ItemRow } from "../components/ItemRow";
 import { useOpenArtifact } from "../lib/navigation";
 import { useMyRole } from "../lib/context";
-import { canEdit, LIBRARY_TYPES, pluralPl } from "../lib/labels";
+import type { Schemas } from "../api/client";
+import { canEdit, LIBRARY_TYPES, pluralPl, STATUS_LABEL, STORY_STATUSES } from "../lib/labels";
 
 type View = "kroki" | "sprinty" | "linia";
 const VIEWS: [View, string][] = [
@@ -27,6 +28,13 @@ export function Board() {
   const [creating, setCreating] = useState<{ stepId?: string } | null>(null);
   const process = processes.data?.find((p) => p.id === processId);
   const view = (VIEWS.some(([v]) => v === params.get("widok")) ? params.get("widok") : "kroki") as View;
+  const statusFilter = params.get("status") as Schemas["ArtifactStatus"] | null;
+  const setStatusFilter = (s: Schemas["ArtifactStatus"] | null) => {
+    const next = new URLSearchParams(params);
+    if (s) next.set("status", s);
+    else next.delete("status");
+    setParams(next, { replace: true });
+  };
 
   if (processes.isPending || artifacts.isPending) return <p className="muted">Ładowanie…</p>;
   if (processes.isError) return <p className="error">{processes.error.message}</p>;
@@ -35,8 +43,11 @@ export function Board() {
 
   const all = artifacts.data;
   const stepIds = new Set(process.steps.map((s) => s.id));
-  const inProcess = all.filter((a) => a.step_id && stepIds.has(a.step_id) && a.status !== "archived");
+  const allInProcess = all.filter((a) => a.step_id && stepIds.has(a.step_id) && a.status !== "archived");
+  const allStories = allInProcess.filter((a) => a.type === "story");
+  const inProcess = statusFilter ? allInProcess.filter((a) => a.status === statusFilter) : allInProcess;
   const stories = inProcess.filter((a) => a.type === "story");
+  const openQuestions = allStories.reduce((n, a) => n + a.open_questions, 0);
   const review = all.filter((a) => a.review_required);
   const library = all.filter((a) => LIBRARY_TYPES.includes(a.type));
   const editable = canEdit(role);
@@ -58,38 +69,64 @@ export function Board() {
         </div>
         {editable && (
           <button className="btn pri" onClick={() => setCreating({})}>
-            + Nowy artefakt
+            + Dodaj user story
           </button>
         )}
       </div>
 
       <div className="kpis">
-        <div className="kpi brand">
+        <button className="kpi brand" style={{ textAlign: "left", cursor: "pointer" }} onClick={() => setStatusFilter(null)}>
           <span>Storki w procesie</span>
-          <strong>{stories.length}</strong>
-        </div>
-        <div className={`kpi${review.length ? " warn" : ""}`}>
-          <span>Do przeglądu</span>
+          <strong>{allStories.length}</strong>
+        </button>
+        <button className="kpi" style={{ textAlign: "left", cursor: "pointer" }} onClick={() => setStatusFilter("in_review")}>
+          <span>Do weryfikacji</span>
+          <strong>{allStories.filter((a) => a.status === "in_review").length}</strong>
+        </button>
+        <button className="kpi" style={{ textAlign: "left", cursor: "pointer" }} onClick={() => setStatusFilter("approved")}>
+          <span>Zatwierdzone</span>
+          <strong>{allStories.filter((a) => a.status === "approved").length}</strong>
+        </button>
+        <Link className={`kpi${openQuestions ? " warn" : ""}`} to={`/w/${workspaceId}/p/${projectId}/pytania`}>
+          <span>Otwarte pytania do biznesu</span>
+          <strong>{openQuestions}</strong>
+        </Link>
+        <Link className={`kpi${review.length ? " warn" : ""}`} to={`/w/${workspaceId}/p/${projectId}/aktualizacja`}>
+          <span>Do aktualizacji</span>
           <strong>{review.length}</strong>
-        </div>
+        </Link>
         <Link className="kpi" to={`/w/${workspaceId}/p/${projectId}/biblioteka`}>
           <span>W bibliotece projektu</span>
           <strong>{library.length}</strong>
         </Link>
-        <div className="kpi">
-          <span>Analitycy</span>
-          <strong>{new Set(stories.map((s) => s.owner_id).filter(Boolean)).size}</strong>
-        </div>
       </div>
 
       {review.length > 0 && (
         <div className="notice">
           <b>
-            {review.length} {pluralPl(review.length, "artefakt wymaga", "artefakty wymagają", "artefaktów wymaga")} przeglądu
+            {review.length} {pluralPl(review.length, "artefakt wymaga", "artefakty wymagają", "artefaktów wymaga")} aktualizacji
           </b>{" "}
           — zmieniło się coś, od czego zależą. Otwórz artefakt, sprawdź zmianę i potwierdź aktualność.
         </div>
       )}
+
+      <div className="filters" role="group" aria-label="Filtr statusu">
+        <button className={`f${!statusFilter ? " on" : ""}`} onClick={() => setStatusFilter(null)}>
+          Wszystkie statusy<span className="n">{allStories.length}</span>
+        </button>
+        {STORY_STATUSES.map((s) => {
+          const n = allStories.filter((a) => a.status === s).length;
+          if (!n) return null;
+          return (
+            <button key={s} className={`f${statusFilter === s ? " on" : ""}`} onClick={() => setStatusFilter(statusFilter === s ? null : s)}>
+              <span className={`status st-${s}`} style={{ border: 0, background: "none", padding: 0 }}>
+                {STATUS_LABEL[s]}
+              </span>
+              <span className="n">{n}</span>
+            </button>
+          );
+        })}
+      </div>
 
       <div className="toolbar">
         <div className="segmented" role="group" aria-label="Widok tablicy">
@@ -163,18 +200,18 @@ function StepsView({ process, items, members, editable, onAdd }: { process: Proc
                 <>
                   <span className="code">Krok {step.code}</span>
                   <span className="name">{step.name}</span>
-                  {warn && <span className="chip warn">do przeglądu</span>}
+                  {warn && <span className="chip warn">do aktualizacji</span>}
                 </>
               }
               foot={
                 editable && (
                   <button className="add" onClick={() => onAdd(step.id)}>
-                    + storka w kroku {step.code}
+                    Dodaj user story w kroku {step.code}
                   </button>
                 )
               }
             >
-              {here.length === 0 && <p className="muted small" style={{ margin: "8px 14px" }}>Brak storek w tym kroku.</p>}
+              {here.length === 0 && <p className="muted small" style={{ margin: "8px 14px" }}>Brak user stories w tym kroku.</p>}
               {here.map((a) => (
                 <ItemRow key={a.id} a={a} members={members} showType={a.type !== "story"} />
               ))}

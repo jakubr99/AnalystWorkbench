@@ -8,7 +8,8 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 |---|---|---|---|
 | 0 | Fundamenty backendu: model domeny, API, uprawnienia, wersje, aktualność, analiza wpływu, audyt, Docker, CI | [#1](https://github.com/jakubr99/AnalystWorkbench/pull/1) | ✅ połączona 2026-12-07 |
 | 1 | Interfejs React na prawdziwym API: tablica procesu, szczegóły artefaktu, edycja, przegląd aktualności, wpływ zmian, historia, role; jeden obraz Docker; testy end-to-end; wdrożenie demo na Render | [#2](https://github.com/jakubr99/AnalystWorkbench/pull/2) | ✅ połączona 2026-12-07 |
-| 2 | Odpowiedź na przegląd iteracji 1: wersja systemu, wygląd i motywy, historia zmian i notatki, powiązania w interfejsie, widoki tablicy, biblioteka projektu, tworzenie artefaktów, wyodrębnianie reguł; baza demo w Neon | [#3](https://github.com/jakubr99/AnalystWorkbench/pull/3) | do przeglądu |
+| 2 | Odpowiedź na przegląd iteracji 1: wersja systemu, wygląd i motywy, historia zmian i notatki, powiązania w interfejsie, widoki tablicy, biblioteka projektu, tworzenie artefaktów, wyodrębnianie reguł; baza demo w Neon | [#3](https://github.com/jakubr99/AnalystWorkbench/pull/3) | ✅ połączona 2026-12-08 |
+| 3 | Odpowiedź na przegląd iteracji 2: statusy storek z przepływem i kontrolą DoR, pytania do biznesu per storka, edytor z formatowaniem, tabelami i grafikami, menu użytkownika, zwarta historia, „Do aktualizacji” | [PR 4](https://github.com/jakubr99/AnalystWorkbench/pull/4) | do przeglądu |
 
 ## Backlog uwag
 
@@ -29,8 +30,18 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 11 | 2026-12-08 | Sens osobnych reguł niejasny (warunek zwykle jest punktem AC) → reguła tylko dla rzeczy współdzielonych/parametrów; „Wyodrębnij jako regułę” z AC; wyjaśnienie w interfejsie | przegląd iteracji 1 | zrobiona (iteracja 2) |
 | 12 | 2026-12-08 | Tworzenie reguł, pojęć i innych artefaktów z poziomu aplikacji | przegląd iteracji 1 | zrobiona (iteracja 2) |
 | 13 | 2026-12-08 | Kafelki reguł/pojęć nie skalują się → osobna biblioteka projektu: lista z kategoriami, filtrami i wyszukiwaniem | przegląd iteracji 1 | zrobiona (iteracja 2) |
-| 14 | 2026-12-08 | Import danych (pliki, CSV/XLSX, BPMN, AWB-JSON) przesunięty za iterację 2 — najpierw wygodna praca z modelem | przegląd iteracji 1 | zaplanowana (iteracja 3) |
+| 14 | 2026-12-08 | Import danych (pliki, CSV/XLSX, BPMN, AWB-JSON) przesunięty za iterację 2 — najpierw wygodna praca z modelem | przegląd iteracji 1 | zaplanowana (iteracja 4, razem z AI) |
 | 15 | 2026-12-08 | Podgląd zawartości tabel bazy + darmowa baza Rendera wygasa 7 stycznia → baza demo w Neon (darmowa, region Frankfurt, edytor tabel w przeglądarce); Render bez zmian poza adresem bazy | rozmowa | zrobiona (iteracja 2) |
+| 16 | 2026-12-08 | Etykieta roli za blisko przełącznika motywu → menu użytkownika (rola, przełącznik użytkownika, motyw) | przegląd iteracji 2 | zrobiona (iteracja 3) |
+| 17 | 2026-12-08 | Treść artefaktów z formatowaniem: pogrubienie, kursywa, podkreślenie, kolor, grafiki, tabele | przegląd iteracji 2 | zrobiona (iteracja 3) |
+| 18 | 2026-12-08 | „Do przeglądu” nic nie pokazuje — mechanizm działa, ale nazwa myli (trafiają tylko artefakty zależne od zmienionych) → „Do aktualizacji” z wyjaśnieniem | przegląd iteracji 2 | zrobiona (iteracja 3) |
+| 19 | 2026-12-08 | Statusy storek wg przepływu biznesowego: szkic → w analizie → do weryfikacji → do poprawy → zatwierdzona → przekazana do realizacji (+ wstrzymana, anulowana); bez „w realizacji/zrealizowana” — realizacja żyje w Jirze | przegląd iteracji 2 | zrobiona (iteracja 3) |
+| 20 | 2026-12-08 | Status storki widoczny na tablicy jako kolorowa etykieta (czerwony → zielony wg gotowości) | przegląd iteracji 2 | zrobiona (iteracja 3) |
+| 21 | 2026-12-08 | Pytania do biznesu per storka (nie w bibliotece): zakładka w storce, statusy (otwarte → zadane → odpowiedziane → zamknięte, nieaktualne), wątek wpisów analityka | przegląd iteracji 2 | zrobiona (iteracja 3) |
+| 22 | 2026-12-08 | „+ storka” mało profesjonalne → „Dodaj user story” | przegląd iteracji 2 | zrobiona (iteracja 3) |
+| 23 | 2026-12-08 | Historia za długa → zwarte wpisy, grupowanie po dniach, filtry, stronicowanie | przegląd iteracji 2 | zrobiona (iteracja 3) |
+| 24 | 2026-12-08 | Wizja: AWB jako wspólny front pracy analitycznej z AI (spójność zespołu zamiast prywatnych Copilotów); storki po zatwierdzeniu trafiają do Jiry/Confluence → ADR-13, teza w kontekście biznesowym | rozmowa | zrobiona (dokument v0.6) |
+| 25 | 2026-12-08 | Termin oddania: połowa stycznia → plan iteracji 3–7 (sekcja 11 dokumentu) | rozmowa | zrobiona (plan) |
 
 ## Iteracja 1 — jak sprawdzić
 
@@ -41,3 +52,7 @@ Zrzuty ekranu: `docs/zrzuty/iteracja-1/`.
 ## Iteracja 2 — jak sprawdzić
 
 Pełna instrukcja w opisie pull requesta: każda uwaga z przeglądu (6–13) ma swój krok do przeklikania. Zrzuty ekranu: `docs/zrzuty/iteracja-2/`.
+
+## Iteracja 3 — jak sprawdzić
+
+Pełna instrukcja w opisie pull requesta: każda uwaga z przeglądu (16–23) ma swój krok. Zrzuty ekranu: `docs/zrzuty/iteracja-3/`.

@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 /** Iteracja 2 — odpowiedź na przegląd iteracji 1 (uwagi 6–13 w docs/iteracje.md). */
 
-const SHOTS = process.env.AWB_SCREENSHOTS; // katalog na zrzuty ekranu do pull requestu (opcjonalnie)
+// Zrzuty ekranu do pull requesta — tylko gdy katalog docelowy jest katalogiem tej iteracji.
+const SHOTS = process.env.AWB_SCREENSHOTS?.endsWith("iteracja-2") ? process.env.AWB_SCREENSHOTS : undefined;
 const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
@@ -14,14 +15,16 @@ async function loginAs(page: Page, email: string) {
 test("wersja systemu w stopce i przełącznik motywu (uwagi 6, 7)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
-  await expect(page.locator("footer")).toContainText("Analyst Workbench v0.3.0");
+  await expect(page.locator("footer")).toContainText(/Analyst Workbench v\d+\.\d+\.\d+/);
   await shot(page, "01-tablica-kroki-jasny");
 
+  await page.getByRole("button", { name: "Menu użytkownika" }).click();
   await page.getByRole("button", { name: "Ciemny" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark"); // zapamiętany
   await shot(page, "02-tablica-kroki-ciemny");
+  await page.getByRole("button", { name: "Menu użytkownika" }).click();
   await page.getByRole("button", { name: "Systemowy" }).click();
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", /.+/);
 });
@@ -49,20 +52,21 @@ test("historia zmian (automatyczna) i notatki (ręczne) — uwaga 8", async ({ p
   const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
   await drawer.getByRole("button", { name: "Edytuj" }).click();
   await drawer.getByLabel("Sprint").fill("7");
-  await drawer.getByLabel("Status").selectOption("draft");
   await drawer.getByRole("button", { name: "Zapisz" }).click();
   await expect(page.getByRole("status")).toContainText("Zapisano wersję 2.");
+  await drawer.getByRole("button", { name: "Do analizy" }).click();
+  await drawer.getByRole("button", { name: /Potwierdź/ }).click();
 
   await drawer.getByRole("tab", { name: "Historia zmian" }).click();
-  await expect(drawer.locator(".timeline")).toContainText("status: aktywny → szkic");
-  await expect(drawer.locator(".timeline")).toContainText("sprint: 6 → 7");
+  await expect(drawer.locator(".history")).toContainText("Zmieniono status B-01: szkic → w analizie");
+  await expect(drawer.locator(".history")).toContainText("sprint: 6 → 7");
 
   await drawer.getByRole("tab", { name: "Notatki" }).click();
   await drawer.getByLabel("Treść notatki").fill("Uzgodnione z PO 05.12 — czekamy na odpowiedź Compliance w sprawie listy sankcyjnej.");
   await drawer.getByRole("button", { name: "Dodaj notatkę" }).click();
   await expect(drawer.locator(".note")).toContainText("czekamy na odpowiedź Compliance");
   await drawer.getByRole("tab", { name: "Historia zmian" }).click();
-  await expect(drawer.locator(".timeline li").first()).toContainText("Notatka do B-01");
+  await expect(drawer.locator(".h-row").first()).toContainText("Notatka do B-01");
   await shot(page, "04-historia-zmian-i-notatki");
 });
 

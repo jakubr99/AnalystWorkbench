@@ -53,14 +53,41 @@ export const useCategories = (projectId?: string) =>
       unwrap(api.GET("/api/v1/projects/{project_id}/categories", { params: { path: { project_id: projectId! } } })),
   });
 
-export const useArtifactHistory = (id?: string) =>
+export const useArtifactHistory = (id: string | undefined, actions: string[], limit: number) =>
   useQuery({
-    queryKey: ["history", id],
+    queryKey: ["history", id, actions, limit],
     enabled: on(id),
+    placeholderData: (prev) => prev,
     queryFn: () =>
       unwrap(
-        api.GET("/api/v1/artifacts/{artifact_id}/history", { params: { path: { artifact_id: id! }, query: { limit: 200 } } }),
+        api.GET("/api/v1/artifacts/{artifact_id}/history", {
+          params: { path: { artifact_id: id! }, query: { limit, ...(actions.length ? { action: actions } : {}) } },
+        }),
       ),
+  });
+
+export const useStatusOptions = (id?: string) =>
+  useQuery({
+    queryKey: ["status-options", id],
+    enabled: on(id),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/artifacts/{artifact_id}/status-options", { params: { path: { artifact_id: id! } } })),
+  });
+
+export const useQuestions = (id?: string) =>
+  useQuery({
+    queryKey: ["questions", id],
+    enabled: on(id),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/artifacts/{artifact_id}/questions", { params: { path: { artifact_id: id! } } })),
+  });
+
+export const useProjectQuestions = (projectId?: string) =>
+  useQuery({
+    queryKey: ["project-questions", projectId],
+    enabled: on(projectId),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/questions", { params: { path: { project_id: projectId! } } })),
   });
 
 export const useNotes = (id?: string) =>
@@ -117,16 +144,17 @@ export const useImpact = (id?: string, depth = 3) =>
       ),
   });
 
-export const useAudit = (workspaceId: string | undefined, actorType: Schemas["Origin"] | "all", limit: number) =>
+export const useAudit = (workspaceId: string | undefined, actions: string[], limit: number) =>
   useQuery({
-    queryKey: ["audit", workspaceId, actorType, limit],
+    queryKey: ["audit", workspaceId, actions, limit],
     enabled: on(workspaceId),
+    placeholderData: (prev) => prev,
     queryFn: () =>
       unwrap(
         api.GET("/api/v1/workspaces/{workspace_id}/audit", {
           params: {
             path: { workspace_id: workspaceId! },
-            query: { limit, ...(actorType === "all" ? {} : { actor_type: [actorType] }) },
+            query: { limit, ...(actions.length ? { action: actions } : {}) },
           },
         }),
       ),
@@ -137,7 +165,7 @@ function useRefresh() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories"].map((k) =>
+      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions"].map((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       ),
     );
@@ -222,4 +250,54 @@ export function useExtractRule(storyId: string) {
       unwrap(api.POST("/api/v1/artifacts/{artifact_id}/extract-rule", { params: { path: { artifact_id: storyId } }, body })),
     onSuccess: refresh,
   });
+}
+
+export function useChangeStatus(id: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["StatusChange"]): Promise<Artifact> =>
+      unwrap(api.POST("/api/v1/artifacts/{artifact_id}/status", { params: { path: { artifact_id: id } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useCreateQuestion(storyId: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["QuestionCreate"]) =>
+      unwrap(api.POST("/api/v1/artifacts/{artifact_id}/questions", { params: { path: { artifact_id: storyId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useUpdateQuestion() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, ...body }: Schemas["QuestionUpdate"] & { id: string }) =>
+      unwrap(api.PATCH("/api/v1/questions/{question_id}", { params: { path: { question_id: id } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useAddQuestionEntry() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, ...body }: Schemas["QuestionEntryCreate"] & { id: string }) =>
+      unwrap(api.POST("/api/v1/questions/{question_id}/entries", { params: { path: { question_id: id } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+/** Wgrywa grafikę do magazynu plików przestrzeni; zwraca adres do wstawienia w treść. */
+export async function uploadImage(workspaceId: string, file: File): Promise<string> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await unwrap(
+    api.POST("/api/v1/workspaces/{workspace_id}/files", {
+      params: { path: { workspace_id: workspaceId } },
+      body: form as unknown as { file: string },
+      bodySerializer: (b) => b as unknown as FormData,
+    }),
+  );
+  return res.url;
 }

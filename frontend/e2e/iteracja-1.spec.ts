@@ -27,14 +27,14 @@ test("zmiana reguły R-01 oznacza storki do przeglądu, przegląd zdejmuje flag�
   await drawer.getByLabel("Tytuł").fill("Maksymalna kwota kredytu w kanale online wynosi 60 000 zł.");
   await drawer.getByLabel("Opis zmiany").fill("decyzja biznesu z warsztatu 02.12");
   await drawer.getByRole("button", { name: "Zapisz" }).click();
-  await expect(page.getByRole("status")).toContainText("Zapisano wersję 2. Do przeglądu: A-01, A-04, B-03.");
+  await expect(page.getByRole("status")).toContainText("Zapisano wersję 2. Do aktualizacji: A-01, A-04, B-03.");
 
   await drawer.getByRole("tab", { name: "Wpływ zmiany" }).click();
   await expect(drawer.locator(".rel")).toHaveCount(4); // A-01, A-04, B-03 (poziom 1) + C-01 (poziom 2)
   await drawer.getByRole("button", { name: "Zamknij" }).click();
 
   await page.getByRole("link", { name: "Proces" }).click();
-  await expect(page.getByRole("link", { name: /Do przeglądu/ })).toContainText("3");
+  await expect(page.getByRole("navigation", { name: "Sekcje" }).getByRole("link", { name: /Do aktualizacji/ })).toContainText("3");
   await expect(page.locator(".item.review")).toHaveCount(3);
 
   await page.locator(".item[data-key='A-04']").click();
@@ -42,21 +42,21 @@ test("zmiana reguły R-01 oznacza storki do przeglądu, przegląd zdejmuje flag�
   await drawer.getByLabel("Notatka z przeglądu").fill("AC2 — limit do aktualizacji w kolejnym kroku");
   await drawer.getByRole("button", { name: "Potwierdzam aktualność" }).click();
   await expect(page.getByRole("status")).toContainText("A-04: potwierdzono aktualność.");
-  await expect(drawer.getByText("Do przeglądu.")).toHaveCount(0);
+  await expect(drawer.getByText("Do aktualizacji.")).toHaveCount(0);
   await drawer.getByRole("button", { name: "Zamknij" }).click();
 
-  await page.getByRole("link", { name: /Do przeglądu/ }).click();
+  await page.getByRole("navigation", { name: "Sekcje" }).getByRole("link", { name: /Do aktualizacji/ }).click();
   await expect(page.locator(".item")).toHaveCount(2);
 
   await page.getByRole("link", { name: "Historia" }).click();
-  await expect(page.locator(".timeline li").first()).toContainText("Przejrzano A-04");
-  await expect(page.locator(".timeline")).toContainText("Zmiana R-01: do przeglądu A-01, A-04, B-03");
+  await expect(page.locator(".h-row").first()).toContainText("Przejrzano A-04");
+  await expect(page.locator(".history")).toContainText("Zmiana R-01: do aktualizacji A-01, A-04, B-03");
 });
 
 test("nowa storka dodana w kroku procesu", async ({ page }) => {
   await loginAs(page, "analityk.a@bank.example.com");
   await page.goto("/");
-  await page.getByRole("button", { name: "+ storka w kroku S2" }).click();
+  await page.getByRole("button", { name: "Dodaj user story w kroku S2" }).click();
   const dialog = page.getByRole("dialog", { name: "Nowy artefakt" });
   await expect(dialog.getByLabel("Klucz")).toHaveValue("A-05"); // podpowiedź: następny klucz analityka A
   await dialog.getByLabel("Tytuł").fill("Oświadczenie o dochodach i zobowiązaniach");
@@ -74,10 +74,12 @@ test("czytelnik nie może edytować", async ({ page, request }) => {
   });
   await loginAs(page, "audytor@bank.example.com");
   await page.goto("/");
-  await expect(page.getByText("rola: czytelnik")).toBeVisible();
+  await page.getByRole("button", { name: "Menu użytkownika" }).click();
+  await expect(page.getByRole("dialog", { name: "Ustawienia użytkownika" })).toContainText("czytelnik");
+  await page.keyboard.press("Escape");
   await page.locator(".item[data-key='A-01']").click();
   await expect(page.getByRole("dialog").getByRole("heading", { name: /A-01/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Edytuj" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "+ Nowy artefakt" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "+ Dodaj user story" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "+ Dodaj powiązanie" })).toHaveCount(0);
 });

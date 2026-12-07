@@ -24,7 +24,8 @@ from app.models import (
     User,
 )
 from app.models.enums import RELATION_LABEL_PL, STATUS_LABEL_PL
-from app.services import audit
+from app.services import audit, workflow
+from app.services.content import sanitize_html
 
 CONTENT_FIELDS = ("title", "body", "attributes")
 META_FIELDS = ("status", "step_id", "owner_id", "category")
@@ -70,7 +71,7 @@ def create_artifact(
     title: str,
     body: str | None = None,
     attributes: dict[str, Any] | None = None,
-    status_: ArtifactStatus = ArtifactStatus.active,
+    status_: ArtifactStatus | None = None,
     step_id: uuid.UUID | None = None,
     owner_id: uuid.UUID | None = None,
     source_system: str | None = None,
@@ -82,6 +83,12 @@ def create_artifact(
     if session.scalar(select(Artifact.id).where(Artifact.workspace_id == workspace_id, Artifact.key == key)):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Artefakt o kluczu „{key}” już istnieje w tej przestrzeni.")
     _check_step(session, project_id, step_id)
+    status_ = status_ or workflow.default_status(type)
+    if status_ not in workflow.allowed_statuses(type):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Ten status nie jest dostępny dla tego typu artefaktu."
+        )
+    body = sanitize_html(body)
     artifact = Artifact(
         workspace_id=workspace_id,
         project_id=project_id,
@@ -181,6 +188,8 @@ def update_artifact(
     Każda zmiana trafia do historii z wartościami „było → jest”.
     """
     note = changes.pop("change_note", None)
+    if "body" in changes:
+        changes["body"] = sanitize_html(changes["body"])
     cur = current_version(session, artifact)
     content = {f: changes[f] for f in CONTENT_FIELDS if f in changes and changes[f] != getattr(cur, f)}
 
@@ -297,7 +306,7 @@ def propagate_change(session: Session, changed: Artifact, *, actor: User | None)
             action="freshness.flagged",
             entity_type="artifact",
             entity_id=changed.id,
-            summary=f"Zmiana {changed.key}: do przeglądu {', '.join(a.key for a in flagged)}",
+            summary=f"Zmiana {changed.key}: do aktualizacji {', '.join(a.key for a in flagged)}",
             data={
                 "trigger": changed.key,
                 "trigger_version": changed.current_version,

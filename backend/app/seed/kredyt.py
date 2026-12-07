@@ -11,20 +11,25 @@ from sqlalchemy.orm import Session
 from app.db import SessionLocal
 from app.models import (
     Artifact,
+    ArtifactStatus,
     ArtifactType,
     Membership,
     Origin,
     Process,
     ProcessStep,
     Project,
+    QuestionEntryKind,
+    QuestionStatus,
     Relation,
     RelationType,
     Role,
+    StoryQuestion,
     User,
     Workspace,
 )
 from app.services import artifacts as svc
 from app.services import audit
+from app.services import questions as qsvc
 
 SLUG = "kredyty-detaliczne"
 
@@ -227,33 +232,6 @@ LIBRARY = [
         False,
     ),
     (
-        "Q-P07",
-        "question",
-        "Skąd pochodzą dane o dochodach i zobowiązaniach do oceny zdolności?",
-        "Z analizy luk (P-07, krytyczne). Adresat: Ryzyko.",
-        "Pytania do biznesu",
-        "B",
-        False,
-    ),
-    (
-        "Q-P10",
-        "question",
-        "Czy istnieje ścieżka decyzji manualnej i kto ją podejmuje?",
-        "Z analizy luk (P-10, krytyczne). Adresat: Ryzyko, Biznes.",
-        "Pytania do biznesu",
-        "B",
-        False,
-    ),
-    (
-        "Q-P13",
-        "question",
-        "Jakie dokumenty przekazujemy klientowi przed zawarciem umowy?",
-        "Z analizy luk (P-13, krytyczne). Adresat: Prawny, Compliance.",
-        "Pytania do biznesu",
-        "A",
-        False,
-    ),
-    (
         "C-BIK",
         "component",
         "Biuro Informacji Kredytowej (integracja)",
@@ -273,6 +251,31 @@ LIBRARY = [
     ),
 ]
 
+# Status storki w nowej przestrzeni (przepływ pracy analitycznej, ADR-13)
+STORY_STATUS = {
+    "A-01": "in_analysis", "A-02": "approved", "A-03": "in_analysis", "A-04": "in_review",
+    "B-01": "draft", "B-02": "in_analysis", "B-03": "in_analysis", "C-01": "changes_requested", "C-02": "approved",
+}  # fmt: skip
+
+# Pytania do biznesu (z analizy luk — examples/kredyt-gotowkowy/wyniki/01-luki-ba-gap-discovery.md):
+# storka, treść, adresat, priorytet, status, wpisy w wątku (rodzaj, treść, autor)
+QUESTIONS = [
+    ("A-01", "Czy wniosek online jest dostępny tylko dla obecnych klientów banku, czy także dla nowych? Jak wtedy przebiega weryfikacja tożsamości?",
+     "Biznes/Produkt, Compliance", "krytyczny", "asked",
+     [("clarification", "Zadane na warsztacie 02.12 — Produkt wróci z decyzją po komitecie.", "A")]),
+    ("A-03", "Które zgody są obowiązkowe, a które dobrowolne? Co, gdy klient nie udzieli zgody związanej z BIK?",
+     "Prawny, Compliance", "krytyczny", "answered",
+     [("answer", "Obowiązkowe: przetwarzanie danych w celu rozpatrzenia wniosku i zapytanie do BIK; marketingowa — dobrowolna. Bez zgody na zapytanie do BIK wniosku nie da się kontynuować online.", "A")]),
+    ("A-04", "Czy zmiana kwoty na ekranie oferty wymaga ponownej decyzji kredytowej?", "Ryzyko", "sredni", "closed",
+     [("answer", "W ramach przyznanego limitu — nie; powyżej — tak, ponowny scoring.", "A"),
+      ("note", "Uwzględnione w kryterium 2; do rozważenia wydzielenie reguły.", "A")]),
+    ("B-02", "Skąd pochodzą dane o dochodach i zobowiązaniach do oceny zdolności?", "Ryzyko", "krytyczny", "open", []),
+    ("B-02", "Jak ma się zachować proces, gdy BIK jest niedostępny lub nie odpowie na czas?", "Ryzyko, IT/Architektura", "wysoki", "open", []),
+    ("B-03", "Czy istnieje ścieżka decyzji manualnej i kto ją podejmuje?", "Ryzyko, Biznes", "krytyczny", "open", []),
+    ("C-01", "Jakie dokumenty przekazujemy klientowi przed zawarciem umowy?", "Prawny, Compliance", "krytyczny", "asked", []),
+    ("C-01", "Jakim mechanizmem klient zawiera umowę i czy spełnia on wymogi silnego uwierzytelnienia?", "Bezpieczeństwo, Prawny", "wysoki", "open", []),
+]  # fmt: skip
+
 RELATIONS = [
     ("A-01", "applies", "R-01"), ("A-04", "applies", "R-01"), ("B-03", "applies", "R-01"), ("B-03", "applies", "R-02"),
     ("A-04", "depends_on", "B-03"), ("B-03", "depends_on", "B-02"), ("B-02", "depends_on", "A-03"),
@@ -282,7 +285,6 @@ RELATIONS = [
     ("A-01", "applies", "R-03"), ("A-01", "constrained_by", "NFR-01"), ("A-03", "constrained_by", "NFR-02"),
     ("A-04", "uses_term", "T-RRSO"), ("C-01", "uses_term", "T-KREDYTOBIORCA"), ("C-02", "uses_term", "T-KREDYTOBIORCA"),
     ("B-02", "touches", "C-BIK"), ("C-01", "touches", "C-CORE"),
-    ("Q-P07", "blocks", "B-02"), ("Q-P10", "blocks", "B-03"), ("Q-P13", "blocks", "C-01"),
 ]  # fmt: skip
 
 
@@ -336,6 +338,7 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
             step_id=steps[step],
             owner_id=people[owner].id,
             origin=Origin.import_,
+            status_=ArtifactStatus(STORY_STATUS[key]),
         )
     _ensure_library(session, ws, project, people, lead)
     audit.record(
@@ -383,6 +386,26 @@ def _ensure_library(session: Session, ws: Workspace, project: Project, people: d
                 target=by_key[tgt],
                 origin=Origin.import_,
             )
+    _ensure_questions(session, by_key, people)
+
+
+def _ensure_questions(session: Session, by_key: dict, people: dict) -> None:
+    """Dodaje brakujące pytania do biznesu (po treści) — także na bazie z wcześniejszej wersji."""
+    for story_key, text_, addressee, priority, status_, entries in QUESTIONS:
+        story = by_key.get(story_key)
+        if story is None:
+            continue
+        exists = session.scalar(
+            select(StoryQuestion.id).where(StoryQuestion.artifact_id == story.id, StoryQuestion.text == text_)
+        )
+        if exists:
+            continue
+        author = people.get(story_key[0], next(iter(people.values())))
+        q = qsvc.create_question(session, story, actor=author, text=text_, addressee=addressee, priority=priority)
+        for kind, entry_text, who in entries:
+            qsvc.add_entry(session, story, q, actor=people[who], kind=QuestionEntryKind(kind), text=entry_text)
+        if q.status != QuestionStatus(status_):
+            qsvc.update_question(session, story, q, {"status": QuestionStatus(status_)}, actor=author)
 
 
 if __name__ == "__main__":

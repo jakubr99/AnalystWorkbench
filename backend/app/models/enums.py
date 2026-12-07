@@ -28,9 +28,51 @@ class ArtifactType(StrEnum):
 
 
 class ArtifactStatus(StrEnum):
-    draft = "draft"
-    active = "active"
-    archived = "archived"
+    """Statusy artefaktów. Storki mają przepływ pracy analitycznej (ADR-13), elementy biblioteki — prosty cykl."""
+
+    draft = "draft"  # szkic (storka i biblioteka)
+    # przepływ storki
+    in_analysis = "in_analysis"
+    in_review = "in_review"
+    changes_requested = "changes_requested"
+    approved = "approved"
+    handed_over = "handed_over"  # przekazana do realizacji (Jira)
+    on_hold = "on_hold"
+    cancelled = "cancelled"
+    # cykl elementu biblioteki
+    active = "active"  # obowiązuje
+    archived = "archived"  # wycofany
+
+
+STORY_STATUSES = (
+    ArtifactStatus.draft,
+    ArtifactStatus.in_analysis,
+    ArtifactStatus.in_review,
+    ArtifactStatus.changes_requested,
+    ArtifactStatus.approved,
+    ArtifactStatus.handed_over,
+    ArtifactStatus.on_hold,
+    ArtifactStatus.cancelled,
+)
+LIBRARY_STATUSES = (ArtifactStatus.draft, ArtifactStatus.active, ArtifactStatus.archived)
+CLOSED_STATUSES = frozenset({ArtifactStatus.cancelled, ArtifactStatus.archived})
+
+
+class QuestionStatus(StrEnum):
+    open = "open"  # otwarte
+    asked = "asked"  # zadane biznesowi
+    answered = "answered"  # odpowiedziane — analityk musi uwzględnić i zamknąć
+    closed = "closed"  # zamknięte
+    obsolete = "obsolete"  # nieaktualne
+
+
+OPEN_QUESTION_STATUSES = frozenset({QuestionStatus.open, QuestionStatus.asked, QuestionStatus.answered})
+
+
+class QuestionEntryKind(StrEnum):
+    answer = "answer"  # odpowiedź biznesu
+    clarification = "clarification"  # doprecyzowanie
+    note = "note"  # notatka
 
 
 class RelationType(StrEnum):
@@ -78,7 +120,26 @@ RELATION_LABEL_PL = {
 }
 
 
-STATUS_LABEL_PL = {"draft": "szkic", "active": "aktywny", "archived": "zarchiwizowany"}
+STATUS_LABEL_PL = {
+    "draft": "szkic",
+    "in_analysis": "w analizie",
+    "in_review": "do weryfikacji",
+    "changes_requested": "do poprawy",
+    "approved": "zatwierdzona",
+    "handed_over": "przekazana do realizacji",
+    "on_hold": "wstrzymana",
+    "cancelled": "anulowana",
+    "active": "obowiązuje",
+    "archived": "wycofany",
+}
+QUESTION_STATUS_LABEL_PL = {
+    "open": "otwarte",
+    "asked": "zadane",
+    "answered": "odpowiedziane",
+    "closed": "zamknięte",
+    "obsolete": "nieaktualne",
+}
+QUESTION_ENTRY_LABEL_PL = {"answer": "odpowiedź biznesu", "clarification": "doprecyzowanie", "note": "notatka"}
 
 
 class RelationStatus(StrEnum):

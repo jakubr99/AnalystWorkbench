@@ -1,0 +1,138 @@
+import { useState } from "react";
+import type { AuditEvent, Member } from "../api/client";
+import { HISTORY_FILTERS } from "../lib/history";
+import { ORIGIN_LABEL } from "../lib/labels";
+import { Avatar } from "./Avatar";
+import { plainText } from "../lib/text";
+
+type Change = { field: string; label: string; before: unknown; after: unknown };
+
+function ChangeDetail({ c }: { c: Change }) {
+  if (Array.isArray(c.before) || Array.isArray(c.after)) {
+    const before = (Array.isArray(c.before) ? c.before : []).map(String);
+    const after = (Array.isArray(c.after) ? c.after : []).map(String);
+    const removed = before.filter((x) => !after.includes(x));
+    const added = after.filter((x) => !before.includes(x));
+    return (
+      <div>
+        <span className="lbl">{c.label}:</span>
+        <ul>
+          {removed.map((x, i) => (
+            <li key={`r${i}`}>
+              <del>{x}</del>
+            </li>
+          ))}
+          {added.map((x, i) => (
+            <li key={`a${i}`}>
+              <ins>{x}</ins>
+            </li>
+          ))}
+          {removed.length === 0 && added.length === 0 && <li className="muted">zmieniona kolejność</li>}
+        </ul>
+      </div>
+    );
+  }
+  const show = (v: unknown) => {
+    const t = typeof v === "object" && v !== null ? JSON.stringify(v) : plainText(v);
+    return t === "" ? "—" : t.length > 300 ? t.slice(0, 300) + "…" : t;
+  };
+  return (
+    <div>
+      <span className="lbl">{c.label}:</span> <del>{show(c.before)}</del> → <ins>{show(c.after)}</ins>
+    </div>
+  );
+}
+
+const dayFmt = new Intl.DateTimeFormat("pl-PL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const timeFmt = new Intl.DateTimeFormat("pl-PL", { hour: "2-digit", minute: "2-digit" });
+
+function Row({ e, members }: { e: AuditEvent; members?: Member[] }) {
+  const [open, setOpen] = useState(false);
+  const data = e.data as { changes?: Change[]; note?: string };
+  const hasDetail = !!(data.changes?.length || data.note);
+  return (
+    <div className={`h-row${open ? " open" : ""}`}>
+      <time dateTime={e.occurred_at}>{timeFmt.format(new Date(e.occurred_at))}</time>
+      <span className="who" title={ORIGIN_LABEL[e.actor_type]}>
+        {e.actor_id ? <Avatar members={members} userId={e.actor_id} /> : <span className={`h-kind ${e.actor_type}`} />}
+        {e.actor_name ?? ORIGIN_LABEL[e.actor_type]}
+      </span>
+      <span className="sum" title={e.summary}>
+        {e.summary}
+      </span>
+      {hasDetail ? (
+        <button className="btn link small" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "zwiń" : "szczegóły"}
+        </button>
+      ) : (
+        <span />
+      )}
+      {open && hasDetail && (
+        <div className="h-detail diff">
+          {data.changes?.map((c) => (
+            <ChangeDetail key={c.field} c={c} />
+          ))}
+          {data.note && <div className="muted">„{data.note}”</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Zwarta historia: grupowanie po dniach, filtry kategorii, stronicowanie („Pokaż starsze”). */
+export function HistoryList({
+  events,
+  loading,
+  error,
+  members,
+  filter,
+  onFilter,
+  onMore,
+  hasMore,
+}: {
+  events?: AuditEvent[];
+  loading: boolean;
+  error?: string;
+  members?: Member[];
+  filter: string;
+  onFilter: (key: string) => void;
+  onMore: () => void;
+  hasMore: boolean;
+}) {
+  const groups: { day: string; items: AuditEvent[] }[] = [];
+  for (const e of events ?? []) {
+    const day = dayFmt.format(new Date(e.occurred_at));
+    const last = groups[groups.length - 1];
+    if (last?.day === day) last.items.push(e);
+    else groups.push({ day, items: [e] });
+  }
+  return (
+    <>
+      <div className="filters" role="group" aria-label="Filtr historii">
+        {HISTORY_FILTERS.map(([k, label]) => (
+          <button key={k} className={`f${filter === k ? " on" : ""}`} onClick={() => onFilter(k)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {error && <p className="error">{error}</p>}
+      {loading && !events && <p className="muted">Ładowanie…</p>}
+      {events && events.length === 0 && <div className="empty">Brak zdarzeń.</div>}
+      <div className="history">
+        {groups.map((g) => (
+          <section key={g.day}>
+            <h4 className="history-day">{g.day}</h4>
+            {g.items.map((e) => (
+              <Row key={e.id} e={e} members={members} />
+            ))}
+          </section>
+        ))}
+      </div>
+      {hasMore && (
+        <button className="btn" style={{ marginTop: 12 }} onClick={onMore} disabled={loading}>
+          {loading ? "Ładowanie…" : "Pokaż starsze"}
+        </button>
+      )}
+    </>
+  );
+}

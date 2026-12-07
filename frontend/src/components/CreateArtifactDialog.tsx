@@ -3,6 +3,7 @@ import type { Artifact, Process, Schemas } from "../api/client";
 import { useArtifacts, useCategories, useCreateArtifact, useCreateWorkspaceArtifact, useMe, useMembers } from "../api/hooks";
 import { person } from "../lib/context";
 import { KEY_PREFIX, nextKey, TYPE_LABEL } from "../lib/labels";
+import { RichEditor } from "./RichText";
 
 type Props = {
   workspaceId: string;
@@ -14,7 +15,8 @@ type Props = {
   onCreated: (a: Artifact) => void;
 };
 
-const TYPES = Object.keys(TYPE_LABEL) as Schemas["ArtifactType"][];
+/** Pytania do biznesu dodaje się w storkach, nie jako osobne artefakty. */
+const TYPES = (Object.keys(TYPE_LABEL) as Schemas["ArtifactType"][]).filter((t) => t !== "question");
 
 /** Tworzenie dowolnego artefaktu: storki (w kroku procesu) albo elementu biblioteki (reguła, pojęcie…). */
 export function CreateArtifactDialog({ workspaceId, projectId, processes, defaultType = "story", defaultStepId, onClose, onCreated }: Props) {
@@ -66,7 +68,7 @@ export function CreateArtifactDialog({ workspaceId, projectId, processes, defaul
   return (
     <div className="modal-bg" onClick={onClose}>
       <div className="modal" role="dialog" aria-label="Nowy artefakt" onClick={(e) => e.stopPropagation()}>
-        <h2>Nowy artefakt</h2>
+        <h2>{isStory ? "Nowa user story" : "Nowy element biblioteki"}</h2>
         <p className="muted small" style={{ marginTop: 0 }}>
           {isStory
             ? "Storka trafia na tablicę procesu, do wybranego kroku."
@@ -85,9 +87,9 @@ export function CreateArtifactDialog({ workspaceId, projectId, processes, defaul
                 type,
                 key: key.trim(),
                 title: title.trim(),
-                body: body.trim() || null,
+                body: body || null,
                 attributes,
-                status: "active",
+                status: null,
                 owner_id: me.data?.user.id,
                 step_id: isStory && stepId ? stepId : null,
                 category: !isStory && category.trim() ? category.trim() : null,
@@ -125,10 +127,10 @@ export function CreateArtifactDialog({ workspaceId, projectId, processes, defaul
             Tytuł
             <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />
           </label>
-          <label>
-            {isStory ? "Treść (Jako… chcę… aby…)" : "Opis"}
-            <textarea rows={3} value={body} onChange={(e) => setBody(e.target.value)} />
-          </label>
+          <div className="form">
+            <span className="small muted" style={{ fontWeight: 600 }}>{isStory ? "Treść (Jako… chcę… aby…)" : "Opis"}</span>
+            <RichEditor value="" onChange={setBody} workspaceId={workspaceId} label={isStory ? "Treść" : "Opis"} />
+          </div>
           {isStory ? (
             <>
               <div className="row">

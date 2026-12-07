@@ -13,9 +13,46 @@ export const TYPE_LABEL: Record<Schemas["ArtifactType"], string> = {
 
 export const STATUS_LABEL: Record<Schemas["ArtifactStatus"], string> = {
   draft: "szkic",
-  active: "aktywny",
-  archived: "zarchiwizowany",
+  in_analysis: "w analizie",
+  in_review: "do weryfikacji",
+  changes_requested: "do poprawy",
+  approved: "zatwierdzona",
+  handed_over: "przekazana do realizacji",
+  on_hold: "wstrzymana",
+  cancelled: "anulowana",
+  active: "obowiązuje",
+  archived: "wycofany",
 };
+
+/** Kolejność statusów storki w przepływie pracy analitycznej (ADR-13). */
+export const STORY_STATUSES: Schemas["ArtifactStatus"][] = [
+  "draft",
+  "in_analysis",
+  "in_review",
+  "changes_requested",
+  "approved",
+  "handed_over",
+  "on_hold",
+  "cancelled",
+];
+
+export const QUESTION_STATUS_LABEL: Record<Schemas["QuestionStatus"], string> = {
+  open: "otwarte",
+  asked: "zadane",
+  answered: "odpowiedziane",
+  closed: "zamknięte",
+  obsolete: "nieaktualne",
+};
+export const QUESTION_STATUSES = Object.keys(QUESTION_STATUS_LABEL) as Schemas["QuestionStatus"][];
+export const OPEN_QUESTION: Schemas["QuestionStatus"][] = ["open", "asked", "answered"];
+
+export const ENTRY_KIND_LABEL: Record<Schemas["QuestionEntryKind"], string> = {
+  answer: "odpowiedź biznesu",
+  clarification: "doprecyzowanie",
+  note: "notatka",
+};
+
+export const PRIORITY_LABEL: Record<string, string> = { krytyczny: "krytyczny", wysoki: "wysoki", sredni: "średni", niski: "niski" };
 
 /** Relacja skierowana źródło → cel; etykieta z perspektywy źródła i celu. */
 export const RELATION_LABEL: Record<Schemas["RelationType"], { out: string; in: string }> = {
@@ -72,7 +109,8 @@ export const TYPE_LABEL_PLURAL: Record<Schemas["ArtifactType"], string> = {
 };
 
 /** Kolejność typów w bibliotece projektu (storki są na tablicy procesu). */
-export const LIBRARY_TYPES: Schemas["ArtifactType"][] = ["rule", "term", "question", "nfr", "component", "decision", "data_object"];
+/** Pytania do biznesu nie należą do biblioteki — są przypięte do storek (iteracja 3). */
+export const LIBRARY_TYPES: Schemas["ArtifactType"][] = ["rule", "term", "nfr", "component", "decision", "data_object"];
 
 /** Podpowiedź prefiksu klucza dla nowego artefaktu. */
 export const KEY_PREFIX: Record<Schemas["ArtifactType"], string> = {
@@ -110,11 +148,13 @@ export type RelationOption = {
 export const RELATION_OPTIONS: RelationOption[] = [
   { id: "depends", label: "zależy od…", type: "depends_on", outgoing: true, help: "Nie da się go zrealizować bez wybranego artefaktu (np. oferta zależy od decyzji kredytowej)." },
   { id: "required", label: "jest wymagany przez…", type: "depends_on", outgoing: false, help: "Wybrany artefakt zależy od tego (odwrotność „zależy od”)." },
-  { id: "applies", label: "stosuje regułę…", type: "applies", outgoing: true, targetTypes: ["rule"], help: "Korzysta ze wspólnej reguły — zmiana reguły oznaczy go do przeglądu." },
+  { id: "applies", label: "stosuje regułę…", type: "applies", outgoing: true, targetTypes: ["rule"], help: "Korzysta ze wspólnej reguły — zmiana reguły oznaczy go do aktualizacji." },
   { id: "term", label: "używa pojęcia…", type: "uses_term", outgoing: true, targetTypes: ["term"], help: "Posługuje się pojęciem ze słownika." },
   { id: "nfr", label: "jest ograniczony przez wymaganie…", type: "constrained_by", outgoing: true, targetTypes: ["nfr"], help: "Musi spełnić wymaganie niefunkcjonalne (wydajność, bezpieczeństwo, audyt)." },
   { id: "component", label: "dotyka komponentu…", type: "touches", outgoing: true, targetTypes: ["component"], help: "Wymaga zmian lub integracji z systemem/komponentem." },
-  { id: "blocked", label: "jest zablokowany przez pytanie…", type: "blocks", outgoing: false, targetTypes: ["question"], help: "Czeka na odpowiedź na pytanie do biznesu." },
   { id: "consumes", label: "konsumuje dane…", type: "consumes", outgoing: true, targetTypes: ["data_object"], help: "Korzysta z obiektu danych wytworzonego gdzie indziej." },
   { id: "produces", label: "produkuje dane…", type: "produces", outgoing: true, targetTypes: ["data_object"], help: "Wytwarza obiekt danych dla kolejnych kroków." },
 ];
+
+/** Podpowiedzi adresatów pytań do biznesu. */
+export const ADDRESSEES = ["Biznes/Produkt", "Ryzyko", "Compliance", "Prawny", "IT/Architektura", "Bezpieczeństwo", "Operacje"];

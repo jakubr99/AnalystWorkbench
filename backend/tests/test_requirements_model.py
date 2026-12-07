@@ -12,8 +12,8 @@ def test_artifact_versioning(owner, make_artifact):
     assert a["current_version"] == 1
 
     # Zmiana metadanych nie tworzy wersji.
-    a = owner.patch(f"/artifacts/{a['id']}", 200, json={"status": "draft"}).json()
-    assert a["current_version"] == 1 and a["status"] == "draft"
+    a = owner.patch(f"/artifacts/{a['id']}", 200, json={"category": "Kanał cyfrowy"}).json()
+    assert a["current_version"] == 1 and a["category"] == "Kanał cyfrowy"
 
     # Zmiana treści tworzy wersję; niezmienione pola przechodzą z poprzedniej.
     a = owner.patch(
