@@ -7,7 +7,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | Iteracja | Zakres | Pull request | Stan |
 |---|---|---|---|
 | 0 | Fundamenty backendu: model domeny, API, uprawnienia, wersje, aktualność, analiza wpływu, audyt, Docker, CI | [#1](https://github.com/jakubr99/AnalystWorkbench/pull/1) | ✅ połączona 2026-12-07 |
-| 1 | Interfejs React na prawdziwym API: tablica procesu, szczegóły artefaktu, edycja, przegląd aktualności, wpływ zmian, historia, role; jeden obraz Docker; testy end-to-end | (link po utworzeniu) | do przeglądu |
+| 1 | Interfejs React na prawdziwym API: tablica procesu, szczegóły artefaktu, edycja, przegląd aktualności, wpływ zmian, historia, role; jeden obraz Docker; testy end-to-end | [#2](https://github.com/jakubr99/AnalystWorkbench/pull/2) | do przeglądu |
 
 ## Backlog uwag
 
