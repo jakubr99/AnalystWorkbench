@@ -2,12 +2,14 @@
 
 Projekt zaliczeniowy — szkolenie *AI-First Analityk Architekt*, wariant B (Aplikacja).
 
-Uniwersalne narzędzie analityka biznesowo-systemowego oparte na **żywym modelu wymagań** i operacjach AI zapisanych jako przenośne skille.
+Uniwersalne narzędzie analityka biznesowo-systemowego oparte na **żywym modelu wymagań** i operacjach AI zapisanych jako przenośne skille. Budowane jako fundament pod użycie produkcyjne — plan etapów i stan prac: `docs/analyst-workbench.md`, sekcja 11.
 
 ## Zawartość
 
 ```
 analyst-workbench/
+├── backend/                          ← API (Python, FastAPI, PostgreSQL) — zob. backend/README.md
+├── docker-compose.yml                ← uruchomienie bazy i backendu: docker compose up --build
 ├── docs/
 │   └── analyst-workbench.md          ← dokument do oddania: kontekst, specyfikacja, architektura
 ├── skills/                           ← skille operacji AI (działają w aplikacji i w Claude Code / claude.ai)
@@ -24,6 +26,10 @@ analyst-workbench/
     ├── wejscie/proces-i-storki.md    ← dane przykładowe (z celowo wprowadzonymi problemami)
     └── wyniki/                       ← przykładowe wyniki działania każdego skilla
 ```
+
+## Backend
+
+Szczegóły uruchomienia i testów: `backend/README.md`. Po starcie dokumentacja API jest pod http://localhost:8000/docs.
 
 ## Prototyp
 

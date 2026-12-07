@@ -1,0 +1,45 @@
+name: Backend
+
+on:
+  push:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: awb
+          POSTGRES_PASSWORD: awb
+          POSTGRES_DB: awb_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U awb -d awb_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      AWB_DATABASE_URL: postgresql+psycopg://awb:awb@localhost:5432/awb_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+      - run: uv sync --frozen
+      - name: Lint
+        run: uv run ruff check app tests && uv run ruff format --check app tests
+      - name: Testy (PostgreSQL + migracje)
+        run: uv run pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Budowa obrazu
+        run: docker build -t awb-backend ./backend

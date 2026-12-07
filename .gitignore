@@ -1,0 +1,13 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Konfiguracja lokalna i sekrety
+.env
+*.local
+
+# System
+.DS_Store

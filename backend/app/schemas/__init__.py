@@ -1,0 +1,226 @@
+"""Schematy wejścia/wyjścia API (Pydantic)."""
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+
+from app.models import ArtifactStatus, ArtifactType, Origin, RelationStatus, RelationType, Role
+
+
+class ORM(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ---------------------------------------------------------------- organizacja
+
+
+class UserOut(ORM):
+    id: uuid.UUID
+    email: str
+    display_name: str
+
+
+class WorkspaceCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    slug: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9][a-z0-9-]*$")
+
+
+class WorkspaceOut(ORM):
+    id: uuid.UUID
+    name: str
+    slug: str
+    created_at: datetime
+    role: Role | None = None
+
+
+class MeOut(BaseModel):
+    user: UserOut
+    workspaces: list[WorkspaceOut]
+
+
+class MemberAdd(BaseModel):
+    email: EmailStr
+    display_name: str | None = Field(default=None, max_length=200)
+    role: Role
+
+
+class MemberOut(ORM):
+    user: UserOut
+    role: Role
+
+
+# ---------------------------------------------------------------- projekty i procesy
+
+
+class ProjectCreate(BaseModel):
+    key: str = Field(min_length=2, max_length=20, pattern=r"^[A-Z][A-Z0-9]*$")
+    name: str = Field(min_length=1, max_length=200)
+    description: str | None = None
+
+
+class ProjectUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+    archived: bool | None = None
+
+
+class ProjectOut(ORM):
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    key: str
+    name: str
+    description: str | None
+    archived: bool
+    created_at: datetime
+
+
+class StepIn(BaseModel):
+    code: str = Field(min_length=1, max_length=20)
+    name: str = Field(min_length=1, max_length=200)
+
+
+class StepCreate(StepIn):
+    position: int | None = Field(default=None, ge=0)
+
+
+class StepUpdate(BaseModel):
+    code: str | None = Field(default=None, min_length=1, max_length=20)
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    position: int | None = Field(default=None, ge=0)
+
+
+class StepOut(ORM):
+    id: uuid.UUID
+    code: str
+    name: str
+    position: int
+
+
+class ProcessCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    description: str | None = None
+    steps: list[StepIn] = []
+
+
+class ProcessOut(ORM):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    name: str
+    description: str | None
+    created_at: datetime
+    steps: list[StepOut]
+
+
+# ---------------------------------------------------------------- artefakty
+
+
+class ArtifactCreate(BaseModel):
+    type: ArtifactType
+    key: str = Field(min_length=1, max_length=40)
+    title: str = Field(min_length=1, max_length=500)
+    body: str | None = None
+    attributes: dict[str, Any] = {}
+    status: ArtifactStatus = ArtifactStatus.active
+    step_id: uuid.UUID | None = None
+    owner_id: uuid.UUID | None = None
+    source_system: str | None = Field(default=None, max_length=40)
+    external_id: str | None = Field(default=None, max_length=200)
+    change_note: str | None = Field(default=None, max_length=500)
+
+
+class ArtifactUpdate(BaseModel):
+    """Zmiana treści (title, body, attributes) tworzy nową wersję; metadane nie tworzą wersji."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=500)
+    body: str | None = None
+    attributes: dict[str, Any] | None = None
+    status: ArtifactStatus | None = None
+    step_id: uuid.UUID | None = None
+    owner_id: uuid.UUID | None = None
+    change_note: str | None = Field(default=None, max_length=500)
+
+
+class ArtifactSummary(ORM):
+    id: uuid.UUID
+    type: ArtifactType
+    key: str
+    title: str
+    status: ArtifactStatus
+    current_version: int
+    review_required: bool
+
+
+class ArtifactOut(ArtifactSummary):
+    workspace_id: uuid.UUID
+    project_id: uuid.UUID | None
+    owner_id: uuid.UUID | None
+    step_id: uuid.UUID | None
+    source_system: str | None
+    external_id: str | None
+    created_at: datetime
+    updated_at: datetime
+    body: str | None = None
+    attributes: dict[str, Any] = {}
+
+
+class VersionOut(ORM):
+    version: int
+    title: str
+    body: str | None
+    attributes: dict[str, Any]
+    origin: Origin
+    change_note: str | None
+    created_by: uuid.UUID | None
+    created_at: datetime
+
+
+class ReviewIn(BaseModel):
+    note: str | None = Field(default=None, max_length=500)
+
+
+# ---------------------------------------------------------------- relacje i wpływ
+
+
+class RelationCreate(BaseModel):
+    type: RelationType
+    source_id: uuid.UUID
+    target_id: uuid.UUID
+
+
+class RelationOut(ORM):
+    id: uuid.UUID
+    type: RelationType
+    source_id: uuid.UUID
+    target_id: uuid.UUID
+    target_version_at_link: int
+    status: RelationStatus
+    origin: Origin
+    created_at: datetime
+
+
+class ImpactItem(BaseModel):
+    artifact: ArtifactSummary
+    depth: int
+
+
+class ImpactOut(BaseModel):
+    root: ArtifactSummary
+    max_depth: int
+    impacted: list[ImpactItem]
+
+
+# ---------------------------------------------------------------- audyt
+
+
+class AuditOut(ORM):
+    id: int
+    occurred_at: datetime
+    actor_id: uuid.UUID | None
+    actor_type: Origin
+    action: str
+    entity_type: str
+    entity_id: str | None
+    summary: str
+    data: dict[str, Any]

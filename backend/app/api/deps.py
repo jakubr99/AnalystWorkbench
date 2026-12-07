@@ -1,0 +1,93 @@
+"""Zależności API: sesja, bieżący użytkownik, kontrola uprawnień, ładowanie encji."""
+
+import uuid
+from typing import Annotated
+
+from fastapi import Depends, Header, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import get_settings
+from app.db import get_session
+from app.models import Artifact, Membership, Process, ProcessStep, Project, Role, User
+
+SessionDep = Annotated[Session, Depends(get_session)]
+
+
+def get_current_user(
+    session: SessionDep,
+    x_user_email: Annotated[str | None, Header()] = None,
+    x_user_name: Annotated[str | None, Header()] = None,
+) -> User:
+    settings = get_settings()
+    if settings.auth_mode != "dev":
+        # Docelowo: weryfikacja tokenu Bearer (OIDC) i odczyt adresu e-mail z oświadczeń tokenu.
+        raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, "Tryb uwierzytelniania OIDC nie jest jeszcze wdrożony.")
+    email = (x_user_email or settings.dev_user_email).strip().lower()
+    user = session.scalar(select(User).where(User.email == email))
+    if user is None:
+        user = User(email=email, display_name=x_user_name or settings.dev_user_name)
+        session.add(user)
+        session.flush()
+    if not user.is_active:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Konto jest nieaktywne.")
+    return user
+
+
+UserDep = Annotated[User, Depends(get_current_user)]
+
+
+class Page:
+    def __init__(
+        self,
+        limit: Annotated[int, Query(ge=1)] = 50,
+        offset: Annotated[int, Query(ge=0)] = 0,
+    ):
+        self.limit = min(limit, get_settings().api_page_size_max)
+        self.offset = offset
+
+
+PageDep = Annotated[Page, Depends()]
+
+
+def require_role(session: Session, user: User, workspace_id: uuid.UUID, minimum: Role) -> Membership:
+    """Brak członkostwa → 404 (nie ujawniamy istnienia zasobu); za niska rola → 403."""
+    membership = session.get(Membership, (workspace_id, user.id))
+    if membership is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
+    if membership.role.level < minimum.level:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, f"Wymagana rola co najmniej „{minimum.value}”, masz „{membership.role.value}”."
+        )
+    return membership
+
+
+def _get_or_404[T](session: Session, model: type[T], obj_id: uuid.UUID) -> T:
+    obj = session.get(model, obj_id)
+    if obj is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
+    return obj
+
+
+def load_project(session: Session, user: User, project_id: uuid.UUID, minimum: Role) -> Project:
+    project = _get_or_404(session, Project, project_id)
+    require_role(session, user, project.workspace_id, minimum)
+    return project
+
+
+def load_process(session: Session, user: User, process_id: uuid.UUID, minimum: Role) -> tuple[Process, Project]:
+    process = _get_or_404(session, Process, process_id)
+    project = load_project(session, user, process.project_id, minimum)
+    return process, project
+
+
+def load_step(session: Session, user: User, step_id: uuid.UUID, minimum: Role) -> tuple[ProcessStep, Project]:
+    step = _get_or_404(session, ProcessStep, step_id)
+    _, project = load_process(session, user, step.process_id, minimum)
+    return step, project
+
+
+def load_artifact(session: Session, user: User, artifact_id: uuid.UUID, minimum: Role) -> Artifact:
+    artifact = _get_or_404(session, Artifact, artifact_id)
+    require_role(session, user, artifact.workspace_id, minimum)
+    return artifact

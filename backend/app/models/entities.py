@@ -1,0 +1,231 @@
+"""Model domeny: organizacja (użytkownicy, przestrzenie), model wymagań i dziennik audytu."""
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base, utcnow
+from app.models.enums import ArtifactStatus, ArtifactType, Origin, RelationStatus, RelationType, Role
+
+
+def _enum(e: type, name: str) -> Enum:
+    return Enum(e, name=name, values_callable=lambda x: [m.value for m in x])
+
+
+def _pk() -> Mapped[uuid.UUID]:
+    return mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+
+
+def _created() -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+# ---------------------------------------------------------------- organizacja
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[uuid.UUID] = _pk()
+    email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
+    display_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+class Workspace(Base):
+    __tablename__ = "workspaces"
+
+    id: Mapped[uuid.UUID] = _pk()
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    slug: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+class Membership(Base):
+    __tablename__ = "memberships"
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    role: Mapped[Role] = mapped_column(_enum(Role, "role"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+    user: Mapped[User] = relationship(lazy="joined")
+
+
+# ---------------------------------------------------------------- model wymagań
+
+
+class Project(Base):
+    __tablename__ = "projects"
+    __table_args__ = (UniqueConstraint("workspace_id", "key"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    key: Mapped[str] = mapped_column(String(20), nullable=False)  # krótki kod, np. KRED
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+class Process(Base):
+    __tablename__ = "processes"
+
+    id: Mapped[uuid.UUID] = _pk()
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+    steps: Mapped[list["ProcessStep"]] = relationship(
+        order_by="ProcessStep.position", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class ProcessStep(Base):
+    __tablename__ = "process_steps"
+    __table_args__ = (UniqueConstraint("process_id", "code"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    process_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("processes.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    code: Mapped[str] = mapped_column(String(20), nullable=False)  # np. S1
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class Artifact(Base):
+    """Węzeł grafu wymagań. Treść żyje w wersjach (ArtifactVersion); tu jest stan bieżący."""
+
+    __tablename__ = "artifacts"
+    __table_args__ = (
+        # Klucz czytelny dla ludzi (A-01, R-01) unikalny w przestrzeni.
+        UniqueConstraint("workspace_id", "key"),
+        # Idempotentny import: ten sam rekord z tego samego systemu źródłowego = ten sam artefakt.
+        Index(
+            "uq_artifacts_external_ref",
+            "workspace_id",
+            "source_system",
+            "external_id",
+            unique=True,
+            postgresql_where=text("external_id IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # NULL = artefakt przestrzeni (np. pojęcie słownika wspólne dla wielu projektów).
+    project_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), index=True)
+    type: Mapped[ArtifactType] = mapped_column(_enum(ArtifactType, "artifact_type"), nullable=False)
+    key: Mapped[str] = mapped_column(String(40), nullable=False)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    status: Mapped[ArtifactStatus] = mapped_column(
+        _enum(ArtifactStatus, "artifact_status"), default=ArtifactStatus.active, nullable=False
+    )
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    step_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("process_steps.id", ondelete="SET NULL"), index=True)
+    current_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    review_required: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    source_system: Mapped[str | None] = mapped_column(String(40))
+    external_id: Mapped[str | None] = mapped_column(String(200))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+    versions: Mapped[list["ArtifactVersion"]] = relationship(
+        order_by="ArtifactVersion.version", cascade="all, delete-orphan", lazy="select"
+    )
+
+
+class ArtifactVersion(Base):
+    __tablename__ = "artifact_versions"
+    __table_args__ = (UniqueConstraint("artifact_id", "version"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    artifact_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("artifacts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(500), nullable=False)
+    body: Mapped[str | None] = mapped_column(Text)
+    # Pola zależne od typu: kryteria akceptacji, priorytet, sprint, wartość reguły itd.
+    attributes: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+    origin: Mapped[Origin] = mapped_column(_enum(Origin, "origin"), default=Origin.human, nullable=False)
+    change_note: Mapped[str | None] = mapped_column(String(500))
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+
+
+class Relation(Base):
+    """Skierowana krawędź grafu: źródło zależy od celu (np. storka → stosuje → reguła)."""
+
+    __tablename__ = "relations"
+    __table_args__ = (UniqueConstraint("source_id", "target_id", "type"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    type: Mapped[RelationType] = mapped_column(_enum(RelationType, "relation_type"), nullable=False)
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("artifacts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    target_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("artifacts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # Wersja celu w chwili powiązania lub ostatniego przeglądu — podstawa „podejrzanych powiązań”.
+    target_version_at_link: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[RelationStatus] = mapped_column(
+        _enum(RelationStatus, "relation_status"), default=RelationStatus.ok, nullable=False
+    )
+    origin: Mapped[Origin] = mapped_column(_enum(Origin, "origin"), default=Origin.human, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+
+
+# ---------------------------------------------------------------- audyt
+
+
+class AuditEvent(Base):
+    """Dziennik zdarzeń — tylko dopisywanie (UPDATE/DELETE blokuje wyzwalacz w bazie)."""
+
+    __tablename__ = "audit_events"
+    __table_args__ = (Index("ix_audit_events_workspace_time", "workspace_id", "occurred_at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    workspace_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="SET NULL"), index=False
+    )
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    actor_type: Mapped[Origin] = mapped_column(_enum(Origin, "origin"), nullable=False)
+    action: Mapped[str] = mapped_column(String(80), nullable=False)  # np. artifact.updated
+    entity_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    entity_id: Mapped[str | None] = mapped_column(String(80))
+    summary: Mapped[str] = mapped_column(String(1000), nullable=False)
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
