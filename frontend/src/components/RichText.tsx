@@ -149,6 +149,7 @@ export function RichEditor({ value, onChange, workspaceId, label, placeholder }:
         {inTable && btn("row", "Dodaj wiersz", false, () => editor.chain().focus().addRowAfter().run(), "+ wiersz")}
         {inTable && btn("col", "Dodaj kolumnę", false, () => editor.chain().focus().addColumnAfter().run(), "+ kolumna")}
         {inTable && btn("delrow", "Usuń wiersz", false, () => editor.chain().focus().deleteRow().run(), "− wiersz")}
+        {inTable && btn("delcol", "Usuń kolumnę", false, () => editor.chain().focus().deleteColumn().run(), "− kolumna")}
         {inTable && btn("deltable", "Usuń tabelę", false, () => editor.chain().focus().deleteTable().run(), "Usuń tabelę")}
         {workspaceId && btn("img", "Wstaw grafikę", false, () => fileInput.current?.click(), uploading ? "Wgrywanie…" : "Grafika")}
         <input

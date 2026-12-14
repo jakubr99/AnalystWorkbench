@@ -207,3 +207,28 @@ test("odrzucanie sugestii: jedna karta na storkę i regułę, ponowne odrzucenie
   await shot(page, "08-ponowne-odrzucenie");
   expect(duplicateKeys).toEqual([]);
 });
+
+test("edytor tekstu: kolumny tabeli można dodawać i usuwać (uwaga 48)", async ({ page }) => {
+  await loginAs(page, "analityk.b@bank.example.com");
+  await page.goto("/");
+  await page.locator(".item[data-key='B-03']").click();
+  const drawer = drawerOf(page);
+  await drawer.getByRole("button", { name: "Edytuj" }).click();
+  const editor = drawer.getByRole("textbox", { name: "Treść" });
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+End");
+  await page.keyboard.press("Enter");
+  await drawer.getByRole("button", { name: "Wstaw tabelę" }).click();
+  const headers = editor.locator("table tr").first().locator("th");
+  await expect(headers).toHaveCount(3);
+  await page.keyboard.type("Parametr");
+  await drawer.getByRole("button", { name: "Dodaj kolumnę" }).click();
+  await expect(headers).toHaveCount(4);
+  await drawer.getByRole("button", { name: "Usuń kolumnę" }).click();
+  await drawer.getByRole("button", { name: "Usuń kolumnę" }).click();
+  await expect(headers).toHaveCount(2);
+  await shot(page, "09-usuwanie-kolumny");
+  await drawer.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.getByRole("status")).toContainText("Zapisano wersję");
+  await expect(drawer.locator(".rich table tr").first().locator("th")).toHaveCount(2);
+});

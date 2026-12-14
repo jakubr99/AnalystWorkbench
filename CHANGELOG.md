@@ -2,11 +2,13 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
-## 0.6.1 — poprawka odrzucania kandydatów do biblioteki (uwaga 47)
+## 0.6.1 — poprawki po iteracji 5 (uwagi 47–48)
 
 - Storka z kilkoma kryteriami podobnymi do tej samej reguły ma teraz jedną kartę (z wszystkimi tymi kryteriami) zamiast kilku identycznych. Identyczne karty mieszały się przy odrzucaniu: sąsiednia karta traciła przycisk „Powiąż”, a po przywróceniu i ponownym odrzuceniu formularz zostawał na ekranie z wyszarzonym przyciskiem.
 - Odrzucenie i przywrócenie sugestii od razu aktualizuje obie listy; przycisk nie czeka na odświeżenie całej aplikacji.
 - Karta „treść podobna” dla storki już powiązanej z regułą wyjaśnia, dlaczego nie ma przycisku „Powiąż”.
+- Uwaga: sugestia, która łączy teraz kilka kryteriów jednej storki, ma nowy odcisk — jeśli wcześniej odrzucono ją w częściach, wróci na listę (stare wpisy zostają w „Odrzuconych” i można je usunąć przez „przywróć”).
+- Edytor tekstu: przycisk „− kolumna” usuwa kolumnę tabeli, w której stoi kursor (uwaga 48).
 
 ## 0.6.0 — iteracja 5 (odpowiedź na przegląd iteracji 4)
 
