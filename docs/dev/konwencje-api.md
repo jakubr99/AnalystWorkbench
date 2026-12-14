@@ -49,7 +49,8 @@ Komunikaty `HTTPException(..., "…")` są **po polsku i dla użytkownika** — 
 ## Zapis i audyt
 
 - Handler nie modyfikuje encji bezpośrednio, jeśli istnieje funkcja serwisu (wersje, historia, propagacja).
-- Każda zmiana stanu zapisuje `audit.record(...)` z `action` w formacie `<encja>.<czasownik_w_czasie_przeszłym>` (np. `artifact.updated`, `question.entry_added`, `relation.deleted`) i `summary` po polsku. Dane „było → jest” w `data`.
+- Każda zmiana stanu zapisuje `audit.record(...)` z `action` w formacie `<encja>.<czasownik_w_czasie_przeszłym>` (np. `artifact.updated`, `question.entry_added`, `relation.deleted`) i `summary` po polsku. Dane „było → jest” w `data`. Skrócony opis (`…`) wymaga pełnej treści w `data.full_text`; starsze wpisy bez niej uzupełnia przy odczycie `audit.to_out` (dziennik się nie zmienia).
+- Widoczność zależna od roli: propozycje do biblioteki (`reuse-candidates`) — lider zespołu widzi wszystkie, pozostali tylko te ze swoich storek (`owner_id`); zasada w `api/routes/graph.py::_visible_candidates` (ADR-16, uzupełnienie).
 - Akcje systemowe (np. `freshness.flagged`) mają `actor=None`, `actor_type=Origin.system`.
 
 ## Po każdej zmianie API

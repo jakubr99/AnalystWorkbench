@@ -123,3 +123,53 @@ def test_missing_link_and_dismissal(owner, project, make_artifact):
     assert owner.get(f"/projects/{project['id']}/reuse-dismissals", 200).json() == []
     actions = [e["action"] for e in owner.get(f"/workspaces/{project['workspace_id']}/audit?action=reuse", 200).json()]
     assert actions == ["reuse.restored", "reuse.dismissed"]
+
+
+def test_history_restores_full_text_of_old_truncated_entries(owner, make_artifact):
+    """Wpisy sprzed zapisu `full_text` (stare bazy) dostają pełną treść przy odczycie historii (uwaga 49)."""
+    from sqlalchemy import text as sql
+
+    from app.db import engine
+
+    a = make_artifact("A-01")
+    long_text = "Czy wniosek online jest dostępny tylko dla obecnych klientów banku, czy także dla nowych klientów?"
+    q = owner.post(f"/artifacts/{a['id']}/questions", 201, json={"text": long_text, "addressees": []}).json()
+    with engine.begin() as conn:  # symulacja starego wpisu: bez full_text (wyzwalacz blokuje tylko UPDATE/DELETE)
+        conn.execute(
+            sql(
+                "INSERT INTO audit_events"
+                " (workspace_id, occurred_at, actor_type, action, entity_type, entity_id, summary, data)"
+                " SELECT workspace_id, now(), actor_type, 'question.created', entity_type, entity_id, :s,"
+                " jsonb_build_object('question_id', CAST(:q AS text))"
+                " FROM audit_events WHERE action = 'question.created' LIMIT 1"
+            ),
+            {"s": f"Pytanie #1 do A-01: {long_text[:80]}…", "q": q["id"]},
+        )
+    history = owner.get(f"/artifacts/{a['id']}/history?action=question", 200).json()
+    assert len(history) == 2
+    assert all(e["data"]["full_text"] == long_text for e in history)
+
+
+def test_reuse_candidates_visibility_by_role(owner, workspace, project, make_artifact, as_user):
+    """Lider zespołu widzi wszystkie propozycje do biblioteki, analityk tylko te z własnych storek (uwaga 50)."""
+    ws = workspace["id"]
+    owner.put(f"/workspaces/{ws}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"})
+    owner.put(f"/workspaces/{ws}/members", 200, json={"email": "jan@bank.example.com", "role": "analyst"})
+    ids = {m["user"]["email"]: m["user"]["id"] for m in owner.get(f"/workspaces/{ws}/members", 200).json()}
+    pesel = "Numer PESEL jest walidowany (11 cyfr, suma kontrolna)."
+    make_artifact("A-02", owner_id=ids["anna@bank.example.com"], **_ac(pesel))
+    make_artifact("B-01", owner_id=ids["jan@bank.example.com"], **_ac(pesel))
+    make_artifact("C-01", owner_id=ids["jan@bank.example.com"], **_ac("Adres jest edytowalny w całym formularzu."))
+    make_artifact("C-02", owner_id=ids["jan@bank.example.com"], **_ac("Adres jest edytowalny w całym formularzu."))
+    url = f"/projects/{project['id']}/reuse-candidates"
+
+    def keys(api):
+        return sorted(sorted(o["story"]["key"] for o in c["occurrences"]) for c in api.get(url, 200).json())
+
+    assert keys(owner) == [["A-02", "B-01"], ["C-01", "C-02"]]  # lider: wszystkie
+    assert keys(as_user("anna@bank.example.com")) == [["A-02", "B-01"]]  # tylko dotyczące jej storek
+    assert keys(as_user("jan@bank.example.com")) == [["A-02", "B-01"], ["C-01", "C-02"]]
+    fingerprint = next(
+        c["fingerprint"] for c in owner.get(url, 200).json() if c["occurrences"][0]["story"]["key"] == "C-01"
+    )
+    as_user("anna@bank.example.com").post(f"{url}/dismiss", 404, json={"fingerprint": fingerprint})

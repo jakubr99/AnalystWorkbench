@@ -2,6 +2,11 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.6.2 — poprawki po iteracji 5 (uwagi 49–50)
+
+- Historia: „rozwiń” działa też dla starszych wpisów o pytaniach, odpowiedziach i notatkach (sprzed iteracji 5), które nie miały zapisanej pełnej treści — serwer odtwarza ją przy odczycie (dziennik pozostaje tylko do dopisywania).
+- Kandydaci do biblioteki: lider zespołu widzi wszystkie propozycje w przestrzeni, pozostali członkowie tylko te, które dotyczą storek, których są właścicielami. Odrzucać można tylko widoczne propozycje.
+
 ## 0.6.1 — poprawki po iteracji 5 (uwagi 47–48)
 
 - Storka z kilkoma kryteriami podobnymi do tej samej reguły ma teraz jedną kartę (z wszystkimi tymi kryteriami) zamiast kilku identycznych. Identyczne karty mieszały się przy odrzucaniu: sąsiednia karta traciła przycisk „Powiąż”, a po przywróceniu i ponownym odrzuceniu formularz zostawał na ekranie z wyszarzonym przyciskiem.

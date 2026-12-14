@@ -230,10 +230,7 @@ def artifact_history(
         .limit(page.limit)
         .offset(page.offset)
     ).all()
-    names = dict(
-        session.execute(select(User.id, User.display_name).where(User.id.in_({e.actor_id for e in events}))).all()
-    )
-    return [AuditOut.model_validate(e).model_copy(update={"actor_name": names.get(e.actor_id)}) for e in events]
+    return audit.to_out(session, list(events))
 
 
 @router.get("/artifacts/{artifact_id}/notes", response_model=list[NoteOut], summary="Notatki do artefaktu")

@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
 
-from app.api.deps import SessionDep, UserDep, _get_or_404, load_artifact, load_project
+from app.api.deps import SessionDep, UserDep, _get_or_404, load_artifact, load_project, require_role
 from app.models import ReuseDismissal, Role, User
 from app.schemas import (
     ArtifactSummary,
@@ -64,6 +64,15 @@ def project_graph(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     return _graph(nodes, edges)
 
 
+def _visible_candidates(session, project, user) -> list[svc.ReuseCandidate]:
+    """Lider widzi wszystkie propozycje w przestrzeni; pozostali tylko te z własnych storek (owner_id)."""
+    membership = require_role(session, user, project.workspace_id, Role.viewer)
+    found = svc.reuse_candidates(session, project.id, project.workspace_id)
+    if membership.role == Role.owner:
+        return found
+    return [c for c in found if any(o.story.owner_id == user.id for o in c.occurrences)]
+
+
 @router.get(
     "/projects/{project_id}/reuse-candidates",
     response_model=list[ReuseCandidateOut],
@@ -85,7 +94,7 @@ def reuse_candidates(project_id: uuid.UUID, session: SessionDep, user: UserDep):
             value_conflict=c.value_conflict,
             suggested_relation=c.suggested_relation,
         )
-        for c in svc.reuse_candidates(session, project.id, project.workspace_id)
+        for c in _visible_candidates(session, project, user)
     ]
 
 
@@ -97,7 +106,9 @@ def reuse_candidates(project_id: uuid.UUID, session: SessionDep, user: UserDep):
 )
 def dismiss_candidate(project_id: uuid.UUID, body: ReuseDismiss, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.analyst)
-    candidate = svc.find_candidate(session, project.id, project.workspace_id, body.fingerprint)
+    candidate = next(
+        (c for c in _visible_candidates(session, project, user) if c.fingerprint == body.fingerprint), None
+    )
     if candidate is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Tej sugestii już nie ma — odśwież listę.")
     summary = _describe(candidate)

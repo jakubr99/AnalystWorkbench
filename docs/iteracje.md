@@ -67,6 +67,8 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 46 | 2026-12-14 | Błąd wykryty w CI (test e2e „przywróć” sugestię): serwer odpowiadał „zapisano”, zanim zmiana trafiła do bazy, więc odświeżona lista mogła pokazać stary stan. Dotyczyło każdej operacji zapisu → zapis do bazy przed wysłaniem odpowiedzi | CI, PR 6 | zrobiona (iteracja 5) |
 | 47 | 2026-12-14 | Odrzucenie sugestii „treść podobna do R-03” psuło sąsiednią kartę (znikał przycisk „Powiąż”), a po przywróceniu ponowne odrzucenie tylko wyszarzało przycisk. Przyczyna: dwa podobne kryteria jednej storki dawały dwie karty z tym samym odciskiem → jedna karta na parę storka–element, listy aktualizowane od razu po odrzuceniu; karta storki już powiązanej wyjaśnia brak „Powiąż” | rozmowa (zrzut ekranu) | zrobiona (0.6.1) |
 | 48 | 2026-12-14 | Edytor tekstu: kolumny tabeli można dodawać, ale nie usuwać → przycisk „− kolumna” | rozmowa | zrobiona (0.6.1) |
+| 49 | 2026-12-14 | Historia (zakładka Historia zmian w artefakcie): wpisy ucięte wielokropkiem dalej bez „rozwiń” — dotyczyło wpisów zapisanych przed iteracją 5 (bez pełnej treści); odczyt historii odtwarza ją teraz z pytań, wpisów wątku i notatek | rozmowa | zrobiona (0.6.2) |
+| 50 | 2026-12-14 | Lider zespołu widzi wszystkie propozycje do biblioteki w przestrzeni; analityk tylko te, które dotyczą jego storek (właściciel storki) → uzupełnienie ADR-16 | rozmowa | zrobiona (0.6.2) |
 
 ## Iteracja 1 — jak sprawdzić
 

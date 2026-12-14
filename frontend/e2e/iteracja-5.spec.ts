@@ -232,3 +232,18 @@ test("edytor tekstu: kolumny tabeli można dodawać i usuwać (uwaga 48)", async
   await expect(page.getByRole("status")).toContainText("Zapisano wersję");
   await expect(drawer.locator(".rich table tr").first().locator("th")).toHaveCount(2);
 });
+
+test("zakładka „Historia zmian” w artefakcie: długi wpis ma „rozwiń” i „zwiń” (uwaga 49)", async ({ page }) => {
+  await loginAs(page, "analityk.a@bank.example.com");
+  await page.goto("/");
+  await page.locator(".item[data-key='A-01']").click();
+  const drawer = drawerOf(page);
+  await drawer.getByRole("tab", { name: "Historia zmian" }).click();
+  const row = drawer.locator(".h-row", { hasText: "Pytanie #1 do A-01 (adresat" });
+  await expect(row.locator(".sum")).toContainText("…");
+  await row.getByRole("button", { name: "rozwiń" }).click();
+  await expect(row.locator(".full-text")).toContainText("także dla");
+  await shot(page, "10-historia-zakladka-rozwin");
+  await row.getByRole("button", { name: "zwiń" }).click();
+  await expect(row.locator(".full-text")).toHaveCount(0);
+});
