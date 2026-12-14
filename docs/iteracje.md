@@ -11,7 +11,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 2 | Odpowiedź na przegląd iteracji 1: wersja systemu, wygląd i motywy, historia zmian i notatki, powiązania w interfejsie, widoki tablicy, biblioteka projektu, tworzenie artefaktów, wyodrębnianie reguł; baza demo w Neon | [#3](https://github.com/jakubr99/AnalystWorkbench/pull/3) | ✅ połączona 2026-12-08 |
 | 3 | Odpowiedź na przegląd iteracji 2: statusy storek z przepływem i kontrolą DoR, pytania do biznesu per storka, edytor z formatowaniem, tabelami i grafikami, menu użytkownika, zwarta historia, „Do aktualizacji” | [PR 4](https://github.com/jakubr99/AnalystWorkbench/pull/4) | ✅ połączona 2026-12-08 |
 | 4 | Odpowiedź na przegląd iteracji 3: mapa powiązań (w artefakcie i projektu), kandydaci do biblioteki wykrywani skryptem (ADR-15), rozdzielone dodawanie z powiązaniem ze storkami, adresaci pytań ze słownika (wielowybór), historia z „rozwiń” | [PR 5](https://github.com/jakubr99/AnalystWorkbench/pull/5) | ✅ połączona 2026-12-08 |
-| 5 | Odpowiedź na przegląd iteracji 4: administrator systemu i panel zespołu (ADR-16), brakujące powiązania i odrzucanie sugestii, pełna treść w historii, przyciski przepływu po prawej, bezpieczne zamykanie okien | (link po utworzeniu) | do przeglądu |
+| 5 | Odpowiedź na przegląd iteracji 4: administrator systemu i panel zespołu (ADR-16), brakujące powiązania i odrzucanie sugestii, pełna treść w historii, przyciski przepływu po prawej, bezpieczne zamykanie okien | [PR 6](https://github.com/jakubr99/AnalystWorkbench/pull/6) | do przeglądu |
 
 ## Backlog uwag
 
