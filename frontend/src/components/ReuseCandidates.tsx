@@ -26,7 +26,7 @@ export function ReuseCandidates({
 }: {
   projectId?: string;
   canCreate: boolean;
-  onOpen: (id: string) => void;
+  onOpen: (id: string, ac?: number) => void;
   onCreateRule: (title: string, storyIds: string[]) => void;
 }) {
   const candidates = useReuseCandidates(projectId);
@@ -68,7 +68,7 @@ function CandidateCard({
   c: Candidate;
   projectId: string;
   canCreate: boolean;
-  onOpen: (id: string) => void;
+  onOpen: (id: string, ac?: number) => void;
   onCreateRule: (title: string, storyIds: string[]) => void;
 }) {
   const link = useCreateRelation();
@@ -146,10 +146,21 @@ function CandidateCard({
         </div>
       )}
       {canCreate && !dismissing && c.kind === "library_match" && c.linked && (
-        <p className="muted small">
-          Powiązanie z {lib!.key} już istnieje — popraw wartość w storce lub w {lib!.key}, a jeśli różnica jest celowa, odrzuć
-          sugestię.
-        </p>
+        <>
+          <p className="muted small">
+            Powiązanie z {lib!.key} już istnieje — popraw wartość w storce lub w {lib!.key}, a jeśli różnica jest celowa,
+            odrzuć sugestię.
+          </p>
+          {c.value_conflict.length > 0 && (
+            <div className="row">
+              {c.occurrences.map((o) => (
+                <button key={`${o.story.id}-${o.index}`} className="btn sm" onClick={() => onOpen(o.story.id, o.index + 1)}>
+                  Popraw wartość w storce {o.story.key}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
       )}
       {dismissing && (
         <form

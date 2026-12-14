@@ -83,7 +83,6 @@ test("administrator: przestrzeń, projekt i proces w drzewie, lider przy procesi
 
 test("administrator wycofuje pustą przestrzeń i może ją przywrócić", async ({ page }) => {
   await loginAs(page, "admin@bank.example.com");
-  page.on("dialog", (d) => d.accept());
   await page.goto("/ustawienia");
   await page.getByRole("button", { name: "+ Nowa przestrzeń" }).click();
   await page.getByRole("form", { name: "Nowa przestrzeń" }).getByLabel("Nazwa przestrzeni").fill("Próba");
@@ -91,6 +90,7 @@ test("administrator wycofuje pustą przestrzeń i może ją przywrócić", async
   const ws = page.getByRole("region", { name: "Przestrzeń Próba" });
   await expect(ws.getByRole("button", { name: "Wycofaj przestrzeń" })).toBeEnabled();
   await ws.getByRole("button", { name: "Wycofaj przestrzeń" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Wycofaj", exact: true }).click();
   await expect(node(page, /^Próba/)).toHaveCount(0);
 
   await page.getByLabel("pokaż wycofane").check();
@@ -102,4 +102,37 @@ test("administrator wycofuje pustą przestrzeń i może ją przywrócić", async
   // przestrzeń z projektami nie może zostać wycofana
   await node(page, /^Departament Kredytów Detalicznych/).click();
   await expect(page.getByRole("region", { name: "Przestrzeń Departament Kredytów Detalicznych" }).getByRole("button", { name: "Wycofaj przestrzeń" })).toBeDisabled();
+});
+
+test("poprawki 0.7.2: klucz projektu ze znakiem „_”, komunikat po polsku, potwierdzenie w oknie aplikacji (uwagi 54, 56)", async ({ page }) => {
+  await loginAs(page, "admin@bank.example.com");
+  let nativeDialogs = 0;
+  page.on("dialog", (d) => {
+    nativeDialogs++;
+    void d.dismiss();
+  });
+  await page.goto("/ustawienia");
+  await page.getByRole("button", { name: "+ Nowa przestrzeń" }).click();
+  await page.getByRole("form", { name: "Nowa przestrzeń" }).getByLabel("Nazwa przestrzeni").fill("Kontrola");
+  await page.getByRole("button", { name: "Utwórz przestrzeń" }).click();
+  const ws = page.getByRole("region", { name: "Przestrzeń Kontrola" });
+
+  await ws.getByRole("button", { name: "+ Nowy projekt" }).click();
+  await ws.getByLabel("Klucz").fill("KART-1");
+  await ws.getByLabel("Nazwa projektu").fill("Karty");
+  await ws.getByRole("button", { name: "Utwórz projekt" }).click();
+  await expect(ws.locator(".error")).toContainText("Klucz może zawierać wielkie litery");
+  await expect(ws.locator(".error")).not.toContainText("pattern");
+  await shot(page, "04-klucz-projektu-komunikat");
+  await ws.getByLabel("Klucz").fill("KART_ONLINE");
+  await ws.getByRole("button", { name: "Utwórz projekt" }).click();
+  await expect(page.getByRole("region", { name: "Projekt KART_ONLINE" })).toBeVisible();
+
+  await page.getByRole("button", { name: "+ Nowa przestrzeń" }).click();
+  await page.getByRole("form", { name: "Nowa przestrzeń" }).getByLabel("Nazwa przestrzeni").fill("Pusta");
+  await page.getByRole("button", { name: "Utwórz przestrzeń" }).click();
+  await page.getByRole("region", { name: "Przestrzeń Pusta" }).getByRole("button", { name: "Wycofaj przestrzeń" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Wycofać przestrzeń „Pusta”?");
+  await shot(page, "05-potwierdzenie-w-oknie");
+  expect(nativeDialogs).toBe(0);
 });

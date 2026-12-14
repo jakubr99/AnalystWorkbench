@@ -73,6 +73,10 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 51 | 2026-12-14 | Pytanie: czym jest przestrzeń „As”? Odpowiedź: próbna przestrzeń założona ręcznie na demo; bez wskazania lidera system czynił liderem zakładającego (użytkownika trybu deweloperskiego). Teraz przestrzeń powstaje bez lidera, a pustą przestrzeń administrator wycofuje (i może przywrócić) zamiast usuwać — dziennik audytu jest tylko do dopisywania | pytanie z przeglądu iteracji 5 | zrobiona (iteracja 6) |
 | 52 | 2026-12-14 | Historia (zakładka Historia zmian w artefakcie): wpisy ucięte wielokropkiem dalej bez „rozwiń” — dotyczyło wpisów zapisanych przed iteracją 5 (bez pełnej treści); odczyt historii odtwarza ją teraz z pytań, wpisów wątku i notatek | rozmowa | zrobiona (0.7.1) |
 | 53 | 2026-12-14 | Lider zespołu widzi wszystkie propozycje do biblioteki w przestrzeni; analityk tylko te, które dotyczą jego storek (właściciel storki) → uzupełnienie ADR-16; odrzucone sugestie osobiste, lider widzi wszystkie (osoba + data) | rozmowa | zrobiona (0.7.1) |
+| 54 | 2026-12-14 | Klucz projektu: komunikat walidacji był wyrażeniem regularnym, a znak „_” był blokowany (w procesie przechodzi) → klucz może zawierać „_”; błędy walidacji (422) mają polskie, biznesowe komunikaty w całym API | rozmowa (zrzut ekranu) | zrobiona (0.7.2) |
+| 55 | 2026-12-14 | „Rozwiń” w historii otwierało osobne pole z tekstem; ma rozszerzać wpis w miejscu, do kolejnych linii | rozmowa (zrzut ekranu) | zrobiona (0.7.2) |
+| 56 | 2026-12-14 | Okna przeglądarkowe (confirm/alert) przy usuwaniu i zamykaniu z niezapisanymi zmianami → wspólne okno potwierdzenia w aplikacji (`ConfirmDialog`); zasada: żadnych komunikatów przeglądarkowych | rozmowa (zrzut ekranu) | zrobiona (0.7.2) |
+| 57 | 2026-12-14 | Karta „Treść podobna do R-xx” z istniejącym powiązaniem i różnymi wartościami: przycisk „Popraw wartość w storce” otwiera storkę z podświetlonym kryterium (bez automatycznej zmiany) | rozmowa | zrobiona (0.7.2) |
 
 ## Iteracja 1 — jak sprawdzić
 

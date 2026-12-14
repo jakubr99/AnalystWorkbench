@@ -4,6 +4,7 @@ import type { Schemas } from "../api/client";
 import { useMe, useMembers, useProcesses, useProjects, useRemoveMember, useSetMember } from "../api/hooks";
 import { Avatar } from "../components/Avatar";
 import { useMyRole } from "../lib/context";
+import { confirmDialog } from "../components/ConfirmDialog";
 import { ROLE_LABEL } from "../lib/labels";
 import { ProcessLead, ProcessSteps } from "./Admin";
 
@@ -81,7 +82,14 @@ export function Team() {
                 className="btn sm danger"
                 aria-label={`Usuń z zespołu: ${m.user.display_name}`}
                 disabled={remove.isPending}
-                onClick={() => window.confirm(`Usunąć ${m.user.display_name} z zespołu? Jego storki i historia zostają.`) && remove.mutate(m.user.id)}
+                onClick={async () =>
+                  (await confirmDialog({
+                    title: `Usunąć ${m.user.display_name} z zespołu?`,
+                    message: "Jego storki i historia zostają.",
+                    confirmLabel: "Usuń z zespołu",
+                    danger: true,
+                  })) && remove.mutate(m.user.id)
+                }
               >
                 Usuń
               </button>
