@@ -106,23 +106,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/workspaces": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Struktura wszystkich przestrzeni (administrator) */
-        get: operations["admin_workspaces_api_v1_admin_workspaces_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/workspaces/{workspace_id}": {
         parameters: {
             query?: never;
@@ -132,6 +115,24 @@ export interface paths {
         };
         /** Get Workspace */
         get: operations["get_workspace_api_v1_workspaces__workspace_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Zmień nazwę przestrzeni albo ją wycofaj (administrator) */
+        patch: operations["update_workspace_api_v1_workspaces__workspace_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Struktura wszystkich przestrzeni (administrator) */
+        get: operations["admin_workspaces_api_v1_admin_workspaces_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -245,6 +246,23 @@ export interface paths {
         head?: never;
         /** Zmień nazwę lub opis procesu */
         patch: operations["update_process_api_v1_processes__process_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/processes/{process_id}/lead": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Wskaż lidera procesu (administrator lub lider zespołu) */
+        put: operations["set_process_lead_api_v1_processes__process_id__lead_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/processes/{process_id}/steps": {
@@ -810,6 +828,11 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
             /** Owners */
             owners: components["schemas"]["UserOut"][];
             /** Member Count */
@@ -1185,6 +1208,16 @@ export interface components {
              */
             steps: components["schemas"]["StepIn"][];
         };
+        /**
+         * ProcessLeadSet
+         * @description Lider procesu; `email` puste = proces bez lidera.
+         */
+        ProcessLeadSet: {
+            /** Email */
+            email?: string | null;
+            /** Display Name */
+            display_name?: string | null;
+        };
         /** ProcessOut */
         ProcessOut: {
             /**
@@ -1201,6 +1234,7 @@ export interface components {
             name: string;
             /** Description */
             description: string | null;
+            lead?: components["schemas"]["UserOut"] | null;
             /**
              * Created At
              * Format: date-time
@@ -1703,7 +1737,7 @@ export interface components {
             slug: string;
             /**
              * Owner Email
-             * @description Lider zespołu (właściciel); domyślnie tworzący
+             * @description Lider zespołu (właściciel). Bez niego przestrzeń nie ma zespołu (liderzy przy procesach)
              */
             owner_email?: string | null;
             /** Owner Name */
@@ -1726,6 +1760,16 @@ export interface components {
              */
             created_at: string;
             role?: components["schemas"]["Role"] | null;
+        };
+        /** WorkspaceUpdate */
+        WorkspaceUpdate: {
+            /** Name */
+            name?: string | null;
+            /**
+             * Archived
+             * @description Wycofanie przestrzeni — tylko bez aktywnych projektów
+             */
+            archived?: boolean | null;
         };
     };
     responses: never;
@@ -1884,38 +1928,6 @@ export interface operations {
             };
         };
     };
-    admin_workspaces_api_v1_admin_workspaces_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "x-user-email"?: string | null;
-                "x-user-name"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AdminWorkspaceOut"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_workspace_api_v1_workspaces__workspace_id__get: {
         parameters: {
             query?: never;
@@ -1937,6 +1949,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_workspace_api_v1_workspaces__workspace_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_workspaces_api_v1_admin_workspaces_get: {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+            };
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminWorkspaceOut"][];
                 };
             };
             /** @description Validation Error */
@@ -2322,6 +2406,44 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ProcessUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_process_lead_api_v1_processes__process_id__lead_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                process_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProcessLeadSet"];
             };
         };
         responses: {

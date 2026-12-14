@@ -323,7 +323,7 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
     project = Project(workspace_id=ws.id, key="KRED", name="Cyfrowy kredyt gotówkowy")
     session.add(project)
     session.flush()
-    process = Process(project_id=project.id, name="Wniosek kredytowy online")
+    process = Process(project_id=project.id, name="Wniosek kredytowy online", lead_id=lead.id)
     process.steps = [ProcessStep(code=c, name=n, position=i) for i, (c, n) in enumerate(STEPS)]
     session.add(process)
     session.flush()

@@ -232,15 +232,25 @@
         }
       }
     },
-    "/api/v1/admin/workspaces": {
-      "get": {
+    "/api/v1/workspaces/{workspace_id}": {
+      "patch": {
         "tags": [
           "Przestrzenie robocze",
           "Administracja"
         ],
-        "summary": "Struktura wszystkich przestrzeni (administrator)",
-        "operationId": "admin_workspaces_api_v1_admin_workspaces_get",
+        "summary": "Zmień nazwę przestrzeni albo ją wycofaj (administrator)",
+        "operationId": "update_workspace_api_v1_workspaces__workspace_id__patch",
         "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Workspace Id"
+            }
+          },
           {
             "name": "x-user-email",
             "in": "header",
@@ -274,17 +284,23 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceUpdate"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AdminWorkspaceOut"
-                  },
-                  "title": "Response Admin Workspaces Api V1 Admin Workspaces Get"
+                  "$ref": "#/components/schemas/WorkspaceOut"
                 }
               }
             }
@@ -300,9 +316,7 @@
             }
           }
         }
-      }
-    },
-    "/api/v1/workspaces/{workspace_id}": {
+      },
       "get": {
         "tags": [
           "Przestrzenie robocze"
@@ -360,6 +374,86 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorkspaceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/workspaces": {
+      "get": {
+        "tags": [
+          "Przestrzenie robocze",
+          "Administracja"
+        ],
+        "summary": "Struktura wszystkich przestrzeni (administrator)",
+        "operationId": "admin_workspaces_api_v1_admin_workspaces_get",
+        "parameters": [
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Archived"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminWorkspaceOut"
+                  },
+                  "title": "Response Admin Workspaces Api V1 Admin Workspaces Get"
                 }
               }
             }
@@ -1239,6 +1333,91 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ProcessUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/processes/{process_id}/lead": {
+      "put": {
+        "tags": [
+          "Projekty i procesy"
+        ],
+        "summary": "Wskaż lidera procesu (administrator lub lider zespołu)",
+        "operationId": "set_process_lead_api_v1_processes__process_id__lead_put",
+        "parameters": [
+          {
+            "name": "process_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Process Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessLeadSet"
               }
             }
           }
@@ -4390,6 +4569,11 @@
             "type": "string",
             "title": "Slug"
           },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived",
+            "default": false
+          },
           "owners": {
             "items": {
               "$ref": "#/components/schemas/UserOut"
@@ -5463,6 +5647,37 @@
         ],
         "title": "ProcessCreate"
       },
+      "ProcessLeadSet": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "title": "ProcessLeadSet",
+        "description": "Lider procesu; `email` puste = proces bez lidera."
+      },
       "ProcessOut": {
         "properties": {
           "id": {
@@ -5489,6 +5704,16 @@
               }
             ],
             "title": "Description"
+          },
+          "lead": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "type": "string",
@@ -6789,7 +7014,7 @@
               }
             ],
             "title": "Owner Email",
-            "description": "Lider zespołu (właściciel); domyślnie tworzący"
+            "description": "Lider zespołu (właściciel). Bez niego przestrzeń nie ma zespołu (liderzy przy procesach)"
           },
           "owner_name": {
             "anyOf": [
@@ -6850,6 +7075,37 @@
           "created_at"
         ],
         "title": "WorkspaceOut"
+      },
+      "WorkspaceUpdate": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived",
+            "description": "Wycofanie przestrzeni — tylko bez aktywnych projektów"
+          }
+        },
+        "type": "object",
+        "title": "WorkspaceUpdate"
       }
     }
   }

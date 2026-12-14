@@ -11,12 +11,15 @@ from app.api.deps import (
     _get_or_404,
     load_process,
     load_project,
+    require_process_editor,
     require_role,
     require_structure_admin,
+    require_team_manager,
 )
 from app.models import Process, ProcessStep, Project, Role, Workspace
 from app.schemas import (
     ProcessCreate,
+    ProcessLeadSet,
     ProcessOut,
     ProcessUpdate,
     ProjectCreate,
@@ -26,7 +29,7 @@ from app.schemas import (
     StepOut,
     StepUpdate,
 )
-from app.services import audit
+from app.services import audit, team
 
 router = APIRouter(tags=["Projekty i procesy"])
 
@@ -121,11 +124,48 @@ def get_process(process_id: uuid.UUID, session: SessionDep, user: UserDep):
     return process
 
 
-def _structure_process(session, user, process_id: uuid.UUID) -> tuple[Process, Project]:
+def _structure_process(session, user, process_id: uuid.UUID, *, lead_allowed: bool = False) -> tuple[Process, Project]:
+    """Proces do zmiany struktury: administrator; kroki — także lider procesu (ADR-17)."""
     process = _get_or_404(session, Process, process_id)
     project = session.get(Project, process.project_id)
-    require_structure_admin(session, user, project.workspace_id)
+    if lead_allowed:
+        require_process_editor(session, user, process, project.workspace_id)
+    else:
+        require_structure_admin(session, user, project.workspace_id)
     return process, project
+
+
+@router.put(
+    "/processes/{process_id}/lead",
+    response_model=ProcessOut,
+    summary="Wskaż lidera procesu (administrator lub lider zespołu)",
+)
+def set_process_lead(process_id: uuid.UUID, body: ProcessLeadSet, session: SessionDep, user: UserDep):
+    process = _get_or_404(session, Process, process_id)
+    project = session.get(Project, process.project_id)
+    require_team_manager(session, user, project.workspace_id)
+    lead = team.user_by_email(session, body.email, body.display_name) if body.email else None
+    if (lead.id if lead else None) == process.lead_id:
+        return process
+    process.lead_id = lead.id if lead else None
+    joined = team.ensure_leader(session, project.workspace_id, lead) if lead else False
+    session.flush()
+    session.refresh(process)
+    summary = (
+        f"Proces „{process.name}”: lider — {lead.display_name}" + (" (dodany do zespołu jako lider)" if joined else "")
+        if lead
+        else f"Proces „{process.name}”: bez lidera"
+    )
+    audit.record(
+        session,
+        workspace_id=project.workspace_id,
+        actor=user,
+        action="process.lead_set",
+        entity_type="process",
+        entity_id=process.id,
+        summary=summary,
+    )
+    return process
 
 
 @router.patch("/processes/{process_id}", response_model=ProcessOut, summary="Zmień nazwę lub opis procesu")
@@ -149,7 +189,7 @@ def update_process(process_id: uuid.UUID, body: ProcessUpdate, session: SessionD
 
 @router.post("/processes/{process_id}/steps", response_model=StepOut, status_code=status.HTTP_201_CREATED)
 def add_step(process_id: uuid.UUID, body: StepCreate, session: SessionDep, user: UserDep):
-    process, project = _structure_process(session, user, process_id)
+    process, project = _structure_process(session, user, process_id, lead_allowed=True)
     if any(s.code == body.code for s in process.steps):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Krok „{body.code}” już istnieje w procesie.")
     count = session.scalar(select(func.count()).select_from(ProcessStep).where(ProcessStep.process_id == process.id))
@@ -175,7 +215,7 @@ def add_step(process_id: uuid.UUID, body: StepCreate, session: SessionDep, user:
 @router.patch("/steps/{step_id}", response_model=StepOut)
 def update_step(step_id: uuid.UUID, body: StepUpdate, session: SessionDep, user: UserDep):
     step = _get_or_404(session, ProcessStep, step_id)
-    _, project = _structure_process(session, user, step.process_id)
+    _, project = _structure_process(session, user, step.process_id, lead_allowed=True)
     changes = body.model_dump(exclude_unset=True)
     if "position" in changes and changes["position"] != step.position:
         siblings = session.scalars(

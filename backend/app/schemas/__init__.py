@@ -35,8 +35,16 @@ class UserOut(ORM):
 class WorkspaceCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     slug: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9][a-z0-9-]*$")
-    owner_email: EmailStr | None = Field(default=None, description="Lider zespołu (właściciel); domyślnie tworzący")
+    owner_email: EmailStr | None = Field(
+        default=None,
+        description="Lider zespołu (właściciel). Bez niego przestrzeń nie ma zespołu (liderzy przy procesach)",
+    )
     owner_name: str | None = Field(default=None, max_length=200)
+
+
+class WorkspaceUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    archived: bool | None = Field(default=None, description="Wycofanie przestrzeni — tylko bez aktywnych projektów")
 
 
 class WorkspaceOut(ORM):
@@ -121,8 +129,16 @@ class ProcessOut(ORM):
     project_id: uuid.UUID
     name: str
     description: str | None
+    lead: UserOut | None = None
     created_at: datetime
     steps: list[StepOut]
+
+
+class ProcessLeadSet(BaseModel):
+    """Lider procesu; `email` puste = proces bez lidera."""
+
+    email: EmailStr | None = None
+    display_name: str | None = Field(default=None, max_length=200)
 
 
 class ProcessUpdate(BaseModel):
@@ -140,6 +156,7 @@ class AdminWorkspaceOut(BaseModel):
     id: uuid.UUID
     name: str
     slug: str
+    archived: bool = False
     owners: list[UserOut]
     member_count: int
     projects: list[AdminProjectOut]
