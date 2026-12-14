@@ -21,10 +21,10 @@ projects ─── reuse_dismissals
 | Tabela | Klucz naturalny / ograniczenia | Uwagi |
 |---|---|---|
 | `users` | `email` unikalny | Tworzony automatycznie przy pierwszym żądaniu w trybie `dev`; `is_admin` — administrator systemu (ADR-16), także z `AWB_ADMIN_EMAILS` |
-| `workspaces` | `slug` unikalny | Przestrzeń robocza — granica uprawnień |
+| `workspaces` | `slug` unikalny | Przestrzeń robocza — granica uprawnień; `archived` — wycofana (ADR-17): znika z list, zostaje w historii (audyt jest tylko do dopisywania, więc bez usuwania) |
 | `memberships` | PK (`workspace_id`, `user_id`) | `role`: viewer / contributor / analyst / owner (lider zespołu); przestrzeń musi mieć co najmniej jednego lidera |
 | `projects` | (`workspace_id`, `key`) | `key` np. `KRED`; `archived` |
-| `processes`, `process_steps` | krok: (`process_id`, `code`) | Kroki uporządkowane `position` |
+| `processes`, `process_steps` | krok: (`process_id`, `code`) | Kroki uporządkowane `position`; `processes.lead_id` → `users` (`SET NULL`) — lider procesu (ADR-17), w zespole przestrzeni ma rolę `owner` |
 | `artifacts` | (`workspace_id`, `key`); (`workspace_id`, `source_system`, `external_id`) unikalny, gdy `external_id` niepusty | Stan bieżący węzła grafu: `type`, `status`, `owner_id`, `step_id`, `category`, `current_version`, `review_required` |
 | `artifact_versions` | (`artifact_id`, `version`) | Treść: `title`, `body` (HTML), `attributes` (JSONB, np. `acceptance_criteria`, `sprint`), `origin`, `change_note` |
 | `artifact_notes` | — | Ręczne notatki, niezależne od wersji |
@@ -56,6 +56,8 @@ Słownik adresatów pytań (`QUESTION_ADDRESSEES`) to lista w kodzie, nie enum w
 
 - **Wersjonowanie:** `CONTENT_FIELDS = title, body, attributes` tworzą nową wersję; `META_FIELDS = status, step_id, owner_id, category` — nie. `artifacts.title` to kopia tytułu bieżącej wersji.
 - **Aktualność:** po nowej wersji celu relacje zależności z `target_version_at_link < current_version` → `suspect`; artefakty zależne (do głębokości `AWB_FRESHNESS_PROPAGATION_DEPTH`) → `review_required = true`, zarchiwizowane pomijane. „Potwierdź aktualność” (`/review`) zeruje flagę i odświeża `target_version_at_link`.
+- **Lider procesu (ADR-17):** `PUT /processes/{id}/lead` ustawia `lead_id` i dodaje osobę do zespołu przestrzeni z rolą `owner` (albo podnosi jej rolę). Dopóki osoba prowadzi jakikolwiek proces w przestrzeni, nie można jej usunąć z zespołu ani obniżyć roli (409, `services/team.keep_process_leads`). Migracja `lider_procesu_i_archiwum_przestrzeni` uzupełniła istniejące procesy liderem zespołu przestrzeni (pierwszy alfabetycznie).
+- **Wycofanie przestrzeni:** `archived = true` tylko gdy wszystkie projekty są zarchiwizowane (409 w przeciwnym razie); wycofana przestrzeń nie występuje w `/me`, w `/admin/workspaces` — tylko z `include_archived`. Przestrzeń bez wskazanego lidera powstaje bez członkostw.
 - **Status domyślny:** storka `draft`, pozostałe typy `active`.
 - **Definition of Ready:** storki z niezamkniętymi pytaniami (`OPEN_QUESTION_STATUSES`) lub `review_required` nie można zatwierdzić.
 

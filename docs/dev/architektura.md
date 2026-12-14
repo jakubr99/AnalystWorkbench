@@ -38,9 +38,10 @@ Serwisy:
 | `services/questions.py` | Pytania do biznesu w storkach, wpisy w wątku, słownik adresatów |
 | `services/graph.py` | Otoczenie artefaktu, graf projektu, kandydaci do biblioteki (skrypt, bez AI — ADR-15), w tym brakujące powiązania i odciski odrzuconych sugestii |
 | `services/content.py` | Oczyszczanie HTML treści (`sanitize_html`) |
-| `services/audit.py` | `record()` — jedyny sposób zapisu; `to_out()` — odczyt historii (uzupełnia `full_text` starych wpisów) do dziennika |
+| `services/team.py` | Zespół i liderzy procesów (ADR-17): `user_by_email`, `ensure_leader` (rola lidera po wskazaniu lidera procesu), `keep_process_leads` (nie usuwaj / nie degraduj lidera procesu), `keep_an_owner` |
+| `services/audit.py` | `record()` — jedyny sposób zapisu do dziennika; `to_out()` — odczyt historii (uzupełnia `full_text` starych wpisów) |
 
-Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (`/me`, przestrzenie, `/admin/workspaces`, zespół: członkowie, role, usuwanie), `projects` (projekty, procesy, kroki — zmiany tylko administrator), `artifacts` (artefakty, wersje, historia, notatki, przegląd, wpływ, relacje), `workflow` (statusy, pytania, słowniki, pliki), `graph` (mapa, kandydaci, odrzucone sugestie), `audit` (historia przestrzeni).
+Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (`/me`, przestrzenie z `PATCH` nazwy i wycofania, `/admin/workspaces`, zespół: członkowie, role, usuwanie), `projects` (projekty, procesy, kroki, `PUT /processes/{id}/lead` — zmiany struktury administrator, kroki także lider procesu), `artifacts` (artefakty, wersje, historia, notatki, przegląd, wpływ, relacje), `workflow` (statusy, pytania, słowniki, pliki), `graph` (mapa, kandydaci, odrzucone sugestie), `audit` (historia przestrzeni).
 
 ### Przebieg żądania zmieniającego dane
 
@@ -75,7 +76,7 @@ Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (`/me`, p
 | `lib/navigation.ts`, `history.ts`, `text.ts`, `theme.ts`, `unsaved.ts` | Pomocnicze: adresy, opisy historii, tekst, motyw, ostrzeżenie przed zamknięciem okna z niezapisanymi zmianami |
 | `styles.css` | Jeden arkusz; kolory jako zmienne CSS `light-dark(...)` (motyw jasny / ciemny) |
 
-Trasy (`App.tsx`): `/w/:workspaceId` → `/p/:projectId` → `proc/:processId` (tablica), oraz `historia`, `aktualizacja`, `pytania`, `biblioteka`, `mapa`, `zespol` (panel lidera, `pages/Team.tsx`); `/ustawienia` — panel administratora (`pages/Admin.tsx`: przestrzenie, projekty, procesy z krokami). Panel artefaktu otwiera parametr `?a=<id>` na dowolnym ekranie. Ścieżki w adresach są po polsku.
+Trasy (`App.tsx`): `/w/:workspaceId` → `/p/:projectId` → `proc/:processId` (tablica), oraz `historia`, `aktualizacja`, `pytania`, `biblioteka`, `mapa`, `zespol` (panel lidera, `pages/Team.tsx`); `/ustawienia` — panel administratora (`pages/Admin.tsx`: drzewo Przestrzeń → Projekt → Proces i szczegóły zaznaczonego elementu — ścieżka, lider procesu, kroki; przełącznik „pokaż wycofane”). Ekran Zespół ma sekcję „Procesy i ich liderzy” (komponenty `ProcessLead` i `ProcessSteps` wspólne z `Admin.tsx`). Panel artefaktu otwiera parametr `?a=<id>` na dowolnym ekranie. Ścieżki w adresach są po polsku.
 
 ### Gdzie dodać nową funkcję we froncie
 

@@ -126,7 +126,7 @@ def test_missing_link_and_dismissal(owner, project, make_artifact):
 
 
 def test_history_restores_full_text_of_old_truncated_entries(owner, make_artifact):
-    """Wpisy sprzed zapisu `full_text` (stare bazy) dostają pełną treść przy odczycie historii (uwaga 49)."""
+    """Wpisy sprzed zapisu `full_text` (stare bazy) dostają pełną treść przy odczycie historii (uwaga 52)."""
     from sqlalchemy import text as sql
 
     from app.db import engine
@@ -151,7 +151,7 @@ def test_history_restores_full_text_of_old_truncated_entries(owner, make_artifac
 
 
 def test_reuse_candidates_visibility_by_role(owner, workspace, project, make_artifact, as_user):
-    """Lider zespołu widzi wszystkie propozycje do biblioteki, analityk tylko te z własnych storek (uwaga 50)."""
+    """Lider zespołu widzi wszystkie propozycje do biblioteki, analityk tylko te z własnych storek (uwaga 53)."""
     ws = workspace["id"]
     owner.put(f"/workspaces/{ws}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"})
     owner.put(f"/workspaces/{ws}/members", 200, json={"email": "jan@bank.example.com", "role": "analyst"})

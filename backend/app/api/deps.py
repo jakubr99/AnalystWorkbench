@@ -82,6 +82,17 @@ def require_structure_admin(session: Session, user: User, workspace_id: uuid.UUI
     require_admin(user)
 
 
+def require_process_editor(session: Session, user: User, process: Process, workspace_id: uuid.UUID) -> None:
+    """Kroki procesu zmienia administrator albo lider tego procesu (ADR-17), o ile należy do zespołu przestrzeni."""
+    if user.is_admin:
+        return
+    require_role(session, user, workspace_id, Role.viewer)
+    if process.lead_id != user.id:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Kroki procesu zmienia administrator systemu albo lider tego procesu."
+        )
+
+
 def require_team_manager(session: Session, user: User, workspace_id: uuid.UUID) -> None:
     """Zespół przestrzeni konfiguruje jej właściciel (lider zespołu) albo administrator."""
     if user.is_admin:
