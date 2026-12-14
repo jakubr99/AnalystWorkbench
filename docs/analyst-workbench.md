@@ -1,7 +1,7 @@
 # Analyst Workbench — żywy model wymagań wspierany przez AI
 
 > **Projekt zaliczeniowy** — szkolenie *AI-First Analityk Architekt*, wariant B (Aplikacja)
-> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.8 (2026-12-08)
+> **Autor:** _[imię i nazwisko]_ · **Realizacja:** samodzielna · **Wersja dokumentu:** 0.9 (2026-12-14)
 > **Skille i przykładowe wyniki:** katalogi `skills/` i `examples/` w repozytorium projektu
 > **Prototyp:** https://claude.ai/artifact/4f3xK7WFusoxrJCAw31jGy (kod: `prototype/index.html`)
 
@@ -805,6 +805,11 @@ Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wy
 - **Decyzja:** (1) wszystko, co da się policzyć regułą, liczy kod deterministyczny — aktualność, analiza wpływu, Definition of Ready, graf powiązań, kandydaci do biblioteki (podobieństwo zdań: wspólne rdzenie słów, porównanie wartości liczbowych), zużycie tokenów; (2) model językowy dostaje tylko to, co wymaga języka lub oceny — i to na wejściu już zawężonym przez skrypt (np. skrypt znajduje powtórzenia, model proponuje treść reguły); (3) operacje AI są skillami w potoku (skrypt zbiera kontekst → jedno wywołanie modelu → walidacja wyniku → propozycja do akceptacji analityka); (4) narzędzia (wyszukaj storki, pokaż regułę, analiza wpływu, dodaj propozycję) budujemy jako osobną warstwę — używa ich tryb MCP (sesja Claude Code działa wtedy jak agent sterowany przez analityka), a w trybie API ta sama warstwa pozwoli dodać „import pogłębiony” z pętlą agenta, gdy projekt przestanie mieścić się w jednym kontekście; (5) żaden automat nie zmienia modelu wymagań bez akceptacji człowieka.
 - **Konsekwencje:** ➕ niższy koszt i powtarzalne wyniki, łatwe testy (wyniki skryptów sprawdzają testy automatyczne), zrozumiały ślad audytowy, gotowość na agenta bez przebudowy; ➖ heurystyki skryptów (np. podobieństwo zdań) mogą przeoczyć parafrazy — wtedy pomaga model jako drugi krok; agent w trybie API dopiero w iteracji z AI przez API.
 
+### ADR-16: Administrator systemu i lider zespołu — rozdzielenie struktury od zespołu
+- **Kontekst:** dotąd każdy analityk mógł zakładać projekty i procesy, a nowych przestrzeni nie dało się założyć z interfejsu; brakowało też panelu zespołu. W banku struktura pracy (departamenty, projekty, procesy) jest decyzją organizacyjną, a skład zespołu — decyzją jego lidera.
+- **Decyzja:** dwie role o różnym zasięgu. **Administrator systemu** (flaga użytkownika, nadawana też konfiguracją `AWB_ADMIN_EMAILS` przy nowej instalacji) zakłada przestrzenie — wskazując ich lidera — oraz projekty i procesy z krokami; nie widzi treści przestrzeni (storek, biblioteki, pytań), dopóki lider nie doda go do zespołu. **Lider zespołu** (rola „właściciel” w przestrzeni) dodaje osoby, zmienia ich role i usuwa z zespołu; przestrzeń musi mieć co najmniej jednego lidera. Pozostałe role bez zmian (analityk, kontrybutor, czytelnik). Każda zmiana struktury i zespołu trafia do historii.
+- **Konsekwencje:** ➕ zasada najmniejszych uprawnień i rozdział obowiązków (administrator nie czyta wymagań, lider nie przebudowuje struktury), czytelny ślad audytowy; ➖ zmiana kroków procesu wymaga administratora — jeśli w praktyce będzie to wąskie gardło, uprawnienie można przekazać liderom; przy logowaniu OIDC role administratora warto mapować z grup katalogu (np. Entra ID).
+
 ---
 
 ## 9. Ryzyka i ograniczenia
@@ -864,10 +869,10 @@ Aplikacja jest budowana jako fundament pod użycie produkcyjne, **iteracyjnie**:
 | **1. Interfejs na prawdziwym API** | Aplikacja React: wybór przestrzeni/projektu/procesu, tablica procesu, szczegóły artefaktu z wersjami i relacjami, edycja i dodawanie storek, przegląd aktualności, analiza wpływu, historia, role w interfejsie; front serwowany przez backend (jeden obraz, ADR-10); testy end-to-end w przeglądarce | ✅ gotowe |
 | **2. Odpowiedź na przegląd iteracji 1** | Wersja systemu w stopce i `CHANGELOG.md`, przełącznik motywu i odświeżony wygląd, historia zmian artefaktu (automatyczna, „było → jest”) i notatki (ręczne), dodawanie/usuwanie powiązań, widoki tablicy (kroki / sprinty / linia), biblioteka projektu z kategoriami (ADR-12), tworzenie dowolnych artefaktów, wyodrębnianie reguł z kryteriów akceptacji; baza demo w Neon | ✅ gotowe |
 | **3. Odpowiedź na przegląd iteracji 2** | Przepływ statusów storki z kontrolą Definition of Ready, pytania do biznesu per storka (statusy, wątek wpisów, widok zbiorczy), edytor treści z formatowaniem, tabelami i grafikami (ADR-14), menu użytkownika, zwarta historia ze stronicowaniem, „Do aktualizacji” | ✅ gotowe |
-| **4. Porządki i mapa powiązań** | Odpowiedź na przegląd iteracji 3: mapa powiązań (w artefakcie i dla projektu), kandydaci do biblioteki wykrywani skryptem (ADR-15), rozdzielone dodawanie storek i elementów biblioteki z powiązaniem ze storkami, adresaci pytań ze słownika (wielowybór), historia z „rozwiń” | ✅ gotowe (do przeglądu) |
-| **5. Import + AI (MCP)** | Import transkryptów i dokumentów jako skill w potoku (ADR-15); warstwa narzędzi dla trybu MCP; AI: transkrypt → propozycje storek i pytań do akceptacji, propozycja reguły dla kandydatów do biblioteki; skille jakości i spójności na danych aplikacji | planowany |
-| **6. Jira i Confluence** | Import istniejących storek, przekazywanie zatwierdzonych storek do Jiry i specyfikacji do Confluence, podgląd statusu realizacji (ADR-13) | planowany |
-| **7. AI przez API** | Analizy w tle, licznik tokenów z odpowiedzi API (deterministycznie), AI Coach, opcjonalny „import pogłębiony” z agentem (ADR-15), outbox i workery (ADR-04, ADR-09) | planowany |
+| **4. Porządki i mapa powiązań** | Odpowiedź na przegląd iteracji 3: mapa powiązań (w artefakcie i dla projektu), kandydaci do biblioteki wykrywani skryptem (ADR-15), rozdzielone dodawanie storek i elementów biblioteki z powiązaniem ze storkami, adresaci pytań ze słownika (wielowybór), historia z „rozwiń” | ✅ gotowe |
+| **5. Administracja i zespół** | Odpowiedź na przegląd iteracji 4: administrator systemu (przestrzenie, projekty, procesy z krokami) i panel zespołu lidera (ADR-16); kandydaci do biblioteki — brakujące powiązania i odrzucanie sugestii; pełna treść w historii; bezpieczne zamykanie okien | ✅ gotowe (do przeglądu) |
+| **6. Import + AI (MCP)** | Import transkryptów i dokumentów jako skill w potoku (ADR-15); warstwa narzędzi dla trybu MCP; AI: transkrypt → propozycje storek i pytań do akceptacji, propozycja reguły dla kandydatów do biblioteki; skille jakości i spójności na danych aplikacji | planowany |
+| **7. Jira + AI przez API** | Przekazywanie zatwierdzonych storek do Jiry (ADR-13); AI przez API z licznikiem tokenów (deterministycznie, ADR-15) — wersja odchudzona; Confluence, Coach i „import pogłębiony” z agentem — w miarę czasu | planowany |
 | **8. Szlif i oddanie** | Dokument do oddania, prezentacja, poprawki z backlogu | planowany |
 | **Później** | Eksport do Obsidiana (pliki Markdown z linkami), SharePoint/Teams, zewnętrzna baza jako źródło, logowanie OIDC, wdrożenie na infrastrukturze UE | backlog |
 

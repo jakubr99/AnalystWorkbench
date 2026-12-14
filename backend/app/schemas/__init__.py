@@ -29,11 +29,14 @@ class UserOut(ORM):
     id: uuid.UUID
     email: str
     display_name: str
+    is_admin: bool = False
 
 
 class WorkspaceCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     slug: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9][a-z0-9-]*$")
+    owner_email: EmailStr | None = Field(default=None, description="Lider zespołu (właściciel); domyślnie tworzący")
+    owner_name: str | None = Field(default=None, max_length=200)
 
 
 class WorkspaceOut(ORM):
@@ -120,6 +123,26 @@ class ProcessOut(ORM):
     description: str | None
     created_at: datetime
     steps: list[StepOut]
+
+
+class ProcessUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = None
+
+
+class AdminProjectOut(ProjectOut):
+    processes: list[ProcessOut] = []
+
+
+class AdminWorkspaceOut(BaseModel):
+    """Widok administratora: struktura przestrzeni bez treści (storek, biblioteki)."""
+
+    id: uuid.UUID
+    name: str
+    slug: str
+    owners: list[UserOut]
+    member_count: int
+    projects: list[AdminProjectOut]
 
 
 # ---------------------------------------------------------------- artefakty
@@ -390,9 +413,26 @@ class ReuseOccurrence(BaseModel):
 
 
 class ReuseCandidateOut(BaseModel):
-    kind: Literal["repeated", "library_match"]
+    kind: Literal["repeated", "library_match", "missing_link"]
+    fingerprint: str = Field(description="Odcisk sugestii — do odrzucenia („nie sugeruj więcej”)")
     text: str
     occurrences: list[ReuseOccurrence]
     library: ArtifactSummary | None = None
     linked: bool = False
     value_conflict: list[str] = []
+    suggested_relation: RelationType | None = None
+
+
+class ReuseDismiss(BaseModel):
+    fingerprint: str = Field(min_length=64, max_length=64)
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class ReuseDismissalOut(ORM):
+    id: uuid.UUID
+    kind: str
+    summary: str
+    reason: str | None
+    dismissed_by: uuid.UUID | None
+    dismissed_by_name: str | None = None
+    created_at: datetime

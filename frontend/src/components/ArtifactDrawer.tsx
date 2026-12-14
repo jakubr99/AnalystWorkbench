@@ -40,6 +40,7 @@ import { QuestionsPanel } from "./Questions";
 import { RichContent, RichEditor } from "./RichText";
 import { WorkflowBar } from "./Workflow";
 import { useOpenArtifact } from "../lib/navigation";
+import { confirmDiscard, hasUnsavedForm, UNSAVED_MSG } from "../lib/unsaved";
 
 type Tab = "relations" | "map" | "questions" | "history" | "notes" | "versions" | "impact";
 
@@ -48,6 +49,7 @@ export function ArtifactDrawer() {
   const [params, setParams] = useSearchParams();
   const id = params.get("a") ?? undefined;
   const close = () => {
+    if (hasUnsavedForm() && !window.confirm(UNSAVED_MSG)) return;
     const next = new URLSearchParams(params);
     next.delete("a");
     setParams(next);
@@ -681,10 +683,20 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
   const [note, setNote] = useState("");
   const update = useUpdateArtifact(a.id);
   const isStory = a.type === "story";
+  const dirty =
+    title !== a.title ||
+    body !== (a.body ?? "") ||
+    ac !== acceptanceCriteria(attrs).join("\n") ||
+    sprint !== (typeof attrs.sprint === "number" ? String(attrs.sprint) : "") ||
+    stepId !== (a.step_id ?? "") ||
+    ownerId !== (a.owner_id ?? "") ||
+    category !== (a.category ?? "") ||
+    note !== "";
 
   return (
     <form
       className="form"
+      data-dirty={dirty}
       onSubmit={(e) => {
         e.preventDefault();
         const attributes: Record<string, unknown> = { ...attrs };
@@ -779,7 +791,7 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
         <button className="btn pri" disabled={update.isPending}>
           Zapisz
         </button>
-        <button type="button" className="btn" onClick={onCancel}>
+        <button type="button" className="btn" onClick={() => confirmDiscard(dirty) && onCancel()}>
           Anuluj
         </button>
       </div>

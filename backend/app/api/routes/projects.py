@@ -5,11 +5,20 @@ import uuid
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import func, select
 
-from app.api.deps import SessionDep, UserDep, load_process, load_project, load_step, require_role
-from app.models import Process, ProcessStep, Project, Role
+from app.api.deps import (
+    SessionDep,
+    UserDep,
+    _get_or_404,
+    load_process,
+    load_project,
+    require_role,
+    require_structure_admin,
+)
+from app.models import Process, ProcessStep, Project, Role, Workspace
 from app.schemas import (
     ProcessCreate,
     ProcessOut,
+    ProcessUpdate,
     ProjectCreate,
     ProjectOut,
     ProjectUpdate,
@@ -33,7 +42,8 @@ def list_projects(workspace_id: uuid.UUID, session: SessionDep, user: UserDep, i
 
 @router.post("/workspaces/{workspace_id}/projects", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
 def create_project(workspace_id: uuid.UUID, body: ProjectCreate, session: SessionDep, user: UserDep):
-    require_role(session, user, workspace_id, Role.analyst)
+    _get_or_404(session, Workspace, workspace_id)
+    require_structure_admin(session, user, workspace_id)
     if session.scalar(select(Project.id).where(Project.workspace_id == workspace_id, Project.key == body.key)):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Projekt o kluczu „{body.key}” już istnieje.")
     project = Project(workspace_id=workspace_id, **body.model_dump())
@@ -58,7 +68,8 @@ def get_project(project_id: uuid.UUID, session: SessionDep, user: UserDep):
 
 @router.patch("/projects/{project_id}", response_model=ProjectOut)
 def update_project(project_id: uuid.UUID, body: ProjectUpdate, session: SessionDep, user: UserDep):
-    project = load_project(session, user, project_id, Role.analyst)
+    project = _get_or_404(session, Project, project_id)
+    require_structure_admin(session, user, project.workspace_id)
     changes = body.model_dump(exclude_unset=True)
     for k, v in changes.items():
         setattr(project, k, v)
@@ -83,7 +94,8 @@ def list_processes(project_id: uuid.UUID, session: SessionDep, user: UserDep):
 
 @router.post("/projects/{project_id}/processes", response_model=ProcessOut, status_code=status.HTTP_201_CREATED)
 def create_process(project_id: uuid.UUID, body: ProcessCreate, session: SessionDep, user: UserDep):
-    project = load_project(session, user, project_id, Role.analyst)
+    project = _get_or_404(session, Project, project_id)
+    require_structure_admin(session, user, project.workspace_id)
     codes = [s.code for s in body.steps]
     if len(codes) != len(set(codes)):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Kody kroków procesu muszą być unikalne.")
@@ -109,9 +121,35 @@ def get_process(process_id: uuid.UUID, session: SessionDep, user: UserDep):
     return process
 
 
+def _structure_process(session, user, process_id: uuid.UUID) -> tuple[Process, Project]:
+    process = _get_or_404(session, Process, process_id)
+    project = session.get(Project, process.project_id)
+    require_structure_admin(session, user, project.workspace_id)
+    return process, project
+
+
+@router.patch("/processes/{process_id}", response_model=ProcessOut, summary="Zmień nazwę lub opis procesu")
+def update_process(process_id: uuid.UUID, body: ProcessUpdate, session: SessionDep, user: UserDep):
+    process, project = _structure_process(session, user, process_id)
+    changes = body.model_dump(exclude_unset=True)
+    for k, v in changes.items():
+        setattr(process, k, v)
+    if changes:
+        audit.record(
+            session,
+            workspace_id=project.workspace_id,
+            actor=user,
+            action="process.updated",
+            entity_type="process",
+            entity_id=process.id,
+            summary=f"Zmieniono proces „{process.name}”",
+        )
+    return process
+
+
 @router.post("/processes/{process_id}/steps", response_model=StepOut, status_code=status.HTTP_201_CREATED)
 def add_step(process_id: uuid.UUID, body: StepCreate, session: SessionDep, user: UserDep):
-    process, project = load_process(session, user, process_id, Role.analyst)
+    process, project = _structure_process(session, user, process_id)
     if any(s.code == body.code for s in process.steps):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Krok „{body.code}” już istnieje w procesie.")
     count = session.scalar(select(func.count()).select_from(ProcessStep).where(ProcessStep.process_id == process.id))
@@ -136,7 +174,8 @@ def add_step(process_id: uuid.UUID, body: StepCreate, session: SessionDep, user:
 
 @router.patch("/steps/{step_id}", response_model=StepOut)
 def update_step(step_id: uuid.UUID, body: StepUpdate, session: SessionDep, user: UserDep):
-    step, project = load_step(session, user, step_id, Role.analyst)
+    step = _get_or_404(session, ProcessStep, step_id)
+    _, project = _structure_process(session, user, step.process_id)
     changes = body.model_dump(exclude_unset=True)
     if "position" in changes and changes["position"] != step.position:
         siblings = session.scalars(

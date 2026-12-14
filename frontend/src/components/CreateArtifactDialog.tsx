@@ -4,6 +4,7 @@ import { useArtifacts, useCategories, useCreateArtifact, useCreateWorkspaceArtif
 import { person } from "../lib/context";
 import { KEY_PREFIX, LIBRARY_TYPES, nextKey, TYPE_LABEL } from "../lib/labels";
 import { RichEditor } from "./RichText";
+import { confirmDiscard } from "../lib/unsaved";
 
 type Props = {
   workspaceId: string;
@@ -72,15 +73,24 @@ export function CreateArtifactDialog({
   const taken = keys.includes(key.trim());
   const mutation = shared && !isStory ? createInWorkspace : createInProject;
 
+  // Okno zamyka się wyłącznie przyciskiem „Anuluj” (albo Esc) — kliknięcie obok nic nie robi; przy wpisanych danych pytamy.
+  const dirty =
+    title.trim() !== (defaultTitle ?? "").trim() ||
+    body !== "" ||
+    ac.trim() !== "" ||
+    sprint !== "" ||
+    category.trim() !== "" ||
+    linkIds.join() !== (defaultLinkStoryIds ?? []).join();
+  const cancel = () => confirmDiscard(dirty) && onClose();
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && cancel();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  });
 
   return (
-    <div className="modal-bg" onClick={onClose}>
-      <div className="modal" role="dialog" aria-label="Nowy artefakt" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-bg">
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Nowy artefakt">
         <h2>{isStory ? "Nowa user story" : "Nowy element biblioteki"}</h2>
         <p className="muted small" style={{ marginTop: 0 }}>
           {isStory
@@ -89,6 +99,7 @@ export function CreateArtifactDialog({
         </p>
         <form
           className="form"
+          data-dirty={dirty}
           onSubmit={(e) => {
             e.preventDefault();
             const attributes: Record<string, unknown> = {};
@@ -202,7 +213,7 @@ export function CreateArtifactDialog({
             <button className="btn pri" disabled={!key.trim() || !title.trim() || taken || mutation.isPending}>
               Utwórz
             </button>
-            <button type="button" className="btn" onClick={onClose}>
+            <button type="button" className="btn" onClick={cancel}>
               Anuluj
             </button>
           </div>

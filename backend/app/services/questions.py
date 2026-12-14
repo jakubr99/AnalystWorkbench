@@ -54,7 +54,7 @@ def create_question(
         summary=f"Pytanie #{number} do {story.key}"
         + (f" (adresat: {', '.join(addressees)})" if addressees else "")
         + f": {_preview(text)}",
-        data={"question_id": str(q.id)},
+        data={"question_id": str(q.id), "full_text": text},
     )
     return q
 
@@ -110,7 +110,7 @@ def add_entry(
         entity_type="artifact",
         entity_id=story.id,
         summary=f"Pytanie #{q.number} do {story.key} — {QUESTION_ENTRY_LABEL_PL[kind.value]}: {_preview(text)}",
-        data={"question_id": str(q.id)},
+        data={"question_id": str(q.id), "full_text": text},
     )
     # Odpowiedź biznesu na otwarte/zadane pytanie → „odpowiedziane” (analityk zamyka, gdy uwzględni odpowiedź).
     if kind == QuestionEntryKind.answer and q.status in (QuestionStatus.open, QuestionStatus.asked):

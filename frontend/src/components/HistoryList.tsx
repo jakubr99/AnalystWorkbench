@@ -53,11 +53,13 @@ function Row({ e, members }: { e: AuditEvent; members?: Member[] }) {
   const [open, setOpen] = useState(false);
   const [truncated, setTruncated] = useState(false);
   const sumRef = useRef<HTMLSpanElement>(null);
-  const data = e.data as { changes?: Change[]; note?: string };
+  const data = e.data as { changes?: Change[]; note?: string; full_text?: string };
   // Szczegóły tylko, gdy wnoszą coś ponad opis: długie treści („było → jest”), notatka spoza opisu.
   const detailChanges = (data.changes ?? []).filter((c) => !(isShort(c.before) && isShort(c.after)));
   const note = data.note && !e.summary.includes(data.note) ? data.note : null;
-  const hasDetail = detailChanges.length > 0 || !!note;
+  // Opis wpisu bywa skrócony już na serwerze („…”) — pełna treść pytania, odpowiedzi lub notatki jest w danych zdarzenia.
+  const full = data.full_text && e.summary.endsWith("…") ? data.full_text : null;
+  const hasDetail = detailChanges.length > 0 || !!note || !!full;
 
   useLayoutEffect(() => {
     const el = sumRef.current;
@@ -93,6 +95,7 @@ function Row({ e, members }: { e: AuditEvent; members?: Member[] }) {
             <ChangeDetail key={c.field} c={c} />
           ))}
           {note && <div className="muted">„{note}”</div>}
+          {full && <div className="full-text">{full}</div>}
         </div>
       )}
     </div>

@@ -22,7 +22,7 @@ test("menu użytkownika: rola, przełącznik i motyw w jednym miejscu (uwaga 16)
   await page.goto("/");
   await page.getByRole("button", { name: "Menu użytkownika" }).click();
   const menu = page.getByRole("dialog", { name: "Ustawienia użytkownika" });
-  await expect(menu).toContainText("właściciel");
+  await expect(menu).toContainText("lider zespołu");
   await expect(menu.getByRole("group", { name: "Motyw" })).toBeVisible();
   await shot(page, "01-menu-uzytkownika");
   await page.keyboard.press("Escape");
