@@ -1,6 +1,6 @@
-# Iteracja 7 — projekt techniczny: źródła, skrzynka propozycji, warstwa dostawcy AI
+# Iteracja 8 — projekt techniczny: źródła, skrzynka propozycji, warstwa dostawcy AI
 
-> Status: **propozycja do przeglądu** (2026-12-14), bez kodu. Założenia oznaczone **Z7-n** zebrane na końcu. Plan całości: [`iteracje-7-plus.md`](iteracje-7-plus.md). Proponowane decyzje architektoniczne: ADR-19 i ADR-20 w dokumencie głównym (status „proponowana”).
+> Status: **propozycja do przeglądu** (2026-12-14), bez kodu. Założenia oznaczone **Z8-n** zebrane na końcu. Plan całości: [`iteracje-8-plus.md`](iteracje-8-plus.md). Proponowane decyzje architektoniczne: ADR-19 i ADR-20 w dokumencie głównym (status „proponowana”).
 >
 > Ten dokument opisuje stan **docelowy** iteracji. Po jej zakończeniu fakty przechodzą do `docs/dev/` (architektura, model danych, konwencje API, słownik), a ten plik zostaje jako zapis projektu.
 
@@ -25,12 +25,12 @@ Odpowiada to M1 (US-1.1, US-1.2, US-1.3) i M8 (US-8.1) oraz scenariuszom Gherkin
 |---|---|
 | Źródła: transkrypt VTT/SRT/TXT, dokument TXT/MD/DOCX, wklejony tekst; podział na fragmenty | PDF, BPMN, OpenAPI (backlog) |
 | Maskowanie danych osobowych przed modelem (skrypt, odwracalne) | Maskowanie oparte na modelu NER |
-| Warstwa `AiProvider`: adapter **symulacja** i **Anthropic API** | Drugi dostawca, routing per poziom, panel zużycia (10) |
+| Warstwa `AiProvider`: adapter **symulacja** i **Anthropic API** | Drugi dostawca, routing per poziom, panel zużycia (11) |
 | Operacje AI w tle (kolejka w bazie), rejestr operacji z tokenami i kosztem | Budżety, alerty (backlog) |
-| Skill `ba-transcript-extract` + schemat JSON | Uruchamianie pozostałych skilli z aplikacji (9, 13) |
-| Skrzynka propozycji: akceptuj / popraw i akceptuj / odrzuć, akcje zbiorcze, „możliwa aktualizacja” | Import z Jiry i „zmiany w systemie” jako propozycje (11) |
-| Pochodzenie w panelu artefaktu, znacznik AI w historii | Pełny dziennik operacji AI z podglądem wejścia/wyjścia (10) |
-| „Wczytaj przykładowy transkrypt” z `examples/kredyt-gotowkowy/transkrypty/` | Pobieranie transkryptów z Teams przez adapter integracji (11) |
+| Skill `ba-transcript-extract` + schemat JSON | Uruchamianie pozostałych skilli z aplikacji (10, 14) |
+| Skrzynka propozycji: akceptuj / popraw i akceptuj / odrzuć, akcje zbiorcze, „możliwa aktualizacja” | Import z Jiry i „zmiany w systemie” jako propozycje (12) |
+| Pochodzenie w panelu artefaktu, znacznik AI w historii | Pełny dziennik operacji AI z podglądem wejścia/wyjścia (11) |
+| „Wczytaj przykładowy transkrypt” z `examples/kredyt-gotowkowy/transkrypty/` | Pobieranie transkryptów z Teams przez adapter integracji (12) |
 | Deduplikacja skryptem (podobieństwo z `services/graph.py`) | Embeddingi pgvector (backlog) |
 
 ## 3. Potok ekstrakcji (ADR-15: skrypt → model → skrypt)
@@ -45,15 +45,15 @@ skrzynka ◄── [7] zapis propozycji ◄── [6] deduplikacja ◄── [5]
 
 | Krok | Co robi | Gdzie (proponowany plik) | Deterministyczny |
 |---|---|---|---|
-| 1. Parsowanie | VTT/SRT: bloki z czasem i mówcą (`<v Imię>` / „Imię:”); TXT/MD: akapity, wiersze „Mówca: tekst”; DOCX: akapity (python-docx). Wynik: lista fragmentów `seq, speaker, start_ms, end_ms, text`. Limit rozmiaru pliku (Z7-3) | `services/sources.py`, `services/parsing.py` | tak |
-| 2. Maskowanie | Wyrażenia regularne: PESEL (z sumą kontrolną), NRB/IBAN, numer dowodu, e-mail, telefon, kwoty przy nazwisku; imiona i nazwiska z listy uczestników i nagłówków mówców → `[OSOBA-n]`. Mapa zamian w pamięci operacji, nie w bazie (Z7-4) | `services/masking.py` | tak |
+| 1. Parsowanie | VTT/SRT: bloki z czasem i mówcą (`<v Imię>` / „Imię:”); TXT/MD: akapity, wiersze „Mówca: tekst”; DOCX: akapity (python-docx). Wynik: lista fragmentów `seq, speaker, start_ms, end_ms, text`. Limit rozmiaru pliku (Z8-3) | `services/sources.py`, `services/parsing.py` | tak |
+| 2. Maskowanie | Wyrażenia regularne: PESEL (z sumą kontrolną), NRB/IBAN, numer dowodu, e-mail, telefon, kwoty przy nazwisku; imiona i nazwiska z listy uczestników i nagłówków mówców → `[OSOBA-n]`. Mapa zamian w pamięci operacji, nie w bazie (Z8-4) | `services/masking.py` | tak |
 | 3. Kontekst | Kroki procesu (kod, nazwa), storki procesu (klucz, tytuł, krok — bez pełnej treści), elementy biblioteki: pojęcia i reguły (klucz, tytuł), otwarte pytania storek procesu. Szacunek tokenów (znaki / 4 — wystarczy do decyzji o potwierdzeniu) | `ai/context.py` | tak |
 | 4. Model | Prompt systemowy = treść `SKILL.md` + pliki `references/` (część stała, oznaczona do cache), wiadomość = kontekst + zamaskowane fragmenty z identyfikatorami `F-001…`. Wyjście JSON wg `schema.json` skilla | `ai/provider.py`, `ai/providers/*.py`, `ai/skills.py` | nie (poza symulacją) |
 | 5. Walidacja | Zgodność ze schematem (Pydantic); każdy cytat musi istnieć w fragmencie o podanym `F-xxx` (porównanie po normalizacji białych znaków i wielkości liter); kod kroku musi istnieć, inaczej „do przypisania”; propozycja bez poprawnego cytatu jest **odrzucana przez skrypt** i liczona w operacji jako `dropped`. Jedno ponowienie z opisem błędów, gdy JSON niepoprawny | `ai/validate.py` | tak |
 | 6. Deduplikacja | Dla propozycji storki/reguły/pojęcia: podobieństwo tytułu i treści do istniejących artefaktów (funkcje `_analyze` / `_similar` z `services/graph.py`, wydzielone do wspólnego modułu) → `kind = update_artifact` z `target_artifact_id`; duplikaty w obrębie jednej operacji scalane | `services/proposals.py` | tak |
 | 7. Zapis | Propozycje (odmaskowane), operacja AI (tokeny, koszt, czas, wynik), wpis audytu | `services/proposals.py`, `services/ai_operations.py` | tak |
 
-**Długie transkrypty:** w iteracji 7 jedno wywołanie, o ile zamaskowane fragmenty + kontekst mieszczą się w limicie z konfiguracji (domyślnie ok. 60 000 tokenów — godzinny warsztat to zwykle 10–15 tys.). Powyżej limitu: podział na okna fragmentów z zakładką, wyniki scalane deduplikacją z kroku 6 (Z7-5). Agent („import pogłębiony”) — backlog (ADR-15).
+**Długie transkrypty:** w iteracji 8 jedno wywołanie, o ile zamaskowane fragmenty + kontekst mieszczą się w limicie z konfiguracji (domyślnie ok. 60 000 tokenów — godzinny warsztat to zwykle 10–15 tys.). Powyżej limitu: podział na okna fragmentów z zakładką, wyniki scalane deduplikacją z kroku 6 (Z8-5). Agent („import pogłębiony”) — backlog (ADR-15).
 
 **Wstrzyknięcie poleceń w transkrypcie:** treść źródła jest zawsze danymi — w prompcie w wyraźnie oznaczonym bloku, model nie ma narzędzi, wynik przechodzi przez schemat i walidację cytatów, a nic nie trafia do modelu wymagań bez akceptacji.
 
@@ -77,7 +77,7 @@ class AiProvider(Protocol):
 
 - **Skille jako prompt systemowy (ADR-19):** aplikacja czyta `skills/<nazwa>/SKILL.md`, `references/*` i `schema.json` z repozytorium (kopiowane do obrazu Docker) i składa z nich prompt systemowy. Wersja skilla = skrót SHA zawartości katalogu, zapisywany w operacji (ADR-05). Skills API dostawcy nie jest wymagane — to zamyka ryzyko „niedostępność skilli na platformie banku” z sekcji 9 i jest warunkiem wymienności dostawcy.
 - **Koszt:** tabela cen w konfiguracji (`AWB_AI_PRICES` — JSON: model → cena za 1 mln tokenów wejścia, wyjścia, odczytu i zapisu cache). Koszt liczy kod, nie model (uwaga 36). Brak ceny dla modelu → koszt pusty i ostrzeżenie w logu.
-- **Konfiguracja (nowe zmienne):** `AWB_AI_PROVIDER` (`simulated` | `anthropic`), `AWB_AI_API_KEY`, `AWB_AI_BASE_URL` (opcjonalnie, np. brama korporacyjna), `AWB_AI_MODEL_*`, `AWB_AI_PRICES`, `AWB_AI_MAX_INPUT_TOKENS`, `AWB_AI_TIMEOUT_S`. Zmiana `render.yaml` (zmienne na demo) tylko po zgodzie Jakuba — w iteracji 7 demo zostaje w trybie symulacji, więc zmiana nie jest potrzebna (Z7-1).
+- **Konfiguracja (nowe zmienne):** `AWB_AI_PROVIDER` (`simulated` | `anthropic`), `AWB_AI_API_KEY`, `AWB_AI_BASE_URL` (opcjonalnie, np. brama korporacyjna), `AWB_AI_MODEL_*`, `AWB_AI_PRICES`, `AWB_AI_MAX_INPUT_TOKENS`, `AWB_AI_TIMEOUT_S`. Zmiana `render.yaml` (zmienne na demo) tylko po zgodzie Jakuba — w iteracji 8 demo zostaje w trybie symulacji, więc zmiana nie jest potrzebna (Z8-1).
 
 ## 5. Operacje AI w tle (proponowany ADR-20)
 
@@ -96,7 +96,7 @@ Nowe tabele (szczegóły typów i kaskad ustalane w migracji; konwencje z `docs/
 
 | Tabela | Najważniejsze pola | Uwagi |
 |---|---|---|
-| `sources` | `id`, `workspace_id`, `project_id`, `process_id` (NULL = cały projekt), `kind`, `title`, `filename`, `media_type`, `content_sha256`, `meta` JSONB (data spotkania, uczestnicy, `origin_ref` — np. plik z bazy transkryptów lub w iteracji 11 rekord Teams/Confluence), `fragment_count`, `created_by`, `created_at`, `archived` | Unikalne (`project_id`, `content_sha256`) — ponowne wgranie tego samego pliku zwraca istniejące źródło (409 z odnośnikiem). Treść oryginału nie jest przechowywana osobno — składa się z fragmentów (Z7-2) |
+| `sources` | `id`, `workspace_id`, `project_id`, `process_id` (NULL = cały projekt), `kind`, `title`, `filename`, `media_type`, `content_sha256`, `meta` JSONB (data spotkania, uczestnicy, `origin_ref` — np. plik z bazy transkryptów lub w iteracji 12 rekord Teams/Confluence), `fragment_count`, `created_by`, `created_at`, `archived` | Unikalne (`project_id`, `content_sha256`) — ponowne wgranie tego samego pliku zwraca istniejące źródło (409 z odnośnikiem). Treść oryginału nie jest przechowywana osobno — składa się z fragmentów (Z8-2) |
 | `source_fragments` | `id`, `source_id`, `seq`, `speaker`, `start_ms`, `end_ms`, `text` | Unikalne (`source_id`, `seq`). Kolumna `embedding vector` — dopiero z embeddingami (backlog) |
 | `ai_operations` | `id`, `workspace_id`, `project_id`, `kind`, `status`, `requested_by`, `source_id` (opcjonalnie), `skill`, `skill_version`, `provider`, `model`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `estimated_input_tokens`, `cost` NUMERIC(12,6), `latency_ms`, `error`, `result_summary` JSONB (`proposed`, `dropped`, `retries`), `created_at`, `started_at`, `finished_at` | Odpowiada `AI_OPERATION` z sekcji 7.3. Liczniki akceptacji/odrzuceń **wyliczane** z `proposals` (jedno źródło prawdy), nie przechowywane |
 | `proposals` | `id`, `operation_id`, `workspace_id`, `project_id`, `source_id`, `kind`, `artifact_type`, `target_artifact_id` (dla `update_artifact`), `story_ref` (dla pytania: istniejąca storka albo propozycja storki z tej samej operacji), `step_id` (propozycja kroku), `payload` JSONB (`title`, `body`, `attributes.acceptance_criteria`, `rationale`; dla pytania: `question`, `addressees`, `priority`), `citations` JSONB (`[{fragment_id, quote}]`), `confidence` (0–1), `status`, `decided_by`, `decided_at`, `decision_note`, `result_artifact_id`, `created_at` | Propozycja jest niezmienna poza decyzją; „popraw i akceptuj” zapisuje poprawioną treść w nowej wersji artefaktu, a w propozycji tylko status `edited` |
@@ -107,7 +107,7 @@ Nowe tabele (szczegóły typów i kaskad ustalane w migracji; konwencje z `docs/
 | Enum | Wartości | Etykiety (propozycja) |
 |---|---|---|
 | `SourceKind` | `transcript`, `document`, `note` | transkrypt, dokument, notatka |
-| `AiOperationKind` | `extract_from_source` | ekstrakcja ze źródła (kolejne rodzaje w iteracjach 9, 10, 11 i 13) |
+| `AiOperationKind` | `extract_from_source` | ekstrakcja ze źródła (kolejne rodzaje w iteracjach 10, 11, 12 i 14) |
 | `AiOperationStatus` | `queued`, `running`, `succeeded`, `failed` | w kolejce, w toku, zakończona, błąd |
 | `ProposalKind` | `new_artifact`, `update_artifact`, `new_question` | nowy element, możliwa aktualizacja, pytanie do biznesu |
 | `ProposalStatus` | `pending`, `accepted`, `edited`, `rejected`, `superseded` | do decyzji, zaakceptowana, zaakceptowana z poprawką, odrzucona, nieaktualna |
@@ -132,7 +132,7 @@ Uprawnienia (przez `api/deps.py`, nigdy ręcznie — niezmiennik 4):
 | Operacja | Rola w przestrzeni |
 |---|---|
 | Lista i podgląd propozycji, pochodzenie w artefakcie | czytelnik |
-| Podgląd treści źródła (fragmenty) | kontrybutor (Z7-6: treść transkryptu może zawierać dane osobowe) |
+| Podgląd treści źródła (fragmenty) | kontrybutor (Z8-6: treść transkryptu może zawierać dane osobowe) |
 | Wgranie źródła, uruchomienie ekstrakcji, decyzje o propozycjach | analityk |
 | Archiwizacja źródła | analityk (autor) lub lider zespołu |
 
@@ -146,7 +146,7 @@ Konwencje z `docs/dev/konwencje-api.md` (prefiks `/api/v1`, błędy po polsku, 4
 |---|---|---|
 | `GET /ai/status` | → `{provider, mode_label, models, worker}` | Dla znacznika „AI: tryb symulacji / Anthropic (model)” w interfejsie |
 | `POST /projects/{id}/sources` | multipart: `file` **albo** `text`, `title`, `process_id`, `kind` → `SourceOut` (201) | Parsowanie synchroniczne (szybkie); 409 dla tego samego pliku; 422 dla nieobsługiwanego formatu z listą obsługiwanych |
-| `GET /projects/{id}/sources/examples` | → lista transkryptów z bazy (plik, tytuł, opis z `README.md`) | Tylko gdy `AWB_DEMO_MATERIALS=true` (domyślnie w `dev` i na demo, Z7-7) |
+| `GET /projects/{id}/sources/examples` | → lista transkryptów z bazy (plik, tytuł, opis z `README.md`) | Tylko gdy `AWB_DEMO_MATERIALS=true` (domyślnie w `dev` i na demo, Z8-7) |
 | `POST /projects/{id}/sources/examples/{name}` | → `SourceOut` | Wczytuje plik z bazy transkryptów jak zwykłe wgranie |
 | `GET /projects/{id}/sources` | → `SourceOut[]` (z liczbą propozycji do decyzji) | |
 | `GET /sources/{id}` | → `SourceDetailOut` (fragmenty) | Kontrybutor+ |
@@ -169,7 +169,7 @@ Audyt (`services/audit.record`, podsumowania po polsku): `source.created` „Dod
 |---|---|---|
 | **Źródła** (nowa zakładka projektu) | `/w/:ws/p/:p/zrodla`, `pages/Sources.tsx` | Lista źródeł (tytuł, rodzaj, proces, data, autor, propozycje do decyzji); „Dodaj źródło” (plik lub wklejony tekst, proces); „Wczytaj przykładowy transkrypt” |
 | Szczegóły źródła | `/w/:ws/p/:p/zrodla/:sourceId`, `pages/SourceDetail.tsx` | Fragmenty z mówcą i czasem; przełącznik „jak widzi model” (zamaskowane); „Uruchom ekstrakcję” z szacunkiem; stan operacji (w kolejce / w toku / zakończona / błąd) i lista operacji; po prawej propozycje z tego źródła |
-| **Propozycje** (zakładka z licznikiem) | `/w/:ws/p/:p/propozycje`, `pages/Proposals.tsx` | Filtry: typ, źródło, status; karta: typ, tytuł, krok (wybór), pewność, cytaty (klik → fragment w źródle), uzasadnienie; „możliwa aktualizacja” z różnicami (komponent różnic z historii); przyciski po prawej: Akceptuj / Popraw / Odrzuć (uwaga 42); zaznaczanie wielu → akcje zbiorcze; okno edycji zamyka się tylko „Anuluj” (uwaga 44); „Popraw” dla storki otwiera w iteracji 7 obecny formularz w szerokim oknie, a od iteracji 8 pełnoekranowy kreator storki (uwaga Jakuba o za małym oknie) |
+| **Propozycje** (zakładka z licznikiem) | `/w/:ws/p/:p/propozycje`, `pages/Proposals.tsx` | Filtry: typ, źródło, status; karta: typ, tytuł, krok (wybór), pewność, cytaty (klik → fragment w źródle), uzasadnienie; „możliwa aktualizacja” z różnicami (komponent różnic z historii); przyciski po prawej: Akceptuj / Popraw / Odrzuć (uwaga 42); zaznaczanie wielu → akcje zbiorcze; okno edycji zamyka się tylko „Anuluj” (uwaga 44); „Popraw” dla storki otwiera w iteracji 8 obecny formularz w szerokim oknie, a od iteracji 9 pełnoekranowy kreator storki (uwaga Jakuba o za małym oknie) |
 | Pochodzenie w artefakcie | `components/ArtifactDrawer` → sekcja `Provenance` | Źródło (link), cytaty, operacja: dostawca, model, tokeny, koszt, kto zaakceptował |
 | Historia | `components/HistoryList` | Znacznik „AI” przy wpisach z `origin = ai`; filtr „źródło: człowiek / AI” (M8) |
 | Znacznik trybu AI | `components/Layout` (stopka obok wersji) | „AI: tryb symulacji” albo „AI: Anthropic · <model>” |
@@ -216,11 +216,11 @@ Zasady skilla: tylko to, co wynika z cytatu (bez dopowiadania); pytania tam, gdz
 |---|---|---|
 | Jednostkowe (bez bazy, czyste funkcje) | Parsery VTT/SRT/TXT/DOCX na plikach z bazy transkryptów; maskowanie (PESEL z sumą kontrolną, NRB, e-mail, telefon, imiona z listy uczestników) i odmaskowanie; walidacja cytatów (cytat dosłowny, po normalizacji, zmyślony → odrzucony); szacunek tokenów; koszt z tabeli cen | `backend/tests/test_parsing.py`, `test_masking.py`, `test_ai_validate.py` |
 | Adapter Anthropic | Budowa żądania i odczyt `usage` na **nagranej odpowiedzi** przez `httpx.MockTransport` (sieć, nie baza — bez łamania zasady „bez mockowania bazy”); błąd 429/5xx → `failed` z komunikatem | `test_ai_anthropic.py` |
-| Kontrakt adapterów | Ten sam zestaw testów dla każdego `AiProvider` (dziś `simulated` i `anthropic` z nagraniem) — fundament wymienności z iteracji 10 | `test_ai_contract.py` |
+| Kontrakt adapterów | Ten sam zestaw testów dla każdego `AiProvider` (dziś `simulated` i `anthropic` z nagraniem) — fundament wymienności z iteracji 11 | `test_ai_contract.py` |
 | Integracyjne na PostgreSQL | Wgranie źródła (201, 409 dla duplikatu, 422 dla formatu); ekstrakcja w trybie symulacji przez `run_next_operation`; akceptacja → artefakt z `origin = ai`, `proposal_id`, wpis audytu; „popraw i akceptuj” → status `edited`; aktualizacja → propagacja („Do aktualizacji” dla zależnych); pytanie do niezaakceptowanej storki → 409; odrzucenie z powodem; zbiorcze decyzje; `superseded`; uprawnienia: brak członkostwa 404, czytelnik nie wgrywa (403), czytelnik nie widzi fragmentów (403), administrator bez członkostwa 404; przerwana operacja po restarcie → `failed`; migracja w górę i w dół | `test_sources.py`, `test_proposals.py`, `test_ai_operations.py`, `test_migrations.py` |
-| E2E (Playwright, tryb symulacji) | Scenariusz demo z sekcji 1: wczytanie przykładowego transkryptu → ekstrakcja → propozycje z cytatem → akceptacja storki (widoczna na tablicy z pochodzeniem) → odrzucenie pytania z powodem → akcja zbiorcza; czytelnik widzi propozycje bez przycisków | `frontend/e2e/iteracja-7.spec.ts` |
-| Zrzuty ekranu | Źródła, szczegóły źródła (z maskowaniem), skrzynka propozycji, różnice „możliwej aktualizacji”, pochodzenie w panelu storki, znacznik trybu AI | `docs/zrzuty/iteracja-7/` |
-| Ewaluacja jakości (ręcznie, nie w CI) | Skrypt porównujący wynik ekstrakcji z `oczekiwane-wyniki.md` (precyzja / kompletność) — pełna wersja w iteracji 10; w 7 tylko na nagraniu symulacji | `backend/scripts/` (do ustalenia) |
+| E2E (Playwright, tryb symulacji) | Scenariusz demo z sekcji 1: wczytanie przykładowego transkryptu → ekstrakcja → propozycje z cytatem → akceptacja storki (widoczna na tablicy z pochodzeniem) → odrzucenie pytania z powodem → akcja zbiorcza; czytelnik widzi propozycje bez przycisków | `frontend/e2e/iteracja-8.spec.ts` |
+| Zrzuty ekranu | Źródła, szczegóły źródła (z maskowaniem), skrzynka propozycji, różnice „możliwej aktualizacji”, pochodzenie w panelu storki, znacznik trybu AI | `docs/zrzuty/iteracja-8/` |
+| Ewaluacja jakości (ręcznie, nie w CI) | Skrypt porównujący wynik ekstrakcji z `oczekiwane-wyniki.md` (precyzja / kompletność) — pełna wersja w iteracji 11; w 8 tylko na nagraniu symulacji | `backend/scripts/` (do ustalenia) |
 
 ## 12. Lista kontrolna „od bazy do ekranu” (z CLAUDE.md) — co zmienia się razem
 
@@ -230,7 +230,7 @@ Zasady skilla: tylko to, co wynika z cytatu (bez dopowiadania); pytania tam, gdz
 - Etykiety: `*_LABEL_PL` i `labels.ts`; kolory statusów propozycji w `styles.css`.
 - Kontrakt: `openapi.json` + `schema.ts`; hooki z unieważnieniem.
 - Ekrany: `Sources.tsx`, `SourceDetail.tsx`, `Proposals.tsx`, `Provenance`, trasy w `App.tsx`, nawigacja w `Layout.tsx`.
-- Zależności backendu: `python-docx` (DOCX), `httpx` (adapter; jeśli nie ma). Obraz Docker kopiuje `skills/` i bazę transkryptów (zmiana `Dockerfile` — **wymaga zgody Jakuba**, Z7-8).
+- Zależności backendu: `python-docx` (DOCX), `httpx` (adapter; jeśli nie ma). Obraz Docker kopiuje `skills/` i bazę transkryptów (zmiana `Dockerfile` — **wymaga zgody Jakuba**, Z8-8).
 - Dane przykładowe: bez zmian w `seed/kredyt.py` (źródła wczytuje się z bazy transkryptów przyciskiem) — klucze A-01, R-01… nietknięte.
 - Dokumenty: `docs/dev/*` (architektura: pakiet `ai/` i wątek roboczy; model danych; konwencje API: 202 i odpytywanie; słownik), `CHANGELOG.md`, `docs/iteracje.md`, sekcja 11, ADR-19 i ADR-20 z „proponowana” na „przyjęta”.
 - Wersja w 3 miejscach (+ `uv lock`, `npm install --package-lock-only`).
@@ -245,8 +245,8 @@ Zasady skilla: tylko to, co wynika z cytatu (bez dopowiadania); pytania tam, gdz
 | Symulacja dla dowolnego pliku daje słabe wyniki | Mylące demo | Nagrania dla transkryptów z bazy; heurystyka dla reszty z wyraźnym oznaczeniem „tryb symulacji” i niską pewnością |
 | Wątek roboczy w procesie na darmowym Renderze (uśpienie, restart) | Operacja zawieszona w „w toku” | Przejście w `failed` po restarcie, przycisk „uruchom ponownie”; w trybie symulacji operacja trwa < 1 s |
 | Wiele instancji aplikacji | Podwójne wykonanie zadania | `FOR UPDATE SKIP LOCKED` |
-| Rozmiar iteracji | PR za duży do przeglądu przez Jakuba | Plan B: podział na 7a (źródła + parsowanie + maskowanie + ekran Źródła) i 7b (AI + skrzynka) — decyzja przy starcie iteracji |
-| Zależność od materiałów i warstwy integracji z wątku równoległego | Rozjazd ścieżek i formatów | Ustalone ścieżki (`examples/kredyt-gotowkowy/transkrypty/`, `backend/app/integrations/`); iteracja 7 używa tylko plików transkryptów, adaptery integracji dopiero w 11 |
+| Rozmiar iteracji | PR za duży do przeglądu przez Jakuba | Plan B: podział na 8a (źródła + parsowanie + maskowanie + ekran Źródła) i 8b (AI + skrzynka) — decyzja przy starcie iteracji |
+| Zależność od materiałów i warstwy integracji z wątku równoległego | Rozjazd ścieżek i formatów | Ustalone ścieżki (`examples/kredyt-gotowkowy/transkrypty/`, `backend/app/integrations/`); iteracja 8 używa tylko plików transkryptów, adaptery integracji dopiero w 11 |
 | Zmiany API dostawcy (format structured output, nazwy modeli) | Błąd adaptera | Modele i ceny w konfiguracji, adapter przy implementacji sprawdzany z aktualną dokumentacją, testy kontraktu |
 | Koszt prawdziwych wywołań | Niekontrolowany koszt | Szacunek i potwierdzenie przed uruchomieniem, limit tokenów wejścia, demo w symulacji |
 
@@ -254,12 +254,12 @@ Zasady skilla: tylko to, co wynika z cytatu (bez dopowiadania); pytania tam, gdz
 
 | # | Założenie |
 |---|---|
-| Z7-1 | Demo na Renderze zostaje w trybie symulacji; klucz API Jakub ustawia tylko lokalnie lub na życzenie (zmiana `render.yaml` po zgodzie) |
-| Z7-2 | Oryginalny plik nie jest przechowywany — tylko fragmenty tekstu (mniej danych wrażliwych w bazie; wystarczy do cytatów) |
-| Z7-3 | Limit wgrywanego pliku 2 MB (jak grafiki, ADR-14) — wystarcza na kilkugodzinny transkrypt tekstowy |
-| Z7-4 | Mapa maskowania żyje tylko w pamięci operacji; w bazie zapisujemy wynik już odmaskowany, a model nigdy nie widzi oryginału |
-| Z7-5 | Podział na okna dla długich źródeł wchodzi do 7 tylko, jeśli transkrypty z bazy przekraczają limit; inaczej backlog |
-| Z7-6 | Treść źródeł widzi kontrybutor i wyżej, czytelnik tylko propozycje i cytaty w pochodzeniu |
-| Z7-7 | Bazę transkryptów udostępnia przełącznik `AWB_DEMO_MATERIALS` (w produkcji wyłączony) |
-| Z7-8 | Obraz Docker musi zawierać `skills/` i bazę transkryptów — to zmiana `Dockerfile`, o którą trzeba zapytać Jakuba przed implementacją |
-| Z7-9 | Iteracja 7 startuje po scaleniu iteracji zespołów (ADR-18); uprawnienia liczone jak dziś przez członkostwo w przestrzeni, więc zmiana modelu zespołów ich nie dotyczy |
+| Z8-1 | Demo na Renderze zostaje w trybie symulacji; klucz API Jakub ustawia tylko lokalnie lub na życzenie (zmiana `render.yaml` po zgodzie) |
+| Z8-2 | Oryginalny plik nie jest przechowywany — tylko fragmenty tekstu (mniej danych wrażliwych w bazie; wystarczy do cytatów) |
+| Z8-3 | Limit wgrywanego pliku 2 MB (jak grafiki, ADR-14) — wystarcza na kilkugodzinny transkrypt tekstowy |
+| Z8-4 | Mapa maskowania żyje tylko w pamięci operacji; w bazie zapisujemy wynik już odmaskowany, a model nigdy nie widzi oryginału |
+| Z8-5 | Podział na okna dla długich źródeł wchodzi do 8 tylko, jeśli transkrypty z bazy przekraczają limit; inaczej backlog |
+| Z8-6 | Treść źródeł widzi kontrybutor i wyżej, czytelnik tylko propozycje i cytaty w pochodzeniu |
+| Z8-7 | Bazę transkryptów udostępnia przełącznik `AWB_DEMO_MATERIALS` (w produkcji wyłączony) |
+| Z8-8 | Obraz Docker musi zawierać `skills/` i bazę transkryptów — to zmiana `Dockerfile`, o którą trzeba zapytać Jakuba przed implementacją |
+| Z8-9 | Iteracja 8 startuje po scaleniu iteracji zespołów (ADR-18); uprawnienia liczone jak dziś przez członkostwo w przestrzeni, więc zmiana modelu zespołów ich nie dotyczy |

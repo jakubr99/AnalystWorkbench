@@ -1,14 +1,14 @@
-# Plan iteracji od 7 wzwyż
+# Plan iteracji od 8 wzwyż
 
 > Status: **propozycja do przeglądu** (2026-12-14). Przygotowana bez udziału Jakuba — każde założenie jest oznaczone jako **Z-n** i zebrane na końcu. Po akceptacji plan trafia do sekcji 11 dokumentu głównego (`docs/analyst-workbench.md`), a ten plik zostaje jako uzasadnienie podziału.
 >
-> Szczegółowy projekt techniczny pierwszego kroku: [`iteracja-7-projekt.md`](iteracja-7-projekt.md).
+> Szczegółowy projekt techniczny pierwszego kroku: [`iteracja-8-projekt.md`](iteracja-8-projekt.md).
 
 ## Skąd ten plan
 
 | Wejście | Co z niego wynika |
 |---|---|
-| Sekcja 11 dokumentu głównego | Iteracja 7 „Import + AI (MCP)”, 8 „Jira + AI przez API”, 9 „Szlif i oddanie”. Oba kroki 7 i 8 są za duże na jeden PR „od bazy do ekranu”, więc dzielę je na mniejsze |
+| Sekcja 11 dokumentu głównego | Iteracja „Import + AI (MCP)”, „Jira + AI przez API”, „Szlif i oddanie” (po wstawieniu iteracji 7 „Zespoły” mają numery 8–10). Oba pierwsze kroki są za duże na jeden PR „od bazy do ekranu”, więc dzielę je na mniejsze |
 | Uwaga 37 (backlog) | Skille w potoku, warstwa narzędzi (MCP), agent tylko jako „import pogłębiony”. Nowe skille: transkrypcja → propozycje, „wynieś do biblioteki”, pakiet na warsztat, AC → scenariusze testowe, komunikat o zmianie, obszary do potwierdzenia z Compliance |
 | Uwaga 36 | Zużycie tokenów liczy kod (w trybie API dokładnie, z odpowiedzi modelu) |
 | Uwaga 34 | Część skryptowa „wynieś do biblioteki” gotowa; propozycja treści reguły przez AI nadal otwarta |
@@ -17,35 +17,35 @@
 | Prośba Jakuba (2026-12-14) | Baza transkryptów i materiały imitujące integracje Jira/Confluence, żeby w środowisku testowym pokazać integrację **w obie strony** (pobieranie i przesyłanie). Materiały powstają w osobnym wątku — plan się do nich odwołuje |
 | Termin | Oddanie w połowie stycznia → ok. 4,5 tygodnia od dziś |
 
-**Kolejność zależności:** iteracja z zespołami (ADR-18) i iteracja integracji symulowanych — obie w toku w osobnych wątkach → 7 → 8 → 9 → 10 → 11 → 15. Iteracje 12, 13 i 14 są niezależne i wchodzą, jeśli starczy czasu (**Z-1**).
+**Kolejność zależności:** iteracja z zespołami (ADR-18) i iteracja integracji symulowanych — obie w toku w osobnych wątkach; zespoły to iteracja 7 (PR 14, wersja 0.8.0) → 8 → 9 → 10 → 11 → 12 → 16. Iteracje 13, 14 i 15 są niezależne i wchodzą, jeśli starczy czasu (**Z-1**).
 
 ## Podsumowanie
 
 | Iteracja | Temat | Must-have do oddania |
 |---|---|---|
-| 7 | Źródła, skrzynka propozycji, warstwa dostawcy AI — **storki z transkryptów** | ✅ |
-| 8 | **Asystent storki I:** pełnoekranowy kreator, szablony i podpowiedzi na żywo (skrypt, bez AI) | ✅ |
-| 9 | **Asystent storki II:** pomoc AI w edytorze storki | ✅ (rdzeń: kryteria akceptacji, scenariusze negatywne, ocena jakości) |
-| 10 | Wymienny dostawca AI i pomiar zużycia | ✅ (drugi adapter i licznik); panel zużycia — jeśli czas |
-| 11 | Integracje Jira/Confluence/Teams przez skrzynkę propozycji | ✅ |
-| 12 | Prawdziwe adaptery Jira Cloud i Confluence | — |
-| 13 | Skille analityczne na poziomie projektu (luki, spójność, Compliance) | — |
-| 14 | Tryb MCP | — |
-| 15 | Szlif i oddanie | ✅ |
+| 8 | Źródła, skrzynka propozycji, warstwa dostawcy AI — **storki z transkryptów** | ✅ |
+| 9 | **Asystent storki I:** pełnoekranowy kreator, szablony i podpowiedzi na żywo (skrypt, bez AI) | ✅ |
+| 10 | **Asystent storki II:** pomoc AI w edytorze storki | ✅ (rdzeń: kryteria akceptacji, scenariusze negatywne, ocena jakości) |
+| 11 | Wymienny dostawca AI i pomiar zużycia | ✅ (drugi adapter i licznik); panel zużycia — jeśli czas |
+| 12 | Integracje Jira/Confluence/Teams przez skrzynkę propozycji | ✅ |
+| 13 | Prawdziwe adaptery Jira Cloud i Confluence | — |
+| 14 | Skille analityczne na poziomie projektu (luki, spójność, Compliance) | — |
+| 15 | Tryb MCP | — |
+| 16 | Szlif i oddanie | ✅ |
 
-**Priorytet: wsparcie analityka przy tworzeniu storek** (kierunek Jakuba z 2026-12-14: „takie narzędzie powinno wspierać analityka w tworzeniu storek jak najmocniej”, obecny edytor to „zwykły panel do pisania storki”). Dlatego asystent storki wchodzi zaraz po iteracji 7, przed wymiennością dostawcy i integracjami. Pełny katalog pomysłów z oceną: sekcja [Wsparcie tworzenia storek](#wsparcie-tworzenia-storek--katalog-funkcji).
+**Priorytet: wsparcie analityka przy tworzeniu storek** (kierunek Jakuba z 2026-12-14: „takie narzędzie powinno wspierać analityka w tworzeniu storek jak najmocniej”, obecny edytor to „zwykły panel do pisania storki”). Dlatego asystent storki wchodzi zaraz po iteracji 8, przed wymiennością dostawcy i integracjami. Pełny katalog pomysłów z oceną: sekcja [Wsparcie tworzenia storek](#wsparcie-tworzenia-storek--katalog-funkcji).
 
 ## Zasady wspólne dla wszystkich iteracji
 
 1. **Jedna iteracja = jeden PR „od bazy do ekranu”** z sekcją „Jak sprawdzić” i zrzutami w `docs/zrzuty/iteracja-N/`.
 2. **Demo bez kluczy i bez prawdziwych systemów.** Każda funkcja AI i integracji ma tryb symulacji, w którym działa na Renderze bez sekretów: AI odpowiada deterministycznie, a Jira, Confluence i Teams to symulacja w bazie aplikacji z iteracji integracji symulowanych (**Z-2**). Prawdziwe adaptery włącza się zmienną środowiskową.
-3. **Human-in-the-loop (ADR-02):** nic z AI ani z integracji nie zmienia modelu wymagań bez akceptacji analityka — wszystko trafia do jednej **skrzynki propozycji** budowanej w iteracji 7.
+3. **Human-in-the-loop (ADR-02):** nic z AI ani z integracji nie zmienia modelu wymagań bez akceptacji analityka — wszystko trafia do jednej **skrzynki propozycji** budowanej w iteracji 8.
 4. **Najpierw skrypt (ADR-15):** parsowanie, maskowanie, walidacja cytatów, deduplikacja, mapowanie pól Jiry i liczenie tokenów robi kod; model dostaje zawężone wejście.
 5. **Wymienność przez porty i adaptery:** dostawca AI (`AiProvider`, `backend/app/ai/`) i system zewnętrzny (adapter z `backend/app/integrations/base.py`) to interfejsy w kodzie; logika domenowa nie zna konkretnego dostawcy.
 
 ## Iteracje
 
-### Iteracja 7 — Źródła, skrzynka propozycji i warstwa dostawcy AI
+### Iteracja 8 — Źródła, skrzynka propozycji i warstwa dostawcy AI
 
 - **Cel:** analityk wgrywa transkrypt warsztatu i dostaje propozycje storek, pytań do biznesu, reguł i pojęć z cytatem źródła; akceptuje, poprawia albo odrzuca każdą z nich (M1, US-1.1–1.3).
 - **Zakres:**
@@ -59,7 +59,7 @@
 - **Poza zakresem:** PDF, BPMN, OpenAPI; embeddingi (deduplikacja skryptem z `services/graph.py`); drugi dostawca AI; panel zużycia; tryb MCP.
 - **Gotowe, gdy:** na demo (tryb symulacji) wgrany przykładowy transkrypt daje propozycje z cytatami; akceptacja tworzy storkę na tablicy z pochodzeniem „AI” i wpisem w historii; odrzucenie zapisuje powód; po ustawieniu klucza API ta sama ścieżka działa na prawdziwym modelu, a operacja pokazuje tokeny i koszt; backend, front, e2e i obraz Docker przechodzą.
 
-### Iteracja 8 — Asystent storki I: pełnoekranowy kreator, szablony i podpowiedzi na żywo (bez AI)
+### Iteracja 9 — Asystent storki I: pełnoekranowy kreator, szablony i podpowiedzi na żywo (bez AI)
 
 - **Cel:** pisanie storki przestaje być pustym polem tekstowym — analityk startuje z szablonu, a edytor na bieżąco pokazuje, czego brakuje, zanim ktokolwiek zajrzy do storki. Wszystko liczy skrypt (ADR-15), więc działa od razu na demo i bez kosztu.
 - **Zakres:**
@@ -75,13 +75,13 @@
   - **storka z odpowiedzi na pytanie** (US-2.3, wersja bez AI): przy odpowiedzianym pytaniu „Utwórz storkę / dopisz kryterium” z wypełnioną treścią i powiązaniem.
 - **Gotowe, gdy:** „Dodaj user story” otwiera pełnoekranowy kreator (osobna strona) z wyborem szablonu i storką z wypełnionym szkieletem; w trakcie pisania panel podpowiedzi pokazuje brakujące punkty DoR, niejednoznaczne słowa i „to wygląda jak R-01 — powiąż” (scenariusz z kwotą 50 000 zł); kliknięcie podpowiedzi tworzy powiązanie; testy jednostkowe reguł na storkach z danych przykładowych.
 
-### Iteracja 9 — Asystent storki II: pomoc AI w edytorze
+### Iteracja 10 — Asystent storki II: pomoc AI w edytorze
 
 - **Cel:** tam, gdzie potrzebny jest język, analityk prosi AI o konkretną pomoc przy **tej** storce i dostaje propozycję zmiany do zaakceptowania (różnice „było → jest”, ADR-02), a nie gotowy tekst wklejony bez kontroli.
-- **Zakres** (przyciski w edytorze storki; każda akcja = skill w potoku z iteracji 7, kontekst z grafu: krok procesu, sąsiednie storki, powiązane reguły i pojęcia, otwarte pytania):
+- **Zakres** (przyciski w edytorze storki; każda akcja = skill w potoku z iteracji 8, kontekst z grafu: krok procesu, sąsiednie storki, powiązane reguły i pojęcia, otwarte pytania):
   - **„Uzupełnij kryteria akceptacji”** — brakujące scenariusze, w tym negatywne i brzegowe, w formacie Gherkin lub punktów (must-have);
   - **„Oceń storkę”** — `ba-story-quality` na danych aplikacji: ocena 0–100, uwagi z cytatem, poprawki jako propozycje (must-have);
-  - **„Zredaguj ze szkicu”** — z notatki w punktach albo wklejonego maila analityk dostaje storkę w formacie zespołu (szablon z iteracji 8) — must-have;
+  - **„Zredaguj ze szkicu”** — z notatki w punktach albo wklejonego maila analityk dostaje storkę w formacie zespołu (szablon z iteracji 9) — must-have;
   - **„Jakie pytania do biznesu?”** — `ba-gap-discovery` zawężony do kroku storki → propozycje pytań z adresatem;
   - **„Podziel storkę”** — propozycja podziału za dużej storki (wzorce podziału: ścieżka, reguła, dane, interfejs) z rozdziałem kryteriów;
   - **„Scenariusze testowe z AC”** (uwaga 37) — zapis jako załącznik/atrybut storki do przekazania testerom;
@@ -89,7 +89,7 @@
   - wszystkie wyniki z tokenami i kosztem w rejestrze operacji AI.
 - **Gotowe, gdy:** w trybie symulacji każda akcja daje propozycję z różnicami do akceptacji; akceptacja tworzy nową wersję z pochodzeniem „AI”; ocena storki na A-01 zgadza się z `examples/kredyt-gotowkowy/wyniki/02-jakosc-ba-story-quality.md`.
 
-### Iteracja 10 — Wymienny dostawca AI i pomiar zużycia
+### Iteracja 11 — Wymienny dostawca AI i pomiar zużycia
 
 - **Cel:** pokazać, że dostawcę modelu wybiera się konfiguracją (wymaganie banku: endpoint w UE albo model on-prem), i dać liderowi wgląd w koszt AI (M9, uwaga 36).
 - **Zakres:**
@@ -99,7 +99,7 @@
   - panel „Zużycie AI” (lider): tokeny, koszt, liczba operacji, współczynnik akceptacji, koszt na zatwierdzony artefakt, top 10 operacji;
   - zestaw referencyjny (golden set): transkrypty z bazy + oczekiwane propozycje, skrypt porównujący wynik ekstrakcji (precyzja/kompletność) — uruchamiany ręcznie, nie w CI (koszt);
   - pierwsza operacja AI na danych aplikacji: **propozycja treści reguły** dla kandydata do biblioteki (domyka uwagę 34), wynik do skrzynki propozycji.
-- **Gotowe, gdy:** zmiana `AWB_AI_PROVIDER` przełącza dostawcę bez zmian w kodzie (test kontraktu adapterów); panel pokazuje operacje z iteracji 7–10; kandydat do biblioteki ma przycisk „Zaproponuj regułę (AI)”.
+- **Gotowe, gdy:** zmiana `AWB_AI_PROVIDER` przełącza dostawcę bez zmian w kodzie (test kontraktu adapterów); panel pokazuje operacje z iteracji 8–11; kandydat do biblioteki ma przycisk „Zaproponuj regułę (AI)”.
 
 ### Iteracja integracji symulowanych (równoległa, osobny wątek)
 
@@ -115,9 +115,9 @@ Budowana równolegle z tym planem (gałąź `claude/project-thread-4e8s8a`), wi�
 
 PR tej pracy nie zajmuje numeru iteracji („Symulowane integracje i baza transkryptów”, e2e w `frontend/e2e/integracje.spec.ts`, zrzuty w `docs/zrzuty/integracje/`); o wersji decyduje Jakub przy scalaniu.
 
-### Iteracja 11 — Integracje przez skrzynkę propozycji
+### Iteracja 12 — Integracje przez skrzynkę propozycji
 
-- **Cel:** jedno miejsce decyzji — to, co przychodzi z Jiry i Confluence, trafia do tej samej skrzynki propozycji co wyniki AI (ADR-02), a strony Confluence i transkrypty Teams zasilają potok ekstrakcji z iteracji 7.
+- **Cel:** jedno miejsce decyzji — to, co przychodzi z Jiry i Confluence, trafia do tej samej skrzynki propozycji co wyniki AI (ADR-02), a strony Confluence i transkrypty Teams zasilają potok ekstrakcji z iteracji 8.
 - **Zakres:**
   - przyciski „Importuj do AWB” i „Przyjmij zmiany z Jiry” z iteracji integracji zastąpione propozycjami (adaptery bez zmian): import zbiorczy zgłoszeń jako propozycje storek, z mapowaniem kroków procesu skryptem (etykiety/komponenty) i podpowiedzią AI tylko dla nieprzypisanych;
   - stan „zmiany w systemie” → propozycja aktualizacji storki z widokiem różnic; „konflikt” (zmiany po obu stronach) → propozycja z wyborem wersji, decyzja w historii;
@@ -125,25 +125,25 @@ PR tej pracy nie zajmuje numeru iteracji („Symulowane integracje i baza transk
   - wysyłka do systemów przez **outbox w bazie** z ponawianiem (wzorzec zapowiedziany w ADR-04), jeśli warstwa integracji jeszcze go nie ma.
 - **Gotowe, gdy:** w demo „Pobierz z Jiry” daje propozycje; „symuluj zmianę w Jirze” daje propozycję aktualizacji zamiast cichego nadpisania; strona Confluence i transkrypt Teams dają propozycje jak wgrany plik.
 
-### Iteracja 12 — Prawdziwe adaptery Jira Cloud i Confluence (jeśli czas)
+### Iteracja 13 — Prawdziwe adaptery Jira Cloud i Confluence (jeśli czas)
 
 - **Cel:** pokazać, że symulacja i prawdziwy system to ten sam interfejs.
 - **Zakres:** adaptery Jira Cloud REST i Confluence REST za interfejsem z `integrations/base.py`; konfiguracja połączenia per projekt (administrator; token w sekretach środowiska, nie w bazie); mapowanie typów i statusów; testy kontraktu na nagranych odpowiedziach (bez połączenia z siecią w CI).
 - **Gotowe, gdy:** testy kontraktu przechodzą dla obu adapterów (symulacja i REST); z darmową instancją Jira Cloud (jeśli Jakub ją założy — **Z-6**) przekazanie storki tworzy prawdziwe zgłoszenie.
 
-### Iteracja 13 — Skille analityczne projektu w aplikacji (jeśli czas)
+### Iteracja 14 — Skille analityczne projektu w aplikacji (jeśli czas)
 
 - **Cel:** uruchamiać z aplikacji skille, które dziś działają tylko poza nią, na danych z grafu (sekcja 7.5).
 - **Zakres (każdy punkt osobno, można ciąć):** luki w pytaniach (`ba-gap-discovery`) → pytania do biznesu jako propozycje; ocena storki (`ba-story-quality`) → ocena i poprawki jako propozycje; spójność (`ba-consistency-check`) na projekcie; nowe skille z uwagi 37: **AC → scenariusze testowe**, **komunikat o zmianie** (po „Do aktualizacji”), **obszary do potwierdzenia z Compliance** (bez przesądzania treści przepisów).
 - **Gotowe, gdy:** każdy uruchomiony skill zapisuje operację AI i propozycje; wyniki na danych przykładowych zgadzają się z `examples/kredyt-gotowkowy/wyniki/`.
 
-### Iteracja 14 — Tryb MCP (jeśli czas)
+### Iteracja 15 — Tryb MCP (jeśli czas)
 
 - **Cel:** analityk pracuje z AWB z poziomu Claude Code/claude.ai na swoim planie (ADR-09, ADR-15 p. 4).
-- **Zakres:** serwer MCP w backendzie (narzędzia: wyszukaj storki, pokaż artefakt z otoczeniem, analiza wpływu, pobierz źródło, **dodaj propozycję**), uwierzytelnienie tokenem osobistym, operacje MCP rejestrowane bez tokenów (szacunek). Narzędzia to cienka warstwa nad serwisami z iteracji 7–13.
+- **Zakres:** serwer MCP w backendzie (narzędzia: wyszukaj storki, pokaż artefakt z otoczeniem, analiza wpływu, pobierz źródło, **dodaj propozycję**), uwierzytelnienie tokenem osobistym, operacje MCP rejestrowane bez tokenów (szacunek). Narzędzia to cienka warstwa nad serwisami z iteracji 8–14.
 - **Gotowe, gdy:** sesja Claude Code podłączona do demo tworzy propozycję, która pojawia się w skrzynce.
 
-### Iteracja 15 — Szlif i oddanie
+### Iteracja 16 — Szlif i oddanie
 
 - **Zakres:** dokument do oddania (sekcje 1, 4, 7, 9, 10, 11 zgodne ze stanem), prezentacja, scenariusz demo „od transkryptu przez asystenta storki do Jiry”, poprawki z backlogu, odłożone porządki w repo (po zgodzie Jakuba).
 - **Gotowe, gdy:** demo przechodzi scenariusz end-to-end bez kluczy; dokument i wyniki skilli są spójne.
@@ -154,34 +154,34 @@ Pomysły zebrane na prośbę Jakuba. **M** = must-have do oddania, **S** = jeśl
 
 | Funkcja | Na czym polega | Jak | Iteracja | Priorytet |
 |---|---|---|---|---|
-| Pełnoekranowy kreator storki | Osobna strona zamiast małego okna: duży edytor, kryteria, panel podpowiedzi obok, szkic zapisywany na bieżąco | front | 8 (pierwszy krok) | M |
-| Storki z transkryptów | Transkrypt warsztatu → propozycje storek, pytań, reguł, pojęć z cytatem | AI (skill) | 7 | M |
-| Szablony storek | Szkielet treści i kryteriów wg rodzaju storki, zarządzany przez lidera | skrypt | 8 | M |
-| DoR na żywo | Lista kontrolna gotowości w trakcie pisania, nie dopiero przy zatwierdzaniu | skrypt | 8 | M |
-| Sprawdzenia jakości na żywo | Forma storki, słowa niejednoznaczne, brak scenariusza negatywnego, rozmiar | skrypt | 8 | M |
-| Biblioteka w trakcie pisania | „Ten warunek to R-01 — powiąż”, rozpoznane pojęcia, rozbieżne nazwy | skrypt | 8 | M |
-| Podobne storki | Możliwy duplikat lub zależność w projekcie | skrypt | 8 | S |
-| Odwołania `#` w treści | Wstawienie odnośnika do artefaktu i propozycja powiązania | skrypt | 8 | S |
-| Storka z odpowiedzi na pytanie | US-2.3: odpowiedź → nowa storka lub kryterium | skrypt (8), AI (9) | 8 | S |
-| Uzupełnij kryteria akceptacji | Brakujące scenariusze, negatywne i brzegowe | AI | 9 | M |
-| Oceń storkę | Ocena 0–100 z poprawkami jako propozycje | AI (`ba-story-quality`) | 9 | M |
-| Zredaguj ze szkicu | Notatka / mail → storka w formacie zespołu | AI | 9 | M |
-| Pytania do biznesu dla storki | Luki dla kroku storki | AI (`ba-gap-discovery`) | 9 | S |
-| Podziel storkę | Propozycja podziału z rozdziałem kryteriów | AI | 9 | S |
-| Scenariusze testowe z AC | Dla testerów, przy przekazaniu | AI | 9 | S |
-| Poprawka po zmianie reguły | Przy „Do aktualizacji”: propozycja zmiany AC albo „bez wpływu” | AI | 9 | S |
-| Storki z Jiry / Confluence | Istniejący backlog i dokumentacja jako źródło | adapter + AI | 11 | M |
+| Pełnoekranowy kreator storki | Osobna strona zamiast małego okna: duży edytor, kryteria, panel podpowiedzi obok, szkic zapisywany na bieżąco | front | 9 (pierwszy krok) | M |
+| Storki z transkryptów | Transkrypt warsztatu → propozycje storek, pytań, reguł, pojęć z cytatem | AI (skill) | 8 | M |
+| Szablony storek | Szkielet treści i kryteriów wg rodzaju storki, zarządzany przez lidera | skrypt | 9 | M |
+| DoR na żywo | Lista kontrolna gotowości w trakcie pisania, nie dopiero przy zatwierdzaniu | skrypt | 9 | M |
+| Sprawdzenia jakości na żywo | Forma storki, słowa niejednoznaczne, brak scenariusza negatywnego, rozmiar | skrypt | 9 | M |
+| Biblioteka w trakcie pisania | „Ten warunek to R-01 — powiąż”, rozpoznane pojęcia, rozbieżne nazwy | skrypt | 9 | M |
+| Podobne storki | Możliwy duplikat lub zależność w projekcie | skrypt | 9 | S |
+| Odwołania `#` w treści | Wstawienie odnośnika do artefaktu i propozycja powiązania | skrypt | 9 | S |
+| Storka z odpowiedzi na pytanie | US-2.3: odpowiedź → nowa storka lub kryterium | skrypt (9), AI (10) | 9 | S |
+| Uzupełnij kryteria akceptacji | Brakujące scenariusze, negatywne i brzegowe | AI | 10 | M |
+| Oceń storkę | Ocena 0–100 z poprawkami jako propozycje | AI (`ba-story-quality`) | 10 | M |
+| Zredaguj ze szkicu | Notatka / mail → storka w formacie zespołu | AI | 10 | M |
+| Pytania do biznesu dla storki | Luki dla kroku storki | AI (`ba-gap-discovery`) | 10 | S |
+| Podziel storkę | Propozycja podziału z rozdziałem kryteriów | AI | 10 | S |
+| Scenariusze testowe z AC | Dla testerów, przy przekazaniu | AI | 10 | S |
+| Poprawka po zmianie reguły | Przy „Do aktualizacji”: propozycja zmiany AC albo „bez wpływu” | AI | 10 | S |
+| Storki z Jiry / Confluence | Istniejący backlog i dokumentacja jako źródło | adapter + AI | 12 | M |
 | Wariant storki | „Utwórz podobną” (kopia z innym kanałem/krokiem, powiązanie) | skrypt | — | P |
 | Diagram sekwencji dla storki | Mermaid z kroków i komponentów (M7) | AI | — | P |
 | Makieta ekranu z AC | Szkic interfejsu do rozmowy z biznesem | AI | — | P |
-| Reguły jakości zespołu | US-3.2: lider definiuje własne sprawdzenia (np. „min. 1 scenariusz negatywny”) jako konfigurację reguł z iteracji 8 | skrypt | — | P |
+| Reguły jakości zespołu | US-3.2: lider definiuje własne sprawdzenia (np. „min. 1 scenariusz negatywny”) jako konfigurację reguł z iteracji 9 | skrypt | — | P |
 
 ## Później (backlog, poza terminem oddania)
 
 | Temat | Uwagi |
 |---|---|
 | Logowanie SSO (OIDC, np. Entra ID) | Tryb `oidc` jest już w konfiguracji; role administratora z grup katalogu (ADR-16) |
-| Hosting on-prem | Instrukcja wdrożenia obrazu Docker + PostgreSQL u klienta, wariant z lokalnym modelem (adapter zgodny z OpenAI z iteracji 10) |
+| Hosting on-prem | Instrukcja wdrożenia obrazu Docker + PostgreSQL u klienta, wariant z lokalnym modelem (adapter zgodny z OpenAI z iteracji 11) |
 | „Import pogłębiony” (agent w trybie API) | Gdy źródło lub projekt nie mieszczą się w jednym kontekście (ADR-15) |
 | AI Coach, budżety i alerty | M9 etap 2, M10 |
 | Embeddingi (pgvector) do deduplikacji | Gdy skrypt podobieństwa zacznie przeoczać parafrazy |
@@ -193,13 +193,13 @@ Pomysły zebrane na prośbę Jakuba. **M** = must-have do oddania, **S** = jeśl
 
 | # | Założenie | Dlaczego tak |
 |---|---|---|
-| Z-1 | Rdzeń do oddania to 7, 8, 9, 10, 11 i 15 (plus iteracja integracji symulowanych); 12, 13 i 14 tylko jeśli starczy czasu | Termin w połowie stycznia; wsparcie tworzenia storek to priorytet Jakuba; integracja w obie strony była jego prośbą i powstaje równolegle; MCP trudno pokazać na demo |
+| Z-1 | Rdzeń do oddania to 8, 9, 10, 11, 12 i 16 (plus iteracja integracji symulowanych); 13, 14 i 15 tylko jeśli starczy czasu | Termin w połowie stycznia; wsparcie tworzenia storek to priorytet Jakuba; integracja w obie strony była jego prośbą i powstaje równolegle; MCP trudno pokazać na demo |
 | Z-2 | Kolejne iteracje używają warstwy `backend/app/integrations/` i symulacji w bazie z wątku integracji, bez własnej piaskownicy | Jedna warstwa adapterów, jeden obraz Docker (ADR-10), działa na Renderze |
 | Z-3 | Drugim dostawcą AI jest adapter zgodny z OpenAI (Azure OpenAI, vLLM/Ollama), a nie Bedrock | Jeden adapter pokrywa i chmurę, i model on-prem; Bedrock/Vertex dla Claude dochodzą jako kolejne adaptery tego samego interfejsu |
-| Z-4 | Tryb MCP przesunięty z iteracji 7 (pierwotny plan) do 14 | Tryb API z symulacją daje się pokazać na demo i przetestować w CI; warstwa serwisów z 7 jest gotowa pod MCP bez przebudowy |
-| Z-5 | Import i „zmiany w systemie” idą przez skrzynkę propozycji (11), a nie prosto do modelu | ADR-02 i ADR-13: zewnętrzna zmiana nie nadpisuje pracy analityka bez jego decyzji |
+| Z-4 | Tryb MCP przesunięty z pierwszej iteracji AI (pierwotny plan) do 15 | Tryb API z symulacją daje się pokazać na demo i przetestować w CI; warstwa serwisów z 8 jest gotowa pod MCP bez przebudowy |
+| Z-5 | Import i „zmiany w systemie” idą przez skrzynkę propozycji (12), a nie prosto do modelu | ADR-02 i ADR-13: zewnętrzna zmiana nie nadpisuje pracy analityka bez jego decyzji |
 | Z-6 | Prawdziwą Jirę testujemy tylko, jeśli Jakub założy darmową instancję Jira Cloud | Bez niej wystarczą testy kontraktu na nagranych odpowiedziach |
 | Z-7 | Szablony storek są na poziomie przestrzeni (wspólne dla zespołu), zarządza nimi lider zespołu; startowy zestaw sześciu szablonów w danych przykładowych | Spójność storek w zespole to główna teza AWB (ADR-13); przestrzeń jest granicą zespołu |
-| Z-8 | Podpowiedzi na żywo (8) liczy skrypt po stronie serwera, wywoływany z opóźnieniem w trakcie pisania (bez zapisu wersji) | Jedno źródło reguł (te same co DoR i kandydaci do biblioteki), bez kosztu AI |
-| Z-9 | Asystent AI (9) zwraca propozycje do akceptacji z różnicami, a nie wstawia tekst do edytora | ADR-02 i mierzalna skuteczność AI (współczynnik akceptacji) |
+| Z-8 | Podpowiedzi na żywo (9) liczy skrypt po stronie serwera, wywoływany z opóźnieniem w trakcie pisania (bez zapisu wersji) | Jedno źródło reguł (te same co DoR i kandydaci do biblioteki), bez kosztu AI |
+| Z-9 | Asystent AI (10) zwraca propozycje do akceptacji z różnicami, a nie wstawia tekst do edytora | ADR-02 i mierzalna skuteczność AI (współczynnik akceptacji) |
 | Z-10 | Kreator to osobna strona (z adresem, do której można wrócić i dać link), a nie okno pełnoekranowe | Długa praca nad storką, panel podpowiedzi obok treści, przycisk „wstecz” przeglądarki działa przewidywalnie |
