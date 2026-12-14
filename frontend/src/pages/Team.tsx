@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
-import { useMe, useMembers, useRemoveMember, useSetMember } from "../api/hooks";
+import { useMe, useMembers, useProcesses, useProjects, useRemoveMember, useSetMember } from "../api/hooks";
 import { Avatar } from "../components/Avatar";
 import { useMyRole } from "../lib/context";
 import { ROLE_LABEL } from "../lib/labels";
+import { ProcessLead, ProcessSteps } from "./Admin";
 
 const ROLES: Schemas["Role"][] = ["owner", "analyst", "contributor", "viewer"];
 const ROLE_HELP: Record<Schemas["Role"], string> = {
@@ -90,7 +91,58 @@ export function Team() {
           </div>
         ))}
       </section>
+      <ProcessLeads workspaceId={workspaceId!} canManage={canManage} myId={me.data?.user.id} isAdmin={!!me.data?.user.is_admin} />
     </>
+  );
+}
+
+/** Procesy przestrzeni i ich liderzy (ADR-17): lider zespołu wskazuje liderów, lider procesu zmienia jego kroki. */
+function ProcessLeads(props: { workspaceId: string; canManage: boolean; myId?: string; isAdmin: boolean }) {
+  const projects = useProjects(props.workspaceId);
+  if (!projects.data?.length) return null;
+  return (
+    <section className="group team-leads" aria-label="Procesy i ich liderzy">
+      <h2 style={{ fontSize: 18, margin: "18px 0 6px" }}>Procesy i ich liderzy</h2>
+      <p className="small muted" style={{ marginTop: 0 }}>
+        Lider procesu jest liderem zespołu tej przestrzeni i zmienia kroki swojego procesu.
+      </p>
+      {projects.data.map((p) => (
+        <ProjectProcesses key={p.id} projectId={p.id} label={`${p.key} · ${p.name}`} {...props} />
+      ))}
+    </section>
+  );
+}
+
+function ProjectProcesses(props: { projectId: string; label: string; workspaceId: string; canManage: boolean; myId?: string; isAdmin: boolean }) {
+  const processes = useProcesses(props.projectId);
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <div className="team-processes">
+      <div className="small muted">{props.label}</div>
+      {processes.data?.map((proc) => {
+        const mine = props.isAdmin || proc.lead?.id === props.myId;
+        return (
+          <div key={proc.id} className="team-process" role="group" aria-label={`Proces ${proc.name}`}>
+            <div className="row">
+              <b>{proc.name}</b>
+              {proc.lead?.id === props.myId && <span className="chip brand">prowadzisz</span>}
+              <span className="spacer" />
+              {mine && (
+                <button className="btn sm" onClick={() => setOpen(open === proc.id ? null : proc.id)}>
+                  {open === proc.id ? "Ukryj kroki" : "Kroki procesu"}
+                </button>
+              )}
+            </div>
+            {props.canManage ? (
+              <ProcessLead proc={proc} workspaceId={props.workspaceId} />
+            ) : (
+              <span className="small muted">Lider procesu: {proc.lead?.display_name ?? "nie wskazano"}</span>
+            )}
+            {mine && open === proc.id && <ProcessSteps proc={proc} />}
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
