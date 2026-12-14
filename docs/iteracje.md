@@ -64,6 +64,7 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 43 | 2026-12-14 | Zakładka Historia: wpisy, które się nie mieszczą, nie mają „rozwiń” (w historii storki działa) | przegląd iteracji 4 | zrobiona (iteracja 5) |
 | 44 | 2026-12-14 | Okno tworzenia storki / elementu biblioteki zamyka się po kliknięciu obok — łatwo stracić pracę; zamykać tylko przyciskiem „Anuluj” | przegląd iteracji 4 | zrobiona (iteracja 5) |
 | 45 | 2026-12-14 | Brak dodawania przestrzeni, projektów i procesów (z krokami) oraz panelu zespołu: członkowie i ich role  → decyzja: administrator systemu zakłada przestrzenie, projekty i procesy; lider zespołu konfiguruje swój zespół (ADR-16) | przegląd iteracji 4 | zrobiona (iteracja 5) |
+| 46 | 2026-12-14 | Błąd wykryty w CI (test e2e „przywróć” sugestię): serwer odpowiadał „zapisano”, zanim zmiana trafiła do bazy, więc odświeżona lista mogła pokazać stary stan. Dotyczyło każdej operacji zapisu → zapis do bazy przed wysłaniem odpowiedzi | CI, PR 6 | zrobiona (iteracja 5) |
 
 ## Iteracja 1 — jak sprawdzić
 

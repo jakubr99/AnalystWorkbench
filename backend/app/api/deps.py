@@ -11,7 +11,10 @@ from app.config import get_settings
 from app.db import get_session
 from app.models import Artifact, Membership, Process, ProcessStep, Project, Role, User
 
-SessionDep = Annotated[Session, Depends(get_session)]
+# scope="function": commit sesji wykonuje się przed wysłaniem odpowiedzi. Domyślnie (scope="request")
+# FastAPI zamyka zależności z yield dopiero po wysłaniu odpowiedzi — przeglądarka mogła wtedy pobrać
+# dane ponownie, zanim zmiana trafiła do bazy, i pokazać stan sprzed zapisu (losowy błąd e2e w CI).
+SessionDep = Annotated[Session, Depends(get_session, scope="function")]
 
 
 def get_current_user(
