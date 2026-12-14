@@ -329,7 +329,7 @@ class ReuseDismissal(Base):
     """Odrzucona sugestia „kandydat do biblioteki” — zapamiętana po odcisku, żeby nie wracała (ADR-15)."""
 
     __tablename__ = "reuse_dismissals"
-    __table_args__ = (UniqueConstraint("project_id", "fingerprint"),)
+    __table_args__ = (UniqueConstraint("project_id", "fingerprint", "dismissed_by"),)
 
     id: Mapped[uuid.UUID] = _pk()
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)

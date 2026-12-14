@@ -143,7 +143,9 @@ def _mentions(stems: frozenset[str], text_: str) -> bool:
     return all(any(tok.startswith(st) for tok in tokens) for st in stems)
 
 
-def reuse_candidates(session: Session, project_id: uuid.UUID, workspace_id: uuid.UUID) -> list[ReuseCandidate]:
+def reuse_candidates(
+    session: Session, project_id: uuid.UUID, workspace_id: uuid.UUID, user_id: uuid.UUID | None = None
+) -> list[ReuseCandidate]:
     """Kandydaci do biblioteki: powtarzające się kryteria akceptacji i treści podobne do istniejących elementów."""
     closed = [ArtifactStatus.cancelled, ArtifactStatus.archived]
     rows = session.execute(
@@ -266,7 +268,11 @@ def reuse_candidates(session: Session, project_id: uuid.UUID, workspace_id: uuid
             )
         )
 
-    dismissed = set(session.scalars(select(ReuseDismissal.fingerprint).where(ReuseDismissal.project_id == project_id)))
+    # odrzucenia są osobiste: ukrywają sugestię tylko osobie, która ją odrzuciła (`user_id`; bez niego — czyjekolwiek)
+    stmt = select(ReuseDismissal.fingerprint).where(ReuseDismissal.project_id == project_id)
+    if user_id is not None:
+        stmt = stmt.where(ReuseDismissal.dismissed_by == user_id)
+    dismissed = set(session.scalars(stmt))
     # odcisk jest kluczem sugestii (odrzucenie, klucz na liście w interfejsie) — musi być unikalny
     unique: dict[str, ReuseCandidate] = {}
     for c in out:
@@ -283,7 +289,3 @@ def reuse_candidates(session: Session, project_id: uuid.UUID, workspace_id: uuid
         )
     )
     return out
-
-
-def find_candidate(session: Session, project_id: uuid.UUID, workspace_id: uuid.UUID, fingerprint: str):
-    return next((c for c in reuse_candidates(session, project_id, workspace_id) if c.fingerprint == fingerprint), None)

@@ -39,7 +39,7 @@ Serwisy:
 | `services/graph.py` | Otoczenie artefaktu, graf projektu, kandydaci do biblioteki (skrypt, bez AI — ADR-15), w tym brakujące powiązania i odciski odrzuconych sugestii |
 | `services/content.py` | Oczyszczanie HTML treści (`sanitize_html`) |
 | `services/team.py` | Zespół i liderzy procesów (ADR-17): `user_by_email`, `ensure_leader` (rola lidera po wskazaniu lidera procesu), `keep_process_leads` (nie usuwaj / nie degraduj lidera procesu), `keep_an_owner` |
-| `services/audit.py` | `record()` — jedyny sposób zapisu do dziennika |
+| `services/audit.py` | `record()` — jedyny sposób zapisu do dziennika; `to_out()` — odczyt historii (uzupełnia `full_text` starych wpisów) |
 
 Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (`/me`, przestrzenie z `PATCH` nazwy i wycofania, `/admin/workspaces`, zespół: członkowie, role, usuwanie), `projects` (projekty, procesy, kroki, `PUT /processes/{id}/lead` — zmiany struktury administrator, kroki także lider procesu), `artifacts` (artefakty, wersje, historia, notatki, przegląd, wpływ, relacje), `workflow` (statusy, pytania, słowniki, pliki), `graph` (mapa, kandydaci, odrzucone sugestie), `audit` (historia przestrzeni).
 

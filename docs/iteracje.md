@@ -12,7 +12,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 3 | Odpowiedź na przegląd iteracji 2: statusy storek z przepływem i kontrolą DoR, pytania do biznesu per storka, edytor z formatowaniem, tabelami i grafikami, menu użytkownika, zwarta historia, „Do aktualizacji” | [PR 4](https://github.com/jakubr99/AnalystWorkbench/pull/4) | ✅ połączona 2026-12-08 |
 | 4 | Odpowiedź na przegląd iteracji 3: mapa powiązań (w artefakcie i projektu), kandydaci do biblioteki wykrywani skryptem (ADR-15), rozdzielone dodawanie z powiązaniem ze storkami, adresaci pytań ze słownika (wielowybór), historia z „rozwiń” | [PR 5](https://github.com/jakubr99/AnalystWorkbench/pull/5) | ✅ połączona 2026-12-08 |
 | 5 | Odpowiedź na przegląd iteracji 4: administrator systemu i panel zespołu (ADR-16), brakujące powiązania i odrzucanie sugestii, pełna treść w historii, przyciski przepływu po prawej, bezpieczne zamykanie okien | [PR 6](https://github.com/jakubr99/AnalystWorkbench/pull/6) | ✅ połączona 2026-12-14 |
-| 6 | Odpowiedź na przegląd iteracji 5: panel administracji jako drzewo Przestrzeń → Projekt → Proces, lider przy procesie (ADR-17), liderzy procesów i edycja kroków w „Zespole”, wycofywanie pustych przestrzeni | [PR 9](https://github.com/jakubr99/AnalystWorkbench/pull/9) | do przeglądu |
+| 6 | Odpowiedź na przegląd iteracji 5: panel administracji jako drzewo Przestrzeń → Projekt → Proces, lider przy procesie (ADR-17), liderzy procesów i edycja kroków w „Zespole”, wycofywanie pustych przestrzeni | [PR 9](https://github.com/jakubr99/AnalystWorkbench/pull/9) | ✅ połączona 2026-12-14 |
 
 ## Backlog uwag
 
@@ -71,6 +71,8 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 49 | 2026-12-14 | Panel /ustawienia nieczytelny (płaska lista kart) → czytelna hierarchia Przestrzeń → Projekt → Proces: drzewo po lewej, szczegóły zaznaczonego elementu po prawej (ścieżka, lider procesu, kroki) | przegląd iteracji 5 | zrobiona (iteracja 6) |
 | 50 | 2026-12-14 | Liderzy zespołów mają być przypisywani przy procesach, nie do całej przestrzeni. Decyzja (karta wyboru): lider przy procesie; zespół i dostęp do treści (storki, biblioteka, pytania) zostają na poziomie przestrzeni (ADR-17). Wskazanie lidera dodaje osobę do zespołu z rolą lidera; lidera procesu nie można usunąć z zespołu ani zdegradować (409); lider zmienia kroki swojego procesu; sekcja „Procesy i ich liderzy” w Zespole | przegląd iteracji 5 | zrobiona (iteracja 6) |
 | 51 | 2026-12-14 | Pytanie: czym jest przestrzeń „As”? Odpowiedź: próbna przestrzeń założona ręcznie na demo; bez wskazania lidera system czynił liderem zakładającego (użytkownika trybu deweloperskiego). Teraz przestrzeń powstaje bez lidera, a pustą przestrzeń administrator wycofuje (i może przywrócić) zamiast usuwać — dziennik audytu jest tylko do dopisywania | pytanie z przeglądu iteracji 5 | zrobiona (iteracja 6) |
+| 52 | 2026-12-14 | Historia (zakładka Historia zmian w artefakcie): wpisy ucięte wielokropkiem dalej bez „rozwiń” — dotyczyło wpisów zapisanych przed iteracją 5 (bez pełnej treści); odczyt historii odtwarza ją teraz z pytań, wpisów wątku i notatek | rozmowa | zrobiona (0.7.1) |
+| 53 | 2026-12-14 | Lider zespołu widzi wszystkie propozycje do biblioteki w przestrzeni; analityk tylko te, które dotyczą jego storek (właściciel storki) → uzupełnienie ADR-16; odrzucone sugestie osobiste, lider widzi wszystkie (osoba + data) | rozmowa | zrobiona (0.7.1) |
 
 ## Iteracja 1 — jak sprawdzić
 

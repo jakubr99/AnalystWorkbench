@@ -44,7 +44,7 @@ test("rozdzielone dodawanie: storka na procesie, element biblioteki z powiązani
 });
 
 test("kandydaci do biblioteki: powtórzony warunek i rozbieżna wartość reguły (uwaga 34)", async ({ page }) => {
-  await loginAs(page, "analityk.a@bank.example.com");
+  await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
   await nav(page).getByRole("link", { name: /Biblioteka/ }).click();
   const repeated = page.getByRole("article", { name: "Powtarzający się warunek" });
