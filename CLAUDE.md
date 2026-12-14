@@ -56,6 +56,16 @@ Szczegóły kroków w `docs/dev/architektura.md`. Miejsca, które **muszą zmien
 - [ ] Dokumenty: `docs/dev/*` (gdy zmienia się model, API lub konwencja), `CHANGELOG.md`, `docs/iteracje.md`, sekcja 11 dokumentu głównego.
 - [ ] Nowa iteracja → wersja w 3 miejscach: `backend/pyproject.toml`, `backend/app/__init__.py`, `frontend/package.json` (+ `uv lock`, `npm install --package-lock-only`).
 
+## Agenci pomocniczy (`.claude/agents/`)
+
+| Agent | Model | Kiedy wywołać |
+|---|---|---|
+| `weryfikator` | haiku | Przed PR do przeglądu: wszystkie testy, build, e2e, Docker → lista błędów. Nie poprawia kodu |
+| `recenzent-spojnosci` | opus | Przed PR i po zmianie modelu/API: diff względem niezmienników i listy kontrolnej. Tylko czyta |
+| `dokumentalista` | sonnet | Koniec iteracji, uwagi z przeglądu, zmiana modelu/API: `iteracje.md`, CHANGELOG, sekcja 11, `docs/dev`. Tylko pliki `.md` |
+
+W raporcie dla użytkownika (wiadomość, opis PR) zawsze napisz, którzy agenci pracowali i z jakim wynikiem. Nowego agenta dodaj dopiero po akceptacji propozycji (z uzasadnieniem) przez użytkownika.
+
 ## Spójność treści przykładowych
 
 Gdy zmieniasz skill lub dane przykładowe, sprawdź, czy wyniki w `examples/.../wyniki/`, prototyp i dokument (sekcje 4, 5, 7.5, 10) nadal się zgadzają — liczby i identyfikatory (P-xx, K-xx, Qxx, ID storek) są używane we wszystkich tych miejscach. Klucze artefaktów w `seed/kredyt.py` (A-01, R-01…) są też używane w testach e2e.
