@@ -173,3 +173,28 @@ def test_reuse_candidates_visibility_by_role(owner, workspace, project, make_art
         c["fingerprint"] for c in owner.get(url, 200).json() if c["occurrences"][0]["story"]["key"] == "C-01"
     )
     as_user("anna@bank.example.com").post(f"{url}/dismiss", 404, json={"fingerprint": fingerprint})
+
+
+def test_dismissals_are_personal_leader_sees_all(owner, workspace, project, make_artifact, as_user):
+    """Odrzucone sugestie: każdy widzi własne, lider wszystkie — z osobą i datą (uwaga 53)."""
+    ws = workspace["id"]
+    owner.put(f"/workspaces/{ws}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"})
+    owner.put(f"/workspaces/{ws}/members", 200, json={"email": "jan@bank.example.com", "role": "analyst"})
+    ids = {m["user"]["email"]: m["user"]["id"] for m in owner.get(f"/workspaces/{ws}/members", 200).json()}
+    pesel = "Numer PESEL jest walidowany (11 cyfr, suma kontrolna)."
+    make_artifact("A-02", owner_id=ids["anna@bank.example.com"], **_ac(pesel))
+    make_artifact("B-01", owner_id=ids["jan@bank.example.com"], **_ac(pesel))
+    anna, jan = as_user("anna@bank.example.com"), as_user("jan@bank.example.com")
+    base = f"/projects/{project['id']}"
+    fingerprint = anna.get(f"{base}/reuse-candidates", 200).json()[0]["fingerprint"]
+
+    d = anna.post(f"{base}/reuse-candidates/dismiss", 201, json={"fingerprint": fingerprint, "reason": "celowe"}).json()
+    assert anna.get(f"{base}/reuse-candidates", 200).json() == []  # dla Anny ukryta
+    assert len(jan.get(f"{base}/reuse-candidates", 200).json()) == 1  # dla Jana nadal widoczna
+    assert len(anna.get(f"{base}/reuse-dismissals", 200).json()) == 1
+    assert jan.get(f"{base}/reuse-dismissals", 200).json() == []
+    seen = owner.get(f"{base}/reuse-dismissals", 200).json()
+    assert len(seen) == 1 and seen[0]["dismissed_by_name"] and seen[0]["created_at"]
+    jan.delete(f"/reuse-dismissals/{d['id']}", 404)  # cudzego nie przywróci
+    owner.delete(f"/reuse-dismissals/{d['id']}", 204)  # lider może
+    assert len(anna.get(f"{base}/reuse-candidates", 200).json()) == 1

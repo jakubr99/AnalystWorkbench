@@ -32,7 +32,7 @@ projects ─── reuse_dismissals
 | `question_entries` | — | Wątek pytania: `kind` answer / clarification / note |
 | `files` | — | Grafiki z treści, przechowywane w bazie (`LargeBinary`) — trwałe także na hostingu bez dysku (ADR-14) |
 | `relations` | (`source_id`, `target_id`, `type`) | `target_version_at_link`, `status` ok / suspect, `origin` |
-| `reuse_dismissals` | (`project_id`, `fingerprint`) | Odrzucona sugestia „kandydat do biblioteki”: `kind`, `summary`, `reason`; odcisk zmienia się przy istotnej zmianie treści, więc sugestia może wrócić |
+| `reuse_dismissals` | unikalne (`project_id`, `fingerprint`, `dismissed_by`) — odrzucenie jest osobiste | Odrzucona sugestia „kandydat do biblioteki”: `kind`, `summary`, `reason`; odcisk zmienia się przy istotnej zmianie treści, więc sugestia może wrócić |
 | `audit_events` | PK `bigint` rosnący | **Tylko dopisywanie** — wyzwalacz `audit_events_no_change` blokuje UPDATE/DELETE |
 
 Wspólne: klucze `UUID` (`uuid4`), znaczniki czasu `timestamptz` w UTC (`db.utcnow`), usunięcie przestrzeni/projektu kaskadowo usuwa zawartość, usunięcie użytkownika ustawia `NULL` w polach autora.

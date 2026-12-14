@@ -5,7 +5,7 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 ## 0.7.1 — poprawki po iteracji 6 (uwagi 52–53)
 
 - Historia: „rozwiń” działa też dla starszych wpisów o pytaniach, odpowiedziach i notatkach (sprzed iteracji 5), które nie miały zapisanej pełnej treści — serwer odtwarza ją przy odczycie (dziennik pozostaje tylko do dopisywania).
-- Kandydaci do biblioteki: lider zespołu widzi wszystkie propozycje w przestrzeni, pozostali członkowie tylko te, które dotyczą storek, których są właścicielami. Odrzucać można tylko widoczne propozycje.
+- Kandydaci do biblioteki: lider zespołu widzi wszystkie propozycje w przestrzeni, pozostali członkowie tylko te, które dotyczą storek, których są właścicielami. Odrzucać można tylko widoczne propozycje. Odrzucenia są osobiste (migracja): każdy widzi i przywraca własne, lider widzi wszystkie z osobą i datą.
 
 ## 0.7.0 — iteracja 6 (odpowiedź na przegląd iteracji 5)
 

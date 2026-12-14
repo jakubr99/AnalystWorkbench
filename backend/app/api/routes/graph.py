@@ -65,9 +65,9 @@ def project_graph(project_id: uuid.UUID, session: SessionDep, user: UserDep):
 
 
 def _visible_candidates(session, project, user) -> list[svc.ReuseCandidate]:
-    """Lider widzi wszystkie propozycje w przestrzeni; pozostali tylko te z własnych storek (owner_id)."""
+    """Lider widzi wszystkie propozycje; pozostali tylko te z własnych storek (owner_id). Odrzucenia są osobiste."""
     membership = require_role(session, user, project.workspace_id, Role.viewer)
-    found = svc.reuse_candidates(session, project.id, project.workspace_id)
+    found = svc.reuse_candidates(session, project.id, project.workspace_id, user.id)
     if membership.role == Role.owner:
         return found
     return [c for c in found if any(o.story.owner_id == user.id for o in c.occurrences)]
@@ -149,9 +149,10 @@ def _dismissal_out(session, d: ReuseDismissal) -> ReuseDismissalOut:
 )
 def list_dismissals(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.viewer)
-    rows = session.scalars(
-        select(ReuseDismissal).where(ReuseDismissal.project_id == project.id).order_by(ReuseDismissal.created_at.desc())
-    )
+    stmt = select(ReuseDismissal).where(ReuseDismissal.project_id == project.id)
+    if require_role(session, user, project.workspace_id, Role.viewer).role != Role.owner:
+        stmt = stmt.where(ReuseDismissal.dismissed_by == user.id)  # lider widzi wszystkie (z osobą i datą)
+    rows = session.scalars(stmt.order_by(ReuseDismissal.created_at.desc()))
     return [_dismissal_out(session, d) for d in rows]
 
 
@@ -163,6 +164,8 @@ def list_dismissals(project_id: uuid.UUID, session: SessionDep, user: UserDep):
 def restore_dismissal(dismissal_id: uuid.UUID, session: SessionDep, user: UserDep):
     d = _get_or_404(session, ReuseDismissal, dismissal_id)
     project = load_project(session, user, d.project_id, Role.analyst)
+    if d.dismissed_by != user.id and require_role(session, user, project.workspace_id, Role.analyst).role != Role.owner:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")  # cudze odrzucenia przywraca lider
     audit.record(
         session,
         workspace_id=project.workspace_id,
