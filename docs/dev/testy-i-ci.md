@@ -13,7 +13,7 @@
 
 - Playwright startuje prawdziwy backend na porcie 8765: migracje od zera, dane przykładowe (`AWB_SEED_ON_START`), zbudowany front. Wymaga `npm run build` przed uruchomieniem.
 - Jeden plik na iterację: `iteracja-N.spec.ts`, nazwy testów po polsku z numerami uwag z `docs/iteracje.md`.
-- Logowanie: `loginAs(page, email)` ustawia `localStorage["awb.userEmail"]`. Użytkownicy demo: `lider@bank.example.com` (właściciel), `analityk.a|b|c@bank.example.com` (analitycy).
+- Logowanie: `loginAs(page, email)` ustawia `localStorage["awb.userEmail"]`. Użytkownicy demo: `admin@bank.example.com` (administrator systemu, poza zespołem), `lider@bank.example.com` (lider zespołu), `analityk.a|b|c@bank.example.com` (analitycy).
 - Lokatory po rolach i polskich nazwach (`getByRole("button", { name: "…" })`) — zmiana tekstu w interfejsie wymaga zmiany testu.
 - Testy działają kolejno na jednej bazie (`workers: 1`) — test nie może zakładać czystego stanu po poprzednich testach w pliku; korzysta z danych przykładowych albo tworzy własne z unikalnym kluczem.
 - **Zrzuty ekranu:** `AWB_SCREENSHOTS=<repo>/docs/zrzuty/iteracja-N npx playwright test e2e/iteracja-N.spec.ts --trace off` — funkcja `shot()` zapisuje tylko, gdy katalog kończy się na `iteracja-N`. Skala 2×.

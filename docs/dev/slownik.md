@@ -9,7 +9,9 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Przestrzeń robocza | `Workspace`, `workspace_id`, trasa `/w/` | przestrzeń |
 | Projekt | `Project` (`key`, np. KRED), trasa `/p/` | projekt |
 | Proces / krok procesu | `Process`, `ProcessStep` (`code` S1…) | proces, krok |
-| Członkostwo, rola | `Membership`, `Role` | czytelnik, kontrybutor, analityk, właściciel |
+| Członkostwo, rola | `Membership`, `Role` | czytelnik, kontrybutor, analityk, lider zespołu (`owner`) |
+| Administrator systemu | `User.is_admin`, `AWB_ADMIN_EMAILS`, trasa `/ustawienia` | administrator, Ustawienia |
+| Zespół | członkowie przestrzeni, trasa `zespol` | Zespół |
 | Dziennik audytu / historia | `AuditEvent`, `services/audit.py` | Historia |
 
 ## Model wymagań
@@ -43,6 +45,7 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Analiza wpływu | `services/artifacts.impact`, `/impact` | wpływ zmiany |
 | Mapa powiązań | `services/graph.py`, trasa `mapa` | Mapa |
 | Kandydat do biblioteki | `reuse_candidates` (skrypt, ADR-15) | kandydaci do biblioteki |
+| Odrzucona sugestia | `ReuseDismissal`, `fingerprint` | odrzucone sugestie, „Przywróć” |
 | Wyodrębnienie reguły | `extract_rule`, `/extract-rule` | „Wyodrębnij jako regułę” |
 
 ## Przepływ pracy

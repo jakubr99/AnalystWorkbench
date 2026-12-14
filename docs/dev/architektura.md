@@ -13,7 +13,7 @@ przeglądarka ──► FastAPI (backend/app) ──► PostgreSQL 16 (+pgvector
 
 - **Jeden obraz Docker** (ADR-10): etap 1 buduje front (`npm run build`), etap 2 to backend z `frontend_dist`. Przy starcie kontenera: `alembic upgrade head`, potem `uvicorn`.
 - **Demo:** Render buduje obraz z `main` po każdym merge (`render.yaml`, ADR-11); baza w Neon. Hasło demo (`AWB_DEMO_PASSWORD`) to middleware HTTP Basic w `main.py`.
-- **Uwierzytelnianie:** tryb `dev` — użytkownik z nagłówka `X-User-Email` (front ustawia go z `localStorage["awb.userEmail"]`). Nieznany e-mail tworzy użytkownika. OIDC zaplanowane.
+- **Uwierzytelnianie:** tryb `dev` — użytkownik z nagłówka `X-User-Email` (front ustawia go z `localStorage["awb.userEmail"]`). Nieznany e-mail tworzy użytkownika; e-mail z `AWB_ADMIN_EMAILS` dostaje flagę administratora. OIDC zaplanowane.
 
 ## Backend (`backend/app/`)
 
@@ -36,15 +36,15 @@ Serwisy:
 | `services/artifacts.py` | Tworzenie i zmiana artefaktu (wersje, historia „było → jest”), propagacja aktualności, przegląd, relacje, analiza wpływu (rekurencyjne CTE), wyodrębnianie reguły, notatki |
 | `services/workflow.py` | Tabele przejść statusów (storka / biblioteka), Definition of Ready, zmiana statusu |
 | `services/questions.py` | Pytania do biznesu w storkach, wpisy w wątku, słownik adresatów |
-| `services/graph.py` | Otoczenie artefaktu, graf projektu, kandydaci do biblioteki (skrypt, bez AI — ADR-15) |
+| `services/graph.py` | Otoczenie artefaktu, graf projektu, kandydaci do biblioteki (skrypt, bez AI — ADR-15), w tym brakujące powiązania i odciski odrzuconych sugestii |
 | `services/content.py` | Oczyszczanie HTML treści (`sanitize_html`) |
 | `services/audit.py` | `record()` — jedyny sposób zapisu do dziennika |
 
-Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (przestrzenie, członkowie, `/me`), `projects` (projekty, procesy, kroki), `artifacts` (artefakty, wersje, historia, notatki, przegląd, wpływ, relacje), `workflow` (statusy, pytania, słowniki, pliki), `graph` (mapa, kandydaci), `audit` (historia przestrzeni).
+Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (`/me`, przestrzenie, `/admin/workspaces`, zespół: członkowie, role, usuwanie), `projects` (projekty, procesy, kroki — zmiany tylko administrator), `artifacts` (artefakty, wersje, historia, notatki, przegląd, wpływ, relacje), `workflow` (statusy, pytania, słowniki, pliki), `graph` (mapa, kandydaci, odrzucone sugestie), `audit` (historia przestrzeni).
 
 ### Przebieg żądania zmieniającego dane
 
-1. `get_session` otwiera sesję (jedna transakcja na żądanie).
+1. `get_session` otwiera sesję (jedna transakcja na żądanie). `SessionDep` używa `Depends(get_session, scope="function")`, żeby `commit` nastąpił **przed** wysłaniem odpowiedzi — bez tego przeglądarka mogła odczytać stan sprzed zapisu (losowe błędy e2e). Nie zmieniaj tego.
 2. `get_current_user` ustala użytkownika.
 3. Handler ładuje zasób przez `load_artifact(session, user, id, Role.analyst)` — 404 przy braku członkostwa, 403 przy zbyt niskiej roli.
 4. Handler woła serwis, np. `update_artifact(...)`: nowa wersja → `propagate_change` → `audit.record`.
@@ -72,10 +72,10 @@ Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (przestrz
 | `components/` | Elementy wielokrotnego użytku: `Layout` (nawigacja, menu użytkownika), `ArtifactDrawer` (panel szczegółów, `?a=<id>`), `RichText` (edytor TipTap), `GraphView`/`LazyGraph`, `Workflow`, `Questions`, `HistoryList`… |
 | `lib/labels.ts` | Etykiety po polsku dla słowników z API — **zsynchronizowane z `backend/app/models/enums.py`** |
 | `lib/context.ts` | Kontekst z adresu (przestrzeń / projekt / proces), rola użytkownika |
-| `lib/navigation.ts`, `history.ts`, `text.ts`, `theme.ts` | Pomocnicze: adresy, opisy historii, tekst, motyw |
+| `lib/navigation.ts`, `history.ts`, `text.ts`, `theme.ts`, `unsaved.ts` | Pomocnicze: adresy, opisy historii, tekst, motyw, ostrzeżenie przed zamknięciem okna z niezapisanymi zmianami |
 | `styles.css` | Jeden arkusz; kolory jako zmienne CSS `light-dark(...)` (motyw jasny / ciemny) |
 
-Trasy (`App.tsx`): `/w/:workspaceId` → `/p/:projectId` → `proc/:processId` (tablica), oraz `historia`, `aktualizacja`, `pytania`, `biblioteka`, `mapa`. Panel artefaktu otwiera parametr `?a=<id>` na dowolnym ekranie. Ścieżki w adresach są po polsku.
+Trasy (`App.tsx`): `/w/:workspaceId` → `/p/:projectId` → `proc/:processId` (tablica), oraz `historia`, `aktualizacja`, `pytania`, `biblioteka`, `mapa`, `zespol` (panel lidera, `pages/Team.tsx`); `/ustawienia` — panel administratora (`pages/Admin.tsx`: przestrzenie, projekty, procesy z krokami). Panel artefaktu otwiera parametr `?a=<id>` na dowolnym ekranie. Ścieżki w adresach są po polsku.
 
 ### Gdzie dodać nową funkcję we froncie
 

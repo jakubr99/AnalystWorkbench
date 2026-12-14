@@ -15,13 +15,14 @@ workspaces ─┬─ projects ─── processes ─── process_steps
             │             └─ relations (source_id → target_id)
             ├─ files
             └─ audit_events
+projects ─── reuse_dismissals
 ```
 
 | Tabela | Klucz naturalny / ograniczenia | Uwagi |
 |---|---|---|
-| `users` | `email` unikalny | Tworzony automatycznie przy pierwszym żądaniu w trybie `dev` |
+| `users` | `email` unikalny | Tworzony automatycznie przy pierwszym żądaniu w trybie `dev`; `is_admin` — administrator systemu (ADR-16), także z `AWB_ADMIN_EMAILS` |
 | `workspaces` | `slug` unikalny | Przestrzeń robocza — granica uprawnień |
-| `memberships` | PK (`workspace_id`, `user_id`) | `role`: viewer / contributor / analyst / owner |
+| `memberships` | PK (`workspace_id`, `user_id`) | `role`: viewer / contributor / analyst / owner (lider zespołu); przestrzeń musi mieć co najmniej jednego lidera |
 | `projects` | (`workspace_id`, `key`) | `key` np. `KRED`; `archived` |
 | `processes`, `process_steps` | krok: (`process_id`, `code`) | Kroki uporządkowane `position` |
 | `artifacts` | (`workspace_id`, `key`); (`workspace_id`, `source_system`, `external_id`) unikalny, gdy `external_id` niepusty | Stan bieżący węzła grafu: `type`, `status`, `owner_id`, `step_id`, `category`, `current_version`, `review_required` |
@@ -31,6 +32,7 @@ workspaces ─┬─ projects ─── processes ─── process_steps
 | `question_entries` | — | Wątek pytania: `kind` answer / clarification / note |
 | `files` | — | Grafiki z treści, przechowywane w bazie (`LargeBinary`) — trwałe także na hostingu bez dysku (ADR-14) |
 | `relations` | (`source_id`, `target_id`, `type`) | `target_version_at_link`, `status` ok / suspect, `origin` |
+| `reuse_dismissals` | (`project_id`, `fingerprint`) | Odrzucona sugestia „kandydat do biblioteki”: `kind`, `summary`, `reason`; odcisk zmienia się przy istotnej zmianie treści, więc sugestia może wrócić |
 | `audit_events` | PK `bigint` rosnący | **Tylko dopisywanie** — wyzwalacz `audit_events_no_change` blokuje UPDATE/DELETE |
 
 Wspólne: klucze `UUID` (`uuid4`), znaczniki czasu `timestamptz` w UTC (`db.utcnow`), usunięcie przestrzeni/projektu kaskadowo usuwa zawartość, usunięcie użytkownika ustawia `NULL` w polach autora.
@@ -45,7 +47,7 @@ Zdefiniowane w `models/enums.py` jako `StrEnum`; w bazie to **natywne typy enum 
 | `ArtifactStatus` | storka: draft → in_analysis → in_review → changes_requested / approved → handed_over (+ on_hold, cancelled); biblioteka: draft, active, archived | `STATUS_LABEL_PL`, `labels.ts` `STATUS_LABEL`, `services/workflow.py` |
 | `QuestionStatus` | open → asked → answered → closed; obsolete | `QUESTION_STATUS_LABEL_PL`, `labels.ts` |
 | `RelationType` | realizes, depends_on, applies, uses_term, touches, consumes, produces, blocks, constrained_by, derived_from | `DEPENDENCY_RELATIONS` (bez `produces`, `blocks`), `RELATION_LABEL_PL`, `labels.ts` `RELATION_LABEL` (etykiety w obu kierunkach) |
-| `Role` | viewer < contributor < analyst < owner (kolejność = poziom) | `labels.ts` `ROLE_LABEL` |
+| `Role` | viewer < contributor < analyst < owner (kolejność = poziom) | `ROLE_LABEL_PL`, `labels.ts` `ROLE_LABEL` (owner = „lider zespołu”) |
 | `Origin` | human, ai, import, system | `labels.ts` `ORIGIN_LABEL` |
 
 Słownik adresatów pytań (`QUESTION_ADDRESSEES`) to lista w kodzie, nie enum w bazie — zmiana nie wymaga migracji, ale stare wartości w bazie trzeba przemapować (zob. migracja `adresaci_pytan`).
