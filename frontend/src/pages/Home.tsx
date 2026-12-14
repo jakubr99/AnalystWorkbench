@@ -17,8 +17,8 @@ export function Home() {
     <>
       <h1>Witaj, {me.data.user.display_name}</h1>
       <p className="lead">
-        Nie należysz jeszcze do żadnej przestrzeni roboczej. Dostęp nadaje lider zespołu danej przestrzeni, a nowe przestrzenie
-        zakłada administrator systemu. W trybie deweloperskim możesz przełączyć się na użytkownika z danymi przykładowymi (menu
+        Nie należysz jeszcze do żadnego zespołu, więc nie masz dostępu do przestrzeni roboczych. Zespoły zakłada administrator
+        systemu, a osoby dodaje do nich lider zespołu. W trybie deweloperskim możesz przełączyć się na użytkownika z danymi przykładowymi (menu
         użytkownika w prawym górnym rogu, np. „Lider zespołu analityków” albo „Administrator systemu”).
       </p>
     </>

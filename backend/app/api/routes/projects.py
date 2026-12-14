@@ -14,9 +14,8 @@ from app.api.deps import (
     require_process_editor,
     require_role,
     require_structure_admin,
-    require_team_manager,
 )
-from app.models import Process, ProcessStep, Project, Role, Workspace
+from app.models import Artifact, Process, ProcessStep, Project, Role, Team, Workspace
 from app.models.enums import ROLE_LABEL_PL
 from app.schemas import (
     ProcessCreate,
@@ -52,9 +51,11 @@ def create_project(workspace_id: uuid.UUID, body: ProjectCreate, session: Sessio
         raise HTTPException(status.HTTP_409_CONFLICT, "Przestrzeń jest wycofana — najpierw ją przywróć.")
     if session.scalar(select(Project.id).where(Project.workspace_id == workspace_id, Project.key == body.key)):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Projekt o kluczu „{body.key}” już istnieje.")
+    team_obj = _team_or_404(session, body.team_id)
     project = Project(workspace_id=workspace_id, **body.model_dump())
     session.add(project)
-    session.flush()
+    team.sync_workspace_access(session, workspace_id)
+    session.refresh(project)
     audit.record(
         session,
         workspace_id=workspace_id,
@@ -62,9 +63,19 @@ def create_project(workspace_id: uuid.UUID, body: ProjectCreate, session: Sessio
         action="project.created",
         entity_type="project",
         entity_id=project.id,
-        summary=f"Utworzono projekt {project.key} „{project.name}”",
+        summary=f"Utworzono projekt {project.key} „{project.name}”"
+        + (f"; zespół: „{team_obj.name}”" if team_obj else ""),
     )
     return project
+
+
+def _team_or_404(session, team_id: uuid.UUID | None) -> Team | None:
+    if team_id is None:
+        return None
+    found = session.get(Team, team_id)
+    if found is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zespołu.")
+    return found
 
 
 @router.get("/projects/{project_id}", response_model=ProjectOut)
@@ -77,9 +88,51 @@ def update_project(project_id: uuid.UUID, body: ProjectUpdate, session: SessionD
     project = _get_or_404(session, Project, project_id)
     require_structure_admin(session, user, project.workspace_id)
     changes = body.model_dump(exclude_unset=True)
+    if changes.get("name") is None:
+        changes.pop("name", None)
+    if changes.get("archived") is None:
+        changes.pop("archived", None)
+    parts = []
+    if "team_id" in changes:
+        new_team = _team_or_404(session, changes["team_id"])
+        if changes["team_id"] != project.team_id:
+            outside = team.leads_outside(session, project.id, changes["team_id"])
+            if outside:
+                raise HTTPException(
+                    status.HTTP_409_CONFLICT,
+                    "Liderzy procesów nie należą do wybranego zespołu: "
+                    + ", ".join(outside)
+                    + ". Dodaj ich do zespołu albo najpierw zmień liderów procesów.",
+                )
+            old = project.team.name if project.team else "bez zespołu"
+            parts.append(f"zespół „{old}” → „{new_team.name}”" if new_team else f"zespół „{old}” → bez zespołu")
+        else:
+            changes.pop("team_id")
+    if changes.get("archived") and not project.archived:
+        active = session.scalar(
+            select(func.count())
+            .select_from(Process)
+            .where(Process.project_id == project.id, Process.archived.is_(False))
+        )
+        if active:
+            raise HTTPException(status.HTTP_409_CONFLICT, "Wycofać można tylko projekt bez aktywnych procesów.")
+    if "archived" in changes and changes["archived"] != project.archived:
+        if not changes["archived"]:
+            ws = session.get(Workspace, project.workspace_id)
+            if ws.archived:
+                raise HTTPException(status.HTTP_409_CONFLICT, "Przestrzeń jest wycofana — najpierw ją przywróć.")
+        parts.append("wycofany" if changes["archived"] else "przywrócony")
+    elif "archived" in changes:
+        changes.pop("archived")
+    for k in ("name", "description"):
+        if k in changes and changes[k] != getattr(project, k):
+            parts.append("nazwa" if k == "name" else "opis")
     for k, v in changes.items():
         setattr(project, k, v)
-    if changes:
+    if "team_id" in changes:
+        team.sync_workspace_access(session, project.workspace_id)
+        session.refresh(project)
+    if parts:
         audit.record(
             session,
             workspace_id=project.workspace_id,
@@ -87,15 +140,19 @@ def update_project(project_id: uuid.UUID, body: ProjectUpdate, session: SessionD
             action="project.updated",
             entity_type="project",
             entity_id=project.id,
-            summary=f"Zmieniono projekt {project.key}: {', '.join(sorted(changes))}",
+            summary=f"Projekt {project.key}: {'; '.join(parts)}",
+            data={k: str(v) if isinstance(v, uuid.UUID) else v for k, v in changes.items()},
         )
     return project
 
 
 @router.get("/projects/{project_id}/processes", response_model=list[ProcessOut])
-def list_processes(project_id: uuid.UUID, session: SessionDep, user: UserDep):
+def list_processes(project_id: uuid.UUID, session: SessionDep, user: UserDep, include_archived: bool = False):
     load_project(session, user, project_id, Role.viewer)
-    return session.scalars(select(Process).where(Process.project_id == project_id).order_by(Process.name)).all()
+    q = select(Process).where(Process.project_id == project_id)
+    if not include_archived:
+        q = q.where(Process.archived.is_(False))
+    return session.scalars(q.order_by(Process.name)).all()
 
 
 @router.post("/projects/{project_id}/processes", response_model=ProcessOut, status_code=status.HTTP_201_CREATED)
@@ -141,27 +198,39 @@ def _structure_process(session, user, process_id: uuid.UUID, *, lead_allowed: bo
 @router.put(
     "/processes/{process_id}/lead",
     response_model=ProcessOut,
-    summary="Wskaż lidera procesu (administrator lub lider zespołu)",
+    summary="Wskaż lidera procesu spośród zespołu projektu (administrator lub lider zespołu)",
 )
 def set_process_lead(process_id: uuid.UUID, body: ProcessLeadSet, session: SessionDep, user: UserDep):
     process = _get_or_404(session, Process, process_id)
     project = session.get(Project, process.project_id)
-    require_team_manager(session, user, project.workspace_id)
-    lead = team.user_by_email(session, body.email, body.display_name) if body.email else None
-    if (lead.id if lead else None) == process.lead_id:
+    if not user.is_admin:
+        require_role(session, user, project.workspace_id, Role.viewer)
+        if project.team_id is None or team.team_role(session, project.team_id, user.id) != Role.owner:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN, "Lidera procesu wskazuje administrator albo lider zespołu projektu."
+            )
+    if body.user_id == process.lead_id:
         return process
+    lead = None
+    change = False
+    if body.user_id is not None:
+        if project.team is None:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT, "Projekt nie ma zespołu — najpierw przypisz mu zespół w administracji."
+            )
+        lead = team.person(session, body.user_id, None, None)
+        change = team.ensure_leader(session, project.team, lead)
     previous_lead = process.lead_id
     process.lead_id = lead.id if lead else None
-    change = team.ensure_leader(session, project.workspace_id, lead) if lead else False
+    if change:
+        team.sync_team_access(session, project.team_id)
     session.flush()
     session.refresh(process)
     if lead is None:
         summary = f"Proces „{process.name}”: bez lidera"
     else:
         summary = f"Proces „{process.name}”: lider — {lead.display_name}"
-        if change is None:
-            summary += " (dołączył do zespołu jako lider zespołu)"
-        elif change:
+        if change:
             summary += f" (rola w zespole: {ROLE_LABEL_PL[change.value]} → lider zespołu)"
     audit.record(
         session,
@@ -184,10 +253,22 @@ def set_process_lead(process_id: uuid.UUID, body: ProcessLeadSet, session: Sessi
 @router.patch("/processes/{process_id}", response_model=ProcessOut, summary="Zmień nazwę lub opis procesu")
 def update_process(process_id: uuid.UUID, body: ProcessUpdate, session: SessionDep, user: UserDep):
     process, project = _structure_process(session, user, process_id)
-    changes = body.model_dump(exclude_unset=True)
+    changes = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None or k == "description"}
+    parts = []
+    if "archived" in changes:
+        if changes["archived"] == process.archived:
+            changes.pop("archived")
+        else:
+            if not changes["archived"] and project.archived:
+                raise HTTPException(status.HTTP_409_CONFLICT, "Projekt jest wycofany — najpierw go przywróć.")
+            parts.append("wycofany" if changes["archived"] else "przywrócony")
+    if "name" in changes and changes["name"] != process.name:
+        parts.append(f"nazwa „{process.name}” → „{changes['name']}”")
+    if "description" in changes and changes["description"] != process.description:
+        parts.append("opis")
     for k, v in changes.items():
         setattr(process, k, v)
-    if changes:
+    if parts:
         audit.record(
             session,
             workspace_id=project.workspace_id,
@@ -195,7 +276,8 @@ def update_process(process_id: uuid.UUID, body: ProcessUpdate, session: SessionD
             action="process.updated",
             entity_type="process",
             entity_id=process.id,
-            summary=f"Zmieniono proces „{process.name}”",
+            summary=f"Proces „{process.name}”: {'; '.join(parts)}",
+            data={k: v for k, v in changes.items() if k != "description"},
         )
     return process
 
@@ -252,3 +334,33 @@ def update_step(step_id: uuid.UUID, body: StepUpdate, session: SessionDep, user:
         summary=f"Zmieniono krok {step.code} „{step.name}”",
     )
     return step
+
+
+@router.delete(
+    "/steps/{step_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Usuń krok procesu (administrator lub lider procesu); tylko krok bez storek",
+)
+def delete_step(step_id: uuid.UUID, session: SessionDep, user: UserDep):
+    step = _get_or_404(session, ProcessStep, step_id)
+    process, project = _structure_process(session, user, step.process_id, lead_allowed=True)
+    used = session.scalar(select(func.count()).select_from(Artifact).where(Artifact.step_id == step.id))
+    if used:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Do kroku {step.code} są przypięte elementy ({used}). Najpierw przenieś je do innego kroku.",
+        )
+    code, name = step.code, step.name
+    process.steps.remove(step)
+    session.flush()
+    for i, s in enumerate(process.steps):
+        s.position = i
+    audit.record(
+        session,
+        workspace_id=project.workspace_id,
+        actor=user,
+        action="process.step_removed",
+        entity_type="process",
+        entity_id=process.id,
+        summary=f"Usunięto krok {code} „{name}” z procesu „{process.name}”",
+    )

@@ -7,7 +7,7 @@ LEAD = "lider.procesu@bank.example.com"
 
 @pytest.fixture
 def structure(owner):
-    """Przestrzeń bez zespołu (administrator nie wskazał lidera), projekt i proces z dwoma krokami."""
+    """Przestrzeń, projekt bez zespołu i proces z dwoma krokami."""
     ws = owner.post("/workspaces", 201, json={"name": "Karty", "slug": "karty"}).json()
     project = owner.post(f"/workspaces/{ws['id']}/projects", 201, json={"key": "KART", "name": "Karty"}).json()
     process = owner.post(
@@ -15,6 +15,21 @@ def structure(owner):
         json={"name": "Wniosek o kartę", "steps": [{"code": "S1", "name": "Dane"}, {"code": "S2", "name": "Limit"}]},
     ).json()  # fmt: skip
     return ws, project, process
+
+
+@pytest.fixture
+def lead_team(owner, structure):
+    """Zespół z liderem LEAD przypisany do projektu (ADR-18) i LEAD jako lider procesu."""
+    _, project, process = structure
+    team = owner.post(
+        "/teams", 201, json={"name": "Zespół kart", "leader": {"email": LEAD, "display_name": "Ewa Lider"}}
+    )
+    team = team.json()
+    owner.patch(f"/projects/{project['id']}", 200, json={"team_id": team["id"]})
+    lead_id = team["members"][0]["user"]["id"]
+    out = owner.put(f"/processes/{process['id']}/lead", 200, json={"user_id": lead_id}).json()
+    assert out["lead"]["display_name"] == "Ewa Lider"
+    return team
 
 
 def test_workspace_without_leader_has_no_team(owner, structure):
@@ -26,11 +41,9 @@ def test_workspace_without_leader_has_no_team(owner, structure):
     assert karty["owners"] == [] and karty["member_count"] == 0 and karty["archived"] is False
 
 
-def test_process_lead_joins_team_and_edits_steps(owner, as_user, structure):
+def test_process_lead_edits_steps(owner, as_user, structure, lead_team):
     ws, project, process = structure
     pid = process["id"]
-    out = owner.put(f"/processes/{pid}/lead", 200, json={"email": LEAD, "display_name": "Ewa Lider"}).json()
-    assert out["lead"]["display_name"] == "Ewa Lider"
 
     members = owner.get(f"/workspaces/{ws['id']}/members", 200).json()
     assert [(m["user"]["email"], m["role"]) for m in members] == [(LEAD, "owner")]
@@ -49,7 +62,7 @@ def test_process_lead_joins_team_and_edits_steps(owner, as_user, structure):
     lead.post(f"/processes/{other['id']}/steps", 403, json={"code": "S1", "name": "X"})
 
     # analityk z zespołu nie zmienia kroków; obcy nie widzi procesu
-    lead.put(f"/workspaces/{ws['id']}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"})
+    lead.put(f"/teams/{lead_team['id']}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"})
     as_user("anna@bank.example.com").post(f"/processes/{pid}/steps", 403, json={"code": "S9", "name": "X"})
     as_user("obcy@bank.example.com").post(f"/processes/{pid}/steps", 404, json={"code": "S9", "name": "X"})
 
@@ -57,40 +70,42 @@ def test_process_lead_joins_team_and_edits_steps(owner, as_user, structure):
     assert "process.lead_set" in actions
 
 
-def test_lead_assignment_rules(owner, as_user, structure):
+def test_lead_assignment_rules(owner, as_user, structure, lead_team):
     ws, _, process = structure
-    pid, wid = process["id"], ws["id"]
-    owner.put(f"/processes/{pid}/lead", 200, json={"email": LEAD})
+    pid, wid, tid = process["id"], ws["id"], lead_team["id"]
     lead = as_user(LEAD)
 
     # analityk wskazany jako lider procesu awansuje na lidera zespołu
-    lead.put(f"/workspaces/{wid}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"})
-    lead.put(f"/processes/{pid}/lead", 200, json={"email": "anna@bank.example.com"})
+    anna = lead.put(f"/teams/{tid}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"}).json()
+    anna_id = anna["user"]["id"]
+    lead.put(f"/processes/{pid}/lead", 200, json={"user_id": anna_id})
     last = lead.get(f"/workspaces/{wid}/audit?action=process", 200).json()[0]
     assert "analityk → lider zespołu" in last["summary"] and last["data"]["lead_id"][0] is not None
     roles = {m["user"]["email"]: m["role"] for m in owner.get(f"/workspaces/{wid}/members", 200).json()}
     assert roles == {LEAD: "owner", "anna@bank.example.com": "owner"}
 
     # lidera procesu nie da się usunąć z zespołu ani zdegradować — najpierw zmiana lidera procesu
-    anna = next(m for m in owner.get(f"/workspaces/{wid}/members", 200).json() if "anna" in m["user"]["email"])
-    r = lead.delete(f"/workspaces/{wid}/members/{anna['user']['id']}", 409)
+    r = lead.delete(f"/teams/{tid}/members/{anna_id}", 409)
     assert "Wniosek o kartę" in r.json()["detail"]
-    lead.put(f"/workspaces/{wid}/members", 409, json={"email": "anna@bank.example.com", "role": "analyst"})
+    lead.put(f"/teams/{tid}/members", 409, json={"user_id": anna_id, "role": "analyst"})
 
-    # zwykły analityk nie wskazuje liderów; proces bez lidera
-    lead.put(f"/workspaces/{wid}/members", 200, json={"email": "jan@bank.example.com", "role": "analyst"})
-    as_user("jan@bank.example.com").put(f"/processes/{pid}/lead", 403, json={"email": "jan@bank.example.com"})
-    assert owner.put(f"/processes/{pid}/lead", 200, json={"email": None}).json()["lead"] is None
-    lead.put(f"/workspaces/{wid}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"})
+    # lider procesu tylko z zespołu projektu; zwykły analityk nie wskazuje liderów; proces bez lidera
+    stranger = as_user("obcy@bank.example.com").get("/me", 200).json()["user"]["id"]
+    r = owner.put(f"/processes/{pid}/lead", 409, json={"user_id": stranger})
+    assert "nie należy do zespołu" in r.json()["detail"]
+    jan = lead.put(f"/teams/{tid}/members", 200, json={"email": "jan@bank.example.com", "role": "analyst"}).json()
+    as_user("jan@bank.example.com").put(f"/processes/{pid}/lead", 403, json={"user_id": jan["user"]["id"]})
+    assert owner.put(f"/processes/{pid}/lead", 200, json={"user_id": None}).json()["lead"] is None
+    lead.put(f"/teams/{tid}/members", 200, json={"user_id": anna_id, "role": "analyst"})
 
 
-def test_archive_workspace(owner, as_user, structure):
+def test_archive_workspace(owner, as_user, structure, lead_team):
     ws, project, process = structure
     wid = ws["id"]
-    owner.put(f"/processes/{process['id']}/lead", 200, json={"email": LEAD})
     assert [w["slug"] for w in as_user(LEAD).get("/me", 200).json()["workspaces"]] == ["karty"]
     r = owner.patch(f"/workspaces/{wid}", 409, json={"archived": True})
     assert "bez aktywnych projektów" in r.json()["detail"]
+    owner.patch(f"/processes/{process['id']}", 200, json={"archived": True})
     owner.patch(f"/projects/{project['id']}", 200, json={"archived": True})
     renamed = owner.patch(f"/workspaces/{wid}", 200, json={"name": "Karty (stare)", "archived": True}).json()
     assert renamed["name"] == "Karty (stare)"

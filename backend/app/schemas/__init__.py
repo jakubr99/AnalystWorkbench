@@ -32,14 +32,15 @@ class UserOut(ORM):
     is_admin: bool = False
 
 
+class DevUserOut(UserOut):
+    """Użytkownik w przełączniku trybu dev; `has_access` = należy do zespołu z aktywną przestrzenią lub jest adminem."""
+
+    has_access: bool = True
+
+
 class WorkspaceCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     slug: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9][a-z0-9-]*$")
-    owner_email: EmailStr | None = Field(
-        default=None,
-        description="Lider zespołu (właściciel). Bez niego przestrzeń nie ma zespołu (liderzy przy procesach)",
-    )
-    owner_name: str | None = Field(default=None, max_length=200)
 
 
 class WorkspaceUpdate(BaseModel):
@@ -60,15 +61,56 @@ class MeOut(BaseModel):
     workspaces: list[WorkspaceOut]
 
 
-class MemberAdd(BaseModel):
-    email: EmailStr
+class PersonRef(BaseModel):
+    """Osoba z katalogu (`user_id`) albo spoza niego (`email`, opcjonalnie imię i nazwisko)."""
+
+    user_id: uuid.UUID | None = None
+    email: EmailStr | None = None
     display_name: str | None = Field(default=None, max_length=200)
+
+
+class MemberAdd(PersonRef):
     role: Role
 
 
 class MemberOut(ORM):
     user: UserOut
     role: Role
+
+
+# ---------------------------------------------------------------- zespoły (ADR-18)
+
+
+class TeamCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    leader: PersonRef = Field(description="Lider zespołu — ustala jego skład")
+
+
+class TeamUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+
+
+class TeamRef(ORM):
+    id: uuid.UUID
+    name: str
+
+
+class TeamProjectOut(BaseModel):
+    id: uuid.UUID
+    key: str
+    name: str
+    archived: bool
+    workspace_id: uuid.UUID
+    workspace_name: str
+
+
+class TeamOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    created_at: datetime
+    members: list[MemberOut]
+    projects: list[TeamProjectOut]
+    role: Role | None = Field(default=None, description="Rola bieżącego użytkownika w zespole")
 
 
 # ---------------------------------------------------------------- projekty i procesy
@@ -78,12 +120,14 @@ class ProjectCreate(BaseModel):
     key: str = Field(min_length=2, max_length=20, pattern=r"^[A-Z][A-Z0-9]*$")
     name: str = Field(min_length=1, max_length=200)
     description: str | None = None
+    team_id: uuid.UUID | None = None
 
 
 class ProjectUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
-    archived: bool | None = None
+    archived: bool | None = Field(default=None, description="Wycofanie projektu — tylko bez aktywnych procesów")
+    team_id: uuid.UUID | None = Field(default=None, description="Zespół projektu; null = bez zespołu")
 
 
 class ProjectOut(ORM):
@@ -93,6 +137,7 @@ class ProjectOut(ORM):
     name: str
     description: str | None
     archived: bool
+    team: TeamRef | None = None
     created_at: datetime
 
 
@@ -130,20 +175,21 @@ class ProcessOut(ORM):
     name: str
     description: str | None
     lead: UserOut | None
+    archived: bool = False
     created_at: datetime
     steps: list[StepOut]
 
 
 class ProcessLeadSet(BaseModel):
-    """Lider procesu; `email` puste = proces bez lidera."""
+    """Lider procesu — członek zespołu projektu; `user_id` puste = proces bez lidera."""
 
-    email: EmailStr | None = None
-    display_name: str | None = Field(default=None, max_length=200)
+    user_id: uuid.UUID | None = None
 
 
 class ProcessUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = None
+    archived: bool | None = Field(default=None, description="Wycofanie procesu (administrator); treść zostaje")
 
 
 class AdminProjectOut(ProjectOut):

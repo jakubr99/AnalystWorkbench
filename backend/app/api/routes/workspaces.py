@@ -5,13 +5,11 @@ import uuid
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import func, select
 
-from app.api.deps import SessionDep, UserDep, _get_or_404, require_admin, require_role, require_team_manager
+from app.api.deps import SessionDep, UserDep, _get_or_404, require_admin, require_role
 from app.models import Membership, Process, Project, Role, User, Workspace
-from app.models.enums import ROLE_LABEL_PL
 from app.schemas import (
     AdminProjectOut,
     AdminWorkspaceOut,
-    MemberAdd,
     MemberOut,
     MeOut,
     ProcessOut,
@@ -21,7 +19,7 @@ from app.schemas import (
     WorkspaceOut,
     WorkspaceUpdate,
 )
-from app.services import audit, team
+from app.services import audit
 
 router = APIRouter(tags=["Przestrzenie robocze"])
 
@@ -42,7 +40,7 @@ def me(session: SessionDep, user: UserDep):
     "/workspaces",
     response_model=WorkspaceOut,
     status_code=status.HTTP_201_CREATED,
-    summary="Utwórz przestrzeń (administrator) i wskaż jej lidera",
+    summary="Utwórz przestrzeń (administrator)",
 )
 def create_workspace(body: WorkspaceCreate, session: SessionDep, user: UserDep):
     require_admin(user)
@@ -51,10 +49,7 @@ def create_workspace(body: WorkspaceCreate, session: SessionDep, user: UserDep):
     ws = Workspace(name=body.name, slug=body.slug)
     session.add(ws)
     session.flush()
-    # Bez wskazanego lidera przestrzeń nie ma zespołu: liderów wskazuje się przy procesach (ADR-17).
-    owner = team.user_by_email(session, body.owner_email, body.owner_name) if body.owner_email else None
-    if owner is not None:
-        session.add(Membership(workspace_id=ws.id, user_id=owner.id, role=Role.owner))
+    # Przestrzeń zakłada się bez zespołu: dostęp dają zespoły jej projektów (ADR-18).
     audit.record(
         session,
         workspace_id=ws.id,
@@ -62,10 +57,9 @@ def create_workspace(body: WorkspaceCreate, session: SessionDep, user: UserDep):
         action="workspace.created",
         entity_type="workspace",
         entity_id=ws.id,
-        summary=f"Utworzono przestrzeń „{ws.name}”" + (f"; lider zespołu: {owner.display_name}" if owner else ""),
+        summary=f"Utworzono przestrzeń „{ws.name}”",
     )
-    role = Role.owner if owner is not None and owner.id == user.id else None
-    return WorkspaceOut.model_validate(ws).model_copy(update={"role": role})
+    return ws
 
 
 @router.patch(
@@ -155,61 +149,12 @@ def get_workspace(workspace_id: uuid.UUID, session: SessionDep, user: UserDep):
     return WorkspaceOut.model_validate(session.get(Workspace, workspace_id)).model_copy(update={"role": m.role})
 
 
-@router.get("/workspaces/{workspace_id}/members", response_model=list[MemberOut])
+@router.get(
+    "/workspaces/{workspace_id}/members",
+    response_model=list[MemberOut],
+    summary="Osoby z dostępem do przestrzeni (wynika z zespołów jej projektów)",
+)
 def list_members(workspace_id: uuid.UUID, session: SessionDep, user: UserDep):
     if not user.is_admin:
         require_role(session, user, workspace_id, Role.viewer)
     return session.scalars(select(Membership).where(Membership.workspace_id == workspace_id)).all()
-
-
-@router.put("/workspaces/{workspace_id}/members", response_model=MemberOut, summary="Dodaj członka lub zmień rolę")
-def upsert_member(workspace_id: uuid.UUID, body: MemberAdd, session: SessionDep, user: UserDep):
-    require_team_manager(session, user, workspace_id)
-    member = team.user_by_email(session, body.email, body.display_name)
-    m = session.get(Membership, (workspace_id, member.id))
-    if m is None:
-        m = Membership(workspace_id=workspace_id, user_id=member.id, role=body.role)
-        session.add(m)
-    else:
-        if m.role == Role.owner and body.role != Role.owner:
-            team.keep_process_leads(session, workspace_id, member.id)
-            team.keep_an_owner(session, workspace_id)
-        m.role = body.role
-    session.flush()
-    session.refresh(m)
-    audit.record(
-        session,
-        workspace_id=workspace_id,
-        actor=user,
-        action="membership.set",
-        entity_type="user",
-        entity_id=member.id,
-        summary=f"Zespół: {member.display_name} — rola „{ROLE_LABEL_PL[body.role.value]}”",
-    )
-    return m
-
-
-@router.delete(
-    "/workspaces/{workspace_id}/members/{user_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    summary="Usuń osobę z zespołu przestrzeni",
-)
-def remove_member(workspace_id: uuid.UUID, user_id: uuid.UUID, session: SessionDep, user: UserDep):
-    require_team_manager(session, user, workspace_id)
-    m = session.get(Membership, (workspace_id, user_id))
-    if m is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ta osoba nie należy do zespołu.")
-    team.keep_process_leads(session, workspace_id, user_id)
-    if m.role == Role.owner:
-        team.keep_an_owner(session, workspace_id)
-    name = m.user.display_name
-    session.delete(m)
-    audit.record(
-        session,
-        workspace_id=workspace_id,
-        actor=user,
-        action="membership.removed",
-        entity_type="user",
-        entity_id=user_id,
-        summary=f"Zespół: usunięto {name}",
-    )
