@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, unwrap, type Artifact, type Schemas } from "./client";
+import { api, ApiError, unwrap, type Artifact, type Schemas } from "./client";
 
 const on = (id: string | undefined) => Boolean(id);
 
@@ -336,23 +336,53 @@ export async function uploadImage(workspaceId: string, file: File): Promise<stri
   return res.url;
 }
 
+/**
+ * Odrzucenie i przywrócenie sugestii aktualizują listy od razu w pamięci podręcznej, a pełne odświeżenie idzie w tle.
+ * Wcześniej mutacja czekała na ponowne pobranie wszystkich list: przycisk był wyszarzony tak długo, a jeśli odpowiedź
+ * przyszła ze stanem sprzed zapisu, odrzucona sugestia zostawała na ekranie z otwartym formularzem (uwaga 47).
+ */
 export function useDismissCandidate(projectId: string) {
+  const qc = useQueryClient();
   const refresh = useRefresh();
+  const drop = (fingerprint: string) =>
+    qc.setQueryData<Schemas["ReuseCandidateOut"][]>(["reuse", projectId], (old) =>
+      old?.filter((c) => c.fingerprint !== fingerprint),
+    );
   return useMutation({
     mutationFn: (body: Schemas["ReuseDismiss"]) =>
       unwrap(
         api.POST("/api/v1/projects/{project_id}/reuse-candidates/dismiss", { params: { path: { project_id: projectId } }, body }),
       ),
-    onSuccess: refresh,
+    onSuccess: (dismissal, body) => {
+      drop(body.fingerprint);
+      qc.setQueryData<Schemas["ReuseDismissalOut"][]>(["reuse", "dismissed", projectId], (old) => [
+        dismissal,
+        ...(old ?? []).filter((d) => d.id !== dismissal.id),
+      ]);
+      void refresh();
+    },
+    onError: (error, body) => {
+      // 404: sugestii już nie ma (np. odrzucona w innej karcie) — usuń ją z ekranu i pobierz listy od nowa
+      if (error instanceof ApiError && error.status === 404) {
+        drop(body.fingerprint);
+        void refresh();
+      }
+    },
   });
 }
 
-export function useRestoreDismissal() {
+export function useRestoreDismissal(projectId?: string) {
+  const qc = useQueryClient();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: (id: string) =>
       unwrap(api.DELETE("/api/v1/reuse-dismissals/{dismissal_id}", { params: { path: { dismissal_id: id } } })),
-    onSuccess: refresh,
+    onSuccess: (_data, id) => {
+      qc.setQueryData<Schemas["ReuseDismissalOut"][]>(["reuse", "dismissed", projectId], (old) =>
+        old?.filter((d) => d.id !== id),
+      );
+      void refresh();
+    },
   });
 }
 

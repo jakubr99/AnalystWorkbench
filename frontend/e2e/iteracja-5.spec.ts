@@ -156,3 +156,54 @@ test("lider konfiguruje zespół, analityk widzi skład bez edycji (uwaga 45)", 
   await expect(other.locator(".team-row[data-email='lider@bank.example.com']")).toContainText("lider zespołu");
   await expect(other.getByRole("form", { name: "Dodaj osobę do zespołu" })).toHaveCount(0);
 });
+
+test("odrzucanie sugestii: jedna karta na storkę i regułę, ponowne odrzucenie po przywróceniu (uwaga 47)", async ({ page }) => {
+  const duplicateKeys: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error" && m.text().includes("same key")) duplicateKeys.push(m.text());
+  });
+  await loginAs(page, "analityk.b@bank.example.com");
+  await page.goto("/");
+  await page.locator(".item[data-key='B-01']").click();
+  const drawer = drawerOf(page);
+  await drawer.getByRole("button", { name: "Edytuj" }).click();
+  const ac = drawer.getByLabel("Kryteria akceptacji (jedno w linii)");
+  // dwa podobne kryteria jednej storki — wcześniej dawały dwie karty z tym samym odciskiem
+  await ac.fill(`${await ac.inputValue()}\nOkres kredytowania 15 miesięcy\nOkres kredytowania: 15 miesięcy.`);
+  await drawer.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.getByRole("status")).toContainText("Zapisano wersję");
+  await drawer.getByRole("button", { name: "Zamknij" }).click();
+
+  await nav(page).getByRole("link", { name: /Biblioteka/ }).click();
+  const r03 = page.getByRole("article", { name: "Podobne do R-03" });
+  await expect(r03).toHaveCount(1);
+  await expect(r03.getByRole("listitem")).toHaveCount(2);
+  const r01 = page.getByRole("article", { name: "Podobne do R-01" });
+  await expect(r01).toContainText("Powiązanie z R-01 już istnieje");
+  const client = page.getByRole("article", { name: "Brakujące powiązanie z T-KLIENT-BANKU" });
+  await shot(page, "07-jedna-karta-na-regule");
+
+  // odrzucenie nie zmienia sąsiednich kart
+  await r03.getByRole("button", { name: "Odrzuć", exact: true }).click();
+  await r03.getByLabel("Powód odrzucenia").fill("test1");
+  await r03.getByRole("button", { name: "Odrzuć — nie sugeruj więcej" }).click();
+  await expect(r03).toHaveCount(0);
+  await expect(client.getByRole("button", { name: /^Powiąż: B-01 używa pojęcia T-KLIENT-BANKU/ })).toBeVisible();
+  await expect(r01.getByRole("button", { name: "Odrzuć", exact: true })).toBeVisible();
+
+  // przywrócenie i ponowne odrzucenie
+  await page.getByRole("button", { name: "Pokaż odrzucone (1)" }).click();
+  const dismissed = page.getByRole("list", { name: "Odrzucone sugestie" });
+  await dismissed.getByRole("button", { name: "przywróć" }).click();
+  await expect(r03).toHaveCount(1);
+  await expect(r03.getByRole("button", { name: /^Powiąż: B-01 stosuje regułę R-03/ })).toBeVisible();
+  await r03.getByRole("button", { name: "Odrzuć", exact: true }).click();
+  await r03.getByLabel("Powód odrzucenia").fill("test2");
+  await r03.getByRole("button", { name: "Odrzuć — nie sugeruj więcej" }).click();
+  await expect(r03).toHaveCount(0);
+  await expect(page.getByRole("form", { name: "Odrzucenie sugestii" })).toHaveCount(0);
+  await expect(dismissed).toContainText("test2");
+  await expect(client.getByRole("button", { name: /^Powiąż: B-01 używa pojęcia T-KLIENT-BANKU/ })).toBeVisible();
+  await shot(page, "08-ponowne-odrzucenie");
+  expect(duplicateKeys).toEqual([]);
+});
