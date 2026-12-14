@@ -2,6 +2,15 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Nieopublikowane — symulowane integracje i baza transkryptów
+
+- Nowa zakładka **Integracje** w projekcie: podgląd Jiry, Confluence i Microsoft Teams w obie strony. Systemy są **symulowane** (oznaczone na ekranie i w historii „(symulacja)”), więc demo działa bez dostępu do prawdziwych systemów; przejście na prawdziwe API nie zmieni ekranów (ADR-18).
+- Z AWB do systemów: zatwierdzoną storkę można **przekazać do Jiry** jako zgłoszenie i potem wysyłać jej zmiany; **rejestr pytań do biznesu** i **specyfikację procesu** można opublikować jako strony w Confluence.
+- Z systemów do AWB: zgłoszenie z Jiry importuje się jako storkę, stronę z Confluence jako element biblioteki; zgłoszenie można też powiązać z istniejącą storką i zobaczyć różnice. Zmiany z Jiry wchodzą do AWB jako nowa wersja dopiero po „Przyjmij zmiany z …”; status realizacji z Jiry jest tylko podglądem.
+- Stan synchronizacji przy każdym powiązaniu: zsynchronizowane, zmiany w AWB, zmiany w systemie, konflikt, system niedostępny, usunięte w systemie. Nadpisanie zmian drugiej strony wymaga świadomej zgody.
+- Symulacja zachowuje się jak prawdziwe usługi: opóźnienia, awaria systemu włączana jednym przyciskiem, losowe awarie (konfiguracja), odrzucenie zapisu przez „system”, zmiana wprowadzona „po stronie Jiry”, przywracanie danych startowych. Wyłączenie integracji: `AWB_INTEGRATIONS_MODE=off`.
+- **Baza transkryptów** (`examples/kredyt-gotowkowy/transkrypty/`): sześć fikcyjnych spotkań (WebVTT, SRT, TXT z Teams) z warsztatów, komitetu i refinementu, z celowymi pułapkami (dane osobowe, sprzeczne ustalenia, niepotwierdzone wartości) i opisem oczekiwanych wyników. Spotkania są też dostępne w zakładce Teams jako nagrania z podglądem wypowiedzi. Import transkryptów i propozycje storek z AI — iteracja 7.
+
 ## 0.7.1 — poprawki po iteracji 6 (uwagi 52–53)
 
 - Historia: „rozwiń” działa też dla starszych wpisów o pytaniach, odpowiedziach i notatkach (sprzed iteracji 5), które nie miały zapisanej pełnej treści — serwer odtwarza ją przy odczycie (dziennik pozostaje tylko do dopisywania).

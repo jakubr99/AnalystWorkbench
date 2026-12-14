@@ -183,6 +183,8 @@ export function syncLabel(status: Schemas["SyncStatus"], system: Schemas["Integr
   return status === "remote_changes" ? `zmiany w ${SYSTEM_LOCATIVE[system]}` : SYNC_STATUS_LABEL[status];
 }
 
+export const DIRECTION_LABEL: Record<Schemas["LinkDirection"], string> = { outbound: "wysłane z AWB", inbound: "pobrane do AWB" };
+
 export const SYNC_TONE: Record<Schemas["SyncStatus"], string> = {
   synced: "ok",
   local_changes: "brand",

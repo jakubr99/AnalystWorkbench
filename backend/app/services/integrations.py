@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.db import utcnow
 from app.integrations.base import ExternalItem, IntegrationError, OutboundItem
-from app.integrations.registry import get_adapter
+from app.integrations.registry import get_adapter, mode
 from app.models import (
     Artifact,
     ArtifactStatus,
@@ -304,7 +304,9 @@ def states(session: Session, links: list[ExternalLink]) -> list[LinkState]:
     for (system, project_id), group in groups.items():
         project = session.get(Project, project_id)
         try:
-            items = get_adapter(session, system).get_items(project.key, [g.external_id for g in group])
+            items = get_adapter(session, system, project.workspace_id).get_items(
+                project.key, [g.external_id for g in group]
+            )
             error = None
         except IntegrationError as e:
             items, error = {}, e.message
@@ -377,7 +379,7 @@ def push_story_to_jira(
             f"„{STATUS_LABEL_PL[artifact.status.value]}”.",
         )
     project = session.get(Project, artifact.project_id)
-    adapter = remote(get_adapter, session, IntegrationSystem.jira)
+    adapter = remote(get_adapter, session, IntegrationSystem.jira, artifact.workspace_id)
     outbound = artifact_outbound(session, artifact, "issue", actor.display_name)
     item = remote(adapter.create_item, project.key, outbound)
     link = ExternalLink(
@@ -410,7 +412,7 @@ def push_story_to_jira(
 
 def push_link(session: Session, link: ExternalLink, *, actor: User, force: bool = False) -> ExternalLink:
     """Wyślij zmiany z AWB do systemu. Zmiany po stronie systemu nadpisujemy tylko na wyraźne żądanie (`force`)."""
-    adapter = remote(get_adapter, session, link.system)
+    adapter = remote(get_adapter, session, link.system, link.workspace_id)
     st = state_of(session, link)
     _require_reachable(st)
     if st.status == SyncStatus.synced:
@@ -447,7 +449,7 @@ def pull_link(session: Session, link: ExternalLink, *, actor: User, force: bool 
             status.HTTP_409_CONFLICT,
             "Ta strona jest generowana z AWB — zmian z Confluence nie przyjmujemy. Opublikuj ją ponownie.",
         )
-    adapter = remote(get_adapter, session, link.system)
+    adapter = remote(get_adapter, session, link.system, link.workspace_id)
     st = state_of(session, link)
     _require_reachable(st)
     if st.status == SyncStatus.synced:
@@ -505,7 +507,7 @@ def import_item(
     step_id: uuid.UUID | None,
 ) -> ExternalLink:
     """Import na żądanie analityka: zgłoszenie z Jiry → storka, strona z Confluence → element biblioteki."""
-    adapter = remote(get_adapter, session, system)
+    adapter = remote(get_adapter, session, system, project.workspace_id)
     if system == IntegrationSystem.teams:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
@@ -564,7 +566,7 @@ def link_existing(
     Odcisk synchronizacji = treść AWB, więc różnice po stronie systemu pokażą się jako „zmiany w systemie”
     do przejrzenia — analityk je przyjmuje albo nadpisuje wersją z AWB.
     """
-    adapter = remote(get_adapter, session, system)
+    adapter = remote(get_adapter, session, system, project.workspace_id)
     if system == IntegrationSystem.teams:
         raise HTTPException(status.HTTP_409_CONFLICT, "Nagrań z Teams nie wiążemy z artefaktami.")
     if artifact.project_id != project.id:
@@ -608,7 +610,7 @@ def publish_page(
     force: bool = False,
 ) -> ExternalLink:
     """Opublikuj w Confluence dokument generowany z AWB: rejestr pytań do biznesu albo specyfikację procesu."""
-    adapter = remote(get_adapter, session, IntegrationSystem.confluence)
+    adapter = remote(get_adapter, session, IntegrationSystem.confluence, project.workspace_id)
     query = select(ExternalLink).where(
         ExternalLink.project_id == project.id,
         ExternalLink.system == IntegrationSystem.confluence,
@@ -617,11 +619,13 @@ def publish_page(
     if subject_type == SUBJECT_SPEC:
         query = query.where(ExternalLink.process_id == process.id)
     link = session.scalar(query)
+    replaced = None
     if link:
         st = state_of(session, link)
         if st.status != SyncStatus.missing:
             return push_link(session, link, actor=actor, force=force)
-        session.delete(link)  # strona usunięta w systemie — publikujemy od nowa
+        replaced = link.external_id  # strona usunięta w systemie — publikujemy od nowa (wpis niżej)
+        session.delete(link)
         session.flush()
     outbound = (
         questions_page(session, project, actor.display_name)
@@ -647,13 +651,15 @@ def publish_page(
     session.flush()
     _record(
         session, link, actor, "integration.published",
-        f"Opublikowano {_subject(link, session)} w Confluence: „{item.title}”", adapter.simulated,
+        f"Opublikowano {_subject(link, session)} w Confluence: „{item.title}”"
+        + (f" (poprzednia strona {replaced} nie istnieje)" if replaced else ""), adapter.simulated,
+        replaced_external_id=replaced,
     )  # fmt: skip
     return link
 
 
 def unlink(session: Session, link: ExternalLink, *, actor: User) -> None:
-    simulated = remote(get_adapter, session, link.system).simulated
+    simulated = mode() == "mock"
     _record(
         session, link, actor, "integration.unlinked",
         f"Odłączono {_subject(link, session)} od {link.external_id} w {loc(link.system)}", simulated,

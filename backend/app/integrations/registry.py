@@ -7,6 +7,8 @@ Prawdziwe API (planowane): tryb `live` i klasy np. `JiraCloudAdapter(Integration
 z konfiguracji (`AWB_JIRA_URL`, `AWB_JIRA_TOKEN`…). Serwis i API pozostają bez zmian.
 """
 
+import uuid
+
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -23,16 +25,17 @@ def mode() -> str:
     return get_settings().integrations_mode
 
 
-def get_adapter(session: Session, system: IntegrationSystem) -> IntegrationAdapter:
+def get_adapter(session: Session, system: IntegrationSystem, workspace_id: uuid.UUID) -> IntegrationAdapter:
+    """Adapter systemu dla przestrzeni (prawdziwe API: konfiguracja połączenia może zależeć od przestrzeni)."""
     settings = get_settings()
     if settings.integrations_mode == "mock":
-        return MOCK_ADAPTERS[system](session, settings)
+        return MOCK_ADAPTERS[system](session, settings, workspace_id)
     raise IntegrationsDisabled("Integracje są wyłączone w konfiguracji (AWB_INTEGRATIONS_MODE=off).")
 
 
-def get_simulator(session: Session, system: IntegrationSystem) -> MockAdapter:
+def get_simulator(session: Session, system: IntegrationSystem, workspace_id: uuid.UUID) -> MockAdapter:
     """Sterowanie symulacją (awaria, przywrócenie danych, zmiana „po stronie systemu”) — tylko w trybie `mock`."""
-    adapter = get_adapter(session, system)
+    adapter = get_adapter(session, system, workspace_id)
     if not isinstance(adapter, MockAdapter):
         raise IntegrationNotSupported("Sterowanie symulacją jest dostępne tylko w trybie symulacji.")
     return adapter

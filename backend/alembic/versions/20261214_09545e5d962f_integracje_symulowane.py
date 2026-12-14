@@ -27,6 +27,7 @@ def upgrade() -> None:
     op.create_table(
         "mock_external_records",
         sa.Column("id", sa.UUID(), nullable=False),
+        sa.Column("workspace_id", sa.UUID(), nullable=False),
         sa.Column("system", SYSTEM, nullable=False),
         sa.Column("external_id", sa.String(length=200), nullable=False),
         sa.Column("project_key", sa.String(length=20), nullable=False),
@@ -35,19 +36,40 @@ def upgrade() -> None:
         sa.Column("data", postgresql.JSONB(astext_type=sa.Text()), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["workspace_id"],
+            ["workspaces.id"],
+            name=op.f("fk_mock_external_records_workspace_id_workspaces"),
+            ondelete="CASCADE",
+        ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_mock_external_records")),
-        sa.UniqueConstraint("system", "external_id", name=op.f("uq_mock_external_records_system_external_id")),
+        sa.UniqueConstraint(
+            "workspace_id",
+            "system",
+            "external_id",
+            name=op.f("uq_mock_external_records_workspace_id_system_external_id"),
+        ),
+    )
+    op.create_index(
+        op.f("ix_mock_external_records_workspace_id"), "mock_external_records", ["workspace_id"], unique=False
     )
     op.create_index(
         op.f("ix_mock_external_records_project_key"), "mock_external_records", ["project_key"], unique=False
     )
     op.create_table(
         "mock_system_state",
+        sa.Column("workspace_id", sa.UUID(), nullable=False),
         sa.Column("system", SYSTEM, nullable=False),
         sa.Column("outage", sa.Boolean(), nullable=False),
         sa.Column("next_number", sa.Integer(), nullable=False),
         sa.Column("loaded_at", sa.DateTime(timezone=True), nullable=False),
-        sa.PrimaryKeyConstraint("system", name=op.f("pk_mock_system_state")),
+        sa.ForeignKeyConstraint(
+            ["workspace_id"],
+            ["workspaces.id"],
+            name=op.f("fk_mock_system_state_workspace_id_workspaces"),
+            ondelete="CASCADE",
+        ),
+        sa.PrimaryKeyConstraint("workspace_id", "system", name=op.f("pk_mock_system_state")),
     )
     op.create_table(
         "external_links",
@@ -89,6 +111,12 @@ def upgrade() -> None:
         sa.UniqueConstraint(
             "workspace_id", "system", "external_id", name=op.f("uq_external_links_workspace_id_system_external_id")
         ),
+        sa.CheckConstraint(
+            "(subject_type = 'artifact' AND artifact_id IS NOT NULL)"
+            " OR (subject_type = 'question_register' AND artifact_id IS NULL)"
+            " OR (subject_type = 'process_spec' AND process_id IS NOT NULL)",
+            name=op.f("ck_external_links_subject"),
+        ),
     )
     op.create_index(op.f("ix_external_links_artifact_id"), "external_links", ["artifact_id"], unique=False)
     op.create_index(op.f("ix_external_links_project_id"), "external_links", ["project_id"], unique=False)
@@ -113,6 +141,7 @@ def downgrade() -> None:
     op.drop_index(op.f("ix_external_links_artifact_id"), table_name="external_links")
     op.drop_table("external_links")
     op.drop_table("mock_system_state")
+    op.drop_index(op.f("ix_mock_external_records_workspace_id"), table_name="mock_external_records")
     op.drop_index(op.f("ix_mock_external_records_project_key"), table_name="mock_external_records")
     op.drop_table("mock_external_records")
     DIRECTION.drop(op.get_bind(), checkfirst=True)

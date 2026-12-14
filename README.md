@@ -26,6 +26,7 @@ analyst-workbench/
 ├── CLAUDE.md                         ← instrukcje dla Claude w kolejnych sesjach
 └── examples/kredyt-gotowkowy/
     ├── wejscie/proces-i-storki.md    ← dane przykładowe (z celowo wprowadzonymi problemami)
+    ├── transkrypty/                  ← baza fikcyjnych transkryptów spotkań (VTT, SRT, TXT) z oczekiwanymi wynikami
     └── wyniki/                       ← przykładowe wyniki działania każdego skilla
 ```
 
@@ -35,7 +36,7 @@ analyst-workbench/
 docker compose up --build
 ```
 
-Aplikacja: http://localhost:8000 (dane przykładowe ładują się przy pierwszym starcie; w polu „Zalogowany jako” wybierz np. „Lider zespołu analityków”). Dokumentacja API: http://localhost:8000/docs. Szczegóły: `backend/README.md`, `frontend/README.md`. Przebieg iteracji i backlog uwag: `docs/iteracje.md`.
+Aplikacja: http://localhost:8000 (dane przykładowe ładują się przy pierwszym starcie; w polu „Zalogowany jako” wybierz np. „Lider zespołu analityków”). Zakładka **Integracje** (symulacja Jiry, Confluence i Teams w obie strony: przekazanie storki do Jiry, publikacja rejestru pytań w Confluence, import zgłoszeń i stron, transkrypty spotkań) działa bez dostępu do prawdziwych systemów — zob. ADR-18; wyłączenie: `AWB_INTEGRATIONS_MODE=off`. Dokumentacja API: http://localhost:8000/docs. Szczegóły: `backend/README.md`, `frontend/README.md`. Przebieg iteracji i backlog uwag: `docs/iteracje.md`.
 
 ## Wersja demonstracyjna (Render)
 

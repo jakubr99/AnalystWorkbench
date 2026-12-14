@@ -16,7 +16,7 @@ import {
 } from "../api/hooks";
 import { RemoteState, SimulationBadge, SyncActions, SyncChip, SyncDiff } from "../components/Integrations";
 import { RichContent } from "../components/RichText";
-import { canEdit, formatDate, SYSTEM_GENITIVE, SYSTEM_LABEL, SYSTEM_LOCATIVE, TYPE_LABEL } from "../lib/labels";
+import { canEdit, DIRECTION_LABEL, formatDate, SYSTEM_GENITIVE, SYSTEM_LABEL, SYSTEM_LOCATIVE, TYPE_LABEL } from "../lib/labels";
 import { useMyRole } from "../lib/context";
 import { useOpenArtifact } from "../lib/navigation";
 
@@ -151,7 +151,7 @@ function LinkRow(props: { link: ExternalLink; editable: boolean; onDone: (m: str
         )}
         <SyncChip link={link} />
         <span className="spacer" />
-        <span className="small muted">{link.direction === "outbound" ? "wysłane z AWB" : "pobrane do AWB"}</span>
+        <span className="small muted">{DIRECTION_LABEL[link.direction]}</span>
       </div>
       <div className="row">
         <RemoteState link={link} />

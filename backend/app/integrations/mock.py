@@ -11,6 +11,7 @@ wycofuje też zapis w symulacji.
 import json
 import random
 import time
+import uuid
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -52,8 +53,9 @@ class MockAdapter(IntegrationAdapter):
     base_url = ""
     first_number = 1
 
-    def __init__(self, session: Session, settings: Settings):
-        self.session, self.settings = session, settings
+    def __init__(self, session: Session, settings: Settings, workspace_id: uuid.UUID):
+        # Każda przestrzeń ma własną kopię symulowanych systemów (izolacja treści, niezmiennik 4).
+        self.session, self.settings, self.workspace_id = session, settings, workspace_id
         self.label = INTEGRATION_SYSTEM_LABEL_PL[self.system.value]
 
     # ------------------------------------------------------------ stan symulacji
@@ -61,11 +63,18 @@ class MockAdapter(IntegrationAdapter):
     def state(self) -> MockSystemState:
         """Stan symulacji; przy pierwszym użyciu ładuje dane startowe. `ON CONFLICT` — bezpieczne przy
         równoległych żądaniach (drugie czeka na pierwsze i nie ładuje danych ponownie)."""
-        state = self.session.get(MockSystemState, self.system)
+        key = (self.workspace_id, self.system)
+        state = self.session.get(MockSystemState, key)
         if state is None:
             inserted = self.session.scalar(
                 pg_insert(MockSystemState)
-                .values(system=self.system, outage=False, next_number=self.first_number, loaded_at=utcnow())
+                .values(
+                    workspace_id=self.workspace_id,
+                    system=self.system,
+                    outage=False,
+                    next_number=self.first_number,
+                    loaded_at=utcnow(),
+                )
                 .on_conflict_do_nothing()
                 .returning(MockSystemState.system)
             )
@@ -73,11 +82,16 @@ class MockAdapter(IntegrationAdapter):
                 for external_id, project_key, kind, data in self.fixtures():
                     self.session.add(
                         MockExternalRecord(
-                            system=self.system, external_id=external_id, project_key=project_key, kind=kind, data=data
+                            workspace_id=self.workspace_id,
+                            system=self.system,
+                            external_id=external_id,
+                            project_key=project_key,
+                            kind=kind,
+                            data=data,
                         )
                     )
                 self.session.flush()
-            state = self.session.get(MockSystemState, self.system)
+            state = self.session.get(MockSystemState, key)
         return state
 
     def fixtures(self) -> list[tuple[str, str, str, dict[str, Any]]]:
@@ -85,8 +99,12 @@ class MockAdapter(IntegrationAdapter):
 
     def reset(self) -> None:
         """Przywraca dane startowe symulacji (usuwa elementy utworzone z AWB i zmiany)."""
-        self.session.execute(delete(MockExternalRecord).where(MockExternalRecord.system == self.system))
-        state = self.session.get(MockSystemState, self.system)
+        self.session.execute(
+            delete(MockExternalRecord).where(
+                MockExternalRecord.workspace_id == self.workspace_id, MockExternalRecord.system == self.system
+            )
+        )
+        state = self.session.get(MockSystemState, (self.workspace_id, self.system))
         if state is not None:
             self.session.delete(state)
         self.session.flush()
@@ -126,7 +144,11 @@ class MockAdapter(IntegrationAdapter):
         return list(
             self.session.scalars(
                 select(MockExternalRecord)
-                .where(MockExternalRecord.system == self.system, MockExternalRecord.project_key == project_key)
+                .where(
+                    MockExternalRecord.workspace_id == self.workspace_id,
+                    MockExternalRecord.system == self.system,
+                    MockExternalRecord.project_key == project_key,
+                )
                 .order_by(MockExternalRecord.created_at, MockExternalRecord.external_id)
             )
         )
@@ -134,6 +156,7 @@ class MockAdapter(IntegrationAdapter):
     def _record(self, project_key: str, external_id: str) -> MockExternalRecord:
         rec = self.session.scalar(
             select(MockExternalRecord).where(
+                MockExternalRecord.workspace_id == self.workspace_id,
                 MockExternalRecord.system == self.system,
                 MockExternalRecord.external_id == external_id,
                 MockExternalRecord.project_key == project_key,
@@ -253,7 +276,14 @@ class MockJira(MockAdapter):
                 "comment": {"comments": []},
             },
         }
-        rec = MockExternalRecord(system=self.system, external_id=key, project_key=project_key, kind="issue", data=data)
+        rec = MockExternalRecord(
+            workspace_id=self.workspace_id,
+            system=self.system,
+            external_id=key,
+            project_key=project_key,
+            kind="issue",
+            data=data,
+        )
         self.session.add(rec)
         self.session.flush()
         return self.to_item(rec, full=True)
@@ -359,7 +389,12 @@ class MockConfluence(MockAdapter):
             "body": {"storage": {"value": item.body_html or ""}},
         }
         rec = MockExternalRecord(
-            system=self.system, external_id=page_id, project_key=project_key, kind="page", data=data
+            workspace_id=self.workspace_id,
+            system=self.system,
+            external_id=page_id,
+            project_key=project_key,
+            kind="page",
+            data=data,
         )
         self.session.add(rec)
         self.session.flush()

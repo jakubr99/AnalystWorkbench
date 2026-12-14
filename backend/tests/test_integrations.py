@@ -321,3 +321,61 @@ def test_uprawnienia(owner, as_user, project, workspace, story):
     viewer.post(f"/projects/{project['id']}/integrations/jira/items/KRED-147/import", 403, json={})
     stranger.get(f"/projects/{project['id']}/integrations/links", 404)
     stranger.post(f"/artifacts/{story['id']}/integrations/jira/push", 404, json={})
+
+
+def test_symulacja_osobna_dla_kazdej_przestrzeni(owner, project, story):
+    """Projekt o tym samym kluczu w innej przestrzeni nie widzi zgłoszeń, awarii ani resetu z pierwszej."""
+    owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={})
+    owner.put(f"/projects/{project['id']}/integrations/confluence/simulation/outage", 200, json={"enabled": True})
+    other_ws = owner.post(
+        "/workspaces", 201,
+        json={"name": "Inna przestrzeń", "slug": "inna", "owner_email": "wlasciciel@bank.example.com"},
+    ).json()  # fmt: skip
+    other = owner.post(f"/workspaces/{other_ws['id']}/projects", 201, json={"key": "KRED", "name": "Inny"}).json()
+    keys = {i["external_id"] for i in owner.get(f"/projects/{other['id']}/integrations/jira/items", 200).json()}
+    assert "KRED-150" not in keys and "KRED-118" in keys
+    owner.get(f"/projects/{other['id']}/integrations/confluence/items", 200)
+    owner.post(f"/projects/{other['id']}/integrations/jira/simulation/reset", 200)
+    assert _links(owner, project)[0]["sync_status"] == "synced"
+
+
+def test_uprawnienia_operacji_zapisu(owner, as_user, project, workspace, story):
+    link = owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={}).json()
+    owner.put(
+        f"/workspaces/{workspace['id']}/members", 200, json={"email": "po@bank.example.com", "role": "contributor"}
+    )
+    po = as_user("po@bank.example.com")
+    po.get(f"/projects/{project['id']}/integrations/links", 200)
+    po.post(f"/integrations/links/{link['id']}/push", 403, json={})
+    po.post(f"/integrations/links/{link['id']}/pull", 403, json={})
+    po.delete(f"/integrations/links/{link['id']}", 403)
+    po.post(f"/projects/{project['id']}/integrations/confluence/publish", 403, json={"subject": "question_register"})
+    po.post(f"/projects/{project['id']}/integrations/jira/simulation/reset", 403)
+    po.post(f"/projects/{project['id']}/integrations/jira/items/KRED-118/link", 403, json={"artifact_id": story["id"]})
+
+
+def test_tresc_z_confluence_jest_oczyszczana(owner, project, workspace):
+    from sqlalchemy import select
+
+    from app.db import SessionLocal
+    from app.models import MockExternalRecord
+
+    owner.get(f"/projects/{project['id']}/integrations/confluence/items", 200)  # ładuje dane symulacji
+    with SessionLocal.begin() as s:
+        rec = s.scalar(select(MockExternalRecord).where(MockExternalRecord.external_id == "98330"))
+        data = dict(rec.data)
+        data["body"] = {"storage": {"value": '<p>Słownik</p><script>alert(1)</script><img src=x onerror="alert(2)">'}}
+        rec.data = data
+    preview = owner.get(f"/projects/{project['id']}/integrations/confluence/items/98330", 200).json()
+    assert "<script" not in preview["body_html"] and "onerror" not in preview["body_html"]
+    link = owner.post(
+        f"/projects/{project['id']}/integrations/confluence/items/98330/import", 201, json={"type": "term"}
+    ).json()
+    body = owner.get(f"/artifacts/{link['artifact']['id']}", 200).json()["body"]
+    assert "<script" not in body and "onerror" not in body and "Słownik" in body
+
+
+def test_odlaczenie_przy_wylaczonych_integracjach(owner, project, story, settings):
+    link = owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={}).json()
+    settings.integrations_mode = "off"
+    owner.delete(f"/integrations/links/{link['id']}", 204)

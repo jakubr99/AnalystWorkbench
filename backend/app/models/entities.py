@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     Enum,
     ForeignKey,
@@ -365,6 +366,12 @@ class ExternalLink(Base):
             unique=True,
             postgresql_where=text("artifact_id IS NOT NULL"),
         ),
+        CheckConstraint(
+            "(subject_type = 'artifact' AND artifact_id IS NOT NULL)"
+            " OR (subject_type = 'question_register' AND artifact_id IS NULL)"
+            " OR (subject_type = 'process_spec' AND process_id IS NOT NULL)",
+            name="subject",
+        ),
     )
 
     id: Mapped[uuid.UUID] = _pk()
@@ -399,9 +406,13 @@ class MockExternalRecord(Base):
     """
 
     __tablename__ = "mock_external_records"
-    __table_args__ = (UniqueConstraint("system", "external_id"),)
+    __table_args__ = (UniqueConstraint("workspace_id", "system", "external_id"),)
 
     id: Mapped[uuid.UUID] = _pk()
+    # Każda przestrzeń ma własną kopię symulowanych systemów — treść nie przecieka między przestrzeniami.
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
     system: Mapped[IntegrationSystem] = mapped_column(_enum(IntegrationSystem, "integration_system"), nullable=False)
     external_id: Mapped[str] = mapped_column(String(200), nullable=False)
     project_key: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
@@ -415,10 +426,11 @@ class MockExternalRecord(Base):
 
 
 class MockSystemState(Base):
-    """Symulacja: stan „systemu zewnętrznego” — awaria na żądanie i licznik numerów nowych elementów."""
+    """Symulacja: stan „systemu zewnętrznego” w przestrzeni — awaria na żądanie i licznik numerów nowych elementów."""
 
     __tablename__ = "mock_system_state"
 
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True)
     system: Mapped[IntegrationSystem] = mapped_column(_enum(IntegrationSystem, "integration_system"), primary_key=True)
     outage: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     next_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)

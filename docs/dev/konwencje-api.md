@@ -54,6 +54,24 @@ Komunikaty `HTTPException(..., "…")` są **po polsku i dla użytkownika** — 
 - Widoczność zależna od roli: propozycje do biblioteki (`reuse-candidates`) — lider zespołu widzi wszystkie, pozostali tylko te ze swoich storek (`owner_id`); zasada w `api/routes/graph.py::_visible_candidates` (ADR-16, uzupełnienie). Odrzucenia (`reuse-dismissals`) są osobiste: ukrywają sugestię tylko odrzucającemu; lista i przywracanie — własne, lider widzi i przywraca wszystkie.
 - Akcje systemowe (np. `freshness.flagged`) mają `actor=None`, `actor_type=Origin.system`.
 
+## Integracje (ADR-18)
+
+Router `integrations` (tag „Integracje”). Endpointy:
+
+| Ścieżka | Rola | Zakres |
+|---|---|---|
+| `GET /projects/{id}/integrations` | czytelnik | systemy, tryb (symulacja / wyłączone), dostępność |
+| `GET /projects/{id}/integrations/{system}/items` i `/items/{external_id}` (+ `/file`) | czytelnik | lista, podgląd, plik transkryptu |
+| `GET /projects/{id}/integrations/links`, `GET /artifacts/{id}/integrations` | czytelnik | powiązania i stan synchronizacji |
+| `POST /artifacts/{id}/integrations/jira/push` | analityk | przekazanie storki do Jiry / wysłanie zmian |
+| `POST /projects/{id}/integrations/confluence/publish` | analityk | rejestr pytań albo specyfikacja procesu → strona |
+| `POST /integrations/links/{id}/push` i `/pull` | analityk | wyślij zmiany / przyjmij zmiany (nowa wersja artefaktu) |
+| `POST /projects/{id}/integrations/{system}/items/{id}/import` i `/link` | analityk | import do AWB / powiązanie z istniejącym artefaktem |
+| `DELETE /integrations/links/{id}` | analityk | odłączenie (element w systemie zostaje) |
+| `PUT …/simulation/outage`, `POST …/simulation/reset`, `POST …/simulation/remote-change` | analityk | sterowanie symulacją; tylko w trybie `mock` (inaczej 409) |
+
+Kody specyficzne dla integracji (wyjątki `IntegrationError`, komunikat po polsku): **503** — system niedostępny (awaria, losowa awaria; warto ponowić), **422** — system odrzucił dane (walidacja po jego stronie, np. za długi tytuł), **409** — konflikt synchronizacji (zmiany po drugiej stronie; ponowienie z `force: true` tylko po świadomej decyzji), integracje wyłączone lub operacja nieobsługiwana (np. zapis do Teams), storka niezatwierdzona do przekazania do Jiry; 404 — element nie istnieje w systemie; **502** — inny błąd systemu zewnętrznego (domyślny kod `IntegrationError`). Akcje audytu: `integration.pushed`, `integration.updated`, `integration.pulled`, `integration.imported`, `integration.linked`, `integration.published`, `integration.unlinked`, `integration.simulation_reset` (przywrócenie danych symulacji); w trybie symulacji `summary` kończy się dopiskiem „(symulacja)”, a `data` ma `system`, `external_id`, `simulated`.
+
 ## Po każdej zmianie API
 
 ```bash

@@ -23,6 +23,7 @@ from app.schemas import (
     SimulationOutage,
     SimulationRemoteChange,
 )
+from app.services import audit
 from app.services import integrations as svc
 from app.services.content import sanitize_html
 
@@ -103,10 +104,10 @@ def _load_link(session, user, link_id: uuid.UUID, minimum: Role) -> ExternalLink
     summary="Systemy zewnętrzne i ich dostępność (tryb: symulacja / wyłączone)",
 )
 def overview(project_id: uuid.UUID, session: SessionDep, user: UserDep):
-    load_project(session, user, project_id, Role.viewer)
+    project = load_project(session, user, project_id, Role.viewer)
     if mode() == "off":
         return IntegrationsOverview(mode="off", systems=[])
-    systems = [svc.remote(get_adapter, session, s).info() for s in IntegrationSystem]
+    systems = [svc.remote(get_adapter, session, s, project.workspace_id).info() for s in IntegrationSystem]
     return IntegrationsOverview(mode=mode(), systems=[IntegrationSystemOut(**i.__dict__) for i in systems])
 
 
@@ -117,7 +118,7 @@ def overview(project_id: uuid.UUID, session: SessionDep, user: UserDep):
 )
 def list_items(project_id: uuid.UUID, system: IntegrationSystem, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.viewer)
-    adapter = svc.remote(get_adapter, session, system)
+    adapter = svc.remote(get_adapter, session, system, project.workspace_id)
     items = svc.remote(adapter.list_items, project.key)
     links = _links_by_external(session, project, system)
     return [_item_out(session, i, links) for i in items]
@@ -130,7 +131,7 @@ def list_items(project_id: uuid.UUID, system: IntegrationSystem, session: Sessio
 )
 def get_item(project_id: uuid.UUID, system: IntegrationSystem, external_id: str, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.viewer)
-    adapter = svc.remote(get_adapter, session, system)
+    adapter = svc.remote(get_adapter, session, system, project.workspace_id)
     item = svc.remote(adapter.get_item, project.key, external_id)
     return _item_out(session, item, _links_by_external(session, project, system))
 
@@ -143,7 +144,7 @@ def get_item_file(
     project_id: uuid.UUID, system: IntegrationSystem, external_id: str, session: SessionDep, user: UserDep
 ):
     project = load_project(session, user, project_id, Role.viewer)
-    adapter = svc.remote(get_adapter, session, system)
+    adapter = svc.remote(get_adapter, session, system, project.workspace_id)
     filename, media_type, data = svc.remote(adapter.file, project.key, external_id)
     return Response(data, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
@@ -290,8 +291,8 @@ def unlink(link_id: uuid.UUID, session: SessionDep, user: UserDep):
 # ---------------------------------------------------------------- sterowanie symulacją
 
 
-def _system_out(session, system: IntegrationSystem) -> IntegrationSystemOut:
-    return IntegrationSystemOut(**svc.remote(get_adapter, session, system).info().__dict__)
+def _system_out(session, project: Project, system: IntegrationSystem) -> IntegrationSystemOut:
+    return IntegrationSystemOut(**svc.remote(get_adapter, session, system, project.workspace_id).info().__dict__)
 
 
 @router.put(
@@ -302,9 +303,9 @@ def _system_out(session, system: IntegrationSystem) -> IntegrationSystemOut:
 def simulate_outage(
     project_id: uuid.UUID, system: IntegrationSystem, body: SimulationOutage, session: SessionDep, user: UserDep
 ):
-    load_project(session, user, project_id, Role.analyst)
-    svc.remote(get_simulator, session, system).set_outage(body.enabled)
-    return _system_out(session, system)
+    project = load_project(session, user, project_id, Role.analyst)
+    svc.remote(get_simulator, session, system, project.workspace_id).set_outage(body.enabled)
+    return _system_out(session, project, system)
 
 
 @router.post(
@@ -313,9 +314,19 @@ def simulate_outage(
     summary="Symulacja: przywróć dane startowe systemu",
 )
 def simulate_reset(project_id: uuid.UUID, system: IntegrationSystem, session: SessionDep, user: UserDep):
-    load_project(session, user, project_id, Role.analyst)
-    svc.remote(get_simulator, session, system).reset()
-    return _system_out(session, system)
+    project = load_project(session, user, project_id, Role.analyst)
+    svc.remote(get_simulator, session, system, project.workspace_id).reset()
+    audit.record(
+        session,
+        workspace_id=project.workspace_id,
+        actor=user,
+        action="integration.simulation_reset",
+        entity_type="project",
+        entity_id=project.id,
+        summary=f"Przywrócono dane startowe symulacji {svc.gen(system)} (symulacja)",
+        data={"system": system.value, "simulated": True},
+    )
+    return _system_out(session, project, system)
 
 
 @router.post(
@@ -331,6 +342,6 @@ def simulate_remote_change(
     user: UserDep,
 ):
     project = load_project(session, user, project_id, Role.analyst)
-    simulator = svc.remote(get_simulator, session, system)
+    simulator = svc.remote(get_simulator, session, system, project.workspace_id)
     item = svc.remote(simulator.simulate_remote_change, project.key, body.external_id)
     return _item_out(session, item, _links_by_external(session, project, system))

@@ -184,6 +184,9 @@ class LinkDirection(StrEnum):
     inbound = "inbound"  # pobrane do AWB (import zgłoszenia lub strony, powiązanie z istniejącym artefaktem)
 
 
+LINK_DIRECTION_LABEL_PL = {"outbound": "wysłane z AWB", "inbound": "pobrane do AWB"}
+
+
 class SyncStatus(StrEnum):
     """Stan synchronizacji powiązania — wyliczany przy odczycie (porównanie treści), nie zapisywany w bazie."""
 
