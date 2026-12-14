@@ -16,6 +16,7 @@ Ten plik jest krótki celowo: zasady, których nie wolno złamać, i mapa, gdzie
 | `docs/dev/slownik.md` | Nazwy: pojęcie domenowe po polsku ↔ nazwa w kodzie ↔ etykieta w interfejsie |
 | `docs/analyst-workbench.md` | Dokument do oddania: wizja, moduły M0–M10, ADR, plan (sekcja 11). Opisuje też stan **docelowy** — faktyczny stan kodu jest w `docs/dev/` |
 | `docs/iteracje.md` | Przebieg iteracji i backlog uwag użytkownika |
+| `docs/plan/` | Plany i projekty techniczne kolejnych iteracji (propozycje do przeglądu) — czytać przed rozpoczęciem iteracji |
 
 ## Zasady pracy
 

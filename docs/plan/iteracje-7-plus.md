@@ -181,7 +181,7 @@ Pomysły zebrane na prośbę Jakuba. **M** = must-have do oddania, **S** = jeśl
 | Temat | Uwagi |
 |---|---|
 | Logowanie SSO (OIDC, np. Entra ID) | Tryb `oidc` jest już w konfiguracji; role administratora z grup katalogu (ADR-16) |
-| Hosting on-prem | Instrukcja wdrożenia obrazu Docker + PostgreSQL u klienta, wariant z lokalnym modelem (adapter zgodny z OpenAI z iteracji 8) |
+| Hosting on-prem | Instrukcja wdrożenia obrazu Docker + PostgreSQL u klienta, wariant z lokalnym modelem (adapter zgodny z OpenAI z iteracji 10) |
 | „Import pogłębiony” (agent w trybie API) | Gdy źródło lub projekt nie mieszczą się w jednym kontekście (ADR-15) |
 | AI Coach, budżety i alerty | M9 etap 2, M10 |
 | Embeddingi (pgvector) do deduplikacji | Gdy skrypt podobieństwa zacznie przeoczać parafrazy |

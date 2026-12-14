@@ -25,12 +25,12 @@ Odpowiada to M1 (US-1.1, US-1.2, US-1.3) i M8 (US-8.1) oraz scenariuszom Gherkin
 |---|---|
 | Źródła: transkrypt VTT/SRT/TXT, dokument TXT/MD/DOCX, wklejony tekst; podział na fragmenty | PDF, BPMN, OpenAPI (backlog) |
 | Maskowanie danych osobowych przed modelem (skrypt, odwracalne) | Maskowanie oparte na modelu NER |
-| Warstwa `AiProvider`: adapter **symulacja** i **Anthropic API** | Drugi dostawca, routing per poziom, panel zużycia (8) |
+| Warstwa `AiProvider`: adapter **symulacja** i **Anthropic API** | Drugi dostawca, routing per poziom, panel zużycia (10) |
 | Operacje AI w tle (kolejka w bazie), rejestr operacji z tokenami i kosztem | Budżety, alerty (backlog) |
-| Skill `ba-transcript-extract` + schemat JSON | Uruchamianie pozostałych skilli z aplikacji (11) |
-| Skrzynka propozycji: akceptuj / popraw i akceptuj / odrzuć, akcje zbiorcze, „możliwa aktualizacja” | Import z Jiry i „zmiany w systemie” jako propozycje (9) |
-| Pochodzenie w panelu artefaktu, znacznik AI w historii | Pełny dziennik operacji AI z podglądem wejścia/wyjścia (8) |
-| „Wczytaj przykładowy transkrypt” z `examples/kredyt-gotowkowy/transkrypty/` | Pobieranie transkryptów z Teams przez adapter integracji (9) |
+| Skill `ba-transcript-extract` + schemat JSON | Uruchamianie pozostałych skilli z aplikacji (9, 13) |
+| Skrzynka propozycji: akceptuj / popraw i akceptuj / odrzuć, akcje zbiorcze, „możliwa aktualizacja” | Import z Jiry i „zmiany w systemie” jako propozycje (11) |
+| Pochodzenie w panelu artefaktu, znacznik AI w historii | Pełny dziennik operacji AI z podglądem wejścia/wyjścia (10) |
+| „Wczytaj przykładowy transkrypt” z `examples/kredyt-gotowkowy/transkrypty/` | Pobieranie transkryptów z Teams przez adapter integracji (11) |
 | Deduplikacja skryptem (podobieństwo z `services/graph.py`) | Embeddingi pgvector (backlog) |
 
 ## 3. Potok ekstrakcji (ADR-15: skrypt → model → skrypt)
@@ -96,7 +96,7 @@ Nowe tabele (szczegóły typów i kaskad ustalane w migracji; konwencje z `docs/
 
 | Tabela | Najważniejsze pola | Uwagi |
 |---|---|---|
-| `sources` | `id`, `workspace_id`, `project_id`, `process_id` (NULL = cały projekt), `kind`, `title`, `filename`, `media_type`, `content_sha256`, `meta` JSONB (data spotkania, uczestnicy, `origin_ref` — np. plik z bazy transkryptów lub w iteracji 9 rekord Teams/Confluence), `fragment_count`, `created_by`, `created_at`, `archived` | Unikalne (`project_id`, `content_sha256`) — ponowne wgranie tego samego pliku zwraca istniejące źródło (409 z odnośnikiem). Treść oryginału nie jest przechowywana osobno — składa się z fragmentów (Z7-2) |
+| `sources` | `id`, `workspace_id`, `project_id`, `process_id` (NULL = cały projekt), `kind`, `title`, `filename`, `media_type`, `content_sha256`, `meta` JSONB (data spotkania, uczestnicy, `origin_ref` — np. plik z bazy transkryptów lub w iteracji 11 rekord Teams/Confluence), `fragment_count`, `created_by`, `created_at`, `archived` | Unikalne (`project_id`, `content_sha256`) — ponowne wgranie tego samego pliku zwraca istniejące źródło (409 z odnośnikiem). Treść oryginału nie jest przechowywana osobno — składa się z fragmentów (Z7-2) |
 | `source_fragments` | `id`, `source_id`, `seq`, `speaker`, `start_ms`, `end_ms`, `text` | Unikalne (`source_id`, `seq`). Kolumna `embedding vector` — dopiero z embeddingami (backlog) |
 | `ai_operations` | `id`, `workspace_id`, `project_id`, `kind`, `status`, `requested_by`, `source_id` (opcjonalnie), `skill`, `skill_version`, `provider`, `model`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `estimated_input_tokens`, `cost` NUMERIC(12,6), `latency_ms`, `error`, `result_summary` JSONB (`proposed`, `dropped`, `retries`), `created_at`, `started_at`, `finished_at` | Odpowiada `AI_OPERATION` z sekcji 7.3. Liczniki akceptacji/odrzuceń **wyliczane** z `proposals` (jedno źródło prawdy), nie przechowywane |
 | `proposals` | `id`, `operation_id`, `workspace_id`, `project_id`, `source_id`, `kind`, `artifact_type`, `target_artifact_id` (dla `update_artifact`), `story_ref` (dla pytania: istniejąca storka albo propozycja storki z tej samej operacji), `step_id` (propozycja kroku), `payload` JSONB (`title`, `body`, `attributes.acceptance_criteria`, `rationale`; dla pytania: `question`, `addressees`, `priority`), `citations` JSONB (`[{fragment_id, quote}]`), `confidence` (0–1), `status`, `decided_by`, `decided_at`, `decision_note`, `result_artifact_id`, `created_at` | Propozycja jest niezmienna poza decyzją; „popraw i akceptuj” zapisuje poprawioną treść w nowej wersji artefaktu, a w propozycji tylko status `edited` |
@@ -107,7 +107,7 @@ Nowe tabele (szczegóły typów i kaskad ustalane w migracji; konwencje z `docs/
 | Enum | Wartości | Etykiety (propozycja) |
 |---|---|---|
 | `SourceKind` | `transcript`, `document`, `note` | transkrypt, dokument, notatka |
-| `AiOperationKind` | `extract_from_source` | ekstrakcja ze źródła (kolejne rodzaje w iteracjach 8 i 11) |
+| `AiOperationKind` | `extract_from_source` | ekstrakcja ze źródła (kolejne rodzaje w iteracjach 9, 10, 11 i 13) |
 | `AiOperationStatus` | `queued`, `running`, `succeeded`, `failed` | w kolejce, w toku, zakończona, błąd |
 | `ProposalKind` | `new_artifact`, `update_artifact`, `new_question` | nowy element, możliwa aktualizacja, pytanie do biznesu |
 | `ProposalStatus` | `pending`, `accepted`, `edited`, `rejected`, `superseded` | do decyzji, zaakceptowana, zaakceptowana z poprawką, odrzucona, nieaktualna |
@@ -216,11 +216,11 @@ Zasady skilla: tylko to, co wynika z cytatu (bez dopowiadania); pytania tam, gdz
 |---|---|---|
 | Jednostkowe (bez bazy, czyste funkcje) | Parsery VTT/SRT/TXT/DOCX na plikach z bazy transkryptów; maskowanie (PESEL z sumą kontrolną, NRB, e-mail, telefon, imiona z listy uczestników) i odmaskowanie; walidacja cytatów (cytat dosłowny, po normalizacji, zmyślony → odrzucony); szacunek tokenów; koszt z tabeli cen | `backend/tests/test_parsing.py`, `test_masking.py`, `test_ai_validate.py` |
 | Adapter Anthropic | Budowa żądania i odczyt `usage` na **nagranej odpowiedzi** przez `httpx.MockTransport` (sieć, nie baza — bez łamania zasady „bez mockowania bazy”); błąd 429/5xx → `failed` z komunikatem | `test_ai_anthropic.py` |
-| Kontrakt adapterów | Ten sam zestaw testów dla każdego `AiProvider` (dziś `simulated` i `anthropic` z nagraniem) — fundament wymienności z iteracji 8 | `test_ai_contract.py` |
+| Kontrakt adapterów | Ten sam zestaw testów dla każdego `AiProvider` (dziś `simulated` i `anthropic` z nagraniem) — fundament wymienności z iteracji 10 | `test_ai_contract.py` |
 | Integracyjne na PostgreSQL | Wgranie źródła (201, 409 dla duplikatu, 422 dla formatu); ekstrakcja w trybie symulacji przez `run_next_operation`; akceptacja → artefakt z `origin = ai`, `proposal_id`, wpis audytu; „popraw i akceptuj” → status `edited`; aktualizacja → propagacja („Do aktualizacji” dla zależnych); pytanie do niezaakceptowanej storki → 409; odrzucenie z powodem; zbiorcze decyzje; `superseded`; uprawnienia: brak członkostwa 404, czytelnik nie wgrywa (403), czytelnik nie widzi fragmentów (403), administrator bez członkostwa 404; przerwana operacja po restarcie → `failed`; migracja w górę i w dół | `test_sources.py`, `test_proposals.py`, `test_ai_operations.py`, `test_migrations.py` |
 | E2E (Playwright, tryb symulacji) | Scenariusz demo z sekcji 1: wczytanie przykładowego transkryptu → ekstrakcja → propozycje z cytatem → akceptacja storki (widoczna na tablicy z pochodzeniem) → odrzucenie pytania z powodem → akcja zbiorcza; czytelnik widzi propozycje bez przycisków | `frontend/e2e/iteracja-7.spec.ts` |
 | Zrzuty ekranu | Źródła, szczegóły źródła (z maskowaniem), skrzynka propozycji, różnice „możliwej aktualizacji”, pochodzenie w panelu storki, znacznik trybu AI | `docs/zrzuty/iteracja-7/` |
-| Ewaluacja jakości (ręcznie, nie w CI) | Skrypt porównujący wynik ekstrakcji z `oczekiwane-wyniki.md` (precyzja / kompletność) — pełna wersja w iteracji 8; w 7 tylko na nagraniu symulacji | `backend/scripts/` (do ustalenia) |
+| Ewaluacja jakości (ręcznie, nie w CI) | Skrypt porównujący wynik ekstrakcji z `oczekiwane-wyniki.md` (precyzja / kompletność) — pełna wersja w iteracji 10; w 7 tylko na nagraniu symulacji | `backend/scripts/` (do ustalenia) |
 
 ## 12. Lista kontrolna „od bazy do ekranu” (z CLAUDE.md) — co zmienia się razem
 
@@ -246,7 +246,7 @@ Zasady skilla: tylko to, co wynika z cytatu (bez dopowiadania); pytania tam, gdz
 | Wątek roboczy w procesie na darmowym Renderze (uśpienie, restart) | Operacja zawieszona w „w toku” | Przejście w `failed` po restarcie, przycisk „uruchom ponownie”; w trybie symulacji operacja trwa < 1 s |
 | Wiele instancji aplikacji | Podwójne wykonanie zadania | `FOR UPDATE SKIP LOCKED` |
 | Rozmiar iteracji | PR za duży do przeglądu przez Jakuba | Plan B: podział na 7a (źródła + parsowanie + maskowanie + ekran Źródła) i 7b (AI + skrzynka) — decyzja przy starcie iteracji |
-| Zależność od materiałów i warstwy integracji z wątku równoległego | Rozjazd ścieżek i formatów | Ustalone ścieżki (`examples/kredyt-gotowkowy/transkrypty/`, `backend/app/integrations/`); iteracja 7 używa tylko plików transkryptów, adaptery integracji dopiero w 9 |
+| Zależność od materiałów i warstwy integracji z wątku równoległego | Rozjazd ścieżek i formatów | Ustalone ścieżki (`examples/kredyt-gotowkowy/transkrypty/`, `backend/app/integrations/`); iteracja 7 używa tylko plików transkryptów, adaptery integracji dopiero w 11 |
 | Zmiany API dostawcy (format structured output, nazwy modeli) | Błąd adaptera | Modele i ceny w konfiguracji, adapter przy implementacji sprawdzany z aktualną dokumentacją, testy kontraktu |
 | Koszt prawdziwych wywołań | Niekontrolowany koszt | Szacunek i potwierdzenie przed uruchomieniem, limit tokenów wejścia, demo w symulacji |
 
