@@ -3,54 +3,93 @@
 Projekt zaliczeniowy (szkolenie *AI-First Analityk Architekt*, wariant B — Aplikacja), realizowany samodzielnie.
 Uniwersalne narzędzie analityka biznesowo-systemowego oparte na „żywym modelu wymagań” (graf: procesy, kroki, storki, reguły, pojęcia, pytania, właściciele) i operacjach AI zapisanych jako skille.
 
+Ten plik jest krótki celowo: zasady, których nie wolno złamać, i mapa, gdzie szukać szczegółów. **Przed zmianą w danym obszarze przeczytaj odpowiedni dokument z `docs/dev/`.**
+
+## Mapa dokumentów
+
+| Dokument | Kiedy czytać |
+|---|---|
+| `docs/dev/architektura.md` | Każda zmiana kodu: warstwy backendu i frontu, przebieg żądania, gdzie co dodać |
+| `docs/dev/model-danych.md` | Zmiana encji, słowników (enum), statusów, relacji; każda migracja Alembic |
+| `docs/dev/konwencje-api.md` | Nowy lub zmieniony endpoint, schemat, błąd, uprawnienie, wpis audytu |
+| `docs/dev/testy-i-ci.md` | Testy backendu i e2e, zrzuty ekranu, CI, wydanie wersji |
+| `docs/dev/slownik.md` | Nazwy: pojęcie domenowe po polsku ↔ nazwa w kodzie ↔ etykieta w interfejsie |
+| `docs/analyst-workbench.md` | Dokument do oddania: wizja, moduły M0–M10, ADR, plan (sekcja 11). Opisuje też stan **docelowy** — faktyczny stan kodu jest w `docs/dev/` |
+| `docs/iteracje.md` | Przebieg iteracji i backlog uwag użytkownika |
+
 ## Zasady pracy
 
-- **Język:** polski — dokumentacja, skille, interfejs prototypu, komunikaty commitów.
-- **Domena przykładów:** bankowość detaliczna (proces „Wniosek o kredyt gotówkowy online”). Aplikacja ma pozostać uniwersalna — specyfika domeny tylko w pakietach wiedzy i danych przykładowych.
+- **Język:** polski — dokumentacja, skille, interfejs, komunikaty błędów API, commity. **Kod** (nazwy, identyfikatory) po angielsku.
+- **Domena przykładów:** bankowość detaliczna (proces „Wniosek o kredyt gotówkowy online”). Aplikacja ma pozostać uniwersalna — specyfika domeny tylko w pakietach wiedzy (`skills/*/references/`) i danych przykładowych (`backend/app/seed/`).
 - **Nie przesądzaj treści przepisów** (prawo bankowe, RODO, DORA itd.) — formułuj jako obszary do potwierdzenia z Compliance/Prawnym.
-- **Praca iteracyjna** (plan w `docs/analyst-workbench.md`, sekcja 11; przebieg i backlog uwag w `docs/iteracje.md`):
+- **Praca iteracyjna** (plan w `docs/analyst-workbench.md`, sekcja 11; przebieg i backlog w `docs/iteracje.md`):
   1. ustalenie zakresu iteracji z użytkownikiem — zawsze kawałek „od bazy do ekranu”: backend + frontend + testy,
   2. budowa na gałęzi `iteracja-N-<temat>`,
   3. pull request z sekcją „Jak sprawdzić” (co kliknąć, czego się spodziewać) i zrzutami ekranu,
   4. użytkownik sprawdza i zgłasza uwagi (rozmowa lub komentarze w PR) — każdą zapisz w `docs/iteracje.md` jako poprawkę bieżącej iteracji albo wpis do backlogu,
   5. merge wykonuje użytkownik; dopiero potem kolejna iteracja.
   Użytkownik jest analitykiem i dopiero uczy się gita — wyjaśniaj kroki prosto.
-- **Kod po angielsku, komunikaty dla użytkownika i dokumentacja po polsku.**
 - **Decyzje architektoniczne zapisuj jako kolejne ADR** w dokumencie; zaktualizuj sekcję 11 po każdym etapie.
+- **Najpierw skrypt, potem model** (ADR-15): deterministyczny kod wszędzie, gdzie się da; model językowy tylko tam, gdzie potrzebny jest język lub ocena.
+
+## Niezmienniki domeny (nie łam bez nowego ADR)
+
+1. **Treść żyje w wersjach.** Zmiana `title`, `body`, `attributes` → nowa `ArtifactVersion` i propagacja aktualności. Zmiana `status`, `step_id`, `owner_id`, `category` → bez nowej wersji. Zmiany treści tylko przez `services/artifacts.update_artifact`.
+2. **Relacja jest skierowana: źródło zależy od celu.** Zmiana celu → relacja `suspect`, źródło `review_required` („Do aktualizacji”). Które typy relacji przenoszą zależność: `DEPENDENCY_RELATIONS` w `models/enums.py`.
+3. **Każda zmiana stanu = wpis w dzienniku audytu** (`services/audit.record`), z podsumowaniem po polsku. Dziennik jest tylko do dopisywania — blokuje to wyzwalacz w bazie.
+4. **Uprawnienia:** czytelnik < kontrybutor < analityk < właściciel. Brak członkostwa → 404, za niska rola → 403. Sprawdzaj przez `load_*` / `require_role` z `api/deps.py`, nigdy ręcznie.
+5. **Statusy i przejścia** są zdefiniowane w jednym miejscu: `services/workflow.py` (storka vs element biblioteki). Zatwierdzenie storki wymaga Definition of Ready.
+6. **Treść HTML jest oczyszczana na serwerze** (`services/content.sanitize_html`) — nigdy nie zapisuj surowego HTML z wejścia.
+7. **Jedna transakcja na żądanie** (`db.get_session`) — serwisy robią `flush`, nie `commit`.
+
+## Nowa funkcja „od bazy do ekranu” — lista kontrolna
+
+Szczegóły kroków w `docs/dev/architektura.md`. Miejsca, które **muszą zmienić się razem**:
+
+- [ ] Model: `models/entities.py`, `models/enums.py` → **migracja Alembic** (nowa wartość enum też wymaga migracji), sprawdzona w górę i w dół.
+- [ ] Logika w `services/`, endpoint w `api/routes/`, schemat w `schemas/`, wpis audytu.
+- [ ] Nowa wartość słownika (status, typ, relacja, rola) → etykiety w **obu** miejscach: `backend/app/models/enums.py` (`*_LABEL_PL`) i `frontend/src/lib/labels.ts`; ewentualnie przejścia w `services/workflow.py` i kolory w `frontend/src/styles.css`.
+- [ ] Kontrakt API: `openapi.json` + `schema.ts` (polecenia niżej), hook w `frontend/src/api/hooks.ts` z unieważnieniem właściwych zapytań.
+- [ ] Ekran w `frontend/src/pages/` lub komponent w `components/`, trasa w `App.tsx`; teksty po polsku.
+- [ ] Testy: backend (`backend/tests/`), scenariusz e2e (`frontend/e2e/iteracja-N.spec.ts`) i zrzuty w `docs/zrzuty/iteracja-N/`.
+- [ ] Dane przykładowe (`seed/kredyt.py`), jeśli funkcja ma być widoczna od razu w demo.
+- [ ] Dokumenty: `docs/dev/*` (gdy zmienia się model, API lub konwencja), `CHANGELOG.md`, `docs/iteracje.md`, sekcja 11 dokumentu głównego.
+- [ ] Nowa iteracja → wersja w 3 miejscach: `backend/pyproject.toml`, `backend/app/__init__.py`, `frontend/package.json` (+ `uv lock`, `npm install --package-lock-only`).
+
+## Spójność treści przykładowych
+
+Gdy zmieniasz skill lub dane przykładowe, sprawdź, czy wyniki w `examples/.../wyniki/`, prototyp i dokument (sekcje 4, 5, 7.5, 10) nadal się zgadzają — liczby i identyfikatory (P-xx, K-xx, Qxx, ID storek) są używane we wszystkich tych miejscach. Klucze artefaktów w `seed/kredyt.py` (A-01, R-01…) są też używane w testach e2e.
 
 ## Struktura
 
 | Ścieżka | Zawartość |
 |---|---|
-| `docs/analyst-workbench.md` | Główny dokument do oddania: kontekst biznesowy, specyfikacja (moduły M0–M10), architektura, ADR |
+| `backend/` | API: Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16 + pgvector, uv |
+| `frontend/` | React + TypeScript (Vite), TanStack Query, typy API generowane z OpenAPI; w produkcji serwowany przez backend |
 | `skills/` | Skille operacji AI; każdy zwraca raport Markdown lub JSON (schemat w `SKILL.md`) |
 | `examples/kredyt-gotowkowy/` | Dane wejściowe z celowo wprowadzonymi problemami i wyniki skilli |
-| `prototype/` | Klikalny prototyp (jeden plik HTML, dane przykładowe wbudowane) |
-| `backend/` | API: Python 3.13, FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 16 + pgvector, uv |
-| `frontend/` | Interfejs: React + TypeScript (Vite), typy API generowane z OpenAPI; w produkcji serwowany przez backend |
-| `docs/iteracje.md` | Przebieg iteracji i backlog uwag użytkownika |
-| `docker-compose.yml`, `.github/workflows/` | Uruchomienie w kontenerach, CI (lint, testy, budowa obrazu) |
+| `prototype/` | Pierwotny klikalny prototyp (jeden plik HTML, dane przykładowe wbudowane) |
+| `docs/` | Dokument główny, iteracje, `dev/` (dokumentacja techniczna), `zrzuty/` |
+| `Dockerfile`, `docker-compose.yml`, `render.yaml`, `.github/workflows/` | Jeden obraz, uruchomienie lokalne, demo na Render, CI — **zmiany tylko po zgodzie użytkownika** |
 
-## Spójność
+## Polecenia w sesji Claude Code (chmura)
 
-Gdy zmieniasz skill lub dane przykładowe, sprawdź, czy wyniki w `examples/.../wyniki/`, prototyp i dokument (sekcje 4, 5, 7.5, 10) nadal się zgadzają — liczby i identyfikatory (P-xx, K-xx, Qxx, ID storek) są używane we wszystkich tych miejscach.
-
-## Backend — praca w sesji Claude Code (chmura)
-
-Każda sesja startuje w nowym kontenerze. Przed testami:
+Każda sesja startuje w nowym kontenerze. Baza:
 
 ```bash
 pg_ctlcluster 16 main start || (apt-get install -y postgresql-16-pgvector && pg_ctlcluster 16 main start)
 ```
 
-Jeśli baz jeszcze nie ma: rola `awb`/`awb` z CREATEDB, bazy `awb` i `awb_test`, w obu `CREATE EXTENSION vector` (jako postgres). Potem w `backend/`: `uv sync`, `uv run pytest`.
+Jeśli baz jeszcze nie ma: rola `awb`/`awb` z CREATEDB, bazy `awb` i `awb_test`, w obu `CREATE EXTENSION vector` (jako postgres).
 
-- Testy muszą przechodzić na prawdziwym PostgreSQL — bez mockowania bazy.
-- Nowa zmiana schematu = nowa migracja Alembic (`uv run alembic revision --autogenerate -m "..."`), sprawdzona w górę i w dół.
-- `uv run ruff check app tests` i `uv run ruff format app tests` przed commitem.
-- Docker w tej sesji: `dockerd` trzeba uruchomić ręcznie (w tle); `docker build --network host .` z katalogu głównego. Nie dodawaj certyfikatów proxy do Dockerfile w repozytorium.
-- Zmiana API = `uv run python -m app.export_openapi ../frontend/src/api/openapi.json` (z `AWB_FRONTEND_DIST=/nonexistent`), potem w `frontend/`: `npm run api:types`. CI sprawdza, że oba pliki są aktualne.
+| Co | Polecenie (katalog) |
+|---|---|
+| Testy backendu | `uv sync`, `uv run pytest` (`backend/`) |
+| Lint backendu | `uv run ruff check app tests` i `uv run ruff format app tests` (`backend/`) |
+| Migracja | `uv run alembic revision --autogenerate -m "opis"` — przejrzyj wynik ręcznie (`backend/`) |
+| Kontrakt API | `AWB_FRONTEND_DIST=/nonexistent uv run python -m app.export_openapi ../frontend/src/api/openapi.json` (`backend/`), potem `npm run api:types` (`frontend/`) |
+| Front | `npm ci`, `npm run build`, `npx eslint src e2e` (`frontend/`) |
+| E2E | `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test --trace off` (`frontend/`, po `npm run build`) |
+| Obraz | `dockerd` w tle, potem `docker build --network host .` (katalog główny). Nie dodawaj certyfikatów proxy do Dockerfile |
 
-## Frontend
-
-W `frontend/`: `npm ci`, `npm run build` (typy + build), `npx eslint src e2e`. Testy end-to-end (backend + baza + zbudowany front, dane przykładowe): `npx playwright test --trace off` — lokalnie ustaw `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium`. Każda iteracja dopisuje scenariusz do `e2e/` i zrzuty ekranu (`AWB_SCREENSHOTS=<katalog>`) do `docs/zrzuty/iteracja-N/`. Teksty interfejsu po polsku.
+Testy muszą przechodzić na prawdziwym PostgreSQL — bez mockowania bazy. Przed PR do przeglądu: backend, front, obraz Docker i e2e muszą przechodzić.

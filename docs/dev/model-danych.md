@@ -1,0 +1,70 @@
+# Model danych i migracje — stan kodu
+
+Faktyczny schemat bazy (źródło prawdy: `backend/app/models/entities.py` i `alembic/versions/`). Diagram w sekcji 7.3 dokumentu głównego pokazuje model **docelowy** (m.in. `SOURCE`, `FINDING`, `AI_OPERATION`, których jeszcze nie ma). Zmieniasz schemat → zaktualizuj ten plik w tym samym PR.
+
+## Tabele
+
+```
+users ─┐
+       ├─ memberships (workspace_id, user_id, role)
+workspaces ─┬─ projects ─── processes ─── process_steps
+            ├─ artifacts ─┬─ artifact_versions
+            │   (project_id NULL = artefakt przestrzeni)
+            │             ├─ artifact_notes
+            │             ├─ story_questions ─── question_entries
+            │             └─ relations (source_id → target_id)
+            ├─ files
+            └─ audit_events
+```
+
+| Tabela | Klucz naturalny / ograniczenia | Uwagi |
+|---|---|---|
+| `users` | `email` unikalny | Tworzony automatycznie przy pierwszym żądaniu w trybie `dev` |
+| `workspaces` | `slug` unikalny | Przestrzeń robocza — granica uprawnień |
+| `memberships` | PK (`workspace_id`, `user_id`) | `role`: viewer / contributor / analyst / owner |
+| `projects` | (`workspace_id`, `key`) | `key` np. `KRED`; `archived` |
+| `processes`, `process_steps` | krok: (`process_id`, `code`) | Kroki uporządkowane `position` |
+| `artifacts` | (`workspace_id`, `key`); (`workspace_id`, `source_system`, `external_id`) unikalny, gdy `external_id` niepusty | Stan bieżący węzła grafu: `type`, `status`, `owner_id`, `step_id`, `category`, `current_version`, `review_required` |
+| `artifact_versions` | (`artifact_id`, `version`) | Treść: `title`, `body` (HTML), `attributes` (JSONB, np. `acceptance_criteria`, `sprint`), `origin`, `change_note` |
+| `artifact_notes` | — | Ręczne notatki, niezależne od wersji |
+| `story_questions` | `number` kolejny w storce | Pytanie do biznesu: `addressees` (ARRAY ze słownika), `priority` (tekst: krytyczny/wysoki/sredni/niski), `status` |
+| `question_entries` | — | Wątek pytania: `kind` answer / clarification / note |
+| `files` | — | Grafiki z treści, przechowywane w bazie (`LargeBinary`) — trwałe także na hostingu bez dysku (ADR-14) |
+| `relations` | (`source_id`, `target_id`, `type`) | `target_version_at_link`, `status` ok / suspect, `origin` |
+| `audit_events` | PK `bigint` rosnący | **Tylko dopisywanie** — wyzwalacz `audit_events_no_change` blokuje UPDATE/DELETE |
+
+Wspólne: klucze `UUID` (`uuid4`), znaczniki czasu `timestamptz` w UTC (`db.utcnow`), usunięcie przestrzeni/projektu kaskadowo usuwa zawartość, usunięcie użytkownika ustawia `NULL` w polach autora.
+
+## Słowniki (enumy)
+
+Zdefiniowane w `models/enums.py` jako `StrEnum`; w bazie to **natywne typy enum PostgreSQL** (`role`, `artifact_type`, `artifact_status`, `question_status`, `question_entry_kind`, `relation_type`, `relation_status`, `origin`), zapisywane wartościami (`values_callable`).
+
+| Słownik | Wartości | Gdzie jeszcze |
+|---|---|---|
+| `ArtifactType` | story, rule, term, data_object, component, nfr, question, decision | `labels.ts` `TYPE_LABEL`, kolory w `styles.css` |
+| `ArtifactStatus` | storka: draft → in_analysis → in_review → changes_requested / approved → handed_over (+ on_hold, cancelled); biblioteka: draft, active, archived | `STATUS_LABEL_PL`, `labels.ts` `STATUS_LABEL`, `services/workflow.py` |
+| `QuestionStatus` | open → asked → answered → closed; obsolete | `QUESTION_STATUS_LABEL_PL`, `labels.ts` |
+| `RelationType` | realizes, depends_on, applies, uses_term, touches, consumes, produces, blocks, constrained_by, derived_from | `DEPENDENCY_RELATIONS` (bez `produces`, `blocks`), `RELATION_LABEL_PL`, `labels.ts` `RELATION_LABEL` (etykiety w obu kierunkach) |
+| `Role` | viewer < contributor < analyst < owner (kolejność = poziom) | `labels.ts` `ROLE_LABEL` |
+| `Origin` | human, ai, import, system | `labels.ts` `ORIGIN_LABEL` |
+
+Słownik adresatów pytań (`QUESTION_ADDRESSEES`) to lista w kodzie, nie enum w bazie — zmiana nie wymaga migracji, ale stare wartości w bazie trzeba przemapować (zob. migracja `adresaci_pytan`).
+
+## Zachowanie, którego nie widać w schemacie
+
+- **Wersjonowanie:** `CONTENT_FIELDS = title, body, attributes` tworzą nową wersję; `META_FIELDS = status, step_id, owner_id, category` — nie. `artifacts.title` to kopia tytułu bieżącej wersji.
+- **Aktualność:** po nowej wersji celu relacje zależności z `target_version_at_link < current_version` → `suspect`; artefakty zależne (do głębokości `AWB_FRESHNESS_PROPAGATION_DEPTH`) → `review_required = true`, zarchiwizowane pomijane. „Potwierdź aktualność” (`/review`) zeruje flagę i odświeża `target_version_at_link`.
+- **Status domyślny:** storka `draft`, pozostałe typy `active`.
+- **Definition of Ready:** storki z niezamkniętymi pytaniami (`OPEN_QUESTION_STATUSES`) lub `review_required` nie można zatwierdzić.
+
+## Zasady migracji
+
+1. **Każda zmiana schematu = nowa migracja.** Nigdy nie edytuj migracji, która jest już na `main`.
+2. Generowanie: `uv run alembic revision --autogenerate -m "opis_po_polsku"` (w `backend/`). Nazwa pliku: `RRRRMMDD_<rev>_<opis>.py` (ustawione w `alembic.ini`).
+3. **Przejrzyj wynik ręcznie** — autogenerate nie wykrywa: nowych wartości enum, zmian w wyzwalaczach i funkcjach, zmian nazw kolumn (widzi je jako usuń + dodaj).
+4. **Nowa wartość enum:** `op.execute("ALTER TYPE <typ> ADD VALUE IF NOT EXISTS '<wartość>'")`. W `downgrade` usunięcie wartości wymaga odtworzenia typu — opisz to albo przemapuj dane na istniejącą wartość.
+5. **Migracja danych** (np. zmiana formatu pola) w tej samej migracji co zmiana schematu, z mapowaniem odwracalnym w `downgrade`, jeśli to możliwe.
+6. Nowa kolumna `NOT NULL` w istniejącej tabeli → `server_default` albo uzupełnienie danych przed nałożeniem ograniczenia (baza demo ma dane).
+7. Nazwy ograniczeń i indeksów nadaje konwencja z `db.NAMING_CONVENTION` — nie wpisuj ich ręcznie.
+8. Sprawdzenie: testy uruchamiają `downgrade base` → `upgrade head` na starcie, więc `uv run pytest` weryfikuje obie strony. Dodatkowo `uv run alembic downgrade -1 && uv run alembic upgrade head` na bazie z danymi przykładowymi.
+9. Baza demo (Neon) migruje się sama przy starcie obrazu — migracja nie może wymagać ręcznych kroków.

@@ -1,0 +1,90 @@
+# Architektura — stan kodu
+
+Dokumentacja techniczna dla osób (i sesji Claude) zmieniających kod. Opisuje **faktyczny stan repozytorium**; wizja i stan docelowy są w `docs/analyst-workbench.md` (sekcja 7 i ADR). Gdy zmieniasz strukturę opisaną tutaj, zaktualizuj ten plik w tym samym PR.
+
+## Całość
+
+```
+przeglądarka ──► FastAPI (backend/app) ──► PostgreSQL 16 (+pgvector)
+                  │  /api/v1/*   – API REST (OpenAPI)
+                  │  /health     – stan aplikacji i bazy
+                  │  /assets, /* – zbudowany frontend (frontend/dist), powrót do index.html
+```
+
+- **Jeden obraz Docker** (ADR-10): etap 1 buduje front (`npm run build`), etap 2 to backend z `frontend_dist`. Przy starcie kontenera: `alembic upgrade head`, potem `uvicorn`.
+- **Demo:** Render buduje obraz z `main` po każdym merge (`render.yaml`, ADR-11); baza w Neon. Hasło demo (`AWB_DEMO_PASSWORD`) to middleware HTTP Basic w `main.py`.
+- **Uwierzytelnianie:** tryb `dev` — użytkownik z nagłówka `X-User-Email` (front ustawia go z `localStorage["awb.userEmail"]`). Nieznany e-mail tworzy użytkownika. OIDC zaplanowane.
+
+## Backend (`backend/app/`)
+
+Warstwy — zależności idą tylko w dół:
+
+| Warstwa | Pliki | Odpowiedzialność | Nie robi |
+|---|---|---|---|
+| Wejście | `main.py` | Tworzy aplikację, rejestruje routery z prefiksem `/api/v1`, serwuje front, hasło demo | Logiki domenowej |
+| API | `api/routes/*.py`, `api/deps.py` | Ścieżki, walidacja wejścia (schematy), **uprawnienia** (`load_*`, `require_role`), mapowanie na schemat wyjściowy | Zapisu historii i wersji na własną rękę |
+| Schematy | `schemas/__init__.py` | Pydantic: `*Create`, `*Update` (pola opcjonalne), `*Out` (`ORM`, `from_attributes`) | — |
+| Serwisy | `services/*.py` | Logika domenowa: wersje, propagacja aktualności, przejścia statusów, pytania, graf, audyt | `commit` (tylko `flush`), sprawdzania ról użytkownika (to robi API) |
+| Model | `models/entities.py`, `models/enums.py` | Encje SQLAlchemy, słowniki wartości i etykiety po polsku | — |
+| Baza | `db.py`, `alembic/` | Silnik, sesja na żądanie, konwencja nazw ograniczeń, migracje | — |
+| Dane przykładowe | `seed/kredyt.py` | Proces kredytowy, użytkownicy demo; bezpieczny do ponownego uruchomienia (gdy przestrzeń istnieje, tylko uzupełnia bibliotekę) | — |
+
+Serwisy:
+
+| Plik | Zakres |
+|---|---|
+| `services/artifacts.py` | Tworzenie i zmiana artefaktu (wersje, historia „było → jest”), propagacja aktualności, przegląd, relacje, analiza wpływu (rekurencyjne CTE), wyodrębnianie reguły, notatki |
+| `services/workflow.py` | Tabele przejść statusów (storka / biblioteka), Definition of Ready, zmiana statusu |
+| `services/questions.py` | Pytania do biznesu w storkach, wpisy w wątku, słownik adresatów |
+| `services/graph.py` | Otoczenie artefaktu, graf projektu, kandydaci do biblioteki (skrypt, bez AI — ADR-15) |
+| `services/content.py` | Oczyszczanie HTML treści (`sanitize_html`) |
+| `services/audit.py` | `record()` — jedyny sposób zapisu do dziennika |
+
+Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (przestrzenie, członkowie, `/me`), `projects` (projekty, procesy, kroki), `artifacts` (artefakty, wersje, historia, notatki, przegląd, wpływ, relacje), `workflow` (statusy, pytania, słowniki, pliki), `graph` (mapa, kandydaci), `audit` (historia przestrzeni).
+
+### Przebieg żądania zmieniającego dane
+
+1. `get_session` otwiera sesję (jedna transakcja na żądanie).
+2. `get_current_user` ustala użytkownika.
+3. Handler ładuje zasób przez `load_artifact(session, user, id, Role.analyst)` — 404 przy braku członkostwa, 403 przy zbyt niskiej roli.
+4. Handler woła serwis, np. `update_artifact(...)`: nowa wersja → `propagate_change` → `audit.record`.
+5. Handler zwraca schemat `*Out`; `get_session` robi `commit` (albo `rollback` przy wyjątku).
+
+### Gdzie dodać nową funkcję w backendzie
+
+1. Encja / pole → `models/entities.py` (+ eksport w `models/__init__.py`), słownik → `models/enums.py`.
+2. Migracja → zob. `model-danych.md`.
+3. Logika → nowy lub istniejący plik w `services/`; zapis audytu w tej samej funkcji.
+4. Schematy → `schemas/__init__.py`.
+5. Endpoint → `api/routes/<obszar>.py`; nowy router dopisz do pętli w `main.py`.
+6. Test → `backend/tests/`.
+7. Kontrakt → `export_openapi` + `npm run api:types`.
+
+## Frontend (`frontend/src/`)
+
+| Katalog / plik | Odpowiedzialność |
+|---|---|
+| `main.tsx`, `App.tsx` | Start, `QueryClient`, trasy |
+| `api/client.ts` | Klient `openapi-fetch` z typami z `schema.ts`, nagłówek użytkownika, `unwrap()` → `ApiError` z komunikatem z backendu, aliasy typów (`Artifact`, `Relation`…) |
+| `api/hooks.ts` | **Jedyne miejsce wywołań API**: hooki TanStack Query (`useX` do odczytu, `useCreateX`/`useUpdateX` do zmian). Po zmianie `useRefresh()` unieważnia powiązane klucze |
+| `api/openapi.json`, `api/schema.ts` | Kontrakt generowany — **nie edytuj ręcznie** |
+| `pages/` | Ekrany przypięte do tras |
+| `components/` | Elementy wielokrotnego użytku: `Layout` (nawigacja, menu użytkownika), `ArtifactDrawer` (panel szczegółów, `?a=<id>`), `RichText` (edytor TipTap), `GraphView`/`LazyGraph`, `Workflow`, `Questions`, `HistoryList`… |
+| `lib/labels.ts` | Etykiety po polsku dla słowników z API — **zsynchronizowane z `backend/app/models/enums.py`** |
+| `lib/context.ts` | Kontekst z adresu (przestrzeń / projekt / proces), rola użytkownika |
+| `lib/navigation.ts`, `history.ts`, `text.ts`, `theme.ts` | Pomocnicze: adresy, opisy historii, tekst, motyw |
+| `styles.css` | Jeden arkusz; kolory jako zmienne CSS `light-dark(...)` (motyw jasny / ciemny) |
+
+Trasy (`App.tsx`): `/w/:workspaceId` → `/p/:projectId` → `proc/:processId` (tablica), oraz `historia`, `aktualizacja`, `pytania`, `biblioteka`, `mapa`. Panel artefaktu otwiera parametr `?a=<id>` na dowolnym ekranie. Ścieżki w adresach są po polsku.
+
+### Gdzie dodać nową funkcję we froncie
+
+1. Po zmianie API: `npm run api:types`, ewentualnie alias typu w `client.ts`.
+2. Hook w `api/hooks.ts`; klucz zapytania dopisz do `useRefresh()`, jeśli inne zmiany mogą go unieważnić.
+3. Ekran w `pages/` + trasa w `App.tsx` + link w nawigacji (`Layout.tsx`); albo komponent w `components/`.
+4. Etykiety słowników w `lib/labels.ts`, kolory w `styles.css`.
+5. Scenariusz e2e — zob. `testy-i-ci.md`.
+
+## Skille i przykłady
+
+`skills/<nazwa>/SKILL.md` — przenośne operacje AI (ADR-07), na razie uruchamiane poza aplikacją (Claude Code / claude.ai). Wyniki na danych przykładowych: `examples/kredyt-gotowkowy/wyniki/`. Integracja z aplikacją: iteracje 5 i 7 (sekcja 11 dokumentu głównego).

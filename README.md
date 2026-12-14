@@ -12,7 +12,8 @@ analyst-workbench/
 ├── frontend/                         ← interfejs (React, TypeScript) — zob. frontend/README.md
 ├── Dockerfile, docker-compose.yml    ← cała aplikacja w jednym obrazie: docker compose up --build
 ├── docs/
-│   └── analyst-workbench.md          ← dokument do oddania: kontekst, specyfikacja, architektura
+│   ├── analyst-workbench.md          ← dokument do oddania: kontekst, specyfikacja, architektura
+│   └── dev/                          ← dokumentacja techniczna: architektura kodu, model danych, API, testy, słownik
 ├── skills/                           ← skille operacji AI (działają w aplikacji i w Claude Code / claude.ai)
 │   ├── ba-gap-discovery/             ← luki w pytaniach do biznesu
 │   │   ├── SKILL.md
