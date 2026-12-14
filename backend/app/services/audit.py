@@ -39,7 +39,8 @@ def record(
 def _full_texts(session: Session, events: list[AuditEvent]) -> dict[int, str]:
     """Pełna treść dla starszych wpisów (sprzed zapisu `full_text`), których opis jest skrócony („…”).
 
-    Dziennik jest tylko do dopisywania, więc treść odtwarzamy z pytań, wpisów wątku i notatek — przy odczycie.
+    Dziennik jest tylko do dopisywania, więc treść odtwarzamy z pytań, wpisów wątku i notatek — przy odczycie
+    (to treść bieżąca, nie z chwili zdarzenia; dotyczy tylko starych wpisów).
     """
     found: dict[int, str] = {}
     for e in events:

@@ -38,7 +38,7 @@ Serwisy:
 | `services/questions.py` | Pytania do biznesu w storkach, wpisy w wątku, słownik adresatów |
 | `services/graph.py` | Otoczenie artefaktu, graf projektu, kandydaci do biblioteki (skrypt, bez AI — ADR-15), w tym brakujące powiązania i odciski odrzuconych sugestii |
 | `services/content.py` | Oczyszczanie HTML treści (`sanitize_html`) |
-| `services/audit.py` | `record()` — jedyny sposób zapisu do dziennika |
+| `services/audit.py` | `record()` — jedyny sposób zapisu; `to_out()` — odczyt historii (uzupełnia `full_text` starych wpisów) do dziennika |
 
 Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (`/me`, przestrzenie, `/admin/workspaces`, zespół: członkowie, role, usuwanie), `projects` (projekty, procesy, kroki — zmiany tylko administrator), `artifacts` (artefakty, wersje, historia, notatki, przegląd, wpływ, relacje), `workflow` (statusy, pytania, słowniki, pliki), `graph` (mapa, kandydaci, odrzucone sugestie), `audit` (historia przestrzeni).
 
