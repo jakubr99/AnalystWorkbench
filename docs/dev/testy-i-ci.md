@@ -1,0 +1,46 @@
+# Testy, CI i wydania
+
+## Backend (`backend/tests/`)
+
+- **Prawdziwy PostgreSQL** (`awb_test`), bez mockowania bazy. `conftest.py` na starcie sesji robi `alembic downgrade base` → `upgrade head`, po każdym teście czyści tabele (`TRUNCATE … CASCADE`).
+- Testy przez API (`TestClient`), w imieniu konkretnego użytkownika: fikstura `owner`, `as_user("email")` → obiekt `Api` z metodami `get/post/patch/put/delete(path, expected_status, json=…)`.
+- Gotowe fikstury danych: `workspace`, `project`, `process` (kroki S1–S3), `make_artifact(key, type=…)`.
+- Nowy endpoint testuj także pod kątem uprawnień (rola za niska → 403, obca przestrzeń → 404) i wpisu w historii, jeśli zmiana ma być w niej widoczna.
+- Pliki: tematyczne (`test_requirements_model.py`, `test_organization.py`, `test_seed.py`…) i per iteracja (`test_iterationN.py`). Nowe testy funkcji dopisuj do pliku tematycznego, jeśli taki istnieje; `test_iterationN.py` tylko dla przekrojowych scenariuszy iteracji.
+- Uruchomienie: `uv run pytest` (cały zestaw), `uv run pytest tests/test_x.py -k nazwa` (wybrane).
+
+## End-to-end (`frontend/e2e/`)
+
+- Playwright startuje prawdziwy backend na porcie 8765: migracje od zera, dane przykładowe (`AWB_SEED_ON_START`), zbudowany front. Wymaga `npm run build` przed uruchomieniem.
+- Jeden plik na iterację: `iteracja-N.spec.ts`, nazwy testów po polsku z numerami uwag z `docs/iteracje.md`.
+- Logowanie: `loginAs(page, email)` ustawia `localStorage["awb.userEmail"]`. Użytkownicy demo: `admin@bank.example.com` (administrator systemu, poza zespołem), `lider@bank.example.com` (lider zespołu), `analityk.a|b|c@bank.example.com` (analitycy).
+- Lokatory po rolach i polskich nazwach (`getByRole("button", { name: "…" })`) — zmiana tekstu w interfejsie wymaga zmiany testu.
+- Testy działają kolejno na jednej bazie (`workers: 1`) — test nie może zakładać czystego stanu po poprzednich testach w pliku; korzysta z danych przykładowych albo tworzy własne z unikalnym kluczem.
+- **Zrzuty ekranu:** `AWB_SCREENSHOTS=<repo>/docs/zrzuty/iteracja-N npx playwright test e2e/iteracja-N.spec.ts --trace off` — funkcja `shot()` zapisuje tylko, gdy katalog kończy się na `iteracja-N`. Skala 2×.
+- Lokalnie w sesji Claude: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium`.
+
+## CI (`.github/workflows/ci.yml`)
+
+| Zadanie | Sprawdza |
+|---|---|
+| Backend | `ruff check`, `ruff format --check`, `pytest` na `pgvector/pgvector:pg16`, aktualność `openapi.json` |
+| Frontend | aktualność `schema.ts`, `eslint src e2e`, `npm run build` (typy + budowa) |
+| E2E | Playwright na Chromium; zrzuty jako artefakt `zrzuty-ekranu` |
+| Docker | `docker build` całego obrazu |
+
+Zmiany w CI, `Dockerfile`, `docker-compose.yml`, `render.yaml` — tylko po zgodzie użytkownika.
+
+## Przed PR do przeglądu
+
+1. `uv run ruff check app tests && uv run ruff format app tests && uv run pytest`
+2. kontrakt API aktualny (zob. `konwencje-api.md`)
+3. `npm run build && npx eslint src e2e`
+4. `npx playwright test --trace off` (całość) + zrzuty nowej iteracji
+5. `docker build --network host .`
+
+## Wersje i wydania
+
+- `MAJOR.MINOR.PATCH`: MINOR rośnie z każdą iteracją, PATCH przy poprawkach między iteracjami, 1.0.0 = pierwsza wersja produkcyjna. Wersja widoczna w stopce.
+- Zmiana wersji w trzech miejscach: `backend/pyproject.toml`, `backend/app/__init__.py`, `frontend/package.json`; potem `uv lock` i `npm install --package-lock-only`.
+- Wpis w `CHANGELOG.md` (po polsku, z punktu widzenia użytkownika), wiersz w `docs/iteracje.md` i sekcji 11 dokumentu głównego.
+- Merge do `main` wykonuje użytkownik; Render wdraża automatycznie.

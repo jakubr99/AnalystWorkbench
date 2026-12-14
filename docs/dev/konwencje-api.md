@@ -1,0 +1,62 @@
+# Konwencje API
+
+Dotyczy `backend/app/api/` i `backend/app/schemas/`. Kontrakt OpenAPI jest generowany z kodu i jest źródłem typów frontu (ADR-10).
+
+## Ścieżki
+
+- Prefiks `/api/v1`; wyjątek: `/health` (dla hostingu).
+- Zasoby w liczbie mnogiej, po angielsku, `snake_case` w parametrach: `/projects/{project_id}/artifacts`.
+- Tworzenie w kontekście rodzica (`POST /projects/{id}/artifacts`), operacje na zasobie po jego id (`PATCH /artifacts/{id}`).
+- Akcje domenowe, które nie są zwykłą zmianą pola, jako podzasób z `POST`: `/artifacts/{id}/review`, `/artifacts/{id}/status`, `/artifacts/{id}/extract-rule`.
+- Słowniki: `GET /dictionaries/<nazwa>`.
+- Każdy router ma polski `tags=[...]`; endpointy, których nazwa nie jest oczywista, mają polskie `summary=`.
+
+## Metody i kody
+
+| Operacja | Metoda | Kod |
+|---|---|---|
+| Odczyt | `GET` | 200 |
+| Utworzenie | `POST` | **201** (`status_code=status.HTTP_201_CREATED`) |
+| Zmiana częściowa | `PATCH` z `body.model_dump(exclude_unset=True)` | 200 |
+| Ustawienie (idempotentne) | `PUT` | 200 |
+| Usunięcie | `DELETE` | **204** |
+| Brak zasobu **lub brak członkostwa w przestrzeni** | — | 404 „Nie znaleziono zasobu.” |
+| Za niska rola | — | 403 |
+| Naruszenie reguły domenowej (np. niedozwolone przejście statusu, DoR) | — | 409 lub 422 z opisem po polsku |
+| Błąd walidacji schematu | — | 422 (automatycznie, Pydantic) |
+
+Komunikaty `HTTPException(..., "…")` są **po polsku i dla użytkownika** — front pokazuje `detail` bez zmian (`client.ts` → `ApiError`).
+
+## Uprawnienia
+
+- Zawsze przez `api/deps.py`: `load_project`, `load_process`, `load_step`, `load_artifact` (ładują i sprawdzają rolę) albo `require_role(session, user, workspace_id, Role.x)`.
+- Minimalne role: odczyt `viewer`; komentarze i decyzje weryfikacji `contributor`; zmiana modelu wymagań `analyst`; zespół (członkowie, role) `owner` lub administrator — `require_team_manager`.
+- **Struktura** (tworzenie przestrzeni, zmiany projektów, procesów i kroków) — tylko administrator systemu: `require_admin` (poza przestrzenią) lub `require_structure_admin` (członek bez flagi → 403, obcy → 404). Administrator nie widzi treści przestrzeni, dopóki nie jest jej członkiem (ADR-16).
+- Endpointy tylko dla administratora mają prefiks `/admin/` lub opis „(administrator)” w `summary`. Rola dla przejść statusów jest w tabelach `services/workflow.py`.
+
+## Schematy (Pydantic)
+
+- `XCreate` — wejście tworzenia, z ograniczeniami (`Field(min_length=…, max_length=…, pattern=…)`) zgodnymi z długościami kolumn.
+- `XUpdate` — wszystkie pola opcjonalne; handler przekazuje tylko ustawione (`exclude_unset=True`).
+- `XOut(ORM)` — wyjście, `from_attributes=True`. Pola wyliczane (np. etykiety, liczniki) dodaje handler lub funkcja `_out(...)`.
+- Słowniki jako enumy z `models/enums.py` — w OpenAPI stają się typami (`Schemas["ArtifactStatus"]`).
+
+## Listy i stronicowanie
+
+- `PageDep` (`limit` domyślnie 50, maks. `AWB_API_PAGE_SIZE_MAX` = 200, `offset`).
+- Filtry jako parametry zapytania; wielokrotne wartości jako lista (`?type=rule&type=term`), słowo kluczowe Pythona przez alias (`status_` → `status`).
+
+## Zapis i audyt
+
+- Handler nie modyfikuje encji bezpośrednio, jeśli istnieje funkcja serwisu (wersje, historia, propagacja).
+- Każda zmiana stanu zapisuje `audit.record(...)` z `action` w formacie `<encja>.<czasownik_w_czasie_przeszłym>` (np. `artifact.updated`, `question.entry_added`, `relation.deleted`) i `summary` po polsku. Dane „było → jest” w `data`.
+- Akcje systemowe (np. `freshness.flagged`) mają `actor=None`, `actor_type=Origin.system`.
+
+## Po każdej zmianie API
+
+```bash
+cd backend && AWB_FRONTEND_DIST=/nonexistent uv run python -m app.export_openapi ../frontend/src/api/openapi.json
+cd ../frontend && npm run api:types
+```
+
+CI odrzuca PR, jeśli `openapi.json` lub `schema.ts` nie są aktualne.
