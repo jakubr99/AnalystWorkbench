@@ -16,4 +16,4 @@ def test_project_key_error_is_business_message(owner, workspace):
 def test_missing_and_short_fields_are_polish(owner, workspace):
     r = owner.post(f"/workspaces/{workspace['id']}/projects", 422, json={"key": "K"})
     detail = r.json()["detail"]
-    assert "Nazwa jest wymagane" in detail and "Klucz jest za krótkie" in detail
+    assert "Pole „Nazwa” jest wymagane" in detail and "Pole „Klucz” jest za krótkie" in detail

@@ -31,7 +31,11 @@ export function ConfirmHost() {
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    show = (p) => setPending(p);
+    show = (p) =>
+      setPending((prev) => {
+        prev?.resolve(false); // wcześniejsze, niezamknięte pytanie nie zostaje bez odpowiedzi
+        return p;
+      });
     return () => {
       show = null;
     };

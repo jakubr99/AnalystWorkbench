@@ -156,6 +156,7 @@ function CandidateCard({
               {c.occurrences.map((o) => (
                 <button key={`${o.story.id}-${o.index}`} className="btn sm" onClick={() => onOpen(o.story.id, o.index + 1)}>
                   Popraw wartość w storce {o.story.key}
+                  {c.occurrences.filter((x) => x.story.id === o.story.id).length > 1 ? `, kryterium ${o.index + 1}` : ""}
                 </button>
               ))}
             </div>

@@ -32,12 +32,15 @@ PATTERN_HINT = {
 
 
 def _field(loc: tuple) -> str:
-    return str(loc[-1]) if loc else ""
+    names = [p for p in loc if isinstance(p, str)]
+    if names in ([], ["body"]):
+        return ""
+    return names[-1]
 
 
 def message_for(err: dict) -> str:
     field = _field(tuple(err.get("loc", ())))
-    label = FIELD_LABEL.get(field, "Pole" if not field else f"Pole „{field}”")
+    label = FIELD_LABEL.get(field, "Dane" if not field else f"Pole „{field}”")
     ctx = err.get("ctx") or {}
     kind = err.get("type", "")
     if kind == "string_pattern_mismatch" and field in PATTERN_HINT:
@@ -46,12 +49,12 @@ def message_for(err: dict) -> str:
         return f"{label}: wartość ma niedozwolony format."
     if kind == "string_too_short":
         n = ctx.get("min_length", 1)
-        return f"{label} jest wymagane." if n <= 1 else f"{label} jest za krótkie (minimum znaków: {n})."
+        return f"Pole „{label}” jest wymagane." if n <= 1 else f"Pole „{label}” jest za krótkie (minimum znaków: {n})."
     if kind == "string_too_long":
-        return f"{label} jest za długie (maksimum znaków: {ctx.get('max_length')})."
+        return f"Pole „{label}” jest za długie (maksimum znaków: {ctx.get('max_length')})."
     if kind == "missing":
-        return f"{label} jest wymagane."
-    if kind in ("value_error", "value_error.email") or "email" in kind:
+        return f"Pole „{label}” jest wymagane."
+    if "email" in kind or (kind == "value_error" and field in ("email", "owner_email")):
         return f"{label}: podaj poprawny adres e-mail."
     if kind.endswith("_parsing") or kind.endswith("_type") or kind == "enum":
         return f"{label}: niepoprawna wartość."

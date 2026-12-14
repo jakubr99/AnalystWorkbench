@@ -74,9 +74,9 @@ Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (`/me`, p
 | `lib/labels.ts` | Etykiety po polsku dla słowników z API — **zsynchronizowane z `backend/app/models/enums.py`** |
 | `lib/context.ts` | Kontekst z adresu (przestrzeń / projekt / proces), rola użytkownika |
 | `lib/navigation.ts`, `history.ts`, `text.ts`, `theme.ts`, `unsaved.ts` | Pomocnicze: adresy, opisy historii, tekst, motyw, ostrzeżenie przed zamknięciem okna z niezapisanymi zmianami |
+| `styles.css` | Jeden arkusz; kolory jako zmienne CSS `light-dark(...)` (motyw jasny / ciemny) |
 
 **Potwierdzenia:** nigdy `window.confirm` / `alert` / `prompt`. Używaj `confirmDialog({ title, message, confirmLabel, danger })` z `components/ConfirmDialog.tsx` (zwraca `Promise<boolean>`; `<ConfirmHost />` jest w `main.tsx`). Operacje usuwające lub nieodwracalne: `danger: true`.
-| `styles.css` | Jeden arkusz; kolory jako zmienne CSS `light-dark(...)` (motyw jasny / ciemny) |
 
 Trasy (`App.tsx`): `/w/:workspaceId` → `/p/:projectId` → `proc/:processId` (tablica), oraz `historia`, `aktualizacja`, `pytania`, `biblioteka`, `mapa`, `zespol` (panel lidera, `pages/Team.tsx`); `/ustawienia` — panel administratora (`pages/Admin.tsx`: drzewo Przestrzeń → Projekt → Proces i szczegóły zaznaczonego elementu — ścieżka, lider procesu, kroki; przełącznik „pokaż wycofane”). Ekran Zespół ma sekcję „Procesy i ich liderzy” (komponenty `ProcessLead` i `ProcessSteps` wspólne z `Admin.tsx`). Panel artefaktu otwiera parametr `?a=<id>` na dowolnym ekranie. Ścieżki w adresach są po polsku.
 
