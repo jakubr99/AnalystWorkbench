@@ -165,7 +165,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Katalog użytkowników (do wyboru liderów i członków) */
+        /** Katalog użytkowników do wyboru liderów i członków (administrator i liderzy zespołów) */
         get: operations["list_users_api_v1_users_get"];
         put?: never;
         post?: never;
@@ -278,7 +278,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update Project */
+        /** Zmień projekt, jego zespół albo go wycofaj (administrator) */
         patch: operations["update_project_api_v1_projects__project_id__patch"];
         trace?: never;
     };
@@ -314,7 +314,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Zmień nazwę lub opis procesu */
+        /** Zmień nazwę, opis procesu albo go wycofaj (administrator) */
         patch: operations["update_process_api_v1_processes__process_id__patch"];
         trace?: never;
     };

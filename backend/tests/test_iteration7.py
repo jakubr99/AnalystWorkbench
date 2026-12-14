@@ -65,6 +65,31 @@ def test_project_team_change_keeps_process_leads(owner, as_user, workspace, proj
     owner.put(f"/processes/{process['id']}/lead", 409, json={"user_id": me})  # już nie w zespole projektu
 
 
+def test_team_change_promotes_process_lead(owner, as_user, workspace, project, process, team, add_member):
+    """Lider procesu, który w nowym zespole jest analitykiem, dostaje w nim rolę lidera (ADR-17/18)."""
+    anna_id = add_member(ANNA, "owner").json()["user"]["id"]
+    owner.put(f"/processes/{process['id']}/lead", 200, json={"user_id": anna_id})
+    cards = _team(owner, "Zespół kart", JAN)
+    owner.put(f"/teams/{cards['id']}/members", 200, json={"user_id": anna_id, "role": "analyst"})
+    me = owner.get("/me", 200).json()["user"]["id"]
+    owner.put(f"/processes/{process['id']}/lead", 200, json={"user_id": me})
+    owner.put(f"/processes/{process['id']}/lead", 200, json={"user_id": anna_id})
+    r = owner.patch(f"/projects/{project['id']}", 200, json={"team_id": cards["id"]})
+    assert r.json()["team"]["name"] == "Zespół kart"
+    roles = {m["user"]["email"]: m["role"] for m in owner.get(f"/teams/{cards['id']}", 200).json()["members"]}
+    assert roles[ANNA] == "owner"
+    last = as_user(ANNA).get(f"/workspaces/{workspace['id']}/audit?action=project", 200).json()[0]
+    assert "analityk → lider zespołu" in last["summary"]
+
+
+def test_user_directory_for_admin_and_leads(owner, as_user, project, add_member):
+    add_member(ANNA, "analyst")
+    as_user(ANNA).get("/users", 403)
+    as_user("obcy@bank.example.com").get("/users", 403)
+    add_member(JAN, "owner")
+    assert as_user(JAN).get("/users", 200).json()
+
+
 def test_archive_process_and_project(owner, as_user, workspace, project, process, add_member):
     add_member(ANNA, "analyst")
     anna = as_user(ANNA)

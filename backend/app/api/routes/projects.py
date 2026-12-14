@@ -12,6 +12,7 @@ from app.api.deps import (
     load_process,
     load_project,
     require_process_editor,
+    require_project_team_lead,
     require_role,
     require_structure_admin,
 )
@@ -83,7 +84,11 @@ def get_project(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     return load_project(session, user, project_id, Role.viewer)
 
 
-@router.patch("/projects/{project_id}", response_model=ProjectOut)
+@router.patch(
+    "/projects/{project_id}",
+    response_model=ProjectOut,
+    summary="Zmień projekt, jego zespół albo go wycofaj (administrator)",
+)
 def update_project(project_id: uuid.UUID, body: ProjectUpdate, session: SessionDep, user: UserDep):
     project = _get_or_404(session, Project, project_id)
     require_structure_admin(session, user, project.workspace_id)
@@ -106,6 +111,13 @@ def update_project(project_id: uuid.UUID, body: ProjectUpdate, session: SessionD
                 )
             old = project.team.name if project.team else "bez zespołu"
             parts.append(f"zespół „{old}” → „{new_team.name}”" if new_team else f"zespół „{old}” → bez zespołu")
+            # Lider procesu ma w zespole projektu rolę lidera (ADR-17/18) — podnosimy ją w nowym zespole.
+            for proc in session.scalars(
+                select(Process).where(Process.project_id == project.id, Process.lead_id.is_not(None))
+            ):
+                previous = team.ensure_leader(session, new_team, proc.lead)
+                if previous:
+                    parts.append(f"{proc.lead.display_name}: {ROLE_LABEL_PL[previous.value]} → lider zespołu")
         else:
             changes.pop("team_id")
     if changes.get("archived") and not project.archived:
@@ -203,12 +215,7 @@ def _structure_process(session, user, process_id: uuid.UUID, *, lead_allowed: bo
 def set_process_lead(process_id: uuid.UUID, body: ProcessLeadSet, session: SessionDep, user: UserDep):
     process = _get_or_404(session, Process, process_id)
     project = session.get(Project, process.project_id)
-    if not user.is_admin:
-        require_role(session, user, project.workspace_id, Role.viewer)
-        if project.team_id is None or team.team_role(session, project.team_id, user.id) != Role.owner:
-            raise HTTPException(
-                status.HTTP_403_FORBIDDEN, "Lidera procesu wskazuje administrator albo lider zespołu projektu."
-            )
+    require_project_team_lead(session, user, project)
     if body.user_id == process.lead_id:
         return process
     lead = None
@@ -250,7 +257,11 @@ def set_process_lead(process_id: uuid.UUID, body: ProcessLeadSet, session: Sessi
     return process
 
 
-@router.patch("/processes/{process_id}", response_model=ProcessOut, summary="Zmień nazwę lub opis procesu")
+@router.patch(
+    "/processes/{process_id}",
+    response_model=ProcessOut,
+    summary="Zmień nazwę, opis procesu albo go wycofaj (administrator)",
+)
 def update_process(process_id: uuid.UUID, body: ProcessUpdate, session: SessionDep, user: UserDep):
     process, project = _structure_process(session, user, process_id)
     changes = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None or k == "description"}

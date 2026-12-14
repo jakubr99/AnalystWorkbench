@@ -53,8 +53,17 @@ def _record(session, user: User, team: Team, action: str, summary: str, entity_t
         )
 
 
-@router.get("/users", response_model=list[UserOut], summary="Katalog użytkowników (do wyboru liderów i członków)")
+@router.get(
+    "/users",
+    response_model=list[UserOut],
+    summary="Katalog użytkowników do wyboru liderów i członków (administrator i liderzy zespołów)",
+)
 def list_users(session: SessionDep, user: UserDep):
+    is_lead = session.scalar(
+        select(TeamMember.team_id).where(TeamMember.user_id == user.id, TeamMember.role == Role.owner).limit(1)
+    )
+    if not user.is_admin and is_lead is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Katalog użytkowników widzą administrator i liderzy zespołów.")
     return session.scalars(select(User).where(User.is_active.is_(True)).order_by(User.display_name)).all()
 
 

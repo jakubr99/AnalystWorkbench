@@ -104,7 +104,9 @@ def load_team(session: Session, user: User, team_id: uuid.UUID) -> Team:
 def require_team_manager(session: Session, user: User, team_id: uuid.UUID) -> Team:
     """Skład zespołu ustala jego lider albo administrator; pozostali członkowie — 403, obcy — 404."""
     team = load_team(session, user, team_id)
-    if not user.is_admin and session.get(TeamMember, (team_id, user.id)).role != Role.owner:
+    if user.is_admin and session.get(TeamMember, (team_id, user.id)) is None:
+        return team
+    if session.get(TeamMember, (team_id, user.id)).role != Role.owner:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Skład zespołu zmienia jego lider albo administrator systemu.")
     return team
 
@@ -138,3 +140,15 @@ def load_artifact(session: Session, user: User, artifact_id: uuid.UUID, minimum:
     artifact = _get_or_404(session, Artifact, artifact_id)
     require_role(session, user, artifact.workspace_id, minimum)
     return artifact
+
+
+def require_project_team_lead(session: Session, user: User, project: Project) -> None:
+    """Lidera procesu wskazuje administrator albo lider zespołu projektu (ADR-18); obcy — 404, pozostali — 403."""
+    if user.is_admin:
+        return
+    require_role(session, user, project.workspace_id, Role.viewer)
+    m = session.get(TeamMember, (project.team_id, user.id)) if project.team_id else None
+    if m is None or m.role != Role.owner:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Lidera procesu wskazuje administrator albo lider zespołu projektu."
+        )

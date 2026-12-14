@@ -100,7 +100,7 @@ def led_processes(session: Session, team_id: uuid.UUID, user_id: uuid.UUID) -> l
         session.scalars(
             select(Process.name)
             .join(Project, Project.id == Process.project_id)
-            .where(Project.team_id == team_id, Process.lead_id == user_id)
+            .where(Project.team_id == team_id, Process.lead_id == user_id, Process.archived.is_(False))
             .order_by(Process.name)
         )
     )
