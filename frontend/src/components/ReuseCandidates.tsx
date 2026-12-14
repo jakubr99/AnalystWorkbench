@@ -32,7 +32,8 @@ export function ReuseCandidates({
   const candidates = useReuseCandidates(projectId);
   const dismissed = useDismissals(projectId);
   const [showDismissed, setShowDismissed] = useState(false);
-  const items = candidates.data ?? [];
+  // odcisk jest kluczem karty — zdublowany klucz mieszał stan sąsiednich kart (uwaga 47)
+  const items = [...new Map((candidates.data ?? []).map((c) => [c.fingerprint, c])).values()];
   const nDismissed = dismissed.data?.length ?? 0;
   if (!items.length && !nDismissed) return null;
   return (
@@ -50,7 +51,7 @@ export function ReuseCandidates({
           <button className="btn link small" aria-expanded={showDismissed} onClick={() => setShowDismissed(!showDismissed)}>
             {showDismissed ? "Ukryj odrzucone" : `Pokaż odrzucone (${nDismissed})`}
           </button>
-          {showDismissed && <DismissedList items={dismissed.data ?? []} canRestore={canCreate} />}
+          {showDismissed && <DismissedList projectId={projectId} items={dismissed.data ?? []} canRestore={canCreate} />}
         </div>
       )}
     </details>
@@ -144,13 +145,19 @@ function CandidateCard({
           </button>
         </div>
       )}
+      {canCreate && !dismissing && c.kind === "library_match" && c.linked && (
+        <p className="muted small">
+          Powiązanie z {lib!.key} już istnieje — popraw wartość w storce lub w {lib!.key}, a jeśli różnica jest celowa, odrzuć
+          sugestię.
+        </p>
+      )}
       {dismissing && (
         <form
           className="row reuse-dismiss"
           aria-label="Odrzucenie sugestii"
           onSubmit={(e) => {
             e.preventDefault();
-            dismiss.mutate({ fingerprint: c.fingerprint, reason: reason.trim() || null });
+            if (!dismiss.isPending) dismiss.mutate({ fingerprint: c.fingerprint, reason: reason.trim() || null });
           }}
         >
           <input
@@ -175,8 +182,16 @@ function CandidateCard({
   );
 }
 
-function DismissedList({ items, canRestore }: { items: Schemas["ReuseDismissalOut"][]; canRestore: boolean }) {
-  const restore = useRestoreDismissal();
+function DismissedList({
+  projectId,
+  items,
+  canRestore,
+}: {
+  projectId?: string;
+  items: Schemas["ReuseDismissalOut"][];
+  canRestore: boolean;
+}) {
+  const restore = useRestoreDismissal(projectId);
   return (
     <ul className="dismissed-list" aria-label="Odrzucone sugestie">
       {items.map((d) => (

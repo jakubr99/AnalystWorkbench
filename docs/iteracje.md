@@ -65,6 +65,8 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 44 | 2026-12-14 | Okno tworzenia storki / elementu biblioteki zamyka się po kliknięciu obok — łatwo stracić pracę; zamykać tylko przyciskiem „Anuluj” | przegląd iteracji 4 | zrobiona (iteracja 5) |
 | 45 | 2026-12-14 | Brak dodawania przestrzeni, projektów i procesów (z krokami) oraz panelu zespołu: członkowie i ich role  → decyzja: administrator systemu zakłada przestrzenie, projekty i procesy; lider zespołu konfiguruje swój zespół (ADR-16) | przegląd iteracji 4 | zrobiona (iteracja 5) |
 | 46 | 2026-12-14 | Błąd wykryty w CI (test e2e „przywróć” sugestię): serwer odpowiadał „zapisano”, zanim zmiana trafiła do bazy, więc odświeżona lista mogła pokazać stary stan. Dotyczyło każdej operacji zapisu → zapis do bazy przed wysłaniem odpowiedzi | CI, PR 6 | zrobiona (iteracja 5) |
+| 47 | 2026-12-14 | Odrzucenie sugestii „treść podobna do R-03” psuło sąsiednią kartę (znikał przycisk „Powiąż”), a po przywróceniu ponowne odrzucenie tylko wyszarzało przycisk. Przyczyna: dwa podobne kryteria jednej storki dawały dwie karty z tym samym odciskiem → jedna karta na parę storka–element, listy aktualizowane od razu po odrzuceniu; karta storki już powiązanej wyjaśnia brak „Powiąż” | rozmowa (zrzut ekranu) | zrobiona (0.6.1) |
+| 48 | 2026-12-14 | Edytor tekstu: kolumny tabeli można dodawać, ale nie usuwać → przycisk „− kolumna” | rozmowa | zrobiona (0.6.1) |
 
 ## Iteracja 1 — jak sprawdzić
 
