@@ -2,6 +2,15 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.6.0 — iteracja 5 (odpowiedź na przegląd iteracji 4)
+
+- Role: **administrator systemu** zakłada przestrzenie (ze wskazaniem lidera zespołu), projekty i procesy z krokami (nowa sekcja „Administracja”); **lider zespołu** konfiguruje swój zespół (sekcja „Zespół”: dodawanie osób, zmiana ról, usuwanie). Administrator nie ma dostępu do treści przestrzeni, dopóki lider nie doda go do zespołu (ADR-16).
+- Kandydaci do biblioteki: nowy rodzaj „brakujące powiązanie” — storka wymienia element biblioteki z nazwy (np. „system centralny” → C-CORE), ale nie jest z nim powiązana; powiązanie jednym kliknięciem.
+- Odrzucanie sugestii („nie sugeruj więcej”, z powodem) — aplikacja zapamiętuje odcisk sugestii; lista odrzuconych z możliwością przywrócenia; wpis w historii.
+- Historia: „rozwiń” pokazuje pełną treść wpisów skróconych na serwerze (pytania, odpowiedzi, notatki).
+- Pasek statusu: przyciski zawsze po prawej; „Anuluj storkę” zamiast „Anuluj”.
+- Okna: tworzenie storki / elementu biblioteki zamyka tylko „Anuluj” (lub Esc), z pytaniem przy wpisanych danych; zamknięcie panelu z niezapisaną edycją też pyta.
+
 ## 0.5.0 — iteracja 4 (odpowiedź na przegląd iteracji 3)
 
 - Mapa powiązań: zakładka „Mapa” w każdym artefakcie (zasięg 1–3 kroki) i widok całego projektu z filtrem typów i trybem „tylko do aktualizacji”; podejrzane powiązania i artefakty do aktualizacji wyróżnione.

@@ -98,8 +98,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create Workspace */
+        /** Utwórz przestrzeń (administrator) i wskaż jej lidera */
         post: operations["create_workspace_api_v1_workspaces_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Struktura wszystkich przestrzeni (administrator) */
+        get: operations["admin_workspaces_api_v1_admin_workspaces_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -136,6 +153,23 @@ export interface paths {
         put: operations["upsert_member_api_v1_workspaces__workspace_id__members_put"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Usuń osobę z zespołu przestrzeni */
+        delete: operations["remove_member_api_v1_workspaces__workspace_id__members__user_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -209,7 +243,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Zmień nazwę lub opis procesu */
+        patch: operations["update_process_api_v1_processes__process_id__patch"];
         trace?: never;
     };
     "/api/v1/processes/{process_id}/steps": {
@@ -658,6 +693,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/reuse-candidates/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Odrzuć sugestię — nie pokazuj jej więcej (do istotnej zmiany treści) */
+        post: operations["dismiss_candidate_api_v1_projects__project_id__reuse_candidates_dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/reuse-dismissals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Odrzucone sugestie kandydatów do biblioteki */
+        get: operations["list_dismissals_api_v1_projects__project_id__reuse_dismissals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reuse-dismissals/{dismissal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Przywróć odrzuconą sugestię */
+        delete: operations["restore_dismissal_api_v1_reuse_dismissals__dismissal_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/audit": {
         parameters: {
             query?: never;
@@ -679,6 +765,58 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AdminProjectOut */
+        AdminProjectOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Archived */
+            archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Processes
+             * @default []
+             */
+            processes: components["schemas"]["ProcessOut"][];
+        };
+        /**
+         * AdminWorkspaceOut
+         * @description Widok administratora: struktura przestrzeni bez treści (storek, biblioteki).
+         */
+        AdminWorkspaceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Owners */
+            owners: components["schemas"]["UserOut"][];
+            /** Member Count */
+            member_count: number;
+            /** Projects */
+            projects: components["schemas"]["AdminProjectOut"][];
+        };
         /** ArtifactCreate */
         ArtifactCreate: {
             type: components["schemas"]["ArtifactType"];
@@ -1071,6 +1209,13 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["StepOut"][];
         };
+        /** ProcessUpdate */
+        ProcessUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+        };
         /** ProjectCreate */
         ProjectCreate: {
             /** Key */
@@ -1351,7 +1496,12 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "repeated" | "library_match";
+            kind: "repeated" | "library_match" | "missing_link";
+            /**
+             * Fingerprint
+             * @description Odcisk sugestii — do odrzucenia („nie sugeruj więcej”)
+             */
+            fingerprint: string;
             /** Text */
             text: string;
             /** Occurrences */
@@ -1367,6 +1517,37 @@ export interface components {
              * @default []
              */
             value_conflict: string[];
+            suggested_relation?: components["schemas"]["RelationType"] | null;
+        };
+        /** ReuseDismiss */
+        ReuseDismiss: {
+            /** Fingerprint */
+            fingerprint: string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** ReuseDismissalOut */
+        ReuseDismissalOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Summary */
+            summary: string;
+            /** Reason */
+            reason: string | null;
+            /** Dismissed By */
+            dismissed_by: string | null;
+            /** Dismissed By Name */
+            dismissed_by_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** ReuseOccurrence */
         ReuseOccurrence: {
@@ -1472,6 +1653,11 @@ export interface components {
             email: string;
             /** Display Name */
             display_name: string;
+            /**
+             * Is Admin
+             * @default false
+             */
+            is_admin: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -1515,6 +1701,13 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+            /**
+             * Owner Email
+             * @description Lider zespołu (właściciel); domyślnie tworzący
+             */
+            owner_email?: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
         };
         /** WorkspaceOut */
         WorkspaceOut: {
@@ -1691,6 +1884,38 @@ export interface operations {
             };
         };
     };
+    admin_workspaces_api_v1_admin_workspaces_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminWorkspaceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_workspace_api_v1_workspaces__workspace_id__get: {
         parameters: {
             query?: never;
@@ -1785,6 +2010,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MemberOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_member_api_v1_workspaces__workspace_id__members__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                workspace_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2028,6 +2286,44 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_process_api_v1_processes__process_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                process_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProcessUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -3129,6 +3425,110 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ReuseCandidateOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_candidate_api_v1_projects__project_id__reuse_candidates_dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReuseDismiss"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReuseDismissalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_dismissals_api_v1_projects__project_id__reuse_dismissals_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReuseDismissalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_dismissal_api_v1_reuse_dismissals__dismissal_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                dismissal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

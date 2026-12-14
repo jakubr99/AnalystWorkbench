@@ -31,6 +31,8 @@ def get_current_user(
         session.flush()
     if not user.is_active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Konto jest nieaktywne.")
+    if not user.is_admin and email in {e.strip().lower() for e in settings.admin_emails}:
+        user.is_admin = True
     return user
 
 
@@ -60,6 +62,28 @@ def require_role(session: Session, user: User, workspace_id: uuid.UUID, minimum:
             status.HTTP_403_FORBIDDEN, f"Wymagana rola co najmniej „{minimum.value}”, masz „{membership.role.value}”."
         )
     return membership
+
+
+def require_admin(user: User) -> None:
+    if not user.is_admin:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Przestrzenie, projekty i procesy tworzy i zmienia administrator systemu."
+        )
+
+
+def require_structure_admin(session: Session, user: User, workspace_id: uuid.UUID) -> None:
+    """Zmiany struktury (projekty, procesy, kroki): tylko administrator; członkowi bez tej roli — 403, obcemu — 404."""
+    if user.is_admin:
+        return
+    require_role(session, user, workspace_id, Role.viewer)
+    require_admin(user)
+
+
+def require_team_manager(session: Session, user: User, workspace_id: uuid.UUID) -> None:
+    """Zespół przestrzeni konfiguruje jej właściciel (lider zespołu) albo administrator."""
+    if user.is_admin:
+        return
+    require_role(session, user, workspace_id, Role.owner)
 
 
 def _get_or_404[T](session: Session, model: type[T], obj_id: uuid.UUID) -> T:

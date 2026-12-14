@@ -1,5 +1,7 @@
 """Graf powiązań i wykrywanie powtórzeń — w pełni deterministyczne (ADR-15), bez modelu AI."""
 
+import hashlib
+import json
 import re
 import uuid
 from dataclasses import dataclass, field
@@ -7,7 +9,8 @@ from dataclasses import dataclass, field
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Artifact, ArtifactStatus, ArtifactType, ArtifactVersion, Relation
+from app.models import Artifact, ArtifactStatus, ArtifactType, ArtifactVersion, Relation, RelationType, ReuseDismissal
+from app.services.artifacts import LINK_FOR_TYPE
 
 # ---------------------------------------------------------------- graf
 
@@ -58,6 +61,9 @@ _STOPWORDS_TEXT = (
 )
 STOPWORDS = frozenset(_STOPWORDS_TEXT.split())
 _REF = re.compile(r"\((?:reguła\s+)?[A-Z]+-[A-Z0-9-]+\)")
+_PAREN = re.compile(r"\([^)]*\)")
+# Elementy biblioteki rozpoznawane po nazwie w treści storki (komponenty, pojęcia, obiekty danych).
+NAMED_TYPES = (ArtifactType.component, ArtifactType.term, ArtifactType.data_object)
 _NUM_GROUPS = re.compile(r"(?<=\d)[\s\xa0](?=\d{3}\b)")
 _WORD = re.compile(r"[0-9]+(?:[.,][0-9]+)?|[^\W\d_]+", re.UNICODE)
 
@@ -100,12 +106,41 @@ class Occurrence:
 
 @dataclass
 class ReuseCandidate:
-    kind: str  # "repeated" — ta sama treść w kilku storkach; "library_match" — treść podobna do elementu biblioteki
+    # "repeated" — ta sama treść w kilku storkach; "library_match" — treść podobna do reguły / NFR;
+    # "missing_link" — storka wymienia element biblioteki z nazwy, ale nie jest z nim powiązana
+    kind: str
     text: str
     occurrences: list[Occurrence]
     library: Artifact | None = None
     linked: bool = False  # storki są już powiązane z elementem biblioteki
     value_conflict: list[str] = field(default_factory=list)  # różne wartości liczbowe w podobnych zdaniach
+    suggested_relation: RelationType | None = None  # jakim powiązaniem dołączyć storkę do elementu
+
+    @property
+    def fingerprint(self) -> str:
+        """Odcisk sugestii: rodzaj, element biblioteki, storki i słowa kluczowe ich zdań (bez kolejności)."""
+        occ = sorted([str(o.story.id), sorted(_analyze(o.text)[0])] for o in self.occurrences)
+        raw = json.dumps([self.kind, str(self.library.id) if self.library else "", occ], ensure_ascii=False)
+        return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def _name_stems(title: str) -> frozenset[str]:
+    """Rdzenie słów nazwy elementu (bez dopisków w nawiasach), dłuższe niż przy porównaniu zdań — nazwa musi paść
+    w treści: „System centralny (core banking)” → {syst, centra}; „Kredytobiorca” nie pasuje do „kredytu”."""
+    t = _PAREN.sub(" ", title).lower()
+    return frozenset(
+        tok[: max(4, len(tok) - 3)] for tok in _WORD.findall(t) if not tok[0].isdigit() and len(tok) >= 3
+        and tok not in STOPWORDS
+    )  # fmt: skip
+
+
+def _tokens(text_: str) -> list[str]:
+    return [tok for tok in _WORD.findall(_REF.sub("", text_).lower()) if not tok[0].isdigit()]
+
+
+def _mentions(stems: frozenset[str], text_: str) -> bool:
+    tokens = _tokens(text_)
+    return all(any(tok.startswith(st) for tok in tokens) for st in stems)
 
 
 def reuse_candidates(session: Session, project_id: uuid.UUID, workspace_id: uuid.UUID) -> list[ReuseCandidate]:
@@ -123,23 +158,51 @@ def reuse_candidates(session: Session, project_id: uuid.UUID, workspace_id: uuid
     ).all()
 
     lines: list[_Line] = []
+    all_lines: list[_Line] = []
     library: list[tuple[Artifact, frozenset[str], tuple[str, ...], str]] = []
+    named: list[tuple[Artifact, frozenset[str]]] = []
     for art, ver in rows:
         if art.type == ArtifactType.story:
             if art.project_id != project_id:
                 continue
             for i, crit in enumerate((ver.attributes or {}).get("acceptance_criteria") or []):
                 words, nums = _analyze(str(crit))
+                all_lines.append(_Line(art, i, str(crit), words, nums))
                 if len(words) >= MIN_SHARED:
                     lines.append(_Line(art, i, str(crit), words, nums))
+        elif art.type in NAMED_TYPES:
+            stems = _name_stems(art.title)
+            if stems:
+                named.append((art, stems))
         elif art.type in (ArtifactType.rule, ArtifactType.nfr):
             text_ = art.title if not ver.body else f"{art.title} {ver.body}"
             words, nums = _analyze(text_)
             if len(words) >= MIN_SHARED:
                 library.append((art, words, nums, art.title))
 
-    linked_pairs = set(session.execute(select(Relation.source_id, Relation.target_id)).all())
+    linked_pairs = {
+        pair
+        for s, t in session.execute(select(Relation.source_id, Relation.target_id)).all()
+        for pair in ((s, t), (t, s))
+    }
     out: list[ReuseCandidate] = []
+
+    # 0) storka wymienia element biblioteki z nazwy (np. „System centralny”), ale nie jest z nim powiązana
+    for art, stems in named:
+        by_story: dict[uuid.UUID, list[_Line]] = {}
+        for line in all_lines:
+            if (line.story.id, art.id) not in linked_pairs and _mentions(stems, line.text):
+                by_story.setdefault(line.story.id, []).append(line)
+        for found in by_story.values():
+            out.append(
+                ReuseCandidate(
+                    kind="missing_link",
+                    text=found[0].text,
+                    occurrences=[Occurrence(ln.story, ln.index, ln.text) for ln in found],
+                    library=art,
+                    suggested_relation=LINK_FOR_TYPE.get(art.type, RelationType.depends_on),
+                )
+            )
 
     # 1) treść podobna do elementu biblioteki
     matched: set[int] = set()
@@ -160,6 +223,7 @@ def reuse_candidates(session: Session, project_id: uuid.UUID, workspace_id: uuid
                     library=art,
                     linked=linked,
                     value_conflict=conflict,
+                    suggested_relation=None if linked else LINK_FOR_TYPE.get(art.type, RelationType.depends_on),
                 )
             )
 
@@ -194,5 +258,19 @@ def reuse_candidates(session: Session, project_id: uuid.UUID, workspace_id: uuid
             )
         )
 
-    out.sort(key=lambda c: (c.kind != "repeated", -len(c.occurrences), c.occurrences[0].story.key))
+    dismissed = set(session.scalars(select(ReuseDismissal.fingerprint).where(ReuseDismissal.project_id == project_id)))
+    out = [c for c in out if c.fingerprint not in dismissed]
+    order = {"repeated": 0, "library_match": 1, "missing_link": 2}
+    out.sort(
+        key=lambda c: (
+            order[c.kind],
+            -len(c.occurrences),
+            c.occurrences[0].story.key,
+            c.library.key if c.library else "",
+        )
+    )
     return out
+
+
+def find_candidate(session: Session, project_id: uuid.UUID, workspace_id: uuid.UUID, fingerprint: str):
+    return next((c for c in reuse_candidates(session, project_id, workspace_id) if c.fingerprint == fingerprint), None)

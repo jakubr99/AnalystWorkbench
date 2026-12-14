@@ -18,7 +18,7 @@ import { useCtx, useMyRole } from "../lib/context";
 import { ArtifactDrawer } from "./ArtifactDrawer";
 
 /** Menu użytkownika: kto jest zalogowany, jaka rola, przełącznik użytkownika (tryb dev) i motyw. */
-function UserMenu({ role }: { role: ReturnType<typeof useMyRole> }) {
+function UserMenu({ role, workspaceId, projectId }: { role: ReturnType<typeof useMyRole>; workspaceId?: string; projectId?: string }) {
   const auth = useAuthInfo();
   const dev = auth.data?.mode === "dev";
   const users = useDevUsers(dev);
@@ -75,6 +75,24 @@ function UserMenu({ role }: { role: ReturnType<typeof useMyRole> }) {
               <span className="chip brand">{ROLE_LABEL[role]}</span>
             </div>
           )}
+          {user?.is_admin && (
+            <div className="row small">
+              <span className="muted">Rola w systemie:</span>
+              <span className="chip warn">administrator</span>
+            </div>
+          )}
+          <nav className="user-links" aria-label="Ustawienia">
+            {workspaceId && (
+              <Link to={`/w/${workspaceId}${projectId ? `/p/${projectId}` : ""}/zespol`} onClick={() => setOpen(false)}>
+                Zespół przestrzeni
+              </Link>
+            )}
+            {user?.is_admin && (
+              <Link to="/ustawienia" onClick={() => setOpen(false)}>
+                Administracja (przestrzenie, projekty, procesy)
+              </Link>
+            )}
+          </nav>
           {dev && (
             <label className="field">
               Przełącz użytkownika (tryb deweloperski)
@@ -202,7 +220,7 @@ export function Layout() {
                 </label>
               )}
             </div>
-            <UserMenu role={role} />
+            <UserMenu role={role} workspaceId={workspaceId} projectId={projectId} />
           </div>
           {workspaceId && (
             <nav className="tabs" aria-label="Sekcje">
@@ -224,6 +242,7 @@ export function Layout() {
                 </NavLink>
               )}
               <NavLink to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</NavLink>
+              <NavLink to={`${base ?? `/w/${workspaceId}`}/zespol`}>Zespół</NavLink>
 
             </nav>
           )}
