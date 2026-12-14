@@ -66,9 +66,11 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 44 | 2026-12-14 | Okno tworzenia storki / elementu biblioteki zamyka się po kliknięciu obok — łatwo stracić pracę; zamykać tylko przyciskiem „Anuluj” | przegląd iteracji 4 | zrobiona (iteracja 5) |
 | 45 | 2026-12-14 | Brak dodawania przestrzeni, projektów i procesów (z krokami) oraz panelu zespołu: członkowie i ich role  → decyzja: administrator systemu zakłada przestrzenie, projekty i procesy; lider zespołu konfiguruje swój zespół (ADR-16) | przegląd iteracji 4 | zrobiona (iteracja 5) |
 | 46 | 2026-12-14 | Błąd wykryty w CI (test e2e „przywróć” sugestię): serwer odpowiadał „zapisano”, zanim zmiana trafiła do bazy, więc odświeżona lista mogła pokazać stary stan. Dotyczyło każdej operacji zapisu → zapis do bazy przed wysłaniem odpowiedzi | CI, PR 6 | zrobiona (iteracja 5) |
-| 47 | 2026-12-14 | Panel /ustawienia nieczytelny (płaska lista kart) → czytelna hierarchia Przestrzeń → Projekt → Proces: drzewo po lewej, szczegóły zaznaczonego elementu po prawej (ścieżka, lider procesu, kroki) | przegląd iteracji 5 | zrobiona (iteracja 6) |
-| 48 | 2026-12-14 | Liderzy zespołów mają być przypisywani przy procesach, nie do całej przestrzeni. Decyzja (karta wyboru): lider przy procesie; zespół i dostęp do treści (storki, biblioteka, pytania) zostają na poziomie przestrzeni (ADR-17). Wskazanie lidera dodaje osobę do zespołu z rolą lidera; lidera procesu nie można usunąć z zespołu ani zdegradować (409); lider zmienia kroki swojego procesu; sekcja „Procesy i ich liderzy” w Zespole | przegląd iteracji 5 | zrobiona (iteracja 6) |
-| 49 | 2026-12-14 | Pytanie: czym jest przestrzeń „As”? Odpowiedź: próbna przestrzeń założona ręcznie na demo; bez wskazania lidera system czynił liderem zakładającego (użytkownika trybu deweloperskiego). Teraz przestrzeń powstaje bez lidera, a pustą przestrzeń administrator wycofuje (i może przywrócić) zamiast usuwać — dziennik audytu jest tylko do dopisywania | pytanie z przeglądu iteracji 5 | zrobiona (iteracja 6) |
+| 47 | 2026-12-14 | Odrzucenie sugestii „treść podobna do R-03” psuło sąsiednią kartę (znikał przycisk „Powiąż”), a po przywróceniu ponowne odrzucenie tylko wyszarzało przycisk. Przyczyna: dwa podobne kryteria jednej storki dawały dwie karty z tym samym odciskiem → jedna karta na parę storka–element, listy aktualizowane od razu po odrzuceniu; karta storki już powiązanej wyjaśnia brak „Powiąż” | rozmowa (zrzut ekranu) | zrobiona (0.6.1) |
+| 48 | 2026-12-14 | Edytor tekstu: kolumny tabeli można dodawać, ale nie usuwać → przycisk „− kolumna” | rozmowa | zrobiona (0.6.1) |
+| 49 | 2026-12-14 | Panel /ustawienia nieczytelny (płaska lista kart) → czytelna hierarchia Przestrzeń → Projekt → Proces: drzewo po lewej, szczegóły zaznaczonego elementu po prawej (ścieżka, lider procesu, kroki) | przegląd iteracji 5 | zrobiona (iteracja 6) |
+| 50 | 2026-12-14 | Liderzy zespołów mają być przypisywani przy procesach, nie do całej przestrzeni. Decyzja (karta wyboru): lider przy procesie; zespół i dostęp do treści (storki, biblioteka, pytania) zostają na poziomie przestrzeni (ADR-17). Wskazanie lidera dodaje osobę do zespołu z rolą lidera; lidera procesu nie można usunąć z zespołu ani zdegradować (409); lider zmienia kroki swojego procesu; sekcja „Procesy i ich liderzy” w Zespole | przegląd iteracji 5 | zrobiona (iteracja 6) |
+| 51 | 2026-12-14 | Pytanie: czym jest przestrzeń „As”? Odpowiedź: próbna przestrzeń założona ręcznie na demo; bez wskazania lidera system czynił liderem zakładającego (użytkownika trybu deweloperskiego). Teraz przestrzeń powstaje bez lidera, a pustą przestrzeń administrator wycofuje (i może przywrócić) zamiast usuwać — dziennik audytu jest tylko do dopisywania | pytanie z przeglądu iteracji 5 | zrobiona (iteracja 6) |
 
 ## Iteracja 1 — jak sprawdzić
 
@@ -94,7 +96,7 @@ Pełna instrukcja w opisie pull requesta: każda uwaga z przeglądu (40–45) ma
 
 ## Iteracja 6 — jak sprawdzić
 
-Pełna instrukcja w opisie pull requesta: każda uwaga z przeglądu (47–49) ma swój krok. Zrzuty ekranu: `docs/zrzuty/iteracja-6/`. W skrócie:
+Pełna instrukcja w opisie pull requesta: każda uwaga z przeglądu (49–51) ma swój krok. Zrzuty ekranu: `docs/zrzuty/iteracja-6/`. W skrócie:
 
 1. Zaloguj się jako administrator (`admin@bank.example.com`) i otwórz Ustawienia → Administracja. Po lewej drzewo Przestrzeń → Projekt → Proces (przy procesie widać lidera), po prawej szczegóły zaznaczonego elementu: ścieżka, lider procesu, kroki.
 2. „+ Nowa przestrzeń” bez wskazania lidera → przestrzeń ma napis „brak — wskaż liderów przy procesach” (nie pojawia się już jako przestrzeń „As” z przypadkowym liderem). Dodaj projekt i proces z krokami, zmień kolejność kroków.

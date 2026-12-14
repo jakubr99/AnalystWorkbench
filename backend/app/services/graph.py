@@ -204,8 +204,11 @@ def reuse_candidates(session: Session, project_id: uuid.UUID, workspace_id: uuid
                 )
             )
 
-    # 1) treść podobna do elementu biblioteki
+    # 1) treść podobna do elementu biblioteki — jedna sugestia na parę storka–element, nawet gdy pasuje kilka
+    # kryteriów tej storki (np. to samo zdanie wpisane dwa razy); osobne sugestie miałyby ten sam odcisk,
+    # a interfejs pomylił je przy odrzucaniu (uwaga 47)
     matched: set[int] = set()
+    by_pair: dict[tuple[uuid.UUID, uuid.UUID], ReuseCandidate] = {}
     for li, line in enumerate(lines):
         for art, words, nums, _title in library:
             if not _similar(line.words, words):
@@ -215,17 +218,22 @@ def reuse_candidates(session: Session, project_id: uuid.UUID, workspace_id: uuid
             conflict = sorted(set(line.numbers) ^ set(nums)) if line.numbers and nums and line.numbers != nums else []
             if linked and not conflict:
                 continue  # storka korzysta z elementu i wartości się zgadzają — nic do zrobienia
-            out.append(
-                ReuseCandidate(
-                    kind="library_match",
-                    text=line.text,
-                    occurrences=[Occurrence(line.story, line.index, line.text)],
-                    library=art,
-                    linked=linked,
-                    value_conflict=conflict,
-                    suggested_relation=None if linked else LINK_FOR_TYPE.get(art.type, RelationType.depends_on),
-                )
+            occurrence = Occurrence(line.story, line.index, line.text)
+            found = by_pair.get((line.story.id, art.id))
+            if found:
+                found.occurrences.append(occurrence)
+                found.value_conflict = sorted(set(found.value_conflict) | set(conflict))
+                continue
+            by_pair[(line.story.id, art.id)] = candidate = ReuseCandidate(
+                kind="library_match",
+                text=line.text,
+                occurrences=[occurrence],
+                library=art,
+                linked=linked,
+                value_conflict=conflict,
+                suggested_relation=None if linked else LINK_FOR_TYPE.get(art.type, RelationType.depends_on),
             )
+            out.append(candidate)
 
     # 2) ta sama treść w kilku storkach (łączenie w grupy)
     parent = list(range(len(lines)))
@@ -259,7 +267,12 @@ def reuse_candidates(session: Session, project_id: uuid.UUID, workspace_id: uuid
         )
 
     dismissed = set(session.scalars(select(ReuseDismissal.fingerprint).where(ReuseDismissal.project_id == project_id)))
-    out = [c for c in out if c.fingerprint not in dismissed]
+    # odcisk jest kluczem sugestii (odrzucenie, klucz na liście w interfejsie) — musi być unikalny
+    unique: dict[str, ReuseCandidate] = {}
+    for c in out:
+        if c.fingerprint not in dismissed:
+            unique.setdefault(c.fingerprint, c)
+    out = list(unique.values())
     order = {"repeated": 0, "library_match": 1, "missing_link": 2}
     out.sort(
         key=lambda c: (
