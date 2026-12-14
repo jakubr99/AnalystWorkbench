@@ -289,7 +289,3 @@ def reuse_candidates(
         )
     )
     return out
-
-
-def find_candidate(session: Session, project_id: uuid.UUID, workspace_id: uuid.UUID, fingerprint: str):
-    return next((c for c in reuse_candidates(session, project_id, workspace_id) if c.fingerprint == fingerprint), None)

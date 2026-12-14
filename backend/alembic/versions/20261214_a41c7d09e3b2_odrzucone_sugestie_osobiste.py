@@ -28,7 +28,7 @@ def downgrade() -> None:
     # Po cofnięciu zostaje jedno odrzucenie na odcisk (najstarsze).
     op.execute(
         "DELETE FROM reuse_dismissals a USING reuse_dismissals b"
-        " WHERE a.project_id = b.project_id AND a.fingerprint = b.fingerprint AND a.created_at > b.created_at"
+        " WHERE a.project_id = b.project_id AND a.fingerprint = b.fingerprint AND (a.created_at, a.id) > (b.created_at, b.id)"
     )
     op.drop_constraint("uq_reuse_dismissals_project_id_fingerprint_dismissed_by", "reuse_dismissals", type_="unique")
     op.create_unique_constraint(
