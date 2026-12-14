@@ -17,6 +17,7 @@ from app.api.deps import (
     require_team_manager,
 )
 from app.models import Process, ProcessStep, Project, Role, Workspace
+from app.models.enums import ROLE_LABEL_PL
 from app.schemas import (
     ProcessCreate,
     ProcessLeadSet,
@@ -45,8 +46,10 @@ def list_projects(workspace_id: uuid.UUID, session: SessionDep, user: UserDep, i
 
 @router.post("/workspaces/{workspace_id}/projects", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
 def create_project(workspace_id: uuid.UUID, body: ProjectCreate, session: SessionDep, user: UserDep):
-    _get_or_404(session, Workspace, workspace_id)
+    ws = _get_or_404(session, Workspace, workspace_id)
     require_structure_admin(session, user, workspace_id)
+    if ws.archived:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Przestrzeń jest wycofana — najpierw ją przywróć.")
     if session.scalar(select(Project.id).where(Project.workspace_id == workspace_id, Project.key == body.key)):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Projekt o kluczu „{body.key}” już istnieje.")
     project = Project(workspace_id=workspace_id, **body.model_dump())
@@ -147,15 +150,19 @@ def set_process_lead(process_id: uuid.UUID, body: ProcessLeadSet, session: Sessi
     lead = team.user_by_email(session, body.email, body.display_name) if body.email else None
     if (lead.id if lead else None) == process.lead_id:
         return process
+    previous_lead = process.lead_id
     process.lead_id = lead.id if lead else None
-    joined = team.ensure_leader(session, project.workspace_id, lead) if lead else False
+    change = team.ensure_leader(session, project.workspace_id, lead) if lead else False
     session.flush()
     session.refresh(process)
-    summary = (
-        f"Proces „{process.name}”: lider — {lead.display_name}" + (" (dodany do zespołu jako lider)" if joined else "")
-        if lead
-        else f"Proces „{process.name}”: bez lidera"
-    )
+    if lead is None:
+        summary = f"Proces „{process.name}”: bez lidera"
+    else:
+        summary = f"Proces „{process.name}”: lider — {lead.display_name}"
+        if change is None:
+            summary += " (dołączył do zespołu jako lider zespołu)"
+        elif change:
+            summary += f" (rola w zespole: {ROLE_LABEL_PL[change.value]} → lider zespołu)"
     audit.record(
         session,
         workspace_id=project.workspace_id,
@@ -164,6 +171,12 @@ def set_process_lead(process_id: uuid.UUID, body: ProcessLeadSet, session: Sessi
         entity_type="process",
         entity_id=process.id,
         summary=summary,
+        data={
+            "lead_id": [
+                str(previous_lead) if previous_lead else None,
+                str(process.lead_id) if process.lead_id else None,
+            ]
+        },
     )
     return process
 

@@ -77,14 +77,14 @@ def create_workspace(body: WorkspaceCreate, session: SessionDep, user: UserDep):
 def update_workspace(workspace_id: uuid.UUID, body: WorkspaceUpdate, session: SessionDep, user: UserDep):
     require_admin(user)
     ws = _get_or_404(session, Workspace, workspace_id)
-    changes = body.model_dump(exclude_unset=True)
+    changes = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None}
     if changes.get("archived"):
         active = session.scalar(
             select(func.count()).select_from(Project).where(Project.workspace_id == ws.id, Project.archived.is_(False))
         )
         if active:
             raise HTTPException(status.HTTP_409_CONFLICT, "Wycofać można tylko przestrzeń bez aktywnych projektów.")
-    old_name = ws.name
+    old_name, was_archived = ws.name, ws.archived
     for k, v in changes.items():
         setattr(ws, k, v)
     parts = []
@@ -101,6 +101,7 @@ def update_workspace(workspace_id: uuid.UUID, body: WorkspaceUpdate, session: Se
             entity_type="workspace",
             entity_id=ws.id,
             summary=f"Przestrzeń „{ws.name}”: {', '.join(parts)}",
+            data={"name": [old_name, ws.name], "archived": [was_archived, ws.archived]},
         )
     m = session.get(Membership, (ws.id, user.id))
     return WorkspaceOut.model_validate(ws).model_copy(update={"role": m.role if m else None})

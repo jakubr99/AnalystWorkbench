@@ -828,10 +828,7 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
-            /**
-             * Archived
-             * @default false
-             */
+            /** Archived */
             archived: boolean;
             /** Owners */
             owners: components["schemas"]["UserOut"][];
@@ -1234,7 +1231,7 @@ export interface components {
             name: string;
             /** Description */
             description: string | null;
-            lead?: components["schemas"]["UserOut"] | null;
+            lead: components["schemas"]["UserOut"] | null;
             /**
              * Created At
              * Format: date-time

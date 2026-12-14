@@ -331,7 +331,7 @@ function WorkspaceDetail({ w, onPick }: { w: Ws; onPick: (s: Selection) => void 
       {update.isError && <p className="error">{update.error.message}</p>}
       <div className="admin-section-head">
         <h3>Projekty</h3>
-        {!adding && (
+        {!adding && !w.archived && (
           <button className="btn sm" onClick={() => setAdding(true)}>
             + Nowy projekt
           </button>

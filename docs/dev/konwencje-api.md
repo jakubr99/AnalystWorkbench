@@ -32,6 +32,7 @@ Komunikaty `HTTPException(..., "…")` są **po polsku i dla użytkownika** — 
 - Zawsze przez `api/deps.py`: `load_project`, `load_process`, `load_step`, `load_artifact` (ładują i sprawdzają rolę) albo `require_role(session, user, workspace_id, Role.x)`.
 - Minimalne role: odczyt `viewer`; komentarze i decyzje weryfikacji `contributor`; zmiana modelu wymagań `analyst`; zespół (członkowie, role) `owner` lub administrator — `require_team_manager`.
 - **Struktura** (tworzenie przestrzeni, zmiany projektów, procesów i kroków) — tylko administrator systemu: `require_admin` (poza przestrzenią) lub `require_structure_admin` (członek bez flagi → 403, obcy → 404). Administrator nie widzi treści przestrzeni, dopóki nie jest jej członkiem (ADR-16).
+- **Lider procesu** (`processes.lead_id`, ADR-17): kroki swojego procesu zmienia też on — `require_process_editor` (administrator albo lider tego procesu będący członkiem przestrzeni; inaczej 403). Samego lidera procesu wskazuje (`PUT /processes/{id}/lead`) administrator albo lider zespołu (`require_team_manager`); nazwę procesu, projekty i przestrzenie nadal zmienia tylko administrator. Usunięcie z zespołu lub obniżenie roli lidera procesu → 409.
 - Endpointy tylko dla administratora mają prefiks `/admin/` lub opis „(administrator)” w `summary`. Rola dla przejść statusów jest w tabelach `services/workflow.py`.
 
 ## Schematy (Pydantic)

@@ -3,7 +3,7 @@
   "info": {
     "title": "Analyst Workbench API",
     "description": "Żywy model wymagań: przestrzenie, projekty, procesy, artefakty z wersjami, relacje, aktualność (podejrzane powiązania), analiza wpływu i dziennik audytu.",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "paths": {
     "/health": {
@@ -4571,8 +4571,7 @@
           },
           "archived": {
             "type": "boolean",
-            "title": "Archived",
-            "default": false
+            "title": "Archived"
           },
           "owners": {
             "items": {
@@ -4598,6 +4597,7 @@
           "id",
           "name",
           "slug",
+          "archived",
           "owners",
           "member_count",
           "projects"
@@ -5734,6 +5734,7 @@
           "project_id",
           "name",
           "description",
+          "lead",
           "created_at",
           "steps"
         ],

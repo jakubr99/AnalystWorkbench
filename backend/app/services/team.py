@@ -20,16 +20,19 @@ def user_by_email(session: Session, email: str, display_name: str | None) -> Use
     return found
 
 
-def ensure_leader(session: Session, workspace_id: uuid.UUID, user: User) -> bool:
-    """Lider procesu ma w zespole przestrzeni rolę lidera. Zwraca True, jeśli rola się zmieniła."""
+def ensure_leader(session: Session, workspace_id: uuid.UUID, user: User) -> Role | None | bool:
+    """Lider procesu ma w zespole przestrzeni rolę lidera.
+
+    Zwraca False, gdy nic się nie zmieniło; None, gdy osoba dopiero dołączyła; poprzednią rolę, gdy ją podniesiono.
+    """
     m = session.get(Membership, (workspace_id, user.id))
     if m is None:
         session.add(Membership(workspace_id=workspace_id, user_id=user.id, role=Role.owner))
         session.flush()
-        return True
+        return None
     if m.role != Role.owner:
-        m.role = Role.owner
-        return True
+        previous, m.role = m.role, Role.owner
+        return previous
     return False
 
 

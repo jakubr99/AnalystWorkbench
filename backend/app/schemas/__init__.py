@@ -129,7 +129,7 @@ class ProcessOut(ORM):
     project_id: uuid.UUID
     name: str
     description: str | None
-    lead: UserOut | None = None
+    lead: UserOut | None
     created_at: datetime
     steps: list[StepOut]
 
@@ -156,7 +156,7 @@ class AdminWorkspaceOut(BaseModel):
     id: uuid.UUID
     name: str
     slug: str
-    archived: bool = False
+    archived: bool
     owners: list[UserOut]
     member_count: int
     projects: list[AdminProjectOut]

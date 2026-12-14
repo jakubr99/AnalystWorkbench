@@ -11,7 +11,8 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 2 | Odpowiedź na przegląd iteracji 1: wersja systemu, wygląd i motywy, historia zmian i notatki, powiązania w interfejsie, widoki tablicy, biblioteka projektu, tworzenie artefaktów, wyodrębnianie reguł; baza demo w Neon | [#3](https://github.com/jakubr99/AnalystWorkbench/pull/3) | ✅ połączona 2026-12-08 |
 | 3 | Odpowiedź na przegląd iteracji 2: statusy storek z przepływem i kontrolą DoR, pytania do biznesu per storka, edytor z formatowaniem, tabelami i grafikami, menu użytkownika, zwarta historia, „Do aktualizacji” | [PR 4](https://github.com/jakubr99/AnalystWorkbench/pull/4) | ✅ połączona 2026-12-08 |
 | 4 | Odpowiedź na przegląd iteracji 3: mapa powiązań (w artefakcie i projektu), kandydaci do biblioteki wykrywani skryptem (ADR-15), rozdzielone dodawanie z powiązaniem ze storkami, adresaci pytań ze słownika (wielowybór), historia z „rozwiń” | [PR 5](https://github.com/jakubr99/AnalystWorkbench/pull/5) | ✅ połączona 2026-12-08 |
-| 5 | Odpowiedź na przegląd iteracji 4: administrator systemu i panel zespołu (ADR-16), brakujące powiązania i odrzucanie sugestii, pełna treść w historii, przyciski przepływu po prawej, bezpieczne zamykanie okien | [PR 6](https://github.com/jakubr99/AnalystWorkbench/pull/6) | do przeglądu |
+| 5 | Odpowiedź na przegląd iteracji 4: administrator systemu i panel zespołu (ADR-16), brakujące powiązania i odrzucanie sugestii, pełna treść w historii, przyciski przepływu po prawej, bezpieczne zamykanie okien | [PR 6](https://github.com/jakubr99/AnalystWorkbench/pull/6) | ✅ połączona 2026-12-14 |
+| 6 | Odpowiedź na przegląd iteracji 5: panel administracji jako drzewo Przestrzeń → Projekt → Proces, lider przy procesie (ADR-17), liderzy procesów i edycja kroków w „Zespole”, wycofywanie pustych przestrzeni | do uzupełnienia | do przeglądu |
 
 ## Backlog uwag
 
@@ -54,7 +55,7 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 33 | 2026-12-08 | Graf powiązań — wizualizacja zależności między storkami i elementami biblioteki | pytanie z przeglądu iteracji 3 | zrobiona (iteracja 4) |
 | 34 | 2026-12-08 | Podpowiedź „wynieś do biblioteki”: ta sama treść (warunek, parametr) w wielu storkach → propozycja elementu reużywalnego | pytanie z przeglądu iteracji 3 | zrobiona — część skryptowa (iteracja 4); propozycja treści przez AI — iteracja 5 |
 | 35 | 2026-12-08 | Zasada: skrypty deterministyczne wszędzie, gdzie się da; model tylko tam, gdzie potrzebny jest język/ocena | sugestia z przeglądu iteracji 3 | zrobiona (ADR-15) |
-| 36 | 2026-12-08 | Zużycie tokenów i AI Coach: kto liczy — model czy skrypt?  → liczy kod: w trybie API dokładne zużycie z odpowiedzi modelu, w trybie MCP szacunek; Coach: wskaźniki liczone skryptem, model tylko do rad | pytanie z przeglądu iteracji 3 | zaplanowana (iteracja 7) |
+| 36 | 2026-12-08 | Zużycie tokenów i AI Coach: kto liczy — model czy skrypt?  → liczy kod: w trybie API dokładne zużycie z odpowiedzi modelu, w trybie MCP szacunek; Coach: wskaźniki liczone skryptem, model tylko do rad | pytanie z przeglądu iteracji 3 | zaplanowana (iteracja 8) |
 | 37 | 2026-12-08 | Czy budujemy agentów? Jakie nowe skille?  → skille w potoku; warstwa narzędzi (tryb MCP = agent sterowany przez analityka); agent w trybie API jako „import pogłębiony” (ADR-15). Nowe skille: transkrypcja → propozycje, „wynieś do biblioteki”, pakiet na warsztat, AC → scenariusze testowe, komunikat o zmianie, obszary do potwierdzenia z Compliance | pytanie z przeglądu iteracji 3 | zaplanowana (iteracje 5 i 7) |
 | 38 | 2026-12-08 | Integracja z Obsidianem zamiast własnego grafu? → mapa zostaje w AWB (statusy, „do aktualizacji”, wspólne źródło prawdy); Obsidian jako jednokierunkowy eksport projektu do plików Markdown z linkami `[[R-01]]` | pytanie w trakcie iteracji 4 | nowa (backlog) |
 | 39 | 2026-12-14 | Przegląd iteracji 4: wersja na Render, adresaci pytań (wielowybór) i tworzenie elementów biblioteki z powiązaniem — przyjęte bez uwag | przegląd iteracji 4 | zrobiona (iteracja 4) |
@@ -65,6 +66,9 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 44 | 2026-12-14 | Okno tworzenia storki / elementu biblioteki zamyka się po kliknięciu obok — łatwo stracić pracę; zamykać tylko przyciskiem „Anuluj” | przegląd iteracji 4 | zrobiona (iteracja 5) |
 | 45 | 2026-12-14 | Brak dodawania przestrzeni, projektów i procesów (z krokami) oraz panelu zespołu: członkowie i ich role  → decyzja: administrator systemu zakłada przestrzenie, projekty i procesy; lider zespołu konfiguruje swój zespół (ADR-16) | przegląd iteracji 4 | zrobiona (iteracja 5) |
 | 46 | 2026-12-14 | Błąd wykryty w CI (test e2e „przywróć” sugestię): serwer odpowiadał „zapisano”, zanim zmiana trafiła do bazy, więc odświeżona lista mogła pokazać stary stan. Dotyczyło każdej operacji zapisu → zapis do bazy przed wysłaniem odpowiedzi | CI, PR 6 | zrobiona (iteracja 5) |
+| 47 | 2026-12-14 | Panel /ustawienia nieczytelny (płaska lista kart) → czytelna hierarchia Przestrzeń → Projekt → Proces: drzewo po lewej, szczegóły zaznaczonego elementu po prawej (ścieżka, lider procesu, kroki) | przegląd iteracji 5 | zrobiona (iteracja 6) |
+| 48 | 2026-12-14 | Liderzy zespołów mają być przypisywani przy procesach, nie do całej przestrzeni. Decyzja (karta wyboru): lider przy procesie; zespół i dostęp do treści (storki, biblioteka, pytania) zostają na poziomie przestrzeni (ADR-17). Wskazanie lidera dodaje osobę do zespołu z rolą lidera; lidera procesu nie można usunąć z zespołu ani zdegradować (409); lider zmienia kroki swojego procesu; sekcja „Procesy i ich liderzy” w Zespole | przegląd iteracji 5 | zrobiona (iteracja 6) |
+| 49 | 2026-12-14 | Pytanie: czym jest przestrzeń „As”? Odpowiedź: próbna przestrzeń założona ręcznie na demo; bez wskazania lidera system czynił liderem zakładającego (użytkownika trybu deweloperskiego). Teraz przestrzeń powstaje bez lidera, a pustą przestrzeń administrator wycofuje (i może przywrócić) zamiast usuwać — dziennik audytu jest tylko do dopisywania | pytanie z przeglądu iteracji 5 | zrobiona (iteracja 6) |
 
 ## Iteracja 1 — jak sprawdzić
 
@@ -87,3 +91,14 @@ Pełna instrukcja w opisie pull requesta: każda uwaga z przeglądu (27–34) ma
 ## Iteracja 5 — jak sprawdzić
 
 Pełna instrukcja w opisie pull requesta: każda uwaga z przeglądu (40–45) ma swój krok. Zrzuty ekranu: `docs/zrzuty/iteracja-5/`.
+
+## Iteracja 6 — jak sprawdzić
+
+Pełna instrukcja w opisie pull requesta: każda uwaga z przeglądu (47–49) ma swój krok. Zrzuty ekranu: `docs/zrzuty/iteracja-6/`. W skrócie:
+
+1. Zaloguj się jako administrator (`admin@bank.example.com`) i otwórz Ustawienia → Administracja. Po lewej drzewo Przestrzeń → Projekt → Proces (przy procesie widać lidera), po prawej szczegóły zaznaczonego elementu: ścieżka, lider procesu, kroki.
+2. „+ Nowa przestrzeń” bez wskazania lidera → przestrzeń ma napis „brak — wskaż liderów przy procesach” (nie pojawia się już jako przestrzeń „As” z przypadkowym liderem). Dodaj projekt i proces z krokami, zmień kolejność kroków.
+3. „Wskaż lidera” przy procesie (wybierz osobę albo wpisz nowy e-mail) → osoba trafia do zespołu przestrzeni jako lider zespołu; w drzewie proces pokazuje „lider: …”.
+4. Zaloguj się jako ten lider → w „Zespole” sekcja „Procesy i ich liderzy”: przy swoim procesie znacznik „prowadzisz” i „Kroki procesu” (dodaj krok). Przy cudzym procesie kroków zmienić nie można.
+5. Jako lider zespołu spróbuj usunąć lidera procesu z zespołu albo zmienić mu rolę → komunikat, że najpierw trzeba wskazać procesowi innego lidera.
+6. Administrator: pustą przestrzeń „Wycofaj przestrzeń”, „pokaż wycofane” → „Przywróć”; przestrzeń z aktywnymi projektami nie da się wycofać (przycisk nieaktywny).

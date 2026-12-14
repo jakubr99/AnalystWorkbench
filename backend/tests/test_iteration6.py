@@ -66,6 +66,8 @@ def test_lead_assignment_rules(owner, as_user, structure):
     # analityk wskazany jako lider procesu awansuje na lidera zespołu
     lead.put(f"/workspaces/{wid}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"})
     lead.put(f"/processes/{pid}/lead", 200, json={"email": "anna@bank.example.com"})
+    last = lead.get(f"/workspaces/{wid}/audit?action=process", 200).json()[0]
+    assert "analityk → lider zespołu" in last["summary"] and last["data"]["lead_id"][0] is not None
     roles = {m["user"]["email"]: m["role"] for m in owner.get(f"/workspaces/{wid}/members", 200).json()}
     assert roles == {LEAD: "owner", "anna@bank.example.com": "owner"}
 
@@ -83,8 +85,10 @@ def test_lead_assignment_rules(owner, as_user, structure):
 
 
 def test_archive_workspace(owner, as_user, structure):
-    ws, project, _ = structure
+    ws, project, process = structure
     wid = ws["id"]
+    owner.put(f"/processes/{process['id']}/lead", 200, json={"email": LEAD})
+    assert [w["slug"] for w in as_user(LEAD).get("/me", 200).json()["workspaces"]] == ["karty"]
     r = owner.patch(f"/workspaces/{wid}", 409, json={"archived": True})
     assert "bez aktywnych projektów" in r.json()["detail"]
     owner.patch(f"/projects/{project['id']}", 200, json={"archived": True})
@@ -95,7 +99,12 @@ def test_archive_workspace(owner, as_user, structure):
     archived = [w for w in owner.get("/admin/workspaces?include_archived=true", 200).json() if w["id"] == wid]
     assert archived[0]["archived"] is True
 
+    owner.post(f"/workspaces/{wid}/projects", 409, json={"key": "NOWY", "name": "Nowy"})  # wycofana: bez zmian
+    assert as_user(LEAD).get("/me", 200).json()["workspaces"] == []  # wycofana znika z menu członków
+    owner.patch(f"/workspaces/{wid}", 200, json={"archived": None})  # jawny null — pomijany, nie błąd
     owner.patch(f"/workspaces/{wid}", 200, json={"archived": False})
+    events = as_user(LEAD).get(f"/workspaces/{wid}/audit?action=workspace", 200).json()
+    assert events[0]["summary"].endswith("przywrócona") and events[0]["data"]["archived"] == [True, False]
     as_user(LEAD).patch(f"/workspaces/{wid}", 403, json={"archived": True})
     history = owner.get("/admin/workspaces", 200).json()
     assert any(w["id"] == wid for w in history)
