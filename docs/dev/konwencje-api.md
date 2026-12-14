@@ -23,7 +23,7 @@ Dotyczy `backend/app/api/` i `backend/app/schemas/`. Kontrakt OpenAPI jest gener
 | Brak zasobu **lub brak członkostwa w przestrzeni** | — | 404 „Nie znaleziono zasobu.” |
 | Za niska rola | — | 403 |
 | Naruszenie reguły domenowej (np. niedozwolone przejście statusu, DoR) | — | 409 lub 422 z opisem po polsku |
-| Błąd walidacji schematu | — | 422 (automatycznie, Pydantic) |
+| Błąd walidacji schematu | — | 422, `detail` po polsku (`api/errors.py` zamienia błędy Pydantic na zdania; podpowiedzi do pól z wzorcem w `PATTERN_HINT`) |
 
 Komunikaty `HTTPException(..., "…")` są **po polsku i dla użytkownika** — front pokazuje `detail` bez zmian (`client.ts` → `ApiError`).
 

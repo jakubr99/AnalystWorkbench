@@ -80,7 +80,7 @@ function Row({ e, members }: { e: AuditEvent; members?: Member[] }) {
         {e.actor_name ?? ORIGIN_LABEL[e.actor_type]}
       </span>
       <span className="sum" ref={sumRef}>
-        {e.summary}
+        {open && full ? full : e.summary}
       </span>
       {expandable || open ? (
         <button className="btn link small" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -89,13 +89,12 @@ function Row({ e, members }: { e: AuditEvent; members?: Member[] }) {
       ) : (
         <span />
       )}
-      {open && hasDetail && (
+      {open && (detailChanges.length > 0 || note) && (
         <div className="h-detail diff">
           {detailChanges.map((c) => (
             <ChangeDetail key={c.field} c={c} />
           ))}
           {note && <div className="muted">„{note}”</div>}
-          {full && <div className="full-text">{full}</div>}
         </div>
       )}
     </div>

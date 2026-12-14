@@ -76,6 +76,8 @@ Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (`/me`, p
 | `lib/navigation.ts`, `history.ts`, `text.ts`, `theme.ts`, `unsaved.ts` | Pomocnicze: adresy, opisy historii, tekst, motyw, ostrzeżenie przed zamknięciem okna z niezapisanymi zmianami |
 | `styles.css` | Jeden arkusz; kolory jako zmienne CSS `light-dark(...)` (motyw jasny / ciemny) |
 
+**Potwierdzenia:** nigdy `window.confirm` / `alert` / `prompt`. Używaj `confirmDialog({ title, message, confirmLabel, danger })` z `components/ConfirmDialog.tsx` (zwraca `Promise<boolean>`; `<ConfirmHost />` jest w `main.tsx`). Operacje usuwające lub nieodwracalne: `danger: true`.
+
 Trasy (`App.tsx`): `/w/:workspaceId` → `/p/:projectId` → `proc/:processId` (tablica), oraz `historia`, `aktualizacja`, `pytania`, `biblioteka`, `mapa`, `zespol` (panel lidera, `pages/Team.tsx`); `/ustawienia` — panel administratora (`pages/Admin.tsx`, zakładki „Struktura” i „Zespoły”: drzewo Przestrzeń → Projekt → Proces i szczegóły zaznaczonego elementu — zespół projektu, lider procesu, kroki; przełącznik „pokaż wycofane”). Ekran Zespół pokazuje zespoły projektów przestrzeni (`components/TeamCard.tsx`, wspólny z zakładką „Zespoły”) i sekcję „Procesy i ich liderzy” (`ProcessLead`, `ProcessSteps` wspólne z `Admin.tsx`). `components/ConfirmDialog.tsx` (`confirmDialog`) — okno potwierdzenia zamiast `window.confirm`; tymczasowa kopia, docelowo wspólny komponent z osobnego wątku (punkt 6 przeglądu iteracji 6). Zmiana użytkownika w menu (tryb dev) przeładowuje stronę w całości — inaczej widok osoby bez dostępu nie odświeżał się. Panel artefaktu otwiera parametr `?a=<id>` na dowolnym ekranie. Ścieżki w adresach są po polsku.
 
 ### Gdzie dodać nową funkcję we froncie

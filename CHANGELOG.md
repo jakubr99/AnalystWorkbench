@@ -13,6 +13,12 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 - Okno potwierdzenia w aplikacji zamiast okna przeglądarki.
 - Poprawka błędu: po usunięciu osoby z zespołu i przełączeniu się na nią pojawiał się pusty ekran, a przełączenie na innego użytkownika nie działało. Teraz strona przeładowuje się w całości, a przełącznik oznacza osoby „(bez dostępu)”. Osoba zostaje w katalogu użytkowników.
 - Zmiana techniczna: usunięto `PUT/DELETE /workspaces/{id}/members` (skład zmienia się w zespołach).
+## 0.7.2 — poprawki po iteracji 6 (uwagi 54–57)
+
+- Klucz projektu może zawierać znak „_”. Błędy walidacji wejścia (422) mają w całym API polskie, zrozumiałe komunikaty zamiast komunikatów Pydantic i wyrażeń regularnych.
+- Historia: „rozwiń” rozszerza wpis w miejscu (pełny tekst w tym samym wierszu), bez osobnego pola.
+- Wspólne okno potwierdzenia w aplikacji zamiast okien przeglądarki (usuwanie z zespołu, wycofanie przestrzeni, zamykanie z niezapisanymi zmianami).
+- Karta „Treść podobna do R-xx” (powiązanie istnieje, wartości różne): „Popraw wartość w storce” otwiera storkę z podświetlonym kryterium; nic nie zmienia się automatycznie.
 
 ## 0.7.1 — poprawki po iteracji 6 (uwagi 52–53)
 

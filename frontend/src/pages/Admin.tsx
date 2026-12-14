@@ -429,14 +429,14 @@ function WorkspaceDetail({ w, onPick }: { w: Ws; onPick: (s: Selection) => void 
             className="btn sm"
             disabled={active > 0 || update.isPending}
             title={active > 0 ? "Wycofać można tylko przestrzeń bez aktywnych projektów" : undefined}
-            onClick={async () => {
-              const ok = await confirmDialog({
+            onClick={async () =>
+              (await confirmDialog({
                 title: `Wycofać przestrzeń „${w.name}”?`,
                 message: "Zniknie z list; historia zostaje, można ją przywrócić.",
                 confirmLabel: "Wycofaj",
-              });
-              if (ok) update.mutate({ workspaceId: w.id, archived: true });
-            }}
+                danger: true,
+              })) && update.mutate({ workspaceId: w.id, archived: true })
+            }
           >
             Wycofaj przestrzeń
           </button>

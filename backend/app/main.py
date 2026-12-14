@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
 
 from app import __version__
+from app.api.errors import add_validation_handler
 from app.api.routes import artifacts, audit, graph, projects, teams, workflow, workspaces
 from app.config import get_settings
 from app.db import SessionLocal, engine, utcnow
@@ -42,6 +43,8 @@ def create_app() -> FastAPI:
         ),
         lifespan=lifespan,
     )
+
+    add_validation_handler(app)
 
     @app.get("/health", tags=["System"], summary="Stan aplikacji i bazy danych")
     def health():
