@@ -779,6 +779,278 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Systemy zewnętrzne i ich dostępność (tryb: symulacja / wyłączone) */
+        get: operations["overview_api_v1_projects__project_id__integrations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/{system}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Elementy projektu w systemie zewnętrznym (zgłoszenia, strony, nagrania) */
+        get: operations["list_items_api_v1_projects__project_id__integrations__system__items_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/{system}/items/{external_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Podgląd elementu systemu zewnętrznego */
+        get: operations["get_item_api_v1_projects__project_id__integrations__system__items__external_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/{system}/items/{external_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pobranie pliku elementu (np. transkryptu nagrania) */
+        get: operations["get_item_file_api_v1_projects__project_id__integrations__system__items__external_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Powiązania projektu z systemami zewnętrznymi i stan synchronizacji */
+        get: operations["list_links_api_v1_projects__project_id__integrations_links_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{artifact_id}/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Powiązania artefaktu z systemami zewnętrznymi */
+        get: operations["artifact_links_api_v1_artifacts__artifact_id__integrations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{artifact_id}/integrations/jira/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Przekaż storkę do Jiry (nowe zgłoszenie) albo wyślij jej zmiany */
+        post: operations["push_to_jira_api_v1_artifacts__artifact_id__integrations_jira_push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/confluence/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Opublikuj w Confluence rejestr pytań do biznesu albo specyfikację procesu */
+        post: operations["publish_api_v1_projects__project_id__integrations_confluence_publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/links/{link_id}/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wyślij zmiany z AWB do systemu zewnętrznego */
+        post: operations["push_link_api_v1_integrations_links__link_id__push_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/links/{link_id}/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Przyjmij zmiany z systemu zewnętrznego (nowa wersja artefaktu) */
+        post: operations["pull_link_api_v1_integrations_links__link_id__pull_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/{system}/items/{external_id}/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Importuj element systemu do AWB (zgłoszenie → storka, strona → element biblioteki) */
+        post: operations["import_item_api_v1_projects__project_id__integrations__system__items__external_id__import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/{system}/items/{external_id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Powiąż element systemu z istniejącym artefaktem */
+        post: operations["link_item_api_v1_projects__project_id__integrations__system__items__external_id__link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/links/{link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Odłącz element AWB od systemu (element w systemie zostaje) */
+        delete: operations["unlink_api_v1_integrations_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/{system}/simulation/outage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Symulacja: włącz lub wyłącz awarię systemu */
+        put: operations["simulate_outage_api_v1_projects__project_id__integrations__system__simulation_outage_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/{system}/simulation/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Symulacja: przywróć dane startowe systemu */
+        post: operations["simulate_reset_api_v1_projects__project_id__integrations__system__simulation_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/{system}/simulation/remote-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Symulacja: zmiana wprowadzona po stronie systemu (np. zespół w Jirze) */
+        post: operations["simulate_remote_change_api_v1_projects__project_id__integrations__system__simulation_remote_change_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1037,6 +1309,119 @@ export interface components {
              */
             file: string;
         };
+        /** ExternalItemOut */
+        ExternalItemOut: {
+            system: components["schemas"]["IntegrationSystem"];
+            /** External Id */
+            external_id: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string | null;
+            /** Revision */
+            revision: number;
+            /** Updated At */
+            updated_at?: string | null;
+            /** Status */
+            status?: string | null;
+            /**
+             * Fields
+             * @default {}
+             */
+            fields: {
+                [key: string]: unknown;
+            };
+            /** Description */
+            description?: string | null;
+            /**
+             * Acceptance Criteria
+             * @default []
+             */
+            acceptance_criteria: string[];
+            /** Body Html */
+            body_html?: string | null;
+            /**
+             * Detail
+             * @default {}
+             */
+            detail: {
+                [key: string]: unknown;
+            };
+            linked?: components["schemas"]["ExternalLinkRef"] | null;
+        };
+        /** ExternalLinkOut */
+        ExternalLinkOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            system: components["schemas"]["IntegrationSystem"];
+            /** External Id */
+            external_id: string;
+            /** External Url */
+            external_url: string | null;
+            /** External Kind */
+            external_kind: string;
+            /**
+             * Subject Type
+             * @enum {string}
+             */
+            subject_type: "artifact" | "question_register" | "process_spec";
+            /** Subject Label */
+            subject_label: string;
+            artifact?: components["schemas"]["ArtifactSummary"] | null;
+            /** Process Id */
+            process_id?: string | null;
+            direction: components["schemas"]["LinkDirection"];
+            /** Simulated */
+            simulated: boolean;
+            sync_status: components["schemas"]["SyncStatus"];
+            /** Message */
+            message?: string | null;
+            /** Remote Title */
+            remote_title?: string | null;
+            /** Remote Status */
+            remote_status?: string | null;
+            /**
+             * Remote Fields
+             * @default {}
+             */
+            remote_fields: {
+                [key: string]: unknown;
+            };
+            /**
+             * Diff
+             * @default []
+             */
+            diff: components["schemas"]["SyncDiffOut"][];
+            /**
+             * Last Synced At
+             * Format: date-time
+             */
+            last_synced_at: string;
+        };
+        /**
+         * ExternalLinkRef
+         * @description Element AWB powiązany z elementem systemu — pokazywany na liście zgłoszeń/stron.
+         */
+        ExternalLinkRef: {
+            /**
+             * Link Id
+             * Format: uuid
+             */
+            link_id: string;
+            /** Subject Label */
+            subject_label: string;
+            artifact?: components["schemas"]["ArtifactSummary"] | null;
+        };
         /**
          * ExtractRuleIn
          * @description Wyodrębnienie punktu kryteriów akceptacji jako osobnej, współdzielonej reguły.
@@ -1142,6 +1527,87 @@ export interface components {
             /** Impacted */
             impacted: components["schemas"]["ImpactItem"][];
         };
+        /**
+         * IntegrationImport
+         * @description Import elementu: zgłoszenie z Jiry → storka (krok procesu), strona z Confluence → element biblioteki (typ).
+         */
+        IntegrationImport: {
+            type?: components["schemas"]["ArtifactType"] | null;
+            /** Step Id */
+            step_id?: string | null;
+        };
+        /** IntegrationLinkCreate */
+        IntegrationLinkCreate: {
+            /**
+             * Artifact Id
+             * Format: uuid
+             */
+            artifact_id: string;
+        };
+        /** IntegrationPublish */
+        IntegrationPublish: {
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "question_register" | "process_spec";
+            /** Process Id */
+            process_id?: string | null;
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
+        };
+        /**
+         * IntegrationSync
+         * @description `force` — nadpisz zmiany po drugiej stronie (po świadomej decyzji analityka).
+         */
+        IntegrationSync: {
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
+        };
+        /**
+         * IntegrationSystem
+         * @description Systemy zewnętrzne, z którymi AWB wymienia dane (ADR-18). Implementacja: symulacja albo prawdziwe API.
+         * @enum {string}
+         */
+        IntegrationSystem: "jira" | "confluence" | "teams";
+        /** IntegrationSystemOut */
+        IntegrationSystemOut: {
+            system: components["schemas"]["IntegrationSystem"];
+            /** Label */
+            label: string;
+            /** Simulated */
+            simulated: boolean;
+            /** Available */
+            available: boolean;
+            /** Can Write */
+            can_write: boolean;
+            /** Base Url */
+            base_url?: string | null;
+            /** Latency Ms */
+            latency_ms?: number | null;
+        };
+        /** IntegrationsOverview */
+        IntegrationsOverview: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "mock" | "off";
+            /** Systems */
+            systems: components["schemas"]["IntegrationSystemOut"][];
+        };
+        /**
+         * LinkDirection
+         * @description Kierunek, w którym powstało powiązanie z systemem zewnętrznym.
+         * @enum {string}
+         */
+        LinkDirection: "outbound" | "inbound";
         /** MeOut */
         MeOut: {
             user: components["schemas"]["UserOut"];
@@ -1602,6 +2068,16 @@ export interface components {
          * @enum {string}
          */
         Role: "viewer" | "contributor" | "analyst" | "owner";
+        /** SimulationOutage */
+        SimulationOutage: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** SimulationRemoteChange */
+        SimulationRemoteChange: {
+            /** External Id */
+            external_id: string;
+        };
         /** StatusChange */
         StatusChange: {
             status: components["schemas"]["ArtifactStatus"];
@@ -1657,6 +2133,23 @@ export interface components {
             /** Position */
             position?: number | null;
         };
+        /** SyncDiffOut */
+        SyncDiffOut: {
+            /** Field */
+            field: string;
+            /** Label */
+            label: string;
+            /** Awb */
+            awb: unknown;
+            /** Remote */
+            remote: unknown;
+        };
+        /**
+         * SyncStatus
+         * @description Stan synchronizacji powiązania — wyliczany przy odczycie (porównanie treści), nie zapisywany w bazie.
+         * @enum {string}
+         */
+        SyncStatus: "synced" | "local_changes" | "remote_changes" | "conflict" | "unavailable" | "missing";
         /** SystemInfo */
         SystemInfo: {
             /** Name */
@@ -3689,6 +4182,592 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_v1_projects__project_id__integrations_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationsOverview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_items_api_v1_projects__project_id__integrations__system__items_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                system: components["schemas"]["IntegrationSystem"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalItemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_item_api_v1_projects__project_id__integrations__system__items__external_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                system: components["schemas"]["IntegrationSystem"];
+                external_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_item_file_api_v1_projects__project_id__integrations__system__items__external_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                system: components["schemas"]["IntegrationSystem"];
+                external_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_links_api_v1_projects__project_id__integrations_links_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalLinkOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    artifact_links_api_v1_artifacts__artifact_id__integrations_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalLinkOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    push_to_jira_api_v1_artifacts__artifact_id__integrations_jira_push_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationSync"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_api_v1_projects__project_id__integrations_confluence_publish_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationPublish"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    push_link_api_v1_integrations_links__link_id__push_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationSync"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pull_link_api_v1_integrations_links__link_id__pull_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationSync"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_item_api_v1_projects__project_id__integrations__system__items__external_id__import_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                system: components["schemas"]["IntegrationSystem"];
+                external_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationImport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_item_api_v1_projects__project_id__integrations__system__items__external_id__link_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                system: components["schemas"]["IntegrationSystem"];
+                external_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_api_v1_integrations_links__link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_outage_api_v1_projects__project_id__integrations__system__simulation_outage_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                system: components["schemas"]["IntegrationSystem"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulationOutage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationSystemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_reset_api_v1_projects__project_id__integrations__system__simulation_reset_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                system: components["schemas"]["IntegrationSystem"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationSystemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_remote_change_api_v1_projects__project_id__integrations__system__simulation_remote_change_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                system: components["schemas"]["IntegrationSystem"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulationRemoteChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExternalItemOut"];
                 };
             };
             /** @description Validation Error */

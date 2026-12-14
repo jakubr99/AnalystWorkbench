@@ -27,6 +27,12 @@ class Settings(BaseSettings):
 
     api_page_size_max: int = 200
 
+    # Integracje z Jirą, Confluence i Teams (ADR-18): "mock" — symulacja z danymi lokalnymi, "off" — wyłączone.
+    integrations_mode: Literal["mock", "off"] = "mock"
+    # Symulacja: średnie opóźnienie odpowiedzi (ms, losowo ±50%) i odsetek losowych awarii (0.0–1.0).
+    integrations_mock_latency_ms: int = 300
+    integrations_mock_failure_rate: float = 0.0
+
     @field_validator("database_url")
     @classmethod
     def _psycopg_driver(cls, url: str) -> str:

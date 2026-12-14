@@ -1,0 +1,83 @@
+WEBVTT
+
+NOTE
+Warsztat techniczny „Zawarcie umowy i wypłata — integracja z systemem centralnym”, 2026-12-08, Microsoft Teams.
+Materiał fikcyjny.
+
+00:00:03.000 --> 00:00:12.400
+<v Joanna Wójcik>Cześć. Dziś kroki S6 i S7: umowa, podpis, rachunek kredytowy, wypłata i harmonogram. Michał jako architekt, Robert z bezpieczeństwa.</v>
+
+00:00:13.000 --> 00:00:26.800
+<v Michał Nowak>Zanim zaczniemy: storka C-01 ma siedem kryteriów i łączy dwa kroki procesu. Umowa i wypłata to dwa różne zdarzenia, które mogą się rozjechać w czasie. Proponuję ją podzielić.</v>
+
+00:00:27.300 --> 00:00:34.200
+<v Joanna Wójcik>Zgoda. Podzielę na „Zawarcie umowy” w S6 i „Wypłata środków” w S7.</v>
+
+00:00:35.000 --> 00:00:46.500
+<v Joanna Wójcik>Podpis. W kryteriach mamy „umowa jest podpisywana kodem SMS”. Robert, to jest w porządku?</v>
+
+00:00:47.100 --> 00:01:10.300
+<v Robert Pawlak>Nie chcę przesądzać mechanizmu w kryterium akceptacji. Nasz standard to autoryzacja mobilna w aplikacji, czyli potwierdzenie w aplikacji banku. Kod SMS tylko jako ścieżka zapasowa, jeśli autoryzacja mobilna jest niedostępna. Czy to spełnia wymogi silnego uwierzytelnienia dla zawarcia umowy, musi potwierdzić Prawny, ja tego nie rozstrzygam.</v>
+
+00:01:10.900 --> 00:01:17.400
+<v Joanna Wójcik>Czyli kryterium zmieniam na „klient potwierdza zawarcie umowy autoryzacją mobilną”, a pytanie do Prawnego zostaje.</v>
+
+00:01:18.000 --> 00:01:22.600
+<v Robert Pawlak>Tak. I SMS jako wariant zapasowy, osobne kryterium.</v>
+
+00:01:23.200 --> 00:01:38.900
+<v Robert Pawlak>Druga rzecz: „umowa jest wysyłana e-mailem”. Nie wysyłamy umowy w załączniku, bo to są dane osobowe w niezaszyfrowanej poczcie. Umowa ma być w aplikacji, w sekcji dokumentów, a e-mail tylko z powiadomieniem, że dokument jest dostępny.</v>
+
+00:01:39.500 --> 00:01:44.800
+<v Joanna Wójcik>Dobrze, to zmienia kryterium w C-01. Zapisuję.</v>
+
+00:01:45.400 --> 00:02:08.700
+<v Michał Nowak>Teraz system centralny. Rachunek kredytowy zakładamy przez API systemu centralnego. To jest wywołanie asynchroniczne. Jeśli system centralny jest niedostępny, zlecenie trafia do kolejki i jest ponawiane. Umowa jest wtedy zawarta, ale wypłata się opóźnia. Klient musi zobaczyć, że środki będą wypłacone później.</v>
+
+00:02:09.300 --> 00:02:16.100
+<v Joanna Wójcik>Ile czasu może trwać takie opóźnienie, zanim ktoś zareaguje?</v>
+
+00:02:16.700 --> 00:02:31.200
+<v Michał Nowak>Technicznie ponawiamy przez cztery godziny. Potem zlecenie idzie do obsługi ręcznej w Operacjach. Ale te cztery godziny to moja propozycja, Operacje muszą powiedzieć, czy im to pasuje.</v>
+
+00:02:31.800 --> 00:02:39.000
+<v Joanna Wójcik>Zapisuję pytanie do Operacji. Założysz zadanie techniczne na kolejkę?</v>
+
+00:02:39.600 --> 00:02:46.400
+<v Michał Nowak>Już jest w Jirze, KRED-142, „Kolejka zleceń do systemu centralnego z ponawianiem”.</v>
+
+00:02:47.000 --> 00:03:02.500
+<v Joanna Wójcik>Dobrze. Wypłata. W C-01 piszemy „na rachunek kredytobiorcy”. Czy to może być rachunek w innym banku?</v>
+
+00:03:03.100 --> 00:03:13.600
+<v Michał Nowak>W MVP tylko rachunek w naszym banku, bo nie musimy weryfikować właściciela rachunku. Inny bank to drugi etap i wtedy trzeba będzie to doprecyzować z Compliance.</v>
+
+00:03:14.200 --> 00:03:31.000
+<v Joanna Wójcik>Harmonogram. Mamy harmonogram w kryteriach C-01 i osobno storkę C-02. To duplikat?</v>
+
+00:03:31.600 --> 00:03:43.200
+<v Michał Nowak>Harmonogram generuje system centralny w momencie założenia rachunku. W aplikacji go tylko pokazujemy. Wystarczy jedna storka, C-02. Z C-01 bym to wyrzucił.</v>
+
+00:03:43.800 --> 00:03:52.400
+<v Joanna Wójcik>W C-02 jest „raty równe”. Czy klient może wybrać raty malejące?</v>
+
+00:03:53.000 --> 00:03:58.700
+<v Michał Nowak>System centralny umie oba warianty. Czy klient wybiera, to decyzja Produktu.</v>
+
+00:03:59.300 --> 00:04:05.100
+<v Joanna Wójcik>Pytanie do Produktu. Ostatnie: księgowanie prowizji. Kiedy?</v>
+
+00:04:05.700 --> 00:04:16.900
+<v Michał Nowak>Prowizja jest pobierana z kwoty kredytu w momencie wypłaty, księguje to system centralny. Z naszej strony tylko przekazujemy kwotę prowizji w zleceniu.</v>
+
+00:04:17.500 --> 00:04:31.000
+<v Robert Pawlak>Jeszcze jedno, wymaganie niefunkcjonalne. Wszystkie wywołania do systemu centralnego i BIK muszą być logowane z identyfikatorem wniosku, bez danych osobowych w logach. To jest nasz standard.</v>
+
+00:04:31.600 --> 00:04:39.200
+<v Joanna Wójcik>Dopiszę jako nowe wymaganie niefunkcjonalne dotyczące logowania integracji.</v>
+
+00:04:39.800 --> 00:04:54.300
+<v Michał Nowak>I dostępność. Biznes chciałby całą dobę, ale system centralny ma okno serwisowe w nocy, od pierwszej do trzeciej. Wtedy wniosek można złożyć, ale wypłata pójdzie po oknie.</v>
+
+00:04:54.900 --> 00:05:10.000
+<v Joanna Wójcik>Podsumowanie: dzielimy C-01; podpis autoryzacją mobilną, SMS zapasowo, wymogi do potwierdzenia z Prawnym; umowa w aplikacji, e-mail tylko z powiadomieniem; kolejka do systemu centralnego, ponawianie cztery godziny do potwierdzenia z Operacjami; wypłata tylko na rachunek w banku; harmonogram tylko w C-02; raty malejące do Produktu; logowanie integracji bez danych osobowych; okno serwisowe systemu centralnego.</v>

@@ -1,0 +1,174 @@
+{
+  "_opis": "Symulacja: zgłoszenia projektu KRED w Jirze banku (dane fikcyjne). Kształt jak w odpowiedzi REST API Jiry (GET /rest/api/2/issue/{key}); pola niestandardowe opisuje sekcja names.",
+  "names": {
+    "customfield_10020": "Sprint",
+    "customfield_10016": "Story points",
+    "customfield_10100": "Kryteria akceptacji",
+    "customfield_10014": "Epic Link"
+  },
+  "issues": [
+    {
+      "key": "KRED-100",
+      "fields": {
+        "summary": "Kredyt gotówkowy online — MVP",
+        "issuetype": {"name": "Epic"},
+        "status": {"name": "W toku", "statusCategory": {"key": "indeterminate"}},
+        "priority": {"name": "Wysoki"},
+        "labels": ["kredyt-online", "mvp"],
+        "reporter": {"displayName": "Katarzyna Lis"},
+        "assignee": {"displayName": "Katarzyna Lis"},
+        "description": "Epik obejmujący wniosek o kredyt gotówkowy w aplikacji mobilnej dla obecnych klientów banku: od rozpoczęcia wniosku do wypłaty środków.\n\nWymagania analityczne prowadzone w Analyst Workbench (projekt KRED).",
+        "customfield_10100": [],
+        "customfield_10020": null,
+        "customfield_10016": null,
+        "customfield_10014": null,
+        "created": "2026-11-03T09:12:00+01:00",
+        "updated": "2026-12-11T13:40:00+01:00",
+        "comment": {"comments": [
+          {"author": {"displayName": "Krzysztof Wieczorek"}, "created": "2026-12-11T13:40:00+01:00", "body": "Komitet 11.12: limit online 60 000 zł dla wszystkich, MVP tylko dla obecnych klientów."}
+        ]}
+      }
+    },
+    {
+      "key": "KRED-118",
+      "fields": {
+        "summary": "Dane osobowe Wnioskodawcy",
+        "issuetype": {"name": "Story"},
+        "status": {"name": "Do zrobienia", "statusCategory": {"key": "new"}},
+        "priority": {"name": "Średni"},
+        "labels": ["kredyt-online", "awb"],
+        "reporter": {"displayName": "Katarzyna Lis"},
+        "assignee": {"displayName": "Łukasz Bąk"},
+        "description": "Jako Wnioskodawca chcę, aby moje dane osobowe zostały uzupełnione automatycznie, aby nie wpisywać ich ręcznie.",
+        "customfield_10100": [
+          "Dane osobowe są uzupełniane z danych banku.",
+          "Numer PESEL jest walidowany (11 cyfr, suma kontrolna).",
+          "Wnioskodawca może edytować adres korespondencyjny.",
+          "Dokument tożsamości klienta musi być ważny."
+        ],
+        "customfield_10020": [{"name": "Sprint 7", "state": "active"}],
+        "customfield_10016": 5,
+        "customfield_10014": "KRED-100",
+        "created": "2026-12-03T10:05:00+01:00",
+        "updated": "2026-12-10T16:22:00+01:00",
+        "comment": {"comments": [
+          {"author": {"displayName": "Katarzyna Lis"}, "created": "2026-12-10T16:22:00+01:00", "body": "Dopisałam ważność dokumentu po rozmowie z Operacjami."}
+        ]}
+      }
+    },
+    {
+      "key": "KRED-131",
+      "fields": {
+        "summary": "Automatyczna decyzja kredytowa",
+        "issuetype": {"name": "Story"},
+        "status": {"name": "Do zrobienia", "statusCategory": {"key": "new"}},
+        "priority": {"name": "Wysoki"},
+        "labels": ["kredyt-online", "scoring"],
+        "reporter": {"displayName": "Paweł Krawczyk"},
+        "assignee": null,
+        "description": "Zgłoszenie założone przez zespół deweloperski na potrzeby refinementu. Treść wymagania prowadzona w AWB (B-03) — do powiązania.",
+        "customfield_10100": [],
+        "customfield_10020": [{"name": "Sprint 7", "state": "active"}],
+        "customfield_10016": null,
+        "customfield_10014": "KRED-100",
+        "created": "2026-12-09T11:30:00+01:00",
+        "updated": "2026-12-12T10:15:00+01:00",
+        "comment": {"comments": [
+          {"author": {"displayName": "Ola Grabowska"}, "created": "2026-12-12T10:15:00+01:00", "body": "Kryterium „szybko i intuicyjnie” jest nietestowalne — czekamy na wartość od Produktu."}
+        ]}
+      }
+    },
+    {
+      "key": "KRED-142",
+      "fields": {
+        "summary": "Kolejka zleceń do systemu centralnego z ponawianiem",
+        "issuetype": {"name": "Zadanie techniczne"},
+        "status": {"name": "W toku", "statusCategory": {"key": "indeterminate"}},
+        "priority": {"name": "Wysoki"},
+        "labels": ["core", "integracja"],
+        "reporter": {"displayName": "Michał Nowak"},
+        "assignee": {"displayName": "Łukasz Bąk"},
+        "description": "Zlecenia założenia rachunku kredytowego i wypłaty trafiają do kolejki. Przy niedostępności systemu centralnego ponawianie przez 4 h, potem przekazanie do obsługi ręcznej w Operacjach (do potwierdzenia z Operacjami).\n\nLogowanie wywołań z identyfikatorem wniosku, bez danych osobowych.",
+        "customfield_10100": [
+          "Zlecenie jest ponawiane z rosnącym odstępem przez 4 godziny.",
+          "Po wyczerpaniu ponowień zlecenie trafia do obsługi ręcznej.",
+          "Logi nie zawierają danych osobowych."
+        ],
+        "customfield_10020": [{"name": "Sprint 7", "state": "active"}],
+        "customfield_10016": 8,
+        "customfield_10014": "KRED-100",
+        "created": "2026-12-08T15:02:00+01:00",
+        "updated": "2026-12-12T09:00:00+01:00",
+        "comment": {"comments": []}
+      }
+    },
+    {
+      "key": "KRED-145",
+      "fields": {
+        "summary": "Różna rata dla tej samej kwoty przy dwóch wnioskach",
+        "issuetype": {"name": "Błąd"},
+        "status": {"name": "Do zrobienia", "statusCategory": {"key": "new"}},
+        "priority": {"name": "Wysoki"},
+        "labels": ["oferta", "reklamacja"],
+        "reporter": {"displayName": "Tomasz Wrona"},
+        "assignee": null,
+        "description": "Zgłoszenie z reklamacji w starym procesie: klient rozpoczął wniosek dwa razy i otrzymał dwie różne raty dla tej samej kwoty i okresu. Dane klienta w systemie reklamacji (nie przenosić do Jiry).\n\nOczekiwane: rata na ofercie wynika z decyzji kredytowej i parametrów, jedno źródło wyliczenia.",
+        "customfield_10100": [],
+        "customfield_10020": null,
+        "customfield_10016": null,
+        "customfield_10014": "KRED-100",
+        "created": "2026-12-02T14:10:00+01:00",
+        "updated": "2026-12-02T14:10:00+01:00",
+        "comment": {"comments": []}
+      }
+    },
+    {
+      "key": "KRED-147",
+      "fields": {
+        "summary": "Zapisanie i wznowienie przerwanego wniosku",
+        "issuetype": {"name": "Story"},
+        "status": {"name": "Do zrobienia", "statusCategory": {"key": "new"}},
+        "priority": {"name": "Średni"},
+        "labels": ["kredyt-online"],
+        "reporter": {"displayName": "Katarzyna Lis"},
+        "assignee": null,
+        "description": "Jako Wnioskodawca chcę wrócić do rozpoczętego wniosku, aby nie wypełniać go od nowa.\n\nZałożone przez PO po warsztacie 02.12 — do analizy w AWB.",
+        "customfield_10100": [
+          "Wnioskodawca może wrócić do wniosku przez 30 dni od rozpoczęcia.",
+          "Wprowadzone dane są zachowane.",
+          "Po 30 dniach wniosek wygasa.",
+          "Po 3 dniach bez powrotu Wnioskodawca otrzymuje przypomnienie push."
+        ],
+        "customfield_10020": null,
+        "customfield_10016": null,
+        "customfield_10014": "KRED-100",
+        "created": "2026-12-03T08:45:00+01:00",
+        "updated": "2026-12-03T08:45:00+01:00",
+        "comment": {"comments": []}
+      }
+    },
+    {
+      "key": "KRED-148",
+      "fields": {
+        "summary": "Podgląd statusu wniosku online dla konsultanta infolinii",
+        "issuetype": {"name": "Story"},
+        "status": {"name": "Do zrobienia", "statusCategory": {"key": "new"}},
+        "priority": {"name": "Niski"},
+        "labels": ["operacje"],
+        "reporter": {"displayName": "Tomasz Wrona"},
+        "assignee": null,
+        "description": "Jako konsultant infolinii chcę widzieć status wniosku online klienta, aby odpowiedzieć na jego pytania bez przekierowania.",
+        "customfield_10100": [
+          "Konsultant widzi status wniosku i datę ostatniej zmiany.",
+          "Konsultant nie widzi wyniku scoringu ani powodu weryfikacji Compliance."
+        ],
+        "customfield_10020": null,
+        "customfield_10016": null,
+        "customfield_10014": "KRED-100",
+        "created": "2026-12-05T12:30:00+01:00",
+        "updated": "2026-12-05T12:30:00+01:00",
+        "comment": {"comments": []}
+      }
+    }
+  ]
+}

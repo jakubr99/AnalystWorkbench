@@ -9,12 +9,15 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from app.models import (
     ArtifactStatus,
     ArtifactType,
+    IntegrationSystem,
+    LinkDirection,
     Origin,
     QuestionEntryKind,
     QuestionStatus,
     RelationStatus,
     RelationType,
     Role,
+    SyncStatus,
 )
 
 
@@ -453,3 +456,107 @@ class ReuseDismissalOut(ORM):
     dismissed_by: uuid.UUID | None
     dismissed_by_name: str | None = None
     created_at: datetime
+
+
+# ---------------------------------------------------------------- integracje (ADR-18)
+
+
+class IntegrationSystemOut(BaseModel):
+    system: IntegrationSystem
+    label: str
+    simulated: bool
+    available: bool
+    can_write: bool
+    base_url: str | None = None
+    latency_ms: int | None = None
+
+
+class IntegrationsOverview(BaseModel):
+    mode: Literal["mock", "off"]
+    systems: list[IntegrationSystemOut]
+
+
+class ExternalLinkRef(BaseModel):
+    """Element AWB powiązany z elementem systemu — pokazywany na liście zgłoszeń/stron."""
+
+    link_id: uuid.UUID
+    subject_label: str
+    artifact: ArtifactSummary | None = None
+
+
+class ExternalItemOut(BaseModel):
+    system: IntegrationSystem
+    external_id: str
+    kind: str
+    title: str
+    url: str | None
+    revision: int
+    updated_at: str | None = None
+    status: str | None = None
+    fields: dict[str, Any] = {}
+    description: str | None = None
+    acceptance_criteria: list[str] = []
+    body_html: str | None = None
+    detail: dict[str, Any] = {}
+    linked: ExternalLinkRef | None = None
+
+
+class SyncDiffOut(BaseModel):
+    field: str
+    label: str
+    awb: Any
+    remote: Any
+
+
+class ExternalLinkOut(BaseModel):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    system: IntegrationSystem
+    external_id: str
+    external_url: str | None
+    external_kind: str
+    subject_type: Literal["artifact", "question_register", "process_spec"]
+    subject_label: str
+    artifact: ArtifactSummary | None = None
+    process_id: uuid.UUID | None = None
+    direction: LinkDirection
+    simulated: bool
+    sync_status: SyncStatus
+    message: str | None = None
+    remote_title: str | None = None
+    # Stan realizacji po stronie systemu (status, sprint, osoba) — tylko do podglądu (ADR-13).
+    remote_status: str | None = None
+    remote_fields: dict[str, Any] = {}
+    diff: list[SyncDiffOut] = []
+    last_synced_at: datetime
+
+
+class IntegrationImport(BaseModel):
+    """Import elementu: zgłoszenie z Jiry → storka (krok procesu), strona z Confluence → element biblioteki (typ)."""
+
+    type: ArtifactType | None = None
+    step_id: uuid.UUID | None = None
+
+
+class IntegrationLinkCreate(BaseModel):
+    artifact_id: uuid.UUID
+
+
+class IntegrationSync(BaseModel):
+    """`force` — nadpisz zmiany po drugiej stronie (po świadomej decyzji analityka)."""
+
+    force: bool = False
+
+
+class IntegrationPublish(BaseModel):
+    subject: Literal["question_register", "process_spec"]
+    process_id: uuid.UUID | None = None
+    force: bool = False
+
+
+class SimulationOutage(BaseModel):
+    enabled: bool
+
+
+class SimulationRemoteChange(BaseModel):
+    external_id: str = Field(min_length=1, max_length=200)

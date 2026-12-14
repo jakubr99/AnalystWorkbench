@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
 
 from app import __version__
-from app.api.routes import artifacts, audit, graph, projects, workflow, workspaces
+from app.api.routes import artifacts, audit, graph, integrations, projects, workflow, workspaces
 from app.config import get_settings
 from app.db import SessionLocal, engine, utcnow
 from app.models import User
@@ -79,7 +79,7 @@ def create_app() -> FastAPI:
         with SessionLocal() as session:
             return session.scalars(select(User).where(User.is_active).order_by(User.display_name)).all()
 
-    for module in (workspaces, projects, artifacts, workflow, graph, audit):
+    for module in (workspaces, projects, artifacts, workflow, graph, audit, integrations):
         app.include_router(module.router, prefix=API_PREFIX)
 
     _mount_frontend(app, Path(settings.frontend_dist))

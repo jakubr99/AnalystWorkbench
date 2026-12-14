@@ -13,6 +13,9 @@ export type Workspace = Schemas["WorkspaceOut"];
 export type Member = Schemas["MemberOut"];
 export type AuditEvent = Schemas["AuditOut"];
 export type Role = Schemas["Role"];
+export type ExternalItem = Schemas["ExternalItemOut"];
+export type ExternalLink = Schemas["ExternalLinkOut"];
+export type IntegrationSystem = Schemas["IntegrationSystem"];
 
 const USER_KEY = "awb.userEmail";
 

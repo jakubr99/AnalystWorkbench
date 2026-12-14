@@ -164,3 +164,42 @@ class Origin(StrEnum):
     ai = "ai"
     import_ = "import"
     system = "system"
+
+
+class IntegrationSystem(StrEnum):
+    """Systemy zewnętrzne, z którymi AWB wymienia dane (ADR-18). Implementacja: symulacja albo prawdziwe API."""
+
+    jira = "jira"
+    confluence = "confluence"
+    teams = "teams"
+
+
+INTEGRATION_SYSTEM_LABEL_PL = {"jira": "Jira", "confluence": "Confluence", "teams": "Microsoft Teams"}
+
+
+class LinkDirection(StrEnum):
+    """Kierunek, w którym powstało powiązanie z systemem zewnętrznym."""
+
+    outbound = "outbound"  # wysłane z AWB (storka przekazana do Jiry, strona opublikowana w Confluence)
+    inbound = "inbound"  # pobrane do AWB (import zgłoszenia lub strony, powiązanie z istniejącym artefaktem)
+
+
+class SyncStatus(StrEnum):
+    """Stan synchronizacji powiązania — wyliczany przy odczycie (porównanie treści), nie zapisywany w bazie."""
+
+    synced = "synced"  # treść w AWB i w systemie jest taka sama
+    local_changes = "local_changes"  # zmieniono w AWB od ostatniej synchronizacji
+    remote_changes = "remote_changes"  # zmieniono w systemie zewnętrznym
+    conflict = "conflict"  # zmieniono po obu stronach
+    unavailable = "unavailable"  # system nie odpowiada
+    missing = "missing"  # element nie istnieje już w systemie
+
+
+SYNC_STATUS_LABEL_PL = {
+    "synced": "zsynchronizowane",
+    "local_changes": "zmiany w AWB",
+    "remote_changes": "zmiany w systemie",
+    "conflict": "konflikt",
+    "unavailable": "system niedostępny",
+    "missing": "usunięte w systemie",
+}
