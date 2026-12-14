@@ -16,7 +16,7 @@ export function History() {
     <>
       <h1>Historia</h1>
       <p className="lead">
-        Każda zmiana w przestrzeni: kto, co i kiedy. Wpisów nie da się edytować ani usunąć. Kliknij „szczegóły”, aby zobaczyć
+        Każda zmiana w przestrzeni: kto, co i kiedy. Wpisów nie da się edytować ani usunąć. Kliknij „rozwiń”, aby zobaczyć
         wartości przed i po zmianie.
       </p>
       <HistoryList

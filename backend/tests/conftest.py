@@ -5,6 +5,8 @@ import os
 os.environ.setdefault("AWB_DATABASE_URL", "postgresql+psycopg://awb:awb@localhost:5432/awb_test")
 os.environ["AWB_ENVIRONMENT"] = "test"
 os.environ["AWB_AUTH_MODE"] = "dev"
+# Właściciel w testach jest też administratorem systemu (tworzy przestrzeń, projekt i proces w fixture'ach).
+os.environ["AWB_ADMIN_EMAILS"] = '["wlasciciel@bank.example.com"]'
 
 import pytest  # noqa: E402
 from alembic.config import Config  # noqa: E402

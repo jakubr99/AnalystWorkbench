@@ -56,6 +56,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
     display_name: Mapped[str] = mapped_column(String(200), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # Administrator systemu: tworzy przestrzenie, projekty i procesy (ADR-16). Nie daje dostępu do treści przestrzeni.
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
     created_at: Mapped[datetime] = _created()
 
 
@@ -315,3 +317,20 @@ class AuditEvent(Base):
     entity_id: Mapped[str | None] = mapped_column(String(80))
     summary: Mapped[str] = mapped_column(String(1000), nullable=False)
     data: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+
+
+class ReuseDismissal(Base):
+    """Odrzucona sugestia „kandydat do biblioteki” — zapamiętana po odcisku, żeby nie wracała (ADR-15)."""
+
+    __tablename__ = "reuse_dismissals"
+    __table_args__ = (UniqueConstraint("project_id", "fingerprint"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    # Odcisk: rodzaj sugestii + element biblioteki + storki i słowa kluczowe zdań; istotna zmiana treści → nowy odcisk.
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str | None] = mapped_column(Text)
+    dismissed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()

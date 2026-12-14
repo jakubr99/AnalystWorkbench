@@ -132,6 +132,7 @@ STATUS_LABEL_PL = {
     "active": "obowiązuje",
     "archived": "wycofany",
 }
+ROLE_LABEL_PL = {"viewer": "czytelnik", "contributor": "kontrybutor", "analyst": "analityk", "owner": "lider zespołu"}
 QUESTION_STATUS_LABEL_PL = {
     "open": "otwarte",
     "asked": "zadane",

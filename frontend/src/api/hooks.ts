@@ -121,6 +121,17 @@ export const useReuseCandidates = (projectId?: string) =>
       unwrap(api.GET("/api/v1/projects/{project_id}/reuse-candidates", { params: { path: { project_id: projectId! } } })),
   });
 
+export const useDismissals = (projectId?: string) =>
+  useQuery({
+    queryKey: ["reuse", "dismissed", projectId],
+    enabled: on(projectId),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/reuse-dismissals", { params: { path: { project_id: projectId! } } })),
+  });
+
+export const useAdminWorkspaces = (enabled: boolean) =>
+  useQuery({ queryKey: ["admin-workspaces"], enabled, queryFn: () => unwrap(api.GET("/api/v1/admin/workspaces")) });
+
 export const useNotes = (id?: string) =>
   useQuery({
     queryKey: ["notes", id],
@@ -229,14 +240,6 @@ export function useCreateArtifact(projectId: string) {
   });
 }
 
-export function useCreateWorkspace() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: Schemas["WorkspaceCreate"]) => unwrap(api.POST("/api/v1/workspaces", { body })),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }),
-  });
-}
-
 export function useCreateWorkspaceArtifact(workspaceId: string) {
   const refresh = useRefresh();
   return useMutation({
@@ -331,4 +334,108 @@ export async function uploadImage(workspaceId: string, file: File): Promise<stri
     }),
   );
   return res.url;
+}
+
+export function useDismissCandidate(projectId: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["ReuseDismiss"]) =>
+      unwrap(
+        api.POST("/api/v1/projects/{project_id}/reuse-candidates/dismiss", { params: { path: { project_id: projectId } }, body }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useRestoreDismissal() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.DELETE("/api/v1/reuse-dismissals/{dismissal_id}", { params: { path: { dismissal_id: id } } })),
+    onSuccess: refresh,
+  });
+}
+
+/** Administracja i zespół: po każdej zmianie odświeżamy strukturę, członków i listę przestrzeni użytkownika. */
+function useRefreshStructure() {
+  const qc = useQueryClient();
+  return () =>
+    Promise.all(
+      ["admin-workspaces", "members", "me", "projects", "processes", "audit"].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+    );
+}
+
+export function useAdminCreateWorkspace() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: (body: Schemas["WorkspaceCreate"]) => unwrap(api.POST("/api/v1/workspaces", { body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useAdminCreateProject() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: ({ workspaceId, ...body }: Schemas["ProjectCreate"] & { workspaceId: string }) =>
+      unwrap(api.POST("/api/v1/workspaces/{workspace_id}/projects", { params: { path: { workspace_id: workspaceId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useAdminCreateProcess() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: ({ projectId, ...body }: Schemas["ProcessCreate"] & { projectId: string }) =>
+      unwrap(api.POST("/api/v1/projects/{project_id}/processes", { params: { path: { project_id: projectId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useAdminUpdateProcess() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: ({ processId, ...body }: Schemas["ProcessUpdate"] & { processId: string }) =>
+      unwrap(api.PATCH("/api/v1/processes/{process_id}", { params: { path: { process_id: processId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useAdminAddStep() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: ({ processId, ...body }: Schemas["StepCreate"] & { processId: string }) =>
+      unwrap(api.POST("/api/v1/processes/{process_id}/steps", { params: { path: { process_id: processId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useAdminUpdateStep() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: ({ stepId, ...body }: Schemas["StepUpdate"] & { stepId: string }) =>
+      unwrap(api.PATCH("/api/v1/steps/{step_id}", { params: { path: { step_id: stepId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useSetMember(workspaceId: string) {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: (body: Schemas["MemberAdd"]) =>
+      unwrap(api.PUT("/api/v1/workspaces/{workspace_id}/members", { params: { path: { workspace_id: workspaceId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useRemoveMember(workspaceId: string) {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: (userId: string) =>
+      unwrap(
+        api.DELETE("/api/v1/workspaces/{workspace_id}/members/{user_id}", {
+          params: { path: { workspace_id: workspaceId, user_id: userId } },
+        }),
+      ),
+    onSuccess: refresh,
+  });
 }

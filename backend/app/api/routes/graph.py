@@ -3,19 +3,36 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import select
 
-from app.api.deps import SessionDep, UserDep, load_artifact, load_project
-from app.models import Role
+from app.api.deps import SessionDep, UserDep, _get_or_404, load_artifact, load_project
+from app.models import ReuseDismissal, Role, User
 from app.schemas import (
     ArtifactSummary,
     GraphEdge,
     GraphNode,
     GraphOut,
     ReuseCandidateOut,
+    ReuseDismiss,
+    ReuseDismissalOut,
     ReuseOccurrence,
 )
+from app.services import audit
 from app.services import graph as svc
+
+KIND_LABEL = {
+    "repeated": "ten sam warunek w kilku storkach",
+    "library_match": "treść podobna do elementu biblioteki",
+    "missing_link": "brakujące powiązanie z elementem biblioteki",
+}
+
+
+def _describe(c: svc.ReuseCandidate) -> str:
+    stories = ", ".join(sorted({o.story.key for o in c.occurrences}))
+    target = f" → {c.library.key}" if c.library else ""
+    return f"{KIND_LABEL[c.kind]}: {stories}{target} — „{c.text[:120]}”"
+
 
 router = APIRouter(tags=["Graf powiązań"])
 
@@ -57,6 +74,7 @@ def reuse_candidates(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     return [
         ReuseCandidateOut(
             kind=c.kind,
+            fingerprint=c.fingerprint,
             text=c.text,
             occurrences=[
                 ReuseOccurrence(story=ArtifactSummary.model_validate(o.story), index=o.index, text=o.text)
@@ -65,6 +83,82 @@ def reuse_candidates(project_id: uuid.UUID, session: SessionDep, user: UserDep):
             library=ArtifactSummary.model_validate(c.library) if c.library else None,
             linked=c.linked,
             value_conflict=c.value_conflict,
+            suggested_relation=c.suggested_relation,
         )
         for c in svc.reuse_candidates(session, project.id, project.workspace_id)
     ]
+
+
+@router.post(
+    "/projects/{project_id}/reuse-candidates/dismiss",
+    response_model=ReuseDismissalOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Odrzuć sugestię — nie pokazuj jej więcej (do istotnej zmiany treści)",
+)
+def dismiss_candidate(project_id: uuid.UUID, body: ReuseDismiss, session: SessionDep, user: UserDep):
+    project = load_project(session, user, project_id, Role.analyst)
+    candidate = svc.find_candidate(session, project.id, project.workspace_id, body.fingerprint)
+    if candidate is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tej sugestii już nie ma — odśwież listę.")
+    summary = _describe(candidate)
+    d = ReuseDismissal(
+        project_id=project.id,
+        fingerprint=body.fingerprint,
+        kind=candidate.kind,
+        summary=summary,
+        reason=(body.reason or "").strip() or None,
+        dismissed_by=user.id,
+    )
+    session.add(d)
+    session.flush()
+    audit.record(
+        session,
+        workspace_id=project.workspace_id,
+        actor=user,
+        action="reuse.dismissed",
+        entity_type="project",
+        entity_id=project.id,
+        summary=f"Odrzucono sugestię ({summary})" + (f" — powód: {d.reason}" if d.reason else ""),
+        data={"dismissal_id": str(d.id), "note": d.reason} if d.reason else {"dismissal_id": str(d.id)},
+    )
+    return _dismissal_out(session, d)
+
+
+def _dismissal_out(session, d: ReuseDismissal) -> ReuseDismissalOut:
+    who = session.get(User, d.dismissed_by) if d.dismissed_by else None
+    return ReuseDismissalOut.model_validate(d).model_copy(
+        update={"dismissed_by_name": who.display_name if who else None}
+    )
+
+
+@router.get(
+    "/projects/{project_id}/reuse-dismissals",
+    response_model=list[ReuseDismissalOut],
+    summary="Odrzucone sugestie kandydatów do biblioteki",
+)
+def list_dismissals(project_id: uuid.UUID, session: SessionDep, user: UserDep):
+    project = load_project(session, user, project_id, Role.viewer)
+    rows = session.scalars(
+        select(ReuseDismissal).where(ReuseDismissal.project_id == project.id).order_by(ReuseDismissal.created_at.desc())
+    )
+    return [_dismissal_out(session, d) for d in rows]
+
+
+@router.delete(
+    "/reuse-dismissals/{dismissal_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Przywróć odrzuconą sugestię",
+)
+def restore_dismissal(dismissal_id: uuid.UUID, session: SessionDep, user: UserDep):
+    d = _get_or_404(session, ReuseDismissal, dismissal_id)
+    project = load_project(session, user, d.project_id, Role.analyst)
+    audit.record(
+        session,
+        workspace_id=project.workspace_id,
+        actor=user,
+        action="reuse.restored",
+        entity_type="project",
+        entity_id=project.id,
+        summary=f"Przywrócono sugestię ({d.summary})",
+    )
+    session.delete(d)

@@ -11,7 +11,7 @@ const ACTION: Partial<Record<Schemas["ArtifactStatus"], string>> = {
   approved: "Zatwierdź",
   handed_over: "Przekazana do realizacji",
   on_hold: "Wstrzymaj",
-  cancelled: "Anuluj",
+  cancelled: "Anuluj storkę",
   draft: "Cofnij do szkicu",
   active: "Obowiązuje",
   archived: "Wycofaj",
@@ -27,10 +27,12 @@ export function WorkflowBar({ a, onChanged }: { a: Artifact; onChanged: (msg: st
   const available = options.data?.filter((o) => o.allowed) ?? [];
   return (
     <div className="workflow" aria-label="Przepływ statusu">
-      <div className="row">
-        <span className="small muted">Status:</span>
-        <StatusChip status={a.status} />
-        <span className="spacer" />
+      <div className="wf-head">
+        <span className="row" style={{ gap: 6 }}>
+          <span className="small muted">Status:</span>
+          <StatusChip status={a.status} />
+        </span>
+        <div className="wf-actions">
         {available.map((o) => (
           <button
             key={o.status}
@@ -43,6 +45,7 @@ export function WorkflowBar({ a, onChanged }: { a: Artifact; onChanged: (msg: st
             {ACTION[o.status] ?? o.label}
           </button>
         ))}
+        </div>
       </div>
       {blocked.map((o) => (
         <p key={o.status} className="reason" style={{ margin: 0 }}>

@@ -63,7 +63,7 @@ header.top { background: var(--surface); border-bottom: 1px solid var(--rule); p
 .brand i::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 3px solid var(--brand-ink); }
 .ctx { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .field { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--mut); font-weight: 600; }
-select, input[type="text"], input[type="number"], input[type="search"], textarea {
+select, input[type="text"], input[type="email"], input[type="number"], input[type="search"], textarea {
   background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 8px; padding: 6px 10px; font-size: 15px; color: var(--ink);
 }
 select:hover, input:hover, textarea:hover { border-color: var(--brand); }
@@ -386,3 +386,37 @@ footer.foot b { color: var(--ink); }
 .graph-legend .lg i { width: 11px; height: 11px; border-radius: 50%; background: var(--tc, var(--mut)); display: inline-block; }
 .graph-legend .lg.flag i { background: transparent; border: 2px solid var(--danger); }
 .graph-legend .lg.suspect i { width: 18px; height: 0; border-radius: 0; background: none; border-top: 2px dashed var(--danger); }
+
+/* ---------- iteracja 5: odrzucanie sugestii ---------- */
+.reuse-card .row { flex-wrap: wrap; gap: 6px; }
+.reuse-dismiss { margin-top: 6px; }
+.reuse-dismissed { border-top: 1px solid var(--rule); margin-top: 10px; padding-top: 8px; }
+.dismissed-list { margin: 6px 0 0; padding-left: 18px; font-size: 14px; }
+.dismissed-list li { margin: 4px 0; }
+
+/* ---------- iteracja 5: zespół i administracja ---------- */
+.user-links { display: grid; gap: 4px; border-top: 1px solid var(--rule); padding-top: 8px; }
+.user-links a { font-weight: 600; font-size: 14px; }
+.role-help { margin: 0 0 14px; padding-left: 18px; }
+.team-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 11rem 5.5rem; gap: 10px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--rule); }
+.team-row.head { font-size: 12px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .04em; border-top: 0; }
+.team-add, .admin-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
+.team-add .field { flex: 1 1 200px; }
+.admin-ws { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; box-shadow: var(--shadow); }
+.admin-ws-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+.admin-ws-head h2 { margin: 0 0 2px; font-size: 20px; }
+.admin-project { border-top: 1px solid var(--rule); padding: 10px 0 4px; }
+.admin-process { margin: 8px 0 8px 14px; padding: 8px 12px; border-left: 3px solid var(--rule-strong); }
+.admin-steps { margin: 6px 0 8px; padding-left: 0; list-style: none; display: grid; gap: 4px; }
+.admin-steps li { display: flex; gap: 6px; align-items: center; }
+@media (max-width: 700px) {
+  .team-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .team-row > :nth-child(2) { display: none; }
+  .team-row.head { display: none; }
+}
+
+/* pasek przepływu: akcje zawsze po prawej, zawijają się w całości (uwaga 42) */
+.wf-head { display: flex; gap: 8px 12px; align-items: flex-start; justify-content: space-between; }
+.wf-head > .row { padding-top: 4px; flex: none; }
+.wf-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.h-detail .full-text { white-space: pre-wrap; }

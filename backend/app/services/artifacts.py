@@ -504,5 +504,6 @@ def add_note(session: Session, artifact: Artifact, *, actor: User, text_: str):
         entity_type="artifact",
         entity_id=artifact.id,
         summary=f"Notatka do {artifact.key}: {preview}",
+        data={"full_text": text_},
     )
     return note

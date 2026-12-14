@@ -288,6 +288,9 @@ RELATIONS = [
 ]  # fmt: skip
 
 
+ADMIN_EMAIL = "admin@bank.example.com"
+
+
 def _user(session: Session, email: str, name: str) -> User:
     u = session.scalar(select(User).where(User.email == email))
     if u is None:
@@ -300,6 +303,8 @@ def _user(session: Session, email: str, name: str) -> User:
 def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Workspace | None:
     """Zwraca nową przestrzeń albo None, jeśli istniała (wtedy tylko uzupełnia bibliotekę)."""
     existing = session.scalar(select(Workspace).where(Workspace.slug == SLUG))
+    admin = _user(session, ADMIN_EMAIL, "Administrator systemu")
+    admin.is_admin = True  # tworzy przestrzenie, projekty i procesy; nie należy do zespołu (ADR-16)
     lead = _user(session, owner_email, "Lider zespołu analityków")
     people = {code: _user(session, email, name) for code, (email, name) in ANALYSTS.items()}
     if existing:

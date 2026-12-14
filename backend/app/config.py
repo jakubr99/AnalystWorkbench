@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     auth_mode: Literal["dev", "oidc"] = "dev"
     dev_user_email: str = "analityk@example.com"
     dev_user_name: str = "Analityk (tryb deweloperski)"
+    # Adresy e-mail administratorów systemu — nadawane przy pierwszym zapytaniu (start nowej instalacji).
+    admin_emails: list[str] = []
 
     # Aktualność: na jaką głębokość propagować flagę „do przeglądu” po zmianie artefaktu.
     freshness_propagation_depth: int = 1

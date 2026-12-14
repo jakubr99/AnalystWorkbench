@@ -72,7 +72,7 @@ export const ROLE_LABEL: Record<Schemas["Role"], string> = {
   viewer: "czytelnik",
   contributor: "kontrybutor",
   analyst: "analityk",
-  owner: "właściciel",
+  owner: "lider zespołu",
 };
 
 export const ORIGIN_LABEL: Record<Schemas["Origin"], string> = {
