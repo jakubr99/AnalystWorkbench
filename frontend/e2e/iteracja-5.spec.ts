@@ -95,40 +95,7 @@ test("historia: „rozwiń” pokazuje pełną treść skróconego wpisu (uwaga 
   await shot(page, "04-historia-pelna-tresc");
 });
 
-test("administrator: przestrzeń z liderem, projekt, proces i kroki (uwaga 45)", async ({ page }) => {
-  await loginAs(page, "admin@bank.example.com");
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Administracja" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Przestrzeń Departament Kredytów Detalicznych" })).toContainText(
-    "Lider zespołu: Lider zespołu analityków",
-  );
-
-  await page.getByRole("button", { name: "+ Nowa przestrzeń" }).click();
-  const wsForm = page.getByRole("form", { name: "Nowa przestrzeń" });
-  await wsForm.getByLabel("Nazwa przestrzeni").fill("Departament Kart");
-  await wsForm.getByLabel("E-mail lidera zespołu").fill("lider.kart@bank.example.com");
-  await wsForm.getByLabel("Imię i nazwisko lidera").fill("Lider zespołu kart");
-  await wsForm.getByRole("button", { name: "Utwórz przestrzeń" }).click();
-  const ws = page.getByRole("region", { name: "Przestrzeń Departament Kart" });
-  await expect(ws).toContainText("Lider zespołu: Lider zespołu kart");
-
-  await ws.getByRole("button", { name: "+ Nowy projekt" }).click();
-  await ws.getByLabel("Klucz").fill("KART");
-  await ws.getByLabel("Nazwa projektu").fill("Karta kredytowa online");
-  await ws.getByRole("button", { name: "Utwórz projekt" }).click();
-  const project = ws.getByRole("group", { name: "Projekt KART" });
-  await project.getByRole("button", { name: "+ Nowy proces" }).click();
-  await project.getByLabel("Nazwa procesu").fill("Wniosek o kartę");
-  await project.getByLabel(/Kroki procesu/).fill("Złożenie wniosku\nDecyzja\nWeryfikacja");
-  await project.getByRole("button", { name: /Utwórz proces/ }).click();
-  const proc = project.getByRole("group", { name: "Proces Wniosek o kartę" });
-  await proc.getByRole("button", { name: "Przesuń wyżej: S3" }).click();
-  await expect(proc.locator(".admin-steps li").nth(1)).toContainText("Weryfikacja");
-  await proc.getByLabel("Nazwa nowego kroku").fill("Wydanie karty");
-  await proc.getByRole("button", { name: "+ Dodaj krok" }).click();
-  await expect(proc.locator(".admin-steps li")).toHaveCount(4);
-  await shot(page, "05-administracja");
-});
+// Scenariusz administratora (uwaga 45) zastąpił w iteracji 6 widok hierarchii — zob. iteracja-6.spec.ts.
 
 test("lider konfiguruje zespół, analityk widzi skład bez edycji (uwaga 45)", async ({ page, context }) => {
   await loginAs(page, "lider@bank.example.com");

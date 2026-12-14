@@ -67,6 +67,9 @@ class Workspace(Base):
     id: Mapped[uuid.UUID] = _pk()
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     slug: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    # Przestrzeń wycofana przez administratora (ADR-17): znika z list, zostaje w historii. Nie usuwamy fizycznie,
+    # bo dziennik audytu jest tylko do dopisywania.
+    archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
     created_at: Mapped[datetime] = _created()
 
 
@@ -108,8 +111,11 @@ class Process(Base):
     )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
+    # Lider procesu (ADR-17): w zespole przestrzeni ma rolę lidera, zmienia kroki swojego procesu.
+    lead_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     created_at: Mapped[datetime] = _created()
 
+    lead: Mapped[User | None] = relationship(lazy="joined")
     steps: Mapped[list["ProcessStep"]] = relationship(
         order_by="ProcessStep.position", cascade="all, delete-orphan", lazy="selectin"
     )

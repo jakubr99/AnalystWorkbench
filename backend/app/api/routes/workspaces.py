@@ -5,7 +5,7 @@ import uuid
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import func, select
 
-from app.api.deps import SessionDep, UserDep, require_admin, require_role, require_team_manager
+from app.api.deps import SessionDep, UserDep, _get_or_404, require_admin, require_role, require_team_manager
 from app.models import Membership, Process, Project, Role, User, Workspace
 from app.models.enums import ROLE_LABEL_PL
 from app.schemas import (
@@ -19,8 +19,9 @@ from app.schemas import (
     UserOut,
     WorkspaceCreate,
     WorkspaceOut,
+    WorkspaceUpdate,
 )
-from app.services import audit
+from app.services import audit, team
 
 router = APIRouter(tags=["Przestrzenie robocze"])
 
@@ -30,21 +31,11 @@ def me(session: SessionDep, user: UserDep):
     rows = session.execute(
         select(Workspace, Membership.role)
         .join(Membership, Membership.workspace_id == Workspace.id)
-        .where(Membership.user_id == user.id)
+        .where(Membership.user_id == user.id, Workspace.archived.is_(False))
         .order_by(Workspace.name)
     ).all()
     workspaces = [WorkspaceOut.model_validate(w).model_copy(update={"role": r}) for w, r in rows]
     return MeOut(user=UserOut.model_validate(user), workspaces=workspaces)
-
-
-def _user_by_email(session, email: str, display_name: str | None) -> User:
-    email = email.lower()
-    found = session.scalar(select(User).where(User.email == email))
-    if found is None:
-        found = User(email=email, display_name=display_name or email.split("@")[0])
-        session.add(found)
-        session.flush()
-    return found
 
 
 @router.post(
@@ -60,8 +51,10 @@ def create_workspace(body: WorkspaceCreate, session: SessionDep, user: UserDep):
     ws = Workspace(name=body.name, slug=body.slug)
     session.add(ws)
     session.flush()
-    owner = _user_by_email(session, body.owner_email, body.owner_name) if body.owner_email else user
-    session.add(Membership(workspace_id=ws.id, user_id=owner.id, role=Role.owner))
+    # Bez wskazanego lidera przestrzeń nie ma zespołu: liderów wskazuje się przy procesach (ADR-17).
+    owner = team.user_by_email(session, body.owner_email, body.owner_name) if body.owner_email else None
+    if owner is not None:
+        session.add(Membership(workspace_id=ws.id, user_id=owner.id, role=Role.owner))
     audit.record(
         session,
         workspace_id=ws.id,
@@ -69,10 +62,49 @@ def create_workspace(body: WorkspaceCreate, session: SessionDep, user: UserDep):
         action="workspace.created",
         entity_type="workspace",
         entity_id=ws.id,
-        summary=f"Utworzono przestrzeń „{ws.name}”; lider zespołu: {owner.display_name}",
+        summary=f"Utworzono przestrzeń „{ws.name}”" + (f"; lider zespołu: {owner.display_name}" if owner else ""),
     )
-    role = Role.owner if owner.id == user.id else None
+    role = Role.owner if owner is not None and owner.id == user.id else None
     return WorkspaceOut.model_validate(ws).model_copy(update={"role": role})
+
+
+@router.patch(
+    "/workspaces/{workspace_id}",
+    response_model=WorkspaceOut,
+    tags=["Administracja"],
+    summary="Zmień nazwę przestrzeni albo ją wycofaj (administrator)",
+)
+def update_workspace(workspace_id: uuid.UUID, body: WorkspaceUpdate, session: SessionDep, user: UserDep):
+    require_admin(user)
+    ws = _get_or_404(session, Workspace, workspace_id)
+    changes = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None}
+    if changes.get("archived"):
+        active = session.scalar(
+            select(func.count()).select_from(Project).where(Project.workspace_id == ws.id, Project.archived.is_(False))
+        )
+        if active:
+            raise HTTPException(status.HTTP_409_CONFLICT, "Wycofać można tylko przestrzeń bez aktywnych projektów.")
+    old_name, was_archived = ws.name, ws.archived
+    for k, v in changes.items():
+        setattr(ws, k, v)
+    parts = []
+    if "name" in changes and changes["name"] != old_name:
+        parts.append(f"nazwa „{old_name}” → „{ws.name}”")
+    if "archived" in changes:
+        parts.append("wycofana" if ws.archived else "przywrócona")
+    if parts:
+        audit.record(
+            session,
+            workspace_id=ws.id,
+            actor=user,
+            action="workspace.updated",
+            entity_type="workspace",
+            entity_id=ws.id,
+            summary=f"Przestrzeń „{ws.name}”: {', '.join(parts)}",
+            data={"name": [old_name, ws.name], "archived": [was_archived, ws.archived]},
+        )
+    m = session.get(Membership, (ws.id, user.id))
+    return WorkspaceOut.model_validate(ws).model_copy(update={"role": m.role if m else None})
 
 
 @router.get(
@@ -81,10 +113,13 @@ def create_workspace(body: WorkspaceCreate, session: SessionDep, user: UserDep):
     tags=["Administracja"],
     summary="Struktura wszystkich przestrzeni (administrator)",
 )
-def admin_workspaces(session: SessionDep, user: UserDep):
+def admin_workspaces(session: SessionDep, user: UserDep, include_archived: bool = False):
     require_admin(user)
     out = []
-    for ws in session.scalars(select(Workspace).order_by(Workspace.name)):
+    q = select(Workspace).order_by(Workspace.name)
+    if not include_archived:
+        q = q.where(Workspace.archived.is_(False))
+    for ws in session.scalars(q):
         owners = session.scalars(
             select(User)
             .join(Membership, Membership.user_id == User.id)
@@ -105,6 +140,7 @@ def admin_workspaces(session: SessionDep, user: UserDep):
                 id=ws.id,
                 name=ws.name,
                 slug=ws.slug,
+                archived=ws.archived,
                 owners=[UserOut.model_validate(o) for o in owners],
                 member_count=count or 0,
                 projects=projects,
@@ -129,14 +165,15 @@ def list_members(workspace_id: uuid.UUID, session: SessionDep, user: UserDep):
 @router.put("/workspaces/{workspace_id}/members", response_model=MemberOut, summary="Dodaj członka lub zmień rolę")
 def upsert_member(workspace_id: uuid.UUID, body: MemberAdd, session: SessionDep, user: UserDep):
     require_team_manager(session, user, workspace_id)
-    member = _user_by_email(session, body.email, body.display_name)
+    member = team.user_by_email(session, body.email, body.display_name)
     m = session.get(Membership, (workspace_id, member.id))
     if m is None:
         m = Membership(workspace_id=workspace_id, user_id=member.id, role=body.role)
         session.add(m)
     else:
         if m.role == Role.owner and body.role != Role.owner:
-            _keep_an_owner(session, workspace_id)
+            team.keep_process_leads(session, workspace_id, member.id)
+            team.keep_an_owner(session, workspace_id)
         m.role = body.role
     session.flush()
     session.refresh(m)
@@ -152,16 +189,6 @@ def upsert_member(workspace_id: uuid.UUID, body: MemberAdd, session: SessionDep,
     return m
 
 
-def _keep_an_owner(session, workspace_id: uuid.UUID) -> None:
-    owners = session.scalar(
-        select(func.count())
-        .select_from(Membership)
-        .where(Membership.workspace_id == workspace_id, Membership.role == Role.owner)
-    )
-    if owners <= 1:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Przestrzeń musi mieć co najmniej jednego lidera (właściciela).")
-
-
 @router.delete(
     "/workspaces/{workspace_id}/members/{user_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -172,8 +199,9 @@ def remove_member(workspace_id: uuid.UUID, user_id: uuid.UUID, session: SessionD
     m = session.get(Membership, (workspace_id, user_id))
     if m is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Ta osoba nie należy do zespołu.")
+    team.keep_process_leads(session, workspace_id, user_id)
     if m.role == Role.owner:
-        _keep_an_owner(session, workspace_id)
+        team.keep_an_owner(session, workspace_id)
     name = m.user.display_name
     session.delete(m)
     audit.record(

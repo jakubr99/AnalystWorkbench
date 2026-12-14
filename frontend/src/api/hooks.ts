@@ -129,8 +129,12 @@ export const useDismissals = (projectId?: string) =>
       unwrap(api.GET("/api/v1/projects/{project_id}/reuse-dismissals", { params: { path: { project_id: projectId! } } })),
   });
 
-export const useAdminWorkspaces = (enabled: boolean) =>
-  useQuery({ queryKey: ["admin-workspaces"], enabled, queryFn: () => unwrap(api.GET("/api/v1/admin/workspaces")) });
+export const useAdminWorkspaces = (enabled: boolean, includeArchived = false) =>
+  useQuery({
+    queryKey: ["admin-workspaces", includeArchived],
+    enabled,
+    queryFn: () => unwrap(api.GET("/api/v1/admin/workspaces", { params: { query: { include_archived: includeArchived } } })),
+  });
 
 export const useNotes = (id?: string) =>
   useQuery({
@@ -399,6 +403,25 @@ export function useAdminCreateWorkspace() {
   const refresh = useRefreshStructure();
   return useMutation({
     mutationFn: (body: Schemas["WorkspaceCreate"]) => unwrap(api.POST("/api/v1/workspaces", { body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useAdminUpdateWorkspace() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: ({ workspaceId, ...body }: Schemas["WorkspaceUpdate"] & { workspaceId: string }) =>
+      unwrap(api.PATCH("/api/v1/workspaces/{workspace_id}", { params: { path: { workspace_id: workspaceId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+/** Lider procesu (ADR-17): administrator lub lider zespołu; osoba trafia do zespołu przestrzeni jako lider. */
+export function useSetProcessLead() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: ({ processId, ...body }: Schemas["ProcessLeadSet"] & { processId: string }) =>
+      unwrap(api.PUT("/api/v1/processes/{process_id}/lead", { params: { path: { process_id: processId } }, body })),
     onSuccess: refresh,
   });
 }

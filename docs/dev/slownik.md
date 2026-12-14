@@ -11,6 +11,8 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Proces / krok procesu | `Process`, `ProcessStep` (`code` S1…) | proces, krok |
 | Członkostwo, rola | `Membership`, `Role` | czytelnik, kontrybutor, analityk, lider zespołu (`owner`) |
 | Administrator systemu | `User.is_admin`, `AWB_ADMIN_EMAILS`, trasa `/ustawienia` | administrator, Ustawienia |
+| Lider procesu | `Process.lead_id`, `PUT /processes/{id}/lead`, `require_process_editor` | lider procesu, „prowadzisz” (w zespole ma rolę lidera zespołu) |
+| Wycofana przestrzeń | `Workspace.archived`, `PATCH /workspaces/{id}` | „Wycofaj przestrzeń”, „pokaż wycofane”, „Przywróć” |
 | Zespół | członkowie przestrzeni, trasa `zespol` | Zespół |
 | Dziennik audytu / historia | `AuditEvent`, `services/audit.py` | Historia |
 

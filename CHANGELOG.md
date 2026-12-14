@@ -2,6 +2,14 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.7.0 — iteracja 6 (odpowiedź na przegląd iteracji 5)
+
+- Administracja: czytelna hierarchia **Przestrzeń → Projekt → Proces** — drzewo po lewej, szczegóły zaznaczonego elementu po prawej (ścieżka, lider procesu, kroki z zmianą kolejności).
+- **Lider procesu** (ADR-17): administrator lub lider zespołu wskazuje go przy procesie; osoba trafia do zespołu przestrzeni z rolą lidera zespołu. Lidera procesu nie można usunąć z zespołu ani obniżyć mu roli, dopóki prowadzi proces. Istniejące procesy dostały lidera zespołu przestrzeni.
+- Lider procesu zmienia kroki swojego procesu; w „Zespole” nowa sekcja „Procesy i ich liderzy”. Zespół i dostęp do treści zostają na poziomie przestrzeni.
+- Nowa przestrzeń powstaje bez lidera — administrator nie zostaje nim automatycznie; liderów wskazuje się przy procesach.
+- Wycofywanie przestrzeni zamiast usuwania: tylko bez aktywnych projektów, z podglądem „pokaż wycofane” i przywracaniem; zmiana nazwy przestrzeni.
+
 ## 0.6.1 — poprawki po iteracji 5 (uwagi 47–48)
 
 - Storka z kilkoma kryteriami podobnymi do tej samej reguły ma teraz jedną kartę (z wszystkimi tymi kryteriami) zamiast kilku identycznych. Identyczne karty mieszały się przy odrzucaniu: sąsiednia karta traciła przycisk „Powiąż”, a po przywróceniu i ponownym odrzuceniu formularz zostawał na ekranie z wyszarzonym przyciskiem.

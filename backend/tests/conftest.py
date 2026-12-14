@@ -73,7 +73,10 @@ def as_user(client):
 
 @pytest.fixture
 def workspace(owner):
-    return owner.post("/workspaces", 201, json={"name": "Kredyty detaliczne", "slug": "kredyty"}).json()
+    return owner.post(
+        "/workspaces", 201,
+        json={"name": "Kredyty detaliczne", "slug": "kredyty", "owner_email": "wlasciciel@bank.example.com"},
+    ).json()  # fmt: skip
 
 
 @pytest.fixture
