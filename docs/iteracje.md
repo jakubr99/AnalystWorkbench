@@ -10,7 +10,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 1 | Interfejs React na prawdziwym API: tablica procesu, szczegóły artefaktu, edycja, przegląd aktualności, wpływ zmian, historia, role; jeden obraz Docker; testy end-to-end; wdrożenie demo na Render | [#2](https://github.com/jakubr99/AnalystWorkbench/pull/2) | ✅ połączona 2026-12-07 |
 | 2 | Odpowiedź na przegląd iteracji 1: wersja systemu, wygląd i motywy, historia zmian i notatki, powiązania w interfejsie, widoki tablicy, biblioteka projektu, tworzenie artefaktów, wyodrębnianie reguł; baza demo w Neon | [#3](https://github.com/jakubr99/AnalystWorkbench/pull/3) | ✅ połączona 2026-12-08 |
 | 3 | Odpowiedź na przegląd iteracji 2: statusy storek z przepływem i kontrolą DoR, pytania do biznesu per storka, edytor z formatowaniem, tabelami i grafikami, menu użytkownika, zwarta historia, „Do aktualizacji” | [PR 4](https://github.com/jakubr99/AnalystWorkbench/pull/4) | ✅ połączona 2026-12-08 |
-| 4 | Odpowiedź na przegląd iteracji 3: mapa powiązań (w artefakcie i projektu), kandydaci do biblioteki wykrywani skryptem (ADR-15), rozdzielone dodawanie z powiązaniem ze storkami, adresaci pytań ze słownika (wielowybór), historia z „rozwiń” | [PR 5](https://github.com/jakubr99/AnalystWorkbench/pull/5) | do przeglądu |
+| 4 | Odpowiedź na przegląd iteracji 3: mapa powiązań (w artefakcie i projektu), kandydaci do biblioteki wykrywani skryptem (ADR-15), rozdzielone dodawanie z powiązaniem ze storkami, adresaci pytań ze słownika (wielowybór), historia z „rozwiń” | [PR 5](https://github.com/jakubr99/AnalystWorkbench/pull/5) | ✅ połączona 2026-12-08 |
 
 ## Backlog uwag
 
@@ -56,6 +56,13 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 36 | 2026-12-08 | Zużycie tokenów i AI Coach: kto liczy — model czy skrypt?  → liczy kod: w trybie API dokładne zużycie z odpowiedzi modelu, w trybie MCP szacunek; Coach: wskaźniki liczone skryptem, model tylko do rad | pytanie z przeglądu iteracji 3 | zaplanowana (iteracja 7) |
 | 37 | 2026-12-08 | Czy budujemy agentów? Jakie nowe skille?  → skille w potoku; warstwa narzędzi (tryb MCP = agent sterowany przez analityka); agent w trybie API jako „import pogłębiony” (ADR-15). Nowe skille: transkrypcja → propozycje, „wynieś do biblioteki”, pakiet na warsztat, AC → scenariusze testowe, komunikat o zmianie, obszary do potwierdzenia z Compliance | pytanie z przeglądu iteracji 3 | zaplanowana (iteracje 5 i 7) |
 | 38 | 2026-12-08 | Integracja z Obsidianem zamiast własnego grafu? → mapa zostaje w AWB (statusy, „do aktualizacji”, wspólne źródło prawdy); Obsidian jako jednokierunkowy eksport projektu do plików Markdown z linkami `[[R-01]]` | pytanie w trakcie iteracji 4 | nowa (backlog) |
+| 39 | 2026-12-14 | Przegląd iteracji 4: wersja na Render, adresaci pytań (wielowybór) i tworzenie elementów biblioteki z powiązaniem — przyjęte bez uwag | przegląd iteracji 4 | zrobiona (iteracja 4) |
+| 40 | 2026-12-14 | Kandydaci do biblioteki nie podpowiadają powiązania z istniejącym elementem: w kryteriach dopisano „Integracja z systemem centralnym”, a komponent C-CORE „System centralny” nie został zasugerowany. Skrypt porównuje dziś tylko z regułami i NFR, a krótkie nazwy elementów nie osiągają progu podobieństwa | przegląd iteracji 4 | nowa |
+| 41 | 2026-12-14 | Kandydatów do biblioteki trzeba móc odrzucić („to celowe, nie sugeruj więcej”) — inaczej będą się gromadzić; aplikacja musi zapamiętać odrzuconą sugestię | przegląd iteracji 4 | nowa |
+| 42 | 2026-12-14 | Edycja storki: przycisk „Anuluj” spada pod status (trzy przyciski po prawej, czwarty na dole po lewej) — przyciski mają być spójnie po prawej | przegląd iteracji 4 | nowa |
+| 43 | 2026-12-14 | Zakładka Historia: wpisy, które się nie mieszczą, nie mają „rozwiń” (w historii storki działa) | przegląd iteracji 4 | nowa |
+| 44 | 2026-12-14 | Okno tworzenia storki / elementu biblioteki zamyka się po kliknięciu obok — łatwo stracić pracę; zamykać tylko przyciskiem „Anuluj” | przegląd iteracji 4 | nowa |
+| 45 | 2026-12-14 | Brak dodawania przestrzeni, projektów i procesów (z krokami) oraz panelu zespołu: członkowie i ich role | przegląd iteracji 4 | nowa |
 
 ## Iteracja 1 — jak sprawdzić
 
