@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from
 import { getUserEmail, setUserEmail } from "../api/client";
 import {
   useArtifact,
+  useAiStatus,
   useArtifacts,
   useAuthInfo,
   useDevUsers,
@@ -11,6 +12,7 @@ import {
   useProcesses,
   useProjectQuestions,
   useProjects,
+  useProposalCount,
   useSystemInfo,
 } from "../api/hooks";
 import { formatDate, LIBRARY_TYPES, OPEN_QUESTION, ROLE_LABEL } from "../lib/labels";
@@ -135,6 +137,7 @@ function UserMenu({ role, workspaceId, projectId }: { role: ReturnType<typeof us
 
 function Footer() {
   const info = useSystemInfo();
+  const ai = useAiStatus();
   return (
     <footer className="foot">
       <div className="wrap">
@@ -142,6 +145,12 @@ function Footer() {
           <b>Analyst Workbench</b> {info.data ? `v${info.data.version}` : ""}
           {info.data?.commit && <span className="muted"> · wersja kodu {info.data.commit}</span>}
           {info.data && <span className="muted"> · uruchomiono {formatDate(info.data.started_at)}</span>}
+          {ai.data && (
+            <span className="muted" title="Dostawca modelu językowego dla operacji AI (ADR-19)">
+              {" "}
+              · {ai.data.mode_label}
+            </span>
+          )}
         </span>
         <span>
           <a href="https://github.com/jakubr99/AnalystWorkbench/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">
@@ -232,6 +241,8 @@ export function Layout() {
   const review = useArtifacts(projectId, { review_required: true });
   const library = useArtifacts(projectId, { type: LIBRARY_TYPES });
   const questions = useProjectQuestions(projectId);
+  const proposalCount = useProposalCount(projectId);
+  const pendingProposals = proposalCount.data ?? 0;
   const openQuestions = questions.data?.filter((q) => OPEN_QUESTION.includes(q.status)).length ?? 0;
   const role = useMyRole(workspaceId);
   const base = workspaceId && projectId ? `/w/${workspaceId}/p/${projectId}` : null;
@@ -249,6 +260,7 @@ export function Layout() {
     const last = pathname.split("/").filter(Boolean).pop();
     if (pathname === "/ustawienia") return "Administracja";
     if (processId) return processes.data?.find((p) => p.id === processId)?.name;
+    if (/\/zrodla\/[^/]+$/.test(pathname)) return "Źródło";
     switch (last) {
       case "biblioteka":
         return "Biblioteka";
@@ -261,6 +273,10 @@ export function Layout() {
         return review.data?.length ? `Do aktualizacji (${review.data.length})` : "Do aktualizacji";
       case "historia":
         return "Historia";
+      case "zrodla":
+        return "Źródła";
+      case "propozycje":
+        return pendingProposals > 0 ? `Propozycje (${pendingProposals})` : "Propozycje";
       case "zespol":
         return "Zespół";
     }
@@ -335,6 +351,12 @@ export function Layout() {
               {base && (
                 <NavLink to={`${base}/aktualizacja`}>
                   Do aktualizacji{review.data && review.data.length > 0 && <b>{review.data.length}</b>}
+                </NavLink>
+              )}
+              {base && <NavLink to={`${base}/zrodla`}>Źródła</NavLink>}
+              {base && (
+                <NavLink to={`${base}/propozycje`}>
+                  Propozycje{pendingProposals > 0 && <b>{pendingProposals}</b>}
                 </NavLink>
               )}
               {base && <NavLink to={`${base}/integracje`}>Integracje</NavLink>}

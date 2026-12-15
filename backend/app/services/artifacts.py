@@ -1,5 +1,6 @@
 """Logika modelu wymagań: artefakty, wersje, relacje, aktualność (podejrzane powiązania) i analiza wpływu."""
 
+import re
 import uuid
 from dataclasses import dataclass
 from enum import Enum
@@ -54,13 +55,24 @@ KEY_PREFIX = {
 }
 
 
-def next_key(session: Session, workspace_id: uuid.UUID, type_: ArtifactType) -> str:
-    """Następny wolny klucz z prefiksem typu, np. R-03 → R-04 (numeracja co najmniej dwucyfrowa)."""
-    prefix = KEY_PREFIX[type_]
-    keys = session.scalars(
-        select(Artifact.key).where(Artifact.workspace_id == workspace_id, Artifact.key.like(f"{prefix}%"))
-    ).all()
-    nums = [int(k[len(prefix) :]) for k in keys if k[len(prefix) :].isdigit()]
+def _owner_letter(user: User | None) -> str | None:
+    """Inicjał do klucza storki — jak w interfejsie (frontend/src/lib/context.ts, person)."""
+    if user is None:
+        return None
+    m = re.search(r"Analityk ([A-Z])\b", user.display_name)
+    first = user.display_name.strip()[:1].upper()
+    return m.group(1) if m else (first or None)
+
+
+def next_key(session: Session, workspace_id: uuid.UUID, type_: ArtifactType, owner: User | None = None) -> str:
+    """Następny wolny klucz, np. R-03 → R-04 (numeracja co najmniej dwucyfrowa).
+
+    Storka dostaje inicjał właściciela (A-05), jeśli przestrzeń już go używa — tak samo podpowiada interfejs.
+    """
+    keys = session.scalars(select(Artifact.key).where(Artifact.workspace_id == workspace_id)).all()
+    letter = _owner_letter(owner) if type_ == ArtifactType.story else None
+    prefix = f"{letter}-" if letter and any(k.startswith(f"{letter}-") for k in keys) else KEY_PREFIX[type_]
+    nums = [int(k[len(prefix) :]) for k in keys if k.startswith(prefix) and k[len(prefix) :].isdigit()]
     return f"{prefix}{(max(nums) if nums else 0) + 1:02d}"
 
 

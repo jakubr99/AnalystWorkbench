@@ -37,6 +37,7 @@ import { HISTORY_FILTERS, PAGE } from "../lib/history";
 import { HistoryList } from "./HistoryList";
 import { ArtifactIntegrations } from "./Integrations";
 import { LazyGraph } from "./LazyGraph";
+import { Provenance } from "./Proposals";
 import { QuestionsPanel } from "./Questions";
 import { ChangePreview } from "./ChangePreview";
 import { RichContent, RichEditor } from "./RichText";
@@ -205,6 +206,8 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
       ) : (
         <Content a={a} editable={editable} projectId={projectId ?? undefined} onExtracted={(key) => setToast(`Utworzono regułę ${key} i powiązano ją z ${a.key}.`)} onEdit={() => setEditing(true)} />
       )}
+
+      <Provenance artifactId={a.id} />
 
       <div className="subtabs" role="tablist">
         {tabs.map(([k, label, count]) => (

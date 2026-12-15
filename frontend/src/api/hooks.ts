@@ -219,7 +219,7 @@ function useRefresh() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items"].map((k) =>
+      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation"].map((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       ),
     );
@@ -725,3 +725,203 @@ export function useSimulation(projectId: string, system: System) {
   });
   return { outage, reset, remoteChange };
 }
+
+/* ------------------------------------------------ źródła, operacje AI, propozycje (iteracja 8, ADR-19/20) */
+
+export const useAiStatus = () =>
+  useQuery({ queryKey: ["ai-status"], staleTime: 60_000, queryFn: () => unwrap(api.GET("/api/v1/ai/status")) });
+
+export const useSources = (projectId?: string, archived = false) =>
+  useQuery({
+    queryKey: ["sources", projectId, archived],
+    enabled: on(projectId),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/projects/{project_id}/sources", {
+          params: { path: { project_id: projectId! }, query: { archived } },
+        }),
+      ),
+  });
+
+export const useSource = (sourceId?: string) =>
+  useQuery({
+    queryKey: ["source", sourceId],
+    enabled: on(sourceId),
+    queryFn: () => unwrap(api.GET("/api/v1/sources/{source_id}", { params: { path: { source_id: sourceId! } } })),
+  });
+
+export const useMaskedPreview = (sourceId: string | undefined, enabled: boolean) =>
+  useQuery({
+    queryKey: ["source", sourceId, "masked"],
+    enabled: on(sourceId) && enabled,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/sources/{source_id}/masked-preview", { params: { path: { source_id: sourceId! } } })),
+  });
+
+export const useExampleSources = (projectId: string | undefined, enabled: boolean) =>
+  useQuery({
+    queryKey: ["sources", projectId, "examples"],
+    enabled: on(projectId) && enabled,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/sources/examples", { params: { path: { project_id: projectId! } } })),
+  });
+
+export function useLoadExample(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ name, processId }: { name: string; processId?: string | null }) =>
+      unwrap(
+        api.POST("/api/v1/projects/{project_id}/sources/examples/{name}", {
+          params: { path: { project_id: projectId, name } },
+          body: { process_id: processId ?? null },
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["sources"] }),
+  });
+}
+
+export function useUploadSource(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ file, title, processId }: { file: File; title?: string; processId?: string | null }) => {
+      const form = new FormData();
+      form.append("file", file);
+      if (title) form.append("title", title);
+      if (processId) form.append("process_id", processId);
+      return unwrap(
+        api.POST("/api/v1/projects/{project_id}/sources", {
+          params: { path: { project_id: projectId } },
+          body: form as unknown as { file: string },
+          bodySerializer: (b) => b as unknown as FormData,
+        }),
+      );
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["sources"] }),
+  });
+}
+
+export function useAddTextSource(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["SourceTextIn"]) =>
+      unwrap(api.POST("/api/v1/projects/{project_id}/sources/text", { params: { path: { project_id: projectId } }, body })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["sources"] }),
+  });
+}
+
+export function useArchiveSource() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sourceId: string) =>
+      unwrap(api.POST("/api/v1/sources/{source_id}/archive", { params: { path: { source_id: sourceId } } })),
+    onSuccess: () => Promise.all(["sources", "source"].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+  });
+}
+
+export const useExtractionEstimate = (sourceId: string | undefined, enabled: boolean) =>
+  useQuery({
+    queryKey: ["source", sourceId, "estimate"],
+    enabled: on(sourceId) && enabled,
+    queryFn: () => unwrap(api.GET("/api/v1/sources/{source_id}/estimate", { params: { path: { source_id: sourceId! } } })),
+  });
+
+export function useStartExtraction(sourceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (confirm: boolean) =>
+      unwrap(
+        api.POST("/api/v1/sources/{source_id}/extract", {
+          params: { path: { source_id: sourceId } },
+          body: { confirm_estimate: confirm },
+        }),
+      ),
+    onSuccess: () => Promise.all(["sources", "source", "audit"].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+  });
+}
+
+const FINISHED: Schemas["AiOperationStatus"][] = ["succeeded", "failed"];
+
+/** Stan operacji AI odpytywany co 2 s, dopóki operacja trwa (ADR-20); po zakończeniu odświeża propozycje i źródła. */
+export function useAiOperation(operationId?: string) {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: ["ai-operation", operationId],
+    enabled: on(operationId),
+    refetchInterval: (query) => (query.state.data && FINISHED.includes(query.state.data.status) ? false : 2000),
+    queryFn: async () => {
+      const op = await unwrap(
+        api.GET("/api/v1/ai-operations/{operation_id}", { params: { path: { operation_id: operationId! } } }),
+      );
+      if (FINISHED.includes(op.status))
+        await Promise.all(
+          ["proposals", "proposal-count", "sources", "source", "audit"].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+        );
+      return op;
+    },
+  });
+}
+
+export type ProposalQuery = {
+  status?: Schemas["ProposalStatus"];
+  all_statuses?: boolean;
+  source_id?: string;
+  operation_id?: string;
+  type?: Schemas["ArtifactType"];
+};
+
+export const useProposals = (projectId: string | undefined, query: ProposalQuery = {}) =>
+  useQuery({
+    queryKey: ["proposals", projectId, query],
+    enabled: on(projectId),
+    placeholderData: (prev) => prev,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/proposals", { params: { path: { project_id: projectId! }, query } })),
+  });
+
+export const useProposalCount = (projectId?: string) =>
+  useQuery({
+    queryKey: ["proposal-count", projectId],
+    enabled: on(projectId),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/proposals/count", { params: { path: { project_id: projectId! } } })),
+  });
+
+export function useAcceptProposal() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, ...body }: Schemas["ProposalAcceptIn"] & { id: string }) =>
+      unwrap(api.POST("/api/v1/proposals/{proposal_id}/accept", { params: { path: { proposal_id: id } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useRejectProposal() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string | null }) =>
+      unwrap(api.POST("/api/v1/proposals/{proposal_id}/reject", { params: { path: { proposal_id: id } }, body: { reason } })),
+    onSuccess: refresh,
+  });
+}
+
+export function useDecideProposals(projectId: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (items: Schemas["ProposalDecision"][]) =>
+      unwrap(
+        api.POST("/api/v1/projects/{project_id}/proposals/decisions", {
+          params: { path: { project_id: projectId } },
+          body: { items },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export const useProvenance = (artifactId?: string) =>
+  useQuery({
+    queryKey: ["provenance", artifactId],
+    enabled: on(artifactId),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/artifacts/{artifact_id}/provenance", { params: { path: { artifact_id: artifactId! } } })),
+  });

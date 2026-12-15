@@ -1,0 +1,585 @@
+import { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import type { Proposal, Schemas } from "../api/client";
+import {
+  useAcceptProposal,
+  useArtifacts,
+  useDecideProposals,
+  useProcesses,
+  useProposals,
+  useProvenance,
+  useRejectProposal,
+  type ProposalQuery,
+} from "../api/hooks";
+import { wordDiff } from "../lib/diff";
+import {
+  formatClock,
+  formatCost,
+  formatTokens,
+  SOURCE_KIND_LABEL,
+  formatDate,
+  pluralPl,
+  PROPOSAL_KIND_LABEL,
+  PROPOSAL_STATUS_LABEL,
+  PROPOSAL_STATUS_TONE,
+  REJECT_REASONS,
+  TYPE_LABEL,
+} from "../lib/labels";
+import { useOpenArtifact } from "../lib/navigation";
+import { confirmDiscard } from "../lib/unsaved";
+import { TypePill } from "./Avatar";
+
+type Question = { text?: string; addressees?: string[]; priority?: string };
+type Payload = {
+  title?: string;
+  body?: string | null;
+  acceptance_criteria?: string[];
+  rationale?: string;
+  question?: Question;
+  similar_to?: { id: string; key: string; title: string };
+};
+type Step = { id: string; label: string };
+
+const payloadOf = (p: Proposal) => p.payload as Payload;
+
+/** Kolejność zbiorczej akceptacji: najpierw nowe elementy (storki), potem aktualizacje, na końcu pytania do nich. */
+const ORDER: Record<Schemas["ProposalKind"], number> = { new_artifact: 0, update_artifact: 1, new_question: 2 };
+
+const PRIORITY_LABEL: Record<string, string> = { krytyczny: "krytyczny", wysoki: "wysoki", sredni: "średni", niski: "niski" };
+
+/** Odnośnik do fragmentu źródła (F-012) — strona źródła przewija do niego i go podświetla. */
+function fragmentLink(workspaceId: string, projectId: string, sourceId: string, seq: number) {
+  return `/w/${workspaceId}/p/${projectId}/zrodla/${sourceId}#F-${String(seq).padStart(3, "0")}`;
+}
+
+/** Cytaty, na których opiera się propozycja (zweryfikowane skryptem z treścią źródła). */
+export function Citations({ citations, sourceId }: { citations: Schemas["CitationOut"][]; sourceId: string | null }) {
+  const { workspaceId, projectId } = useParams();
+  if (!citations.length) return null;
+  return (
+    <div className="citations">
+      {citations.map((c, i) => (
+        <blockquote key={i}>
+          „{c.quote}”
+          <span className="small muted">
+            {" "}
+            —{" "}
+            {sourceId && workspaceId && projectId ? (
+              <Link to={fragmentLink(workspaceId, projectId, sourceId, c.seq)}>F-{String(c.seq).padStart(3, "0")}</Link>
+            ) : (
+              `F-${String(c.seq).padStart(3, "0")}`
+            )}
+            {c.start_ms != null && ` · ${formatClock(c.start_ms)}`}
+            {c.speaker && ` · ${c.speaker}`}
+          </span>
+        </blockquote>
+      ))}
+    </div>
+  );
+}
+
+function confidenceLabel(c?: number | null) {
+  if (c == null) return null;
+  const pct = Math.round(c * 100);
+  const tone = c >= 0.75 ? "ok" : c >= 0.5 ? "" : "warn";
+  return (
+    <span className={`chip ${tone}`} title="Pewność modelu — szacunek, nie gwarancja">
+      pewność {pct}%
+    </span>
+  );
+}
+
+const asText = (title?: string, body?: string | null, ac?: string[]) =>
+  [title, body, ...(ac ?? []).map((x) => `• ${x}`)].filter(Boolean).join("\n");
+
+/** Różnica: bieżąca treść elementu → treść zaproponowana przez model. */
+function UpdateDiff({ p }: { p: Proposal }) {
+  const t = p.target;
+  if (!t) return null;
+  const pl = payloadOf(p);
+  const parts = wordDiff(
+    asText(t.title, t.body, t.acceptance_criteria),
+    asText(pl.title ?? t.title, pl.body ?? t.body, pl.acceptance_criteria?.length ? pl.acceptance_criteria : t.acceptance_criteria),
+  );
+  return (
+    <p className="diff-text" aria-label={`Proponowana zmiana ${t.key}`}>
+      {parts.map((x, i) =>
+        x.kind === "same" ? <span key={i}>{x.text} </span> : x.kind === "del" ? <del key={i}>{x.text} </del> : <ins key={i}>{x.text} </ins>,
+      )}
+    </p>
+  );
+}
+
+type CardProps = {
+  p: Proposal;
+  steps: Step[];
+  editable: boolean;
+  selected: boolean;
+  onToggle: () => void;
+  onDone: (msg: string) => void;
+  showSource: boolean;
+};
+
+export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, showSource }: CardProps) {
+  const { workspaceId, projectId } = useParams();
+  const open = useOpenArtifact();
+  const accept = useAcceptProposal();
+  const reject = useRejectProposal();
+  const [stepId, setStepId] = useState(p.step_id ?? "");
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState(REJECT_REASONS[0]);
+  const [other, setOther] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const pl = payloadOf(p);
+  const pending = p.status === "pending";
+  const isStory = p.kind === "new_artifact" && p.artifact_type === "story";
+  const title = pl.title ?? pl.question?.text ?? p.ref;
+
+  const doAccept = (body: Omit<Schemas["ProposalAcceptIn"], "id"> = {}) => {
+    setError(null);
+    // mutateAsync: karta znika z listy po odświeżeniu, a wynik ma trafić do komunikatu listy (onDone).
+    accept
+      .mutateAsync({ id: p.id, step_id: isStory && stepId ? stepId : null, ...body })
+      .then((r) =>
+        onDone(
+          r.status === "superseded"
+            ? `Propozycja „${title}” jest nieaktualna — ${r.target?.key ?? "element"} zmienił się od chwili ekstrakcji. Nic nie zapisano.`
+            : `Zaakceptowano: ${r.result_artifact_key ?? title}.`,
+        ),
+      )
+      .catch((e: Error) => setError(e.message));
+  };
+  const doReject = () => {
+    const r = reason === "inny" ? other.trim() : reason;
+    reject
+      .mutateAsync({ id: p.id, reason: r || null })
+      .then(() => onDone(`Odrzucono propozycję „${title}”.`))
+      .catch((e: Error) => setError(e.message));
+  };
+
+  return (
+    <article className={`proposal ${pending ? "" : "decided"}`} aria-label={`Propozycja ${p.ref}: ${title}`}>
+      <header className="proposal-head">
+        {editable && pending && <input type="checkbox" aria-label={`Zaznacz propozycję ${p.ref}`} checked={selected} onChange={onToggle} />}
+        <span className="chip ai" title="Propozycja wygenerowana przez model językowy">AI</span>
+        <span className="chip">{PROPOSAL_KIND_LABEL[p.kind]}</span>
+        {p.artifact_type && <TypePill type={p.artifact_type} label={TYPE_LABEL[p.artifact_type]} />}
+        {p.kind === "new_question" && <TypePill type="question" label="Pytanie" />}
+        <b className="proposal-title">{title}</b>
+        {confidenceLabel(p.confidence)}
+        {!pending && <span className={`chip ${PROPOSAL_STATUS_TONE[p.status]}`}>{PROPOSAL_STATUS_LABEL[p.status]}</span>}
+      </header>
+
+      {showSource && p.source_title && p.source_id && workspaceId && projectId && (
+        <p className="small muted" style={{ margin: "2px 0 6px" }}>
+          Źródło: <Link to={`/w/${workspaceId}/p/${projectId}/zrodla/${p.source_id}`}>{p.source_title}</Link>
+        </p>
+      )}
+
+      {pl.similar_to && pending && (
+        <div className="notice" role="note">
+          Podobny element już istnieje:{" "}
+          <button className="btn link" onClick={() => open(pl.similar_to!.id)}>
+            {pl.similar_to.key} · {pl.similar_to.title}
+          </button>
+          . Sprawdź, czy to nie duplikat — wtedy odrzuć z powodem „duplikat”.
+        </div>
+      )}
+
+      {p.kind === "update_artifact" && p.target ? (
+        <>
+          <p className="small" style={{ margin: "4px 0" }}>
+            Dotyczy:{" "}
+            <button className="btn link" onClick={() => open(p.target!.id)}>
+              {p.target.key} · {p.target.title}
+            </button>{" "}
+            <span className="muted">(wersja {p.target_version} w chwili ekstrakcji)</span>
+          </p>
+          {p.target.changed_since && pending && (
+            <div className="notice" role="note">
+              {p.target.key} zmienił się po ekstrakcji (teraz wersja {p.target.version}). Akceptacja niczego nie nadpisze — propozycja
+              zostanie oznaczona jako nieaktualna.
+            </div>
+          )}
+          <UpdateDiff p={p} />
+        </>
+      ) : (
+        <>
+          {pl.body && <p className="proposal-body">{pl.body}</p>}
+          {!!pl.acceptance_criteria?.length && (
+            <ul className="small proposal-ac" aria-label="Kryteria akceptacji">
+              {pl.acceptance_criteria.map((x, i) => (
+                <li key={i}>{x}</li>
+              ))}
+            </ul>
+          )}
+          {pl.question && (
+            <p className="small">
+              {pl.question.addressees?.length ? <>Do: {pl.question.addressees.join(", ")} · </> : null}
+              priorytet {PRIORITY_LABEL[pl.question.priority ?? "sredni"] ?? pl.question.priority}
+              {p.story_ref && <> · do {/^N-\d+$/.test(p.story_ref) ? "proponowanej storki" : "storki"} {p.story_ref}</>}
+            </p>
+          )}
+        </>
+      )}
+
+      {pl.rationale && (
+        <p className="small muted">
+          <b>Uzasadnienie modelu:</b> {pl.rationale}
+        </p>
+      )}
+      <Citations citations={p.citations} sourceId={p.source_id} />
+
+      {pending && editable && isStory && (
+        <label className="field small" style={{ maxWidth: 420 }}>
+          Krok procesu
+          <select value={stepId} onChange={(e) => setStepId(e.target.value)} aria-label={`Krok procesu dla ${p.ref}`}>
+            <option value="">— bez kroku —</option>
+            {steps.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {error && <p className="error">{error}</p>}
+
+      {pending && editable && !rejecting && (
+        <div className="row proposal-actions">
+          <button className="btn sm pri" disabled={accept.isPending} onClick={() => doAccept()}>
+            Akceptuj
+          </button>
+          <button className="btn sm" onClick={() => setEditing(true)}>
+            Popraw i akceptuj
+          </button>
+          <button className="btn sm danger" onClick={() => setRejecting(true)}>
+            Odrzuć
+          </button>
+        </div>
+      )}
+      {pending && editable && rejecting && (
+        <div className="row proposal-actions" role="group" aria-label="Odrzucenie propozycji">
+          <select value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Powód odrzucenia">
+            {REJECT_REASONS.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+            <option value="inny">inny…</option>
+          </select>
+          {reason === "inny" && (
+            <input type="text" aria-label="Inny powód" placeholder="Opisz powód" value={other} onChange={(e) => setOther(e.target.value)} />
+          )}
+          <button className="btn sm danger-fill" disabled={reject.isPending} onClick={doReject}>
+            Odrzuć propozycję
+          </button>
+          <button className="btn sm" onClick={() => setRejecting(false)}>
+            Anuluj
+          </button>
+        </div>
+      )}
+
+      {!pending && (
+        <p className="small muted">
+          {p.decided_by_name && <>{p.decided_by_name}, </>}
+          {p.decided_at && formatDate(p.decided_at)}
+          {p.decision_note && <> · {p.decision_note}</>}
+          {p.result_artifact_id && p.result_artifact_key && (
+            <>
+              {" "}
+              ·{" "}
+              <button className="btn link" onClick={() => open(p.result_artifact_id!)}>
+                {p.result_artifact_key}
+              </button>
+            </>
+          )}
+        </p>
+      )}
+
+      {editing && (
+        <EditProposalDialog
+          p={p}
+          steps={steps}
+          stepId={stepId}
+          pending={accept.isPending}
+          error={accept.isError ? accept.error.message : null}
+          onCancel={() => setEditing(false)}
+          onSave={(body) => doAccept(body)}
+        />
+      )}
+    </article>
+  );
+}
+
+/** „Popraw i akceptuj”: szerokie okno, zamykane tylko przyciskiem (nie kliknięciem w tło) — żeby nie stracić poprawek. */
+function EditProposalDialog({
+  p,
+  steps,
+  stepId: initialStep,
+  pending,
+  error,
+  onCancel,
+  onSave,
+}: {
+  p: Proposal;
+  steps: Step[];
+  stepId: string;
+  pending: boolean;
+  error: string | null;
+  onCancel: () => void;
+  onSave: (body: Omit<Schemas["ProposalAcceptIn"], "id">) => void;
+}) {
+  const { projectId } = useParams();
+  const pl = payloadOf(p);
+  const isQuestion = p.kind === "new_question";
+  const isStory = p.artifact_type === "story" || (p.kind === "update_artifact" && p.target?.type === "story");
+  const stories = useArtifacts(isQuestion ? projectId : undefined, { type: ["story"] });
+  const [title, setTitle] = useState(pl.title ?? "");
+  const [body, setBody] = useState(pl.body ?? "");
+  const [ac, setAc] = useState((pl.acceptance_criteria ?? []).join("\n"));
+  const [question, setQuestion] = useState(pl.question?.text ?? "");
+  const [stepId, setStepId] = useState(initialStep);
+  const [storyId, setStoryId] = useState("");
+  const dirty =
+    title !== (pl.title ?? "") ||
+    body !== (pl.body ?? "") ||
+    ac !== (pl.acceptance_criteria ?? []).join("\n") ||
+    question !== (pl.question?.text ?? "") ||
+    storyId !== "";
+  const cancel = async () => {
+    if (await confirmDiscard(dirty)) onCancel();
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") void cancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  return (
+    <div className="modal-bg">
+      <div className="modal wide" role="dialog" aria-modal="true" aria-label="Popraw propozycję">
+        <h2>Popraw i akceptuj</h2>
+        <p className="muted small" style={{ marginTop: 0 }}>
+          Zmień treść zaproponowaną przez model. Po zapisie element powstaje (albo zmienia się) z Twoją poprawką, a w historii
+          zostaje ślad, że pochodzi z propozycji AI.
+        </p>
+        <form
+          className="form"
+          data-dirty={dirty}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const lines = ac.split("\n").map((l) => l.trim()).filter(Boolean);
+            onSave({
+              payload: isQuestion
+                ? { question: { text: question.trim() } }
+                : { title: title.trim(), body: body.trim() || null, acceptance_criteria: isStory ? lines : null },
+              step_id: p.kind === "new_artifact" && isStory && stepId ? stepId : null,
+              story_id: isQuestion && storyId ? storyId : null,
+            });
+          }}
+        >
+          {isQuestion ? (
+            <>
+              <label>
+                Treść pytania
+                <textarea rows={4} value={question} onChange={(e) => setQuestion(e.target.value)} required autoFocus />
+              </label>
+              <label>
+                Storka, do której należy pytanie
+                <select value={storyId} onChange={(e) => setStoryId(e.target.value)}>
+                  <option value="">{p.story_ref ? `storka ${p.story_ref} (z propozycji)` : "— wybierz storkę —"}</option>
+                  {(stories.data ?? []).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.key} · {s.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          ) : (
+            <>
+              <label>
+                Tytuł
+                <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />
+              </label>
+              <label>
+                {isStory ? "Treść (Jako… chcę… aby…)" : "Opis"}
+                <textarea rows={6} value={body} onChange={(e) => setBody(e.target.value)} />
+              </label>
+              {isStory && (
+                <label>
+                  Kryteria akceptacji (jedno w linii)
+                  <textarea rows={5} value={ac} onChange={(e) => setAc(e.target.value)} />
+                </label>
+              )}
+              {p.kind === "new_artifact" && isStory && (
+                <label>
+                  Krok procesu
+                  <select value={stepId} onChange={(e) => setStepId(e.target.value)}>
+                    <option value="">— bez kroku —</option>
+                    {steps.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </>
+          )}
+          <Citations citations={p.citations} sourceId={null} />
+          {error && <p className="error">{error}</p>}
+          <div className="row">
+            <button className="btn pri" disabled={pending || (isQuestion ? question.trim().length < 3 : !title.trim())}>
+              Zapisz i akceptuj
+            </button>
+            <button type="button" className="btn" onClick={() => void cancel()}>
+              Anuluj
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/** Lista propozycji z zaznaczaniem i decyzjami zbiorczymi (skrzynka i strona źródła). */
+export function ProposalList({
+  projectId,
+  query,
+  editable,
+  showSource = true,
+  empty,
+}: {
+  projectId: string;
+  query: ProposalQuery;
+  editable: boolean;
+  showSource?: boolean;
+  empty: string;
+}) {
+  const list = useProposals(projectId, query);
+  const processes = useProcesses(projectId);
+  const decide = useDecideProposals(projectId);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [reason, setReason] = useState(REJECT_REASONS[0]);
+  const [message, setMessage] = useState<string | null>(null);
+  const steps = useMemo<Step[]>(
+    () =>
+      (processes.data ?? []).flatMap((proc) =>
+        proc.steps.map((s) => ({ id: s.id, label: `${s.code} · ${s.name}${(processes.data?.length ?? 0) > 1 ? ` (${proc.name})` : ""}` })),
+      ),
+    [processes.data],
+  );
+  if (list.isPending) return <p className="muted">Ładowanie…</p>;
+  if (list.isError) return <p className="error">{list.error.message}</p>;
+  const pending = list.data.filter((p) => p.status === "pending");
+  const chosen = picked.filter((id) => pending.some((p) => p.id === id));
+  const toggle = (id: string) => setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
+  const bulk = (action: "accept" | "reject") => {
+    const items = pending
+      .filter((p) => chosen.includes(p.id))
+      .sort((a, b) => ORDER[a.kind] - ORDER[b.kind])
+      .map((p) => ({ id: p.id, action, reason: action === "reject" ? reason : null }));
+    setMessage(null);
+    decide.mutate(items, {
+      onSuccess: (done) => {
+        setPicked([]);
+        const superseded = done.filter((d) => d.status === "superseded").length;
+        const n = done.length - superseded;
+        setMessage(
+          `${action === "accept" ? "Zaakceptowano" : "Odrzucono"}: ${n} ${pluralPl(n, "propozycję", "propozycje", "propozycji")}` +
+            (superseded ? `; ${superseded} nieaktualne (element zmienił się po ekstrakcji).` : "."),
+        );
+      },
+    });
+  };
+  return (
+    <>
+      {message && (
+        <div className="notice g" role="status">
+          {message}
+        </div>
+      )}
+      {editable && pending.length > 0 && (
+        <div className="filters">
+          <button className="btn sm" onClick={() => setPicked(chosen.length === pending.length ? [] : pending.map((p) => p.id))}>
+            {chosen.length === pending.length ? "Odznacz wszystkie" : "Zaznacz wszystkie"}
+          </button>
+          <button className="btn sm pri" disabled={!chosen.length || decide.isPending} onClick={() => bulk("accept")}>
+            Akceptuj zaznaczone{chosen.length ? ` (${chosen.length})` : ""}
+          </button>
+          <select value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Powód zbiorczego odrzucenia">
+            {REJECT_REASONS.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+          <button className="btn sm danger" disabled={!chosen.length || decide.isPending} onClick={() => bulk("reject")}>
+            Odrzuć zaznaczone{chosen.length ? ` (${chosen.length})` : ""}
+          </button>
+        </div>
+      )}
+      {decide.isError && <p className="error">{decide.error.message}</p>}
+      {list.data.length === 0 && <div className="empty">{empty}</div>}
+      {list.data.map((p) => (
+        <ProposalCard
+          key={p.id}
+          p={p}
+          steps={steps}
+          editable={editable}
+          selected={chosen.includes(p.id)}
+          onToggle={() => toggle(p.id)}
+          onDone={setMessage}
+          showSource={showSource}
+        />
+      ))}
+    </>
+  );
+}
+
+/** Pochodzenie elementu w panelu: które wersje powstały z propozycji AI, z jakiego źródła i cytatu, jakim modelem i kosztem. */
+export function Provenance({ artifactId }: { artifactId: string }) {
+  const prov = useProvenance(artifactId);
+  const { workspaceId, projectId } = useParams();
+  if (!prov.data?.length) return null;
+  return (
+    <section className="provenance" aria-label="Pochodzenie z AI">
+      <h3>
+        <span className="chip ai">AI</span> Pochodzenie
+      </h3>
+      {prov.data.map((v) => {
+        const op = v.operation;
+        const tokens = (op.input_tokens ?? 0) + (op.output_tokens ?? 0);
+        return (
+          <div key={v.version} className="prov-item">
+            <p className="small" style={{ margin: 0 }}>
+              <b>Wersja {v.version}</b> — {v.proposal_kind === "update_artifact" ? "zmiana" : "utworzono"} z propozycji AI (
+              {PROPOSAL_STATUS_LABEL[v.proposal_status]}
+              {v.decided_by_name && `: ${v.decided_by_name}`}
+              {v.decided_at && `, ${formatDate(v.decided_at)}`})
+            </p>
+            {v.source_title && (
+              <p className="small" style={{ margin: "2px 0" }}>
+                Źródło:{" "}
+                {v.source_id && workspaceId && projectId ? (
+                  <Link to={`/w/${workspaceId}/p/${projectId}/zrodla/${v.source_id}`}>{v.source_title}</Link>
+                ) : (
+                  v.source_title
+                )}
+                {v.source_kind && <span className="muted"> ({SOURCE_KIND_LABEL[v.source_kind]})</span>}
+              </p>
+            )}
+            <Citations citations={v.citations} sourceId={v.source_id} />
+            {v.rationale && <p className="small muted" style={{ margin: "2px 0" }}>Uzasadnienie modelu: {v.rationale}</p>}
+            <p className="small muted" style={{ margin: "2px 0 0" }}>
+              {op.model ?? op.provider} · skill {op.skill}
+              {op.skill_version && ` (${op.skill_version})`} · {formatTokens(tokens)} tokenów · {formatCost(op.cost)}
+              {v.confidence != null && ` · pewność ${Math.round(v.confidence * 100)}%`}
+            </p>
+          </div>
+        );
+      })}
+    </section>
+  );
+}

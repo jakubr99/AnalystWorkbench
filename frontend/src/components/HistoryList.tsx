@@ -78,6 +78,11 @@ function Row({ e, members }: { e: AuditEvent; members?: Member[] }) {
       <span className="who" title={ORIGIN_LABEL[e.actor_type]}>
         {e.actor_id ? <Avatar members={members} userId={e.actor_id} /> : <span className={`h-kind ${e.actor_type}`} />}
         {e.actor_name ?? ORIGIN_LABEL[e.actor_type]}
+        {e.actor_type === "ai" && e.actor_id && (
+          <span className="chip ai" title="Zmiana z propozycji AI zaakceptowanej przez tę osobę">
+            AI
+          </span>
+        )}
       </span>
       <span className="sum" ref={sumRef}>
         {open && full ? full : e.summary}

@@ -332,7 +332,8 @@ def test_ekstrakcja_z_nagrania_i_decyzje(demo):
 
     # Akceptacja storki → na tablicy z pochodzeniem AI.
     accepted = analyst.post(f"/proposals/{story['id']}/accept", 200).json()
-    assert accepted["status"] == "accepted" and accepted["result_artifact_key"] == "S-01"
+    # Klucz z inicjałem właściciela (A-05), jak podpowiada interfejs.
+    assert accepted["status"] == "accepted" and accepted["result_artifact_key"] == "A-05"
     created = analyst.get(f"/artifacts/{accepted['result_artifact_id']}", 200).json()
     assert created["step_id"] == next(s["id"] for s in process["steps"] if s["code"] == "S1")
     assert (
