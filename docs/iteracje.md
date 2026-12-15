@@ -186,6 +186,6 @@ Poza zakresem (backlog): 1 — pełnoekranowy kreator storki (iteracja 9), 11 �
 - 12 — porównanie w „Wymagają uwagi”: formatowanie zachowane, różnice podświetlone kolorem (diff słów, `frontend/src/lib/wordDiff.ts`).
 - 13 — porównanie stron z Confluence: tabele i inne elementy renderowane, nie spłaszczane do tekstu (niewydane); kolorowanie różnic wewnątrz struktury (`htmlDiff` w `wordDiff.ts`). Test: `e2e/zz-porownanie.spec.ts`. Wersja bez podbicia (niewydane).
 
-## Przewodnik biznesowy (uwaga 11 do 0.8.2)
+## Przewodnik — dokumentacja rozwiązania (uwaga 11 do 0.8.2)
 
-Jak sprawdzić: w stopce kliknij „Przewodnik”. Zmień rolę w sekcji 2, zaznacz „Tryb prowadzącego” (pojawia się sekcja 5), w scenariuszu kliknij „Otwórz demo jako…”. Treść w `frontend/src/guide/content.ts`; zrzuty w `docs/zrzuty/przewodnik/`, test `frontend/e2e/przewodnik.spec.ts`. Treść przewodnika trzeba aktualizować razem ze zmianą funkcji, której dotyczy.
+Jak sprawdzić: w stopce kliknij „Przewodnik” i przejrzyj 11 rozdziałów (spis po lewej): od celu i problemu, przez moduły ze zrzutami, role, architekturę, model danych, AI i bezpieczeństwo, ADR, testy, po iteracje i słownik. Pierwsza wersja (z trybem prowadzącego i scenariuszami do odhaczania) została zastąpiona po uwadze, że „prowadzący” to osoba oceniająca projekt. Treść w `frontend/src/guide/content.ts`, zrzuty w `docs/zrzuty/przewodnik/`, test `frontend/e2e/przewodnik.spec.ts`. Aktualizuje ją `dokumentalista` razem ze zmianą funkcji, ADR lub iteracji.

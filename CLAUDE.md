@@ -16,6 +16,7 @@ Ten plik jest krótki celowo: zasady, których nie wolno złamać, i mapa, gdzie
 | `docs/dev/slownik.md` | Nazwy: pojęcie domenowe po polsku ↔ nazwa w kodzie ↔ etykieta w interfejsie |
 | `docs/analyst-workbench.md` | Dokument do oddania: wizja, moduły M0–M10, ADR, plan (sekcja 11). Opisuje też stan **docelowy** — faktyczny stan kodu jest w `docs/dev/` |
 | `docs/iteracje.md` | Przebieg iteracji i backlog uwag użytkownika |
+| `frontend/src/guide/content.ts` | Treść przewodnika (dokumentacji biznesowej i projektowej, `/przewodnik`) dla osób oceniających projekt. **Aktualizuj przy każdej zmianie funkcji, decyzji (ADR) lub iteracji** — robi to `dokumentalista` |
 | `docs/plan/` | Plany i projekty techniczne kolejnych iteracji (propozycje do przeglądu) — czytać przed rozpoczęciem iteracji |
 
 ## Zasady pracy
@@ -57,6 +58,7 @@ Szczegóły kroków w `docs/dev/architektura.md`. Miejsca, które **muszą zmien
 - [ ] Ekran w `frontend/src/pages/` lub komponent w `components/`, trasa w `App.tsx`; teksty po polsku.
 - [ ] Testy: backend (`backend/tests/`), scenariusz e2e (`frontend/e2e/iteracja-N.spec.ts`) i zrzuty w `docs/zrzuty/iteracja-N/`.
 - [ ] Dane przykładowe (`seed/kredyt.py`), jeśli funkcja ma być widoczna od razu w demo.
+- [ ] Przewodnik w aplikacji (`/przewodnik`, treść w `frontend/src/guide/content.ts`): zaktualizuj moduły, role, ADR, iteracje i plan, gdy zmienia się funkcja, decyzja (ADR) lub iteracja
 - [ ] Dokumenty: `docs/dev/*` (gdy zmienia się model, API lub konwencja), `CHANGELOG.md`, `docs/iteracje.md`, sekcja 11 dokumentu głównego.
 - [ ] Nowa iteracja → wersja w 3 miejscach: `backend/pyproject.toml`, `backend/app/__init__.py`, `frontend/package.json` (+ `uv lock`, `npm install --package-lock-only`).
 
@@ -66,7 +68,7 @@ Szczegóły kroków w `docs/dev/architektura.md`. Miejsca, które **muszą zmien
 |---|---|---|
 | `weryfikator` | haiku | Przed PR do przeglądu: wszystkie testy, build, e2e, Docker → lista błędów. Nie poprawia kodu |
 | `recenzent-spojnosci` | opus | Przed PR i po zmianie modelu/API: diff względem niezmienników i listy kontrolnej. Tylko czyta |
-| `dokumentalista` | sonnet | Koniec iteracji, uwagi z przeglądu, zmiana modelu/API: `iteracje.md`, CHANGELOG, sekcja 11, `docs/dev`. Tylko pliki `.md` |
+| `dokumentalista` | sonnet | Koniec iteracji, uwagi z przeglądu, zmiana modelu/API: `iteracje.md`, CHANGELOG, sekcja 11, `docs/dev`. Pliki `.md` i treść przewodnika (`frontend/src/guide/`) |
 
 W raporcie dla użytkownika (wiadomość, opis PR) zawsze napisz, którzy agenci pracowali i z jakim wynikiem. Nowego agenta dodaj dopiero po akceptacji propozycji (z uzasadnieniem) przez użytkownika.
 

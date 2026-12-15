@@ -1,318 +1,162 @@
-/** Treść przewodnika biznesowego (/przewodnik). Stan wg wersji 0.8.x; zmieniaj razem z funkcją, której dotyczy. */
+/** Treść dokumentacji (/przewodnik). Stan wg wersji 0.9.0; zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
 
-export interface Section {
-  id: string;
-  title: string;
-  presenterOnly?: boolean;
-}
-
-export const SECTIONS: Section[] = [
-  { id: "po-co", title: "1. Po co AWB" },
-  { id: "role", title: "2. Role i uprawnienia" },
-  { id: "moduly", title: "3. Moduły krok po kroku" },
-  { id: "scenariusze", title: "4. Scenariusze do przeklikania" },
-  { id: "prowadzacy", title: "5. Przewodnik prowadzącego", presenterOnly: true },
-  { id: "slownik", title: "6. Słownik i status prac" },
+export const SECTIONS = [
+  { id: "cel", title: "1. Cel i problem" },
+  { id: "koncepcja", title: "2. Koncepcja" },
+  { id: "moduly", title: "3. Moduły" },
+  { id: "role", title: "4. Role i uprawnienia" },
+  { id: "architektura", title: "5. Architektura" },
+  { id: "dane", title: "6. Model danych" },
+  { id: "ai", title: "7. AI i bezpieczeństwo" },
+  { id: "adr", title: "8. Decyzje (ADR)" },
+  { id: "jakosc", title: "9. Jakość i testy" },
+  { id: "iteracje", title: "10. Iteracje i plan" },
+  { id: "slownik", title: "11. Słownik" },
 ];
 
-export const PRINCIPLES = [
-  {
-    title: "Aktualność",
-    text: "Storka nie może po cichu się zdezaktualizować. Gdy zmienia się reguła lub pojęcie, wszystko, co od niego zależy, trafia na listę „Do aktualizacji”.",
-  },
-  {
-    title: "Spójność",
-    text: "Analitycy opisują wspólny proces. Reguły i pojęcia żyją w bibliotece projektu i są powiązane ze storkami, zamiast być kopiowane do każdej z nich.",
-  },
-  {
-    title: "Człowiek decyduje",
-    text: "Narzędzie wykrywa luki, podpowiada i pilnuje procesu. Zmianę treści i zatwierdzenie zawsze wykonuje człowiek. Najpierw skrypt, model językowy tylko tam, gdzie potrzebny jest język lub ocena.",
-  },
+export const PROBLEMS: [string, string, string][] = [
+  ["P1", "Luki w pytaniach do biznesu", "Brakujące scenariusze wyjątków i aspekty regulacyjne wychodzą na jaw dopiero w developmencie lub testach — rework i opóźnienia."],
+  ["P2", "Dezaktualizacja storek", "Reguły i procesy się zmieniają, storki nie — zespół implementuje i testuje według nieaktualnej specyfikacji."],
+  ["P3", "Zła kolejność realizacji", "Storki planowane bez uwzględnienia procesu i zależności — blokady w sprincie, obejścia, dług techniczny."],
+  ["P4", "Obszar rozbity między analitków", "Ten sam obszar (np. limity, zgody) opisany różnym językiem — duplikaty i sprzeczne reguły wychodzące na integracji."],
+  ["P5", "Ręczne przepisywanie ustaleń", "Warsztaty i spotkania trzeba ręcznie zamieniać na storki — czasochłonne, tracone są informacje."],
+  ["P6", "Nieprzejrzyste użycie AI", "Analitycy używają AI ad hoc — bez wiedzy o kosztach, skuteczności i bez wspólnego kontekstu projektu."],
 ];
 
-export interface Role {
-  id: string;
-  name: string;
-  email?: string;
-  who: string;
-  can: string[];
-  cannot: string[];
-}
+export const KPIS: [string, string, string][] = [
+  ["Czas od warsztatu do backlogu", "Mediana czasu od zasilenia materiału do zatwierdzonych storek", "−50%"],
+  ["Mniej luk w wymaganiach", "Pytania wykryte przed sprintem vs w trakcie", "≥ 3:1"],
+  ["Aktualne wymagania", "% storek „do przeglądu” dłużej niż 5 dni roboczych", "< 5%"],
+  ["Poprawna kolejność", "Storki w sprincie z niezrealizowanymi zależnościami", "→ 0"],
+  ["Kontrolowane użycie AI", "Koszt AI na zatwierdzony artefakt; akceptacja propozycji AI", "akceptacja ≥ 70%"],
+];
 
-export const ROLES: Role[] = [
-  {
-    id: "reader",
-    name: "Czytelnik",
-    who: "Osoba z biznesu, tester, developer — chce zobaczyć aktualny stan.",
-    can: ["Przegląda procesy, storki, bibliotekę, pytania i historię"],
-    cannot: ["Nie zmienia treści", "Nie zadaje ani nie zamyka pytań"],
-  },
-  {
-    id: "contributor",
-    name: "Kontrybutor",
-    who: "Ktoś, kto uzupełnia, ale nie odpowiada za treść.",
-    can: ["Wszystko, co czytelnik", "Dodaje notatki i wpisy w wątkach pytań"],
-    cannot: ["Nie edytuje storek", "Nie zmienia statusów"],
-  },
-  {
-    id: "analyst",
-    name: "Analityk",
-    email: "analityk.a@bank.example.com",
-    who: "Główny użytkownik: pisze storki, reguły, pojęcia i pytania do biznesu.",
-    can: [
-      "Tworzy i edytuje storki oraz elementy biblioteki",
-      "Zmienia statusy (zatwierdzenie wymaga spełnionego Definition of Ready)",
-      "Zadaje pytania do biznesu, dodaje powiązania, obsługuje „Do aktualizacji”",
-    ],
-    cannot: ["Nie zmienia składu zespołu ani struktury procesów (poza własnym procesem lidera)"],
-  },
-  {
-    id: "owner",
-    name: "Lider zespołu",
-    email: "lider@bank.example.com",
-    who: "Odpowiada za zespół analityków w projekcie.",
-    can: ["Wszystko, co analityk", "Zarządza składem zespołu i rolami jego członków", "Wskazuje liderów procesów"],
-    cannot: ["Nie zakłada przestrzeni, projektów ani zespołów — to robi administrator"],
-  },
-  {
-    id: "process-lead",
-    name: "Lider procesu",
-    who: "Członek zespołu, który prowadzi konkretny proces (wybierany z zespołu projektu).",
-    can: ["Zmienia kroki swojego procesu (dodaje, zmienia kolejność, usuwa puste)"],
-    cannot: ["Dopóki prowadzi proces, nie można go usunąć z zespołu ani zdegradować"],
-  },
-  {
-    id: "admin",
-    name: "Administrator systemu",
-    email: "admin@bank.example.com",
-    who: "Osoba techniczna lub organizacyjna odpowiedzialna za strukturę.",
-    can: [
-      "Zakłada przestrzenie, projekty, procesy i zespoły (panel Ustawienia)",
-      "Wskazuje lidera zespołu i przypisuje zespoły do projektów",
-    ],
-    cannot: ["Celowo nie ma dostępu do treści wymagań (separacja struktury od treści)"],
-  },
+export const PRINCIPLES: [string, string][] = [
+  ["AI proponuje, człowiek zatwierdza", "Żaden wynik AI nie trafia do modelu bez akceptacji analityka (skrzynka propozycji)."],
+  ["Pochodzenie każdej informacji", "Artefakt wskazuje fragment źródła, z którego powstał — „skąd to wiemy?”."],
+  ["Model jest źródłem prawdy", "Diagramy, eksporty i raporty są widokami modelu, więc zawsze aktualne."],
+  ["Najpierw skrypt, potem model", "Wszystko, co da się policzyć regułą (aktualność, analiza wpływu, gotowość storki), liczy deterministyczny kod; model tylko tam, gdzie potrzebny jest język lub ocena."],
+  ["Domena jako konfiguracja", "Specyfika branżowa (bankowość) to wymienne pakiety wiedzy i dane przykładowe, nie kod aplikacji."],
+  ["Operacje AI jako skille", "Procedura każdej operacji analitycznej jest zapisana jako przenośny skill, działający w aplikacji i poza nią."],
 ];
 
 export interface Module {
   id: string;
   name: string;
-  purpose: string;
-  when: string;
-  tip?: string;
+  text: string;
+  img?: string;
+  state: string;
 }
 
 export const MODULES: Module[] = [
-  {
-    id: "proces",
-    name: "Proces (tablica)",
-    purpose: "Storki ułożone wg kroków procesu, sprintów lub osi czasu. Pokazuje status, właściciela i sygnały jakości.",
-    when: "Codzienna praca: co jest w analizie, co czeka na weryfikację, które storki nie mają kroku.",
-    tip: "Kliknij storkę, by otworzyć szczegóły: treść, wersje, powiązania, pytania i historię.",
-  },
-  {
-    id: "biblioteka",
-    name: "Biblioteka",
-    purpose: "Reguły, pojęcia i inne elementy współdzielone przez storki, pogrupowane w kategorie.",
-    when: "Gdy ta sama zasada pojawia się w kilku storkach — wydziel ją raz i powiąż.",
-    tip: "Skrypt sam wskazuje kandydatów do biblioteki (powtarzające się fragmenty).",
-  },
-  {
-    id: "mapa",
-    name: "Mapa powiązań",
-    purpose: "Graf zależności: co od czego zależy (storka zależy od reguły, nie odwrotnie).",
-    when: "Przed zmianą reguły — zobacz, na co wpłynie. Przy omawianiu architektury z zespołem.",
-  },
-  {
-    id: "pytania",
-    name: "Pytania",
-    purpose: "Pytania do biznesu zadawane przy storce: adresaci, statusy, wątek odpowiedzi, widok zbiorczy.",
-    when: "Gdy brakuje informacji, by zatwierdzić storkę. Otwarte pytania blokują Definition of Ready.",
-  },
-  {
-    id: "aktualizacja",
-    name: "Do aktualizacji (przegląd)",
-    purpose: "Storki, których zależność się zmieniła. Pokazuje, co dokładnie się zmieniło („było → jest”).",
-    when: "Po każdej zmianie reguły lub pojęcia. Dla każdej pozycji: potwierdź, że nadal aktualna, albo popraw.",
-  },
-  {
-    id: "integracje",
-    name: "Integracje",
-    purpose: "Przekazanie storek do Jiry, specyfikacji do Confluence, transkrypty ze spotkań. Na demo są to symulacje.",
-    when: "Gdy storka jest zatwierdzona i ma trafić do realizacji, albo gdy chcesz zasilić model ze spotkania.",
-    tip: "AWB jest warsztatem analitycznym i źródłem prawdy o treści; Jira to system realizacji.",
-  },
-  {
-    id: "zrodla",
-    name: "Źródła i Propozycje",
-    purpose: "Transkrypty spotkań jako źródła (z maskowaniem danych osobowych) i skrzynka propozycji do zaakceptowania przez człowieka.",
-    when: "Po spotkaniu z biznesem: wczytaj transkrypt, wyodrębnij propozycje, zaakceptuj tylko te, które mają sens.",
-    tip: "Zaakceptowana propozycja tworzy storkę lub nową wersję zwykłą drogą, więc aktualność zależnych elementów liczy się jak zawsze.",
-  },
-  {
-    id: "zespol",
-    name: "Zespół",
-    purpose: "Skład zespołu projektu, role i liderzy procesów.",
-    when: "Lider dodaje analityków, zmienia role i wskazuje, kto prowadzi który proces.",
-  },
-  {
-    id: "historia",
-    name: "Historia",
-    purpose: "Dziennik wszystkich zmian stanu: kto, co i kiedy. Tylko do dopisywania, nie da się go edytować.",
-    when: "Audyt, pytanie „kto to zmienił i dlaczego”, przygotowanie do przeglądu.",
-  },
+  { id: "tablica", name: "Proces (tablica)", state: "działa", img: "tablica", text: "Storki ułożone wg kroków procesu, sprintów lub osi czasu, ze statusem, właścicielem i sygnałami jakości. Przepływ statusów storki ma kontrolę Definition of Ready — zatwierdzenie jest zablokowane, dopóki storka nie spełnia warunków." },
+  { id: "biblioteka", name: "Biblioteka", state: "działa", img: "biblioteka", text: "Reguły, pojęcia i inne elementy współdzielone przez storki, w kategoriach. Skrypt wskazuje kandydatów do biblioteki (powtarzające się fragmenty) i brakujące powiązania." },
+  { id: "mapa", name: "Mapa powiązań", state: "działa", img: "mapa", text: "Graf zależności w storce i w projekcie. Relacja jest skierowana: źródło zależy od celu. Służy do analizy wpływu zmiany." },
+  { id: "aktualnosc", name: "Do aktualizacji", state: "działa", text: "Gdy zmienia się treść celu relacji, relacja staje się podejrzana, a storka-źródło trafia na listę „Do aktualizacji”, z widokiem „było → jest”. Człowiek potwierdza aktualność albo poprawia storkę." },
+  { id: "pytania", name: "Pytania do biznesu", state: "działa", img: "pytania", text: "Pytania przy storce: adresaci ze słownika, statusy, wątek odpowiedzi, widok zbiorczy. Otwarte pytania blokują gotowość storki." },
+  { id: "zrodla", name: "Źródła", state: "działa (AI w trybie symulacji)", img: "zrodla", text: "Transkrypty spotkań (VTT, SRT, TXT, MD) jako źródła: fragmenty z mówcą i czasem, wykrywanie duplikatów, maskowanie danych osobowych przed modelem z podglądem „Jak widzi model”." },
+  { id: "propozycje", name: "Propozycje", state: "działa (AI w trybie symulacji)", img: "propozycje", text: "Skrzynka propozycji z ekstrakcji: nowe elementy, możliwe aktualizacje (z różnicami) i pytania do biznesu. Akceptacja, poprawa lub odrzucenie z powodem; decyzje zbiorcze. Akceptacja tworzy storkę lub nową wersję zwykłym modelem, więc aktualność liczy się jak zawsze." },
+  { id: "pochodzenie", name: "Pochodzenie w storce", state: "działa", img: "pochodzenie", text: "W panelu storki: źródło, cytaty, kto i kiedy zdecydował. W historii znacznik zmian zrobionych z propozycji AI." },
+  { id: "integracje", name: "Integracje", state: "symulacja", img: "integracje", text: "Przekazanie storek do Jiry i specyfikacji do Confluence oraz odczyt (podgląd, import, „przyjmij zmiany”), a w Teams — transkrypty spotkań udostępniane przez system. Na demo to symulacja za wymiennym adapterem (ADR-21); prawdziwe API to kolejna klasa adaptera." },
+  { id: "zespol", name: "Zespół", state: "działa", img: "zespol", text: "Skład zespołu projektu, role i liderzy procesów. Zespół zakłada administrator, skład ustala jego lider." },
+  { id: "admin", name: "Administracja", state: "działa", img: "admin", text: "Drzewo Przestrzeń → Projekt → Proces z liderem procesu i krokami. Administrator zarządza strukturą, ale nie widzi treści wymagań." },
+  { id: "historia", name: "Historia", state: "działa", img: "historia", text: "Dziennik wszystkich zmian stanu (kto, co, kiedy) z podsumowaniem po polsku; zmiany treści pokazują „było → jest”. Dziennik jest tylko do dopisywania — blokuje to wyzwalacz w bazie." },
 ];
 
-export interface Scenario {
-  id: string;
-  title: string;
-  goal: string;
-  role: string;
-  steps: string[];
-  result: string;
-}
-
-export const SCENARIOS: Scenario[] = [
-  {
-    id: "zmiana-reguly",
-    title: "Zmiana reguły i „Do aktualizacji”",
-    goal: "Pokazać, że zmiana w jednym miejscu nie zostawia po cichu nieaktualnych storek.",
-    role: "analityk.a@bank.example.com",
-    steps: [
-      "Otwórz Bibliotekę i regułę R-01 („Maksymalna kwota kredytu w kanale online wynosi 50 000 zł”).",
-      "Zmień kwotę, np. na 80 000 zł, i zapisz — powstaje nowa wersja.",
-      "Wejdź w zakładkę „Do aktualizacji”: pojawiają się storki A-01, A-04 i B-03 (zależą od R-01).",
-      "Otwórz jedną z nich: widać, co się zmieniło w regule („było → jest”). Potwierdź albo popraw storkę.",
-      "Sprawdź Historię: każdy krok ma wpis w dzienniku.",
-    ],
-    result: "Zależności są pilnowane przez system, a nie przez pamięć analityka.",
-  },
-  {
-    id: "zatwierdzenie",
-    title: "Zatwierdzenie storki z Definition of Ready",
-    goal: "Pokazać bramkę jakości przed przekazaniem do realizacji.",
-    role: "analityk.a@bank.example.com",
-    steps: [
-      "Otwórz storkę w statusie „w analizie” (np. A-01) i spróbuj zmienić status na „zatwierdzona”.",
-      "System wskazuje, czego brakuje (np. otwarte pytania do biznesu).",
-      "Odpowiedz na pytanie w zakładce Pytania i zamknij je.",
-      "Ponów zatwierdzenie — tym razem przechodzi.",
-    ],
-    result: "Zatwierdzenie jest decyzją opartą o jasne kryteria, nie o nastrój.",
-  },
-  {
-    id: "luka-w-pytaniach",
-    title: "Luka w wiedzy → pytanie do biznesu",
-    goal: "Pokazać, jak niewiadome stają się widocznymi, adresowanymi pytaniami.",
-    role: "analityk.a@bank.example.com",
-    steps: [
-      "W szczegółach storki dodaj pytanie i wskaż adresatów (osoby ze słownika).",
-      "Przejdź do widoku zbiorczego „Pytania” — pytanie jest tam z adresatem i statusem.",
-      "Dodaj odpowiedź w wątku i zmień status na „zamknięte”.",
-    ],
-    result: "Nic nie ginie w mailach i na spotkaniach.",
-  },
-  {
-    id: "transkrypt",
-    title: "Od transkryptu do propozycji i storki",
-    goal: "Pokazać zasilanie modelu wymagań ze spotkania z człowiekiem decydującym o każdej zmianie.",
-    role: "analityk.a@bank.example.com",
-    steps: [
-      "Wejdź w Źródła → „Przykładowe transkrypty” i wczytaj transkrypt 01. Ponowne wczytanie tego samego pliku daje komunikat o duplikacie.",
-      "Otwórz źródło: fragmenty z mówcą i czasem. „Jak widzi model” pokazuje tekst po zamaskowaniu danych osobowych, „Oryginał” wraca do pełnego tekstu.",
-      "Uruchom wyodrębnianie (widać szacunek kosztu) i poczekaj, aż operacja w tle się skończy.",
-      "Przejdź do Propozycji: nowe elementy, możliwe aktualizacje (z różnicami) i pytania do biznesu. Zaakceptuj, popraw albo odrzuć z powodem.",
-      "Otwórz zaakceptowaną storkę: sekcja Pochodzenie pokazuje źródło, cytaty i kto zdecydował.",
-      "Wczytaj transkrypt 05 (komitet): propozycja zmiany R-01 do 60 000 zł; po akceptacji zależne storki trafiają do „Do aktualizacji”.",
-    ],
-    result: "AI proponuje, człowiek decyduje, a wszystko ma ślad pochodzenia. Na demo działa tryb symulacji AI (bez klucza).",
-  },
-  {
-    id: "zespol-i-lider",
-    title: "Zespół, lider procesu i separacja uprawnień",
-    goal: "Pokazać, kto za co odpowiada i że administrator nie widzi treści.",
-    role: "admin@bank.example.com",
-    steps: [
-      "Jako administrator otwórz Ustawienia: struktura Przestrzeń → Projekt → Proces oraz zespoły.",
-      "Zwróć uwagę, że treści storek nie widać.",
-      "Przełącz się na lidera zespołu i wskaż lidera procesu w zakładce Zespół.",
-    ],
-    result: "Struktura i treść mają osobnych właścicieli.",
-  },
+export const ROLES: [string, string, string][] = [
+  ["Czytelnik", "Przegląda procesy, storki, bibliotekę, pytania i historię.", "Nie zmienia treści."],
+  ["Kontrybutor", "Dodaje notatki i wpisy w wątkach pytań.", "Nie edytuje storek ani statusów."],
+  ["Analityk", "Tworzy i edytuje storki i bibliotekę, zmienia statusy, zadaje pytania, obsługuje „Do aktualizacji”.", "Nie zmienia składu zespołu."],
+  ["Lider zespołu", "Wszystko co analityk, plus skład zespołu i role jego członków.", "Nie zakłada przestrzeni, projektów ani zespołów."],
+  ["Lider procesu", "Członek zespołu projektu prowadzący proces; zmienia kroki swojego procesu. Dopóki prowadzi proces, nie można go usunąć z zespołu ani zdegradować.", "Nie jest osobnym kontem — to lider zespołu przypisany do procesu."],
+  ["Administrator systemu", "Zakłada przestrzenie, projekty, procesy i zespoły, wskazuje liderów.", "Celowo nie ma dostępu do treści wymagań."],
 ];
 
-export interface DemoPlan {
-  title: string;
-  minutes: string;
-  agenda: string[];
-}
-
-export const DEMO_PLANS: DemoPlan[] = [
-  {
-    title: "Wersja 15 minut",
-    minutes: "15",
-    agenda: [
-      "2 min — problem: backlog się starzeje, analitycy rozjeżdżają się w interpretacji (sekcja 1).",
-      "4 min — tablica procesu i szczegóły storki (moduł Proces).",
-      "5 min — scenariusz „Zmiana reguły i Do aktualizacji”.",
-      "2 min — mapa powiązań jako obraz zależności.",
-      "2 min — pytania i odpowiedzi.",
-    ],
-  },
-  {
-    title: "Wersja 45 minut",
-    minutes: "45",
-    agenda: [
-      "5 min — kontekst biznesowy i trzy zasady.",
-      "10 min — tablica, szczegóły storki, wersje, powiązania.",
-      "10 min — scenariusz „Zmiana reguły”.",
-      "5 min — scenariusz „Zatwierdzenie z DoR”.",
-      "5 min — pytania do biznesu i widok zbiorczy.",
-      "5 min — role: przełączenie na administratora i lidera.",
-      "5 min — integracje (symulacja) i plan dalszych iteracji.",
-    ],
-  },
+export const DATA_GROUPS: [string, string][] = [
+  ["Struktura", "workspaces → projects → processes → process_steps; użytkownicy, teams, team_members, memberships (pochodne od zespołów projektów)."],
+  ["Treść", "artifacts (stan bieżący węzła) i artifact_versions (treść w wersjach), artifact_notes, files (grafiki w bazie)."],
+  ["Graf", "relations (source → target, typ, status ok/suspect, wersja celu w chwili powiązania)."],
+  ["Pytania", "story_questions i question_entries (wątek)."],
+  ["Źródła i AI", "sources, source_fragments, ai_operations (rejestr i kolejka zadań), proposals; artifact_versions.proposal_id wskazuje pochodzenie wersji."],
+  ["Integracje", "external_links, mock_external_records, mock_system_state (symulacja)."],
+  ["Audyt", "audit_events — tylko do dopisywania (wyzwalacz blokuje UPDATE/DELETE)."],
 ];
 
-export const PRESENTER_MESSAGES = [
-  "Wartość to aktualność i spójność, nie samo „generowanie storek”.",
-  "Człowiek decyduje: system wykrywa, proponuje i pilnuje, ale niczego nie zatwierdza sam.",
-  "Najpierw deterministyczny kod, model językowy tylko tam, gdzie potrzebny jest język.",
-  "Przepisy (prawo bankowe, RODO, DORA) formułujemy jako obszary do potwierdzenia z Compliance/Prawnym, nie jako rozstrzygnięcia.",
+export const INVARIANTS: string[] = [
+  "Treść żyje w wersjach: zmiana tytułu, treści lub atrybutów tworzy nową wersję i propaguje aktualność. Zmiana statusu, kroku, właściciela, kategorii — nie.",
+  "Relacja jest skierowana: źródło zależy od celu. Zmiana celu oznacza relację jako podejrzaną, a źródło trafia do „Do aktualizacji”.",
+  "Każda zmiana stanu zostawia wpis w dzienniku audytu z podsumowaniem po polsku.",
+  "Statusy i przejścia są zdefiniowane w jednym miejscu; zatwierdzenie storki wymaga Definition of Ready.",
+  "Jedna transakcja na żądanie: serwisy robią flush, commit wykonuje warstwa sesji.",
 ];
 
-export const PRESENTER_QUESTIONS = [
-  "Ile czasu w Waszym zespole schodzi na ręczne sprawdzanie, czy storki nadal są aktualne?",
-  "Jak dziś dowiadujecie się, że zmieniła się reguła, od której zależy kilka storek?",
-  "Co powinno blokować przekazanie storki do realizacji (Wasze Definition of Ready)?",
-  "Którym informacjom ze spotkań najczęściej brakuje „domu” w dokumentacji?",
+export const SECURITY: [string, string][] = [
+  ["Dane osobowe przed modelem", "Imiona i nazwiska, PESEL, telefon, e-mail, numer rachunku i dowodu są maskowane, zanim tekst trafi do dostawcy AI. Mapa zamian żyje tylko w pamięci operacji; analityk widzi dokładnie to, co zobaczy model."],
+  ["Człowiek w pętli", "AI nie zapisuje do modelu. Wszystko przechodzi przez skrzynkę propozycji z wymaganym cytatem; skrypt odrzuca propozycje bez prawdziwego cytatu, duplikaty i odwołania do nieistniejących elementów."],
+  ["Kontrola kosztu", "Szacunek tokenów i kosztu przed uruchomieniem, potwierdzenie powyżej progu, koszt liczy kod z cennika, nie model."],
+  ["Wymienny dostawca", "Interfejs AiProvider z adapterami: symulacja (domyślna, bez klucza) i Anthropic API; kolejny adapter (zgodny z OpenAI) w planie. Demo i CI nie zależą od zewnętrznej usługi."],
+  ["Uprawnienia", "Role w przestrzeni, osobna rola administratora, kontrola wyłącznie przez wspólne funkcje: brak członkostwa → 404, zbyt niska rola → 403."],
+  ["Audyt", "Niezmienny dziennik zmian stanu, blokowany wyzwalaczem bazy."],
+  ["Treść HTML", "Oczyszczana na serwerze do bezpiecznego podzbioru (ochrona przed wstrzyknięciem kodu); grafiki w bazie pod nieodgadywalnym adresem."],
+  ["Ograniczenia obecnego stanu", "Logowanie w trybie deweloperskim (użytkownik z nagłówka) i hasło HTTP Basic na demo — to zabezpieczenia demonstracyjne. Logowanie SSO (OIDC), wdrożenie on-prem i wymogi regulacyjne (RODO, DORA, KNF) to obszary do potwierdzenia z Compliance i Prawnym przy wdrożeniu produkcyjnym."],
 ];
 
-export const PRESENTER_PITFALLS = [
-  "Dane w demo są przykładowe (kredyt gotówkowy online); integracje Jira/Confluence/Teams to symulacja.",
-  "Po zmianie reguły w scenariuszu dane zostają zmienione — przed kolejnym pokazem warto zresetować demo.",
-  "Administrator celowo nie widzi treści; to funkcja, nie błąd.",
-  "Rola „lider procesu” nie ma osobnego konta: to lider zespołu przypisany do procesu.",
+export const ADRS: [string, string, string][] = [
+  ["01", "PostgreSQL z tabelą relacji zamiast bazy grafowej", "Skala jest umiarkowana, a potrzebne są transakcje, wersjonowanie i raporty: PostgreSQL + rekurencyjne CTE + pgvector."],
+  ["02", "Skrzynka propozycji (human-in-the-loop)", "AI nigdy nie zapisuje bezpośrednio do modelu; wyniki trafiają do skrzynki z cytatem źródła."],
+  ["03", "Routing modeli per operacja", "Konfigurowalne przypisanie modelu do typu operacji, by nie płacić za duży model przy prostych zadaniach."],
+  ["04", "Propagacja zmian zdarzeniami (outbox)", "Docelowo outbox i workery; obecnie propagacja synchronicznie w tej samej transakcji."],
+  ["05", "Prompty jako wersjonowane, mierzone artefakty", "Każda operacja AI zapisuje wersję promptu i wynik, co umożliwia porównania i ewaluację."],
+  ["06", "Domena jako pakiety wiedzy", "Wiedza branżowa jako wymienne pakiety, dzięki czemu aplikacja jest uniwersalna."],
+  ["07", "Operacje AI jako przenośne skille", "SKILL.md + pakiety wiedzy + schemat wyjścia w repozytorium; ten sam skill w aplikacji i w Claude Code."],
+  ["08", "Python, FastAPI, PostgreSQL, React", "Najszybszy rozwój i najlepsze biblioteki AI i dokumentów; kontrakt API generowany automatycznie."],
+  ["09", "Trzy tryby warstwy AI", "MCP, API i symulacja za jednym interfejsem; doprecyzowane w ADR-19."],
+  ["10", "Jedna aplikacja i kontrakt API z kodu", "Backend serwuje front (jeden obraz); typy TypeScript z OpenAPI, CI blokuje rozjazd."],
+  ["11", "Przenośność wdrożenia", "Demo na Render, produkcja u klienta: jeden obraz Docker, standardowy PostgreSQL, konfiguracja zmiennymi środowiskowymi."],
+  ["12", "Reguły i pojęcia jako opcjonalna biblioteka", "Storki są samowystarczalne; biblioteka powstaje tam, gdzie element jest współdzielony."],
+  ["13", "AWB jako warsztat, Jira/Confluence jako realizacja", "AWB jest źródłem prawdy do zatwierdzenia storki, potem przekazuje ją do Jiry; nie jest „drugą Jirą”."],
+  ["14", "Treść z formatowaniem — HTML oczyszczany na serwerze", "Edytor WYSIWYG, oczyszczanie po stronie serwera, grafiki w bazie."],
+  ["15", "Najpierw skrypt, potem model", "Aktualność, analiza wpływu, gotowość i kandydaci do biblioteki liczy kod; model dostaje tylko to, co wymaga języka."],
+  ["16", "Administrator systemu i lider zespołu", "Struktura (administrator) oddzielona od treści i składu zespołu (lider)."],
+  ["17", "Przestrzeń → projekt → proces i lider procesu", "Drzewo w panelu administracji; lider procesu wskazywany z zespołu."],
+  ["18", "Zespoły przypisywane do projektów", "Zespół jako osobny byt, dostęp do przestrzeni pochodny od zespołów projektów."],
+  ["19", "Wymienny dostawca AI", "Interfejs AiProvider z adapterami; skille czytane z repozytorium; koszt liczy kod."],
+  ["20", "Operacje AI w tle", "Tabela ai_operations jako kolejka, wątek roboczy z SKIP LOCKED, bez nowej infrastruktury."],
+  ["21", "Integracje przez adaptery, symulacja na demo", "Reszta aplikacji zna tylko interfejs adaptera; symulacja Jiry, Confluence i Teams pokazuje przepływ w obie strony."],
+];
+
+export const ITERATIONS: [string, string, string][] = [
+  ["0", "Fundamenty", "Model domeny, REST API, role, wersjonowanie, aktualność, analiza wpływu, audyt, migracje, dane przykładowe, testy na PostgreSQL, Docker, CI."],
+  ["1", "Interfejs na prawdziwym API", "Aplikacja React: tablica procesu, szczegóły artefaktu, edycja, przegląd aktualności, historia, role; testy e2e."],
+  ["2", "Odpowiedź na przegląd 1", "Biblioteka projektu, historia „było → jest”, notatki, widoki tablicy, motyw, baza demo."],
+  ["3", "Odpowiedź na przegląd 2", "Przepływ statusów z Definition of Ready, pytania do biznesu, edytor treści."],
+  ["4", "Porządki i mapa powiązań", "Mapa powiązań, kandydaci do biblioteki wykrywani skryptem, adresaci pytań."],
+  ["5", "Administracja i zespół", "Administrator systemu, panel zespołu lidera, odrzucanie sugestii."],
+  ["6", "Struktura i liderzy procesów", "Drzewo Przestrzeń → Projekt → Proces, lider procesu."],
+  ["7", "Zespoły i porządki struktury", "Zespoły przypisywane do projektów, wycofywanie projektów i procesów."],
+  ["—", "Symulowane integracje (0.8.x)", "Jira, Confluence i Teams za adapterami, baza transkryptów, poprawki po teście dema."],
+  ["8", "Źródła i skrzynka propozycji (0.9.0)", "Storki z transkryptów, maskowanie danych osobowych, skrzynka propozycji, dostawca AI, operacje w tle."],
+];
+
+export const PLAN: [string, string][] = [
+  ["9", "Asystent storki I — pełnoekranowy kreator, szablony, podpowiedzi na żywo bez AI."],
+  ["10", "Asystent storki II — pomoc AI w edytorze (kryteria akceptacji, ocena, redakcja ze szkicu)."],
+  ["11", "Drugi dostawca AI (zgodny z OpenAI), routing modeli, pomiar zużycia."],
+  ["12", "Integracje przez skrzynkę propozycji (import z Jiry, zmiany w systemie jako propozycje)."],
+  ["13–15", "Opcjonalnie: prawdziwe adaptery Jira/Confluence, skille analityczne projektu, tryb MCP."],
+  ["16", "Szlif i oddanie."],
 ];
 
 export const GLOSSARY: [string, string][] = [
-  ["Przestrzeń, projekt, proces, krok", "Hierarchia organizacyjna. Proces dzieli się na kroki, w których leżą storki."],
-  ["Storka (user story)", "Wymaganie opisane z perspektywy użytkownika, z kryteriami akceptacji."],
+  ["Przestrzeń, projekt, proces, krok", "Hierarchia organizacyjna; proces dzieli się na kroki, w których leżą storki."],
+  ["Storka (user story)", "Wymaganie z perspektywy użytkownika, z kryteriami akceptacji."],
   ["Reguła, pojęcie", "Elementy biblioteki: zasady biznesowe i definicje używane przez wiele storek."],
   ["Powiązanie", "Skierowana relacja: źródło zależy od celu."],
-  ["Wersja", "Zmiana treści (tytuł, treść, atrybuty) tworzy nową wersję; zmiana statusu czy właściciela — nie."],
-  ["Do aktualizacji", "Storka, której zależność zmieniła się po jej ostatniej wersji; wymaga decyzji człowieka."],
-  ["Definition of Ready (DoR)", "Warunki, które storka musi spełniać, by ją zatwierdzić."],
+  ["Wersja", "Zapis treści (tytuł, treść, atrybuty); zmiana statusu czy właściciela nie tworzy wersji."],
+  ["Do aktualizacji", "Storka, której zależność zmieniła się po jej ostatniej wersji."],
+  ["Definition of Ready", "Warunki, które storka musi spełniać, by ją zatwierdzić."],
+  ["Źródło", "Materiał wejściowy (np. transkrypt spotkania) podzielony na fragmenty."],
+  ["Propozycja", "Wynik ekstrakcji AI czekający na decyzję człowieka."],
+  ["Skill", "Przenośny opis operacji analitycznej (SKILL.md + wiedza + schemat wyjścia)."],
   ["Dziennik audytu", "Niezmienny zapis zmian stanu: kto, co i kiedy."],
-  ["Skrzynka propozycji", "Miejsce, gdzie trafiają propozycje (np. z transkryptów) do akceptacji człowieka. Planowane."],
-];
-
-export const STATUS_ROWS: [string, string][] = [
-  ["Tablica procesu, storki, wersje, powiązania, historia", "działa"],
-  ["Biblioteka, mapa powiązań, pytania do biznesu, Do aktualizacji", "działa"],
-  ["Role, administrator, zespoły, liderzy procesów", "działa"],
-  ["Integracje Jira / Confluence / Teams", "symulacja na demo"],
-  ["Źródła, maskowanie danych osobowych, skrzynka propozycji, storki z transkryptów (iteracja 8)", "działa (AI w trybie symulacji na demo)"],
-  ["Asystent tworzenia storki, pomoc AI w edytorze (iteracje 9–10)", "planowane"],
-  ["Prawdziwe adaptery Jira/Confluence, tryb MCP", "planowane (jeśli czas)"],
 ];
