@@ -13,6 +13,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 4 | Odpowiedź na przegląd iteracji 3: mapa powiązań (w artefakcie i projektu), kandydaci do biblioteki wykrywani skryptem (ADR-15), rozdzielone dodawanie z powiązaniem ze storkami, adresaci pytań ze słownika (wielowybór), historia z „rozwiń” | [PR 5](https://github.com/jakubr99/AnalystWorkbench/pull/5) | ✅ połączona 2026-12-08 |
 | 5 | Odpowiedź na przegląd iteracji 4: administrator systemu i panel zespołu (ADR-16), brakujące powiązania i odrzucanie sugestii, pełna treść w historii, przyciski przepływu po prawej, bezpieczne zamykanie okien | [PR 6](https://github.com/jakubr99/AnalystWorkbench/pull/6) | ✅ połączona 2026-12-14 |
 | 6 | Odpowiedź na przegląd iteracji 5: panel administracji jako drzewo Przestrzeń → Projekt → Proces, lider przy procesie (ADR-17), liderzy procesów i edycja kroków w „Zespole”, wycofywanie pustych przestrzeni | [PR 9](https://github.com/jakubr99/AnalystWorkbench/pull/9) | ✅ połączona 2026-12-14 |
+| 7 | Odpowiedź na przegląd iteracji 6 (punkty 2, 3, 5 i błąd przełączania użytkownika): zespoły jako osobny byt przypisany do projektów (ADR-18), lider procesu z zespołu projektu, wycofywanie projektów i procesów, usuwanie kroków, okno potwierdzenia | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja 0.8.0) |
 
 ## Backlog uwag
 
@@ -55,8 +56,8 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 33 | 2026-12-08 | Graf powiązań — wizualizacja zależności między storkami i elementami biblioteki | pytanie z przeglądu iteracji 3 | zrobiona (iteracja 4) |
 | 34 | 2026-12-08 | Podpowiedź „wynieś do biblioteki”: ta sama treść (warunek, parametr) w wielu storkach → propozycja elementu reużywalnego | pytanie z przeglądu iteracji 3 | zrobiona — część skryptowa (iteracja 4); propozycja treści przez AI — iteracja 5 |
 | 35 | 2026-12-08 | Zasada: skrypty deterministyczne wszędzie, gdzie się da; model tylko tam, gdzie potrzebny jest język/ocena | sugestia z przeglądu iteracji 3 | zrobiona (ADR-15) |
-| 36 | 2026-12-08 | Zużycie tokenów i AI Coach: kto liczy — model czy skrypt?  → liczy kod: w trybie API dokładne zużycie z odpowiedzi modelu, w trybie MCP szacunek; Coach: wskaźniki liczone skryptem, model tylko do rad | pytanie z przeglądu iteracji 3 | zaplanowana (iteracja 8) |
-| 37 | 2026-12-08 | Czy budujemy agentów? Jakie nowe skille?  → skille w potoku; warstwa narzędzi (tryb MCP = agent sterowany przez analityka); agent w trybie API jako „import pogłębiony” (ADR-15). Nowe skille: transkrypcja → propozycje, „wynieś do biblioteki”, pakiet na warsztat, AC → scenariusze testowe, komunikat o zmianie, obszary do potwierdzenia z Compliance | pytanie z przeglądu iteracji 3 | zaplanowana (iteracje 5 i 7) |
+| 36 | 2026-12-08 | Zużycie tokenów i AI Coach: kto liczy — model czy skrypt?  → liczy kod: w trybie API dokładne zużycie z odpowiedzi modelu, w trybie MCP szacunek; Coach: wskaźniki liczone skryptem, model tylko do rad | pytanie z przeglądu iteracji 3 | zaplanowana (iteracja 9) |
+| 37 | 2026-12-08 | Czy budujemy agentów? Jakie nowe skille?  → skille w potoku; warstwa narzędzi (tryb MCP = agent sterowany przez analityka); agent w trybie API jako „import pogłębiony” (ADR-15). Nowe skille: transkrypcja → propozycje, „wynieś do biblioteki”, pakiet na warsztat, AC → scenariusze testowe, komunikat o zmianie, obszary do potwierdzenia z Compliance | pytanie z przeglądu iteracji 3 | zaplanowana (iteracje 5 i 8) |
 | 38 | 2026-12-08 | Integracja z Obsidianem zamiast własnego grafu? → mapa zostaje w AWB (statusy, „do aktualizacji”, wspólne źródło prawdy); Obsidian jako jednokierunkowy eksport projektu do plików Markdown z linkami `[[R-01]]` | pytanie w trakcie iteracji 4 | nowa (backlog) |
 | 39 | 2026-12-14 | Przegląd iteracji 4: wersja na Render, adresaci pytań (wielowybór) i tworzenie elementów biblioteki z powiązaniem — przyjęte bez uwag | przegląd iteracji 4 | zrobiona (iteracja 4) |
 | 40 | 2026-12-14 | Kandydaci do biblioteki nie podpowiadają powiązania z istniejącym elementem: w kryteriach dopisano „Integracja z systemem centralnym”, a komponent C-CORE „System centralny” nie został zasugerowany. Skrypt porównuje dziś tylko z regułami i NFR, a krótkie nazwy elementów nie osiągają progu podobieństwa | przegląd iteracji 4 | zrobiona (iteracja 5) |
@@ -73,6 +74,14 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 51 | 2026-12-14 | Pytanie: czym jest przestrzeń „As”? Odpowiedź: próbna przestrzeń założona ręcznie na demo; bez wskazania lidera system czynił liderem zakładającego (użytkownika trybu deweloperskiego). Teraz przestrzeń powstaje bez lidera, a pustą przestrzeń administrator wycofuje (i może przywrócić) zamiast usuwać — dziennik audytu jest tylko do dopisywania | pytanie z przeglądu iteracji 5 | zrobiona (iteracja 6) |
 | 52 | 2026-12-14 | Historia (zakładka Historia zmian w artefakcie): wpisy ucięte wielokropkiem dalej bez „rozwiń” — dotyczyło wpisów zapisanych przed iteracją 5 (bez pełnej treści); odczyt historii odtwarza ją teraz z pytań, wpisów wątku i notatek | rozmowa | zrobiona (0.7.1) |
 | 53 | 2026-12-14 | Lider zespołu widzi wszystkie propozycje do biblioteki w przestrzeni; analityk tylko te, które dotyczą jego storek (właściciel storki) → uzupełnienie ADR-16; odrzucone sugestie osobiste, lider widzi wszystkie (osoba + data) | rozmowa | zrobiona (0.7.1) |
+| 54 | 2026-12-14 | Klucz projektu: komunikat walidacji był wyrażeniem regularnym, a znak „_” był blokowany (w procesie przechodzi) → klucz może zawierać „_”; błędy walidacji (422) mają polskie, biznesowe komunikaty w całym API | rozmowa (zrzut ekranu) | zrobiona (0.7.2) |
+| 55 | 2026-12-14 | „Rozwiń” w historii otwierało osobne pole z tekstem; ma rozszerzać wpis w miejscu, do kolejnych linii | rozmowa (zrzut ekranu) | zrobiona (0.7.2) |
+| 56 | 2026-12-14 | Okna przeglądarkowe (confirm/alert) przy usuwaniu i zamykaniu z niezapisanymi zmianami → wspólne okno potwierdzenia w aplikacji (`ConfirmDialog`); zasada: żadnych komunikatów przeglądarkowych | rozmowa (zrzut ekranu) | zrobiona (0.7.2) |
+| 57 | 2026-12-14 | Karta „Treść podobna do R-xx” z istniejącym powiązaniem i różnymi wartościami: przycisk „Popraw wartość w storce” otwiera storkę z podświetlonym kryterium (bez automatycznej zmiany) | rozmowa | zrobiona (0.7.2) |
+| 58 | 2026-12-14 | Administrator ma widzieć i tworzyć zespoły i wybierać je w projekcie; lider procesu wybierany z istniejących użytkowników (zespołu projektu), w osobnym miejscu, nie w formularzu tworzenia procesu i bez ręcznego e-maila. Zespół jest osobnym bytem, dostęp do przestrzeni wynika z zespołów jej projektów (ADR-18, zmienia pkt 4 ADR-17) | przegląd iteracji 6 (punkt 2) | zrobiona (iteracja 7) |
+| 59 | 2026-12-14 | Przestrzeni nie dało się wycofać, bo nie było jak usunąć projektów i procesów — dodane wycofywanie i przywracanie projektów (tylko bez aktywnych procesów) i procesów; bez fizycznego usuwania, bo dziennik audytu jest tylko do dopisywania | przegląd iteracji 6 (punkt 3) | zrobiona (iteracja 7) |
+| 60 | 2026-12-14 | Lider procesu dodawał kroki, ale nie mógł ich usuwać — usuwanie kroków przez lidera procesu i administratora (409, gdy są do kroku przypięte storki), z oknem potwierdzenia | przegląd iteracji 6 (punkt 5) | zrobiona (iteracja 7) |
+| 61 | 2026-12-14 | Błąd: osoba usunięta z zespołu zostawała na liście przełącznika; po wejściu na nią ekran „Witaj… nie należysz”, a przełączenie na innego użytkownika nie pomagało (strona startowa się nie odświeżała). Teraz pełne przeładowanie strony, a przełącznik oznacza osoby „(bez dostępu)”. Osoba zostaje w katalogu użytkowników — może należeć do innego zespołu | zgłoszenie Jakuba w przeglądzie iteracji 6 | zrobiona (iteracja 7) |
 
 ## Iteracja 1 — jak sprawdzić
 
@@ -106,6 +115,17 @@ Pełna instrukcja w opisie pull requesta: każda uwaga z przeglądu (49–51) ma
 4. Zaloguj się jako ten lider → w „Zespole” sekcja „Procesy i ich liderzy”: przy swoim procesie znacznik „prowadzisz” i „Kroki procesu” (dodaj krok). Przy cudzym procesie kroków zmienić nie można.
 5. Jako lider zespołu spróbuj usunąć lidera procesu z zespołu albo zmienić mu rolę → komunikat, że najpierw trzeba wskazać procesowi innego lidera.
 6. Administrator: pustą przestrzeń „Wycofaj przestrzeń”, „pokaż wycofane” → „Przywróć”; przestrzeń z aktywnymi projektami nie da się wycofać (przycisk nieaktywny).
+
+## Iteracja 7 — jak sprawdzić
+
+Zrzuty ekranu: `docs/zrzuty/iteracja-7/` (`01-administracja-zespoly`, `02-projekt-z-zespolem`, `03-potwierdzenie-usuniecia-kroku`, `04-wycofany-projekt-i-proces`, `05-uzytkownik-bez-dostepu`). W skrócie (uwagi 58–61):
+
+1. Zaloguj się jako „Administrator systemu” → Administracja → zakładka **Zespoły** → „+ Nowy zespół”: nazwa i lider wybrany z katalogu (np. „Lider zespołu analityków”).
+2. Zakładka **Struktura** → wybierz projekt → **Zespół projektu** → wskaż utworzony zespół (zespół można też wybrać przy tworzeniu nowego projektu).
+3. Wybierz proces → **Wskaż lidera**: na liście są tylko osoby z zespołu projektu. Spróbuj zmienić zespół projektu na taki, w którym lidera procesu nie ma → komunikat o blokadzie.
+4. Wycofanie: „Wycofaj proces”, potem „Wycofaj projekt” (możliwe dopiero bez aktywnych procesów); „pokaż wycofane” → „Przywróć”.
+5. Zaloguj się jako „Lider zespołu analityków” → Zespół → przy swoim procesie „Kroki procesu” → „Usuń” przy kroku → okno potwierdzenia. Krok z przypiętymi artefaktami nie da się usunąć (komunikat).
+6. Test błędu przełączania: jako lider usuń osobę z zespołu, potem w menu użytkownika przełącz się na nią — jest oznaczona „(bez dostępu)”, widać komunikat o braku dostępu, a przełączenie na innego użytkownika działa.
 
 ## Poprawki po teście eksploracyjnym dema (2026-12-15)
 

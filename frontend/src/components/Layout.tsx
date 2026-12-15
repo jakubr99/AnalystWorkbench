@@ -25,7 +25,6 @@ function UserMenu({ role, workspaceId, projectId }: { role: ReturnType<typeof us
   const users = useDevUsers(dev);
   const me = useMe();
   const qc = useQueryClient();
-  const navigate = useNavigate();
   const [theme, setTheme] = useTheme();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -100,16 +99,19 @@ function UserMenu({ role, workspaceId, projectId }: { role: ReturnType<typeof us
               <select
                 value={current}
                 onChange={(e) => {
+                  // Pełne przeładowanie: czyści wszystkie dane poprzedniego użytkownika i działa także wtedy,
+                  // gdy jesteśmy już na stronie startowej (samo navigate("/") nie odświeżało widoku).
                   setUserEmail(e.target.value);
                   qc.clear();
                   setOpen(false);
-                  navigate("/");
+                  window.location.assign("/");
                 }}
               >
                 {!options.some((u) => u.email === current) && current && <option value={current}>{current}</option>}
                 {options.map((u) => (
                   <option key={u.id} value={u.email}>
                     {u.display_name}
+                    {u.has_access ? "" : " (bez dostępu)"}
                   </option>
                 ))}
               </select>

@@ -12,6 +12,8 @@ from app.models.entities import (
     ReuseDismissal,
     StoredFile,
     StoryQuestion,
+    Team,
+    TeamMember,
     User,
     Workspace,
 )
@@ -50,6 +52,8 @@ __all__ = [
     "ArtifactVersion",
     "AuditEvent",
     "Membership",
+    "Team",
+    "TeamMember",
     "Origin",
     "Process",
     "ProcessStep",

@@ -13,7 +13,6 @@ from app.models import (
     Artifact,
     ArtifactStatus,
     ArtifactType,
-    Membership,
     Origin,
     Process,
     ProcessStep,
@@ -24,12 +23,15 @@ from app.models import (
     RelationType,
     Role,
     StoryQuestion,
+    Team,
+    TeamMember,
     User,
     Workspace,
 )
 from app.services import artifacts as svc
 from app.services import audit
 from app.services import questions as qsvc
+from app.services.team import sync_workspace_access
 
 SLUG = "kredyty-detaliczne"
 
@@ -289,6 +291,7 @@ RELATIONS = [
 
 
 ADMIN_EMAIL = "admin@bank.example.com"
+TEAM_NAME = "Zespół analityków kredytowych"
 
 
 def _user(session: Session, email: str, name: str) -> User:
@@ -316,13 +319,18 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
     ws = Workspace(name="Departament Kredytów Detalicznych", slug=SLUG)
     session.add(ws)
     session.flush()
-    session.add(Membership(workspace_id=ws.id, user_id=lead.id, role=Role.owner))
-    for u in people.values():
-        session.add(Membership(workspace_id=ws.id, user_id=u.id, role=Role.analyst))
+    # Zespół projektu (ADR-18): lider + analitycy; dostęp do przestrzeni wynika z zespołu.
+    team = session.scalar(select(Team).where(Team.name == TEAM_NAME)) or Team(name=TEAM_NAME)
+    if team.id is None:
+        team.members = [TeamMember(user_id=lead.id, role=Role.owner)] + [
+            TeamMember(user_id=u.id, role=Role.analyst) for u in people.values()
+        ]
+        session.add(team)
+        session.flush()
 
-    project = Project(workspace_id=ws.id, key="KRED", name="Cyfrowy kredyt gotówkowy")
+    project = Project(workspace_id=ws.id, key="KRED", name="Cyfrowy kredyt gotówkowy", team_id=team.id)
     session.add(project)
-    session.flush()
+    sync_workspace_access(session, ws.id)
     process = Process(project_id=project.id, name="Wniosek kredytowy online", lead_id=lead.id)
     process.steps = [ProcessStep(code=c, name=n, position=i) for i, (c, n) in enumerate(STEPS)]
     session.add(process)

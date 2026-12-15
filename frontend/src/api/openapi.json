@@ -3,7 +3,7 @@
   "info": {
     "title": "Analyst Workbench API",
     "description": "Żywy model wymagań: przestrzenie, projekty, procesy, artefakty z wersjami, relacje, aktualność (podejrzane powiązania), analiza wpływu i dziennik audytu.",
-    "version": "0.7.1"
+    "version": "0.8.0"
   },
   "paths": {
     "/health": {
@@ -81,7 +81,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/UserOut"
+                    "$ref": "#/components/schemas/DevUserOut"
                   },
                   "type": "array",
                   "title": "Response Dev Users Api V1 Auth Dev Users Get"
@@ -162,7 +162,7 @@
         "tags": [
           "Przestrzenie robocze"
         ],
-        "summary": "Utwórz przestrzeń (administrator) i wskaż jej lidera",
+        "summary": "Utwórz przestrzeń (administrator)",
         "operationId": "create_workspace_api_v1_workspaces_post",
         "parameters": [
           {
@@ -476,7 +476,7 @@
         "tags": [
           "Przestrzenie robocze"
         ],
-        "summary": "List Members",
+        "summary": "Osoby z dostępem do przestrzeni (wynika z zespołów jej projektów)",
         "operationId": "list_members_api_v1_workspaces__workspace_id__members_get",
         "parameters": [
           {
@@ -548,22 +548,459 @@
             }
           }
         }
-      },
-      "put": {
+      }
+    },
+    "/api/v1/users": {
+      "get": {
         "tags": [
-          "Przestrzenie robocze"
+          "Zespoły"
         ],
-        "summary": "Dodaj członka lub zmień rolę",
-        "operationId": "upsert_member_api_v1_workspaces__workspace_id__members_put",
+        "summary": "Katalog użytkowników do wyboru liderów i członków (administrator i liderzy zespołów)",
+        "operationId": "list_users_api_v1_users_get",
         "parameters": [
           {
-            "name": "workspace_id",
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UserOut"
+                  },
+                  "title": "Response List Users Api V1 Users Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams": {
+      "get": {
+        "tags": [
+          "Zespoły"
+        ],
+        "summary": "Zespoły: administrator — wszystkie, pozostali — swoje",
+        "operationId": "list_teams_api_v1_teams_get",
+        "parameters": [
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TeamOut"
+                  },
+                  "title": "Response List Teams Api V1 Teams Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Zespoły"
+        ],
+        "summary": "Załóż zespół (administrator)",
+        "operationId": "create_team_api_v1_teams_post",
+        "parameters": [
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}": {
+      "get": {
+        "tags": [
+          "Zespoły"
+        ],
+        "summary": "Get Team",
+        "operationId": "get_team_api_v1_teams__team_id__get",
+        "parameters": [
+          {
+            "name": "team_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
               "format": "uuid",
-              "title": "Workspace Id"
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Zespoły"
+        ],
+        "summary": "Zmień nazwę zespołu (administrator)",
+        "operationId": "update_team_api_v1_teams__team_id__patch",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Zespoły"
+        ],
+        "summary": "Usuń zespół bez projektów (administrator)",
+        "operationId": "delete_team_api_v1_teams__team_id__delete",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/teams/{team_id}/members": {
+      "put": {
+        "tags": [
+          "Zespoły"
+        ],
+        "summary": "Dodaj osobę do zespołu lub zmień jej rolę",
+        "operationId": "upsert_member_api_v1_teams__team_id__members_put",
+        "parameters": [
+          {
+            "name": "team_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Team Id"
             }
           },
           {
@@ -633,22 +1070,22 @@
         }
       }
     },
-    "/api/v1/workspaces/{workspace_id}/members/{user_id}": {
+    "/api/v1/teams/{team_id}/members/{user_id}": {
       "delete": {
         "tags": [
-          "Przestrzenie robocze"
+          "Zespoły"
         ],
-        "summary": "Usuń osobę z zespołu przestrzeni",
-        "operationId": "remove_member_api_v1_workspaces__workspace_id__members__user_id__delete",
+        "summary": "Usuń osobę z zespołu",
+        "operationId": "remove_member_api_v1_teams__team_id__members__user_id__delete",
         "parameters": [
           {
-            "name": "workspace_id",
+            "name": "team_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
               "format": "uuid",
-              "title": "Workspace Id"
+              "title": "Team Id"
             }
           },
           {
@@ -961,7 +1398,7 @@
         "tags": [
           "Projekty i procesy"
         ],
-        "summary": "Update Project",
+        "summary": "Zmień projekt, jego zespół albo go wycofaj (administrator)",
         "operationId": "update_project_api_v1_projects__project_id__patch",
         "parameters": [
           {
@@ -1057,6 +1494,16 @@
               "type": "string",
               "format": "uuid",
               "title": "Project Id"
+            }
+          },
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Archived"
             }
           },
           {
@@ -1281,7 +1728,7 @@
         "tags": [
           "Projekty i procesy"
         ],
-        "summary": "Zmień nazwę lub opis procesu",
+        "summary": "Zmień nazwę, opis procesu albo go wycofaj (administrator)",
         "operationId": "update_process_api_v1_processes__process_id__patch",
         "parameters": [
           {
@@ -1366,7 +1813,7 @@
         "tags": [
           "Projekty i procesy"
         ],
-        "summary": "Wskaż lidera procesu (administrator lub lider zespołu)",
+        "summary": "Wskaż lidera procesu spośród zespołu projektu (administrator lub lider zespołu)",
         "operationId": "set_process_lead_api_v1_processes__process_id__lead_put",
         "parameters": [
           {
@@ -1602,6 +2049,72 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Projekty i procesy"
+        ],
+        "summary": "Usuń krok procesu (administrator lub lider procesu); tylko krok bez storek",
+        "operationId": "delete_step_api_v1_steps__step_id__delete",
+        "parameters": [
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Step Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -4528,6 +5041,16 @@
             "type": "boolean",
             "title": "Archived"
           },
+          "team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -5196,6 +5719,41 @@
         ],
         "title": "Body_upload_file_api_v1_workspaces__workspace_id__files_post"
       },
+      "DevUserOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "is_admin": {
+            "type": "boolean",
+            "title": "Is Admin",
+            "default": false
+          },
+          "has_access": {
+            "type": "boolean",
+            "title": "Has Access",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "display_name"
+        ],
+        "title": "DevUserOut",
+        "description": "Użytkownik w przełączniku trybu dev; `has_access` = należy do zespołu z aktywną przestrzenią lub jest adminem."
+      },
       "ExtractRuleIn": {
         "properties": {
           "criterion_index": {
@@ -5497,9 +6055,28 @@
       },
       "MemberAdd": {
         "properties": {
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
           "email": {
-            "type": "string",
-            "format": "email",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Email"
           },
           "display_name": {
@@ -5520,7 +6097,6 @@
         },
         "type": "object",
         "required": [
-          "email",
           "role"
         ],
         "title": "MemberAdd"
@@ -5615,6 +6191,49 @@
         ],
         "title": "Origin"
       },
+      "PersonRef": {
+        "properties": {
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          }
+        },
+        "type": "object",
+        "title": "PersonRef",
+        "description": "Osoba z katalogu (`user_id`) albo spoza niego (`email`, opcjonalnie imię i nazwisko)."
+      },
       "ProcessCreate": {
         "properties": {
           "name": {
@@ -5651,34 +6270,22 @@
       },
       "ProcessLeadSet": {
         "properties": {
-          "email": {
+          "user_id": {
             "anyOf": [
               {
                 "type": "string",
-                "format": "email"
+                "format": "uuid"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Email"
-          },
-          "display_name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Display Name"
+            "title": "User Id"
           }
         },
         "type": "object",
         "title": "ProcessLeadSet",
-        "description": "Lider procesu; `email` puste = proces bez lidera."
+        "description": "Lider procesu — członek zespołu projektu; `user_id` puste = proces bez lidera."
       },
       "ProcessOut": {
         "properties": {
@@ -5716,6 +6323,11 @@
                 "type": "null"
               }
             ]
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived",
+            "default": false
           },
           "created_at": {
             "type": "string",
@@ -5767,6 +6379,18 @@
               }
             ],
             "title": "Description"
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived",
+            "description": "Wycofanie procesu (administrator); treść zostaje"
           }
         },
         "type": "object",
@@ -5778,7 +6402,7 @@
             "type": "string",
             "maxLength": 20,
             "minLength": 2,
-            "pattern": "^[A-Z][A-Z0-9]*$",
+            "pattern": "^[A-Z][A-Z0-9_]*$",
             "title": "Key"
           },
           "name": {
@@ -5797,6 +6421,18 @@
               }
             ],
             "title": "Description"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id"
           }
         },
         "type": "object",
@@ -5840,6 +6476,16 @@
           "archived": {
             "type": "boolean",
             "title": "Archived"
+          },
+          "team": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TeamRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_at": {
             "type": "string",
@@ -5979,7 +6625,21 @@
                 "type": "null"
               }
             ],
-            "title": "Archived"
+            "title": "Archived",
+            "description": "Wycofanie projektu — tylko bez aktywnych procesów"
+          },
+          "team_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Id",
+            "description": "Zespół projektu; null = bez zespołu"
           }
         },
         "type": "object",
@@ -6851,6 +7511,152 @@
         ],
         "title": "SystemInfo"
       },
+      "TeamCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "leader": {
+            "$ref": "#/components/schemas/PersonRef",
+            "description": "Lider zespołu — ustala jego skład"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "leader"
+        ],
+        "title": "TeamCreate"
+      },
+      "TeamOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/MemberOut"
+            },
+            "type": "array",
+            "title": "Members"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/TeamProjectOut"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Rola bieżącego użytkownika w zespole"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "members",
+          "projects"
+        ],
+        "title": "TeamOut"
+      },
+      "TeamProjectOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived"
+          },
+          "workspace_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Workspace Id"
+          },
+          "workspace_name": {
+            "type": "string",
+            "title": "Workspace Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "name",
+          "archived",
+          "workspace_id",
+          "workspace_name"
+        ],
+        "title": "TeamProjectOut"
+      },
+      "TeamRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "TeamRef"
+      },
+      "TeamUpdate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "TeamUpdate"
+      },
       "UserOut": {
         "properties": {
           "id": {
@@ -7005,31 +7811,6 @@
             "minLength": 2,
             "pattern": "^[a-z0-9][a-z0-9-]*$",
             "title": "Slug"
-          },
-          "owner_email": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "email"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Email",
-            "description": "Lider zespołu (właściciel). Bez niego przestrzeń nie ma zespołu (liderzy przy procesach)"
-          },
-          "owner_name": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Name"
           }
         },
         "type": "object",

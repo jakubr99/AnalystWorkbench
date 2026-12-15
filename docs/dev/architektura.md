@@ -38,10 +38,10 @@ Serwisy:
 | `services/questions.py` | Pytania do biznesu w storkach, wpisy w wątku, słownik adresatów |
 | `services/graph.py` | Otoczenie artefaktu, graf projektu (artefakty projektu oraz wszystkie elementy przestrzeni, także bez powiązań — jak w bibliotece), kandydaci do biblioteki (skrypt, bez AI — ADR-15), w tym brakujące powiązania i odciski odrzuconych sugestii |
 | `services/content.py` | Oczyszczanie HTML treści (`sanitize_html`) |
-| `services/team.py` | Zespół i liderzy procesów (ADR-17): `user_by_email`, `ensure_leader` (rola lidera po wskazaniu lidera procesu), `keep_process_leads` (nie usuwaj / nie degraduj lidera procesu), `keep_an_owner` |
+| `services/team.py` | Zespoły i dostęp (ADR-17, ADR-18): `sync_workspace_access` (jedyne miejsce zmiany `memberships` — pochodnych od zespołów projektów), `ensure_leader` (lider procesu musi być w zespole projektu, dostaje rolę lidera), `keep_process_leads`, `keep_an_owner`, `leads_outside` (blokada zmiany zespołu projektu), `person` (osoba z katalogu) |
 | `services/audit.py` | `record()` — jedyny sposób zapisu do dziennika; `to_out()` — odczyt historii (uzupełnia `full_text` starych wpisów) |
 
-Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (`/me`, przestrzenie z `PATCH` nazwy i wycofania, `/admin/workspaces`, zespół: członkowie, role, usuwanie), `projects` (projekty, procesy, kroki, `PUT /processes/{id}/lead` — zmiany struktury administrator, kroki także lider procesu), `artifacts` (artefakty, wersje, historia, notatki, przegląd, wpływ, relacje), `workflow` (statusy, pytania, słowniki, pliki), `graph` (mapa, kandydaci, odrzucone sugestie), `audit` (historia przestrzeni).
+Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (`/me`, przestrzenie z `PATCH` nazwy i wycofania, `/admin/workspaces`, `GET /workspaces/{id}/members` tylko do odczytu), `teams` (`/users`, zespoły, ich skład; ADR-18), `projects` (projekty z zespołem i wycofywaniem, procesy z wycofywaniem, kroki z usuwaniem, `PUT /processes/{id}/lead` — zmiany struktury administrator, kroki także lider procesu), `artifacts` (artefakty, wersje, historia, notatki, przegląd, wpływ, relacje), `workflow` (statusy, pytania, słowniki, pliki), `graph` (mapa, kandydaci, odrzucone sugestie), `audit` (historia przestrzeni).
 
 ### Przebieg żądania zmieniającego dane
 
@@ -76,7 +76,9 @@ Routery (`api/routes/`), każdy z polskim tagiem OpenAPI: `workspaces` (`/me`, p
 | `lib/navigation.ts`, `history.ts`, `text.ts`, `theme.ts`, `unsaved.ts` | Pomocnicze: adresy, opisy historii, tekst, motyw, ostrzeżenie przed zamknięciem okna z niezapisanymi zmianami |
 | `styles.css` | Jeden arkusz; kolory jako zmienne CSS `light-dark(...)` (motyw jasny / ciemny) |
 
-Trasy (`App.tsx`): `/w/:workspaceId` → `/p/:projectId` → `proc/:processId` (tablica), oraz `historia`, `aktualizacja`, `pytania`, `biblioteka`, `mapa`, `zespol` (panel lidera, `pages/Team.tsx`); `/ustawienia` — panel administratora (`pages/Admin.tsx`: drzewo Przestrzeń → Projekt → Proces i szczegóły zaznaczonego elementu — ścieżka, lider procesu, kroki; przełącznik „pokaż wycofane”). Ekran Zespół ma sekcję „Procesy i ich liderzy” (komponenty `ProcessLead` i `ProcessSteps` wspólne z `Admin.tsx`). Panel artefaktu otwiera parametr `?a=<id>` na dowolnym ekranie. Ścieżki w adresach są po polsku.
+**Potwierdzenia:** nigdy `window.confirm` / `alert` / `prompt`. Używaj `confirmDialog({ title, message, confirmLabel, danger })` z `components/ConfirmDialog.tsx` (zwraca `Promise<boolean>`; `<ConfirmHost />` jest w `main.tsx`). Operacje usuwające lub nieodwracalne: `danger: true`.
+
+Trasy (`App.tsx`): `/w/:workspaceId` → `/p/:projectId` → `proc/:processId` (tablica), oraz `historia`, `aktualizacja`, `pytania`, `biblioteka`, `mapa`, `zespol` (panel lidera, `pages/Team.tsx`); `/ustawienia` — panel administratora (`pages/Admin.tsx`, zakładki „Struktura” i „Zespoły”: drzewo Przestrzeń → Projekt → Proces i szczegóły zaznaczonego elementu — zespół projektu, lider procesu, kroki; przełącznik „pokaż wycofane”). Ekran Zespół pokazuje zespoły projektów przestrzeni (`components/TeamCard.tsx`, wspólny z zakładką „Zespoły”) i sekcję „Procesy i ich liderzy” (`ProcessLead`, `ProcessSteps` wspólne z `Admin.tsx`). Potwierdzenia (wycofanie, usunięcie kroku, usunięcie z zespołu) — `confirmDialog`, zob. wyżej. Zmiana użytkownika w menu (tryb dev) przeładowuje stronę w całości — inaczej widok osoby bez dostępu nie odświeżał się. Panel artefaktu otwiera parametr `?a=<id>` na dowolnym ekranie. Ścieżki w adresach są po polsku.
 
 ### Gdzie dodać nową funkcję we froncie
 
@@ -88,4 +90,4 @@ Trasy (`App.tsx`): `/w/:workspaceId` → `/p/:projectId` → `proc/:processId` (
 
 ## Skille i przykłady
 
-`skills/<nazwa>/SKILL.md` — przenośne operacje AI (ADR-07), na razie uruchamiane poza aplikacją (Claude Code / claude.ai). Wyniki na danych przykładowych: `examples/kredyt-gotowkowy/wyniki/`. Integracja z aplikacją: iteracje 5 i 7 (sekcja 11 dokumentu głównego).
+`skills/<nazwa>/SKILL.md` — przenośne operacje AI (ADR-07), na razie uruchamiane poza aplikacją (Claude Code / claude.ai). Wyniki na danych przykładowych: `examples/kredyt-gotowkowy/wyniki/`. Integracja z aplikacją: iteracje 5 i 8 (sekcja 11 dokumentu głównego).

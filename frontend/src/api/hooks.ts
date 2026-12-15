@@ -35,6 +35,14 @@ export const useProcesses = (projectId?: string) =>
       unwrap(api.GET("/api/v1/projects/{project_id}/processes", { params: { path: { project_id: projectId! } } })),
   });
 
+/** Katalog użytkowników — wybór lidera i członków zespołu (ADR-18). */
+export const useUsers = (enabled = true) =>
+  useQuery({ queryKey: ["users"], enabled, queryFn: () => unwrap(api.GET("/api/v1/users")) });
+
+/** Zespoły: administrator widzi wszystkie, pozostali swoje (ADR-18). */
+export const useTeams = (enabled = true) =>
+  useQuery({ queryKey: ["teams"], enabled, queryFn: () => unwrap(api.GET("/api/v1/teams")) });
+
 export type ArtifactQuery = {
   review_required?: boolean;
   type?: Schemas["ArtifactType"][];
@@ -413,7 +421,7 @@ function useRefreshStructure() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["admin-workspaces", "members", "me", "projects", "processes", "audit"].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+      ["admin-workspaces", "members", "me", "projects", "processes", "audit", "teams", "users", "dev-users"].map((k) => qc.invalidateQueries({ queryKey: [k] })),
     );
 }
 
@@ -434,7 +442,7 @@ export function useAdminUpdateWorkspace() {
   });
 }
 
-/** Lider procesu (ADR-17): administrator lub lider zespołu; osoba trafia do zespołu przestrzeni jako lider. */
+/** Lider procesu (ADR-17/18): administrator lub lider zespołu wybiera go spośród zespołu projektu. */
 export function useSetProcessLead() {
   const refresh = useRefreshStructure();
   return useMutation({
@@ -489,24 +497,67 @@ export function useAdminUpdateStep() {
   });
 }
 
-export function useSetMember(workspaceId: string) {
+export function useCreateTeam() {
   const refresh = useRefreshStructure();
   return useMutation({
-    mutationFn: (body: Schemas["MemberAdd"]) =>
-      unwrap(api.PUT("/api/v1/workspaces/{workspace_id}/members", { params: { path: { workspace_id: workspaceId } }, body })),
+    mutationFn: (body: Schemas["TeamCreate"]) => unwrap(api.POST("/api/v1/teams", { body })),
     onSuccess: refresh,
   });
 }
 
-export function useRemoveMember(workspaceId: string) {
+export function useRenameTeam() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: ({ teamId, ...body }: Schemas["TeamUpdate"] & { teamId: string }) =>
+      unwrap(api.PATCH("/api/v1/teams/{team_id}", { params: { path: { team_id: teamId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteTeam() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: (teamId: string) => unwrap(api.DELETE("/api/v1/teams/{team_id}", { params: { path: { team_id: teamId } } })),
+    onSuccess: refresh,
+  });
+}
+
+export function useSetMember(teamId: string) {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: (body: Schemas["MemberAdd"]) =>
+      unwrap(api.PUT("/api/v1/teams/{team_id}/members", { params: { path: { team_id: teamId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useRemoveMember(teamId: string) {
   const refresh = useRefreshStructure();
   return useMutation({
     mutationFn: (userId: string) =>
       unwrap(
-        api.DELETE("/api/v1/workspaces/{workspace_id}/members/{user_id}", {
-          params: { path: { workspace_id: workspaceId, user_id: userId } },
+        api.DELETE("/api/v1/teams/{team_id}/members/{user_id}", {
+          params: { path: { team_id: teamId, user_id: userId } },
         }),
       ),
+    onSuccess: refresh,
+  });
+}
+
+export function useAdminUpdateProject() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: ({ projectId, ...body }: Schemas["ProjectUpdate"] & { projectId: string }) =>
+      unwrap(api.PATCH("/api/v1/projects/{project_id}", { params: { path: { project_id: projectId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+/** Usunięcie kroku (administrator lub lider procesu); krok z przypiętymi elementami — błąd 409. */
+export function useDeleteStep() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: (stepId: string) => unwrap(api.DELETE("/api/v1/steps/{step_id}", { params: { path: { step_id: stepId } } })),
     onSuccess: refresh,
   });
 }

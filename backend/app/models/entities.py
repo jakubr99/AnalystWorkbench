@@ -84,6 +84,34 @@ class Membership(Base):
     user: Mapped[User] = relationship(lazy="joined")
 
 
+class Team(Base):
+    """Zespół (ADR-18): zakłada go administrator, skład ustala lider zespołu; projekt ma przypisany jeden zespół.
+
+    Dostęp do przestrzeni (`memberships`) wynika z zespołów jej projektów — `services/team.sync_workspace_access`.
+    """
+
+    __tablename__ = "teams"
+
+    id: Mapped[uuid.UUID] = _pk()
+    name: Mapped[str] = mapped_column(String(200), unique=True, nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+    members: Mapped[list["TeamMember"]] = relationship(
+        cascade="all, delete-orphan", lazy="selectin", order_by="TeamMember.created_at"
+    )
+
+
+class TeamMember(Base):
+    __tablename__ = "team_members"
+
+    team_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    role: Mapped[Role] = mapped_column(_enum(Role, "role"), nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+    user: Mapped[User] = relationship(lazy="joined")
+
+
 # ---------------------------------------------------------------- model wymagań
 
 
@@ -99,7 +127,11 @@ class Project(Base):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Zespół projektu (ADR-18): jego członkowie mają dostęp do przestrzeni.
+    team_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("teams.id", ondelete="SET NULL"), index=True)
     created_at: Mapped[datetime] = _created()
+
+    team: Mapped[Team | None] = relationship(lazy="joined")
 
 
 class Process(Base):
@@ -113,6 +145,8 @@ class Process(Base):
     description: Mapped[str | None] = mapped_column(Text)
     # Lider procesu (ADR-17): w zespole przestrzeni ma rolę lidera, zmienia kroki swojego procesu.
     lead_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    # Proces wycofany przez administratora: znika z list i tablicy, treść zostaje w historii (ADR-18).
+    archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
     created_at: Mapped[datetime] = _created()
 
     lead: Mapped[User | None] = relationship(lazy="joined")

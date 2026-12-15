@@ -4,12 +4,30 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 
 ## Niewydane — poprawki po teście eksploracyjnym dema (2026-12-15)
 
-Błędy: storka „bez kroku” ma sekcję na tablicy i licznik (B1); klucz artefaktu jest przycinany i walidowany (B2); komunikat 403 używa nazw ról z interfejsu (B3); administrator na adresie przestrzeni widzi wyjaśnienie i link do Administracji (B4); paski zakładek mają cień na krawędzi (B5); Zespół, Historia i strony poza przestrzenią zachowują wybrany projekt (B6); link do nieistniejącej storki pokazuje komunikat w panelu, a parametr `?a=` przechodzi przez przekierowania (B7); uprawnienia są sprawdzane przed walidacją treści (B8); mapa pokazuje też pojęcia przestrzeni bez powiązań, bez ostrzeżenia biblioteki grafu (B9); przełącznik użytkowników (tryb dev) pomija konta bez członkostwa (B10).
+Błędy: storka „bez kroku” ma sekcję na tablicy i licznik (B1); klucz artefaktu jest przycinany i walidowany (B2); komunikat 403 używa nazw ról z interfejsu (B3); administrator na adresie przestrzeni widzi wyjaśnienie i link do Administracji (B4); paski zakładek mają cień na krawędzi (B5); Zespół, Historia i strony poza przestrzenią zachowują wybrany projekt (B6); link do nieistniejącej storki pokazuje komunikat w panelu, a parametr `?a=` przechodzi przez przekierowania (B7); uprawnienia są sprawdzane przed walidacją treści (B8); mapa pokazuje też pojęcia przestrzeni bez powiązań, bez ostrzeżenia biblioteki grafu (B9); przełącznik użytkowników (tryb dev) — konta bez dostępu oznacza „(bez dostępu)” (B10, rozwiązane zmianą zespołów z 0.8.0).
 
-Usprawnienia: przewijane zakładki, tytuły kart przeglądarki, podgląd zmiany (przed/po) w banerze „Do aktualizacji”, zbiorcze potwierdzenie aktualności i filtr „moje storki”, zwijanie serii i filtry w Historii, objaśnienie sugestii biblioteki, „Kopiuj link”, podpowiedź i walidacja klucza, szukanie węzła i filtr procesu na mapie, lider w formularzu nowej przestrzeni, „+ Dodaj pytanie” na liście pytań, „Edytuj kroki” na tablicy, walidacja klucza projektu w formularzu.
+Usprawnienia: przewijane zakładki, tytuły kart przeglądarki, podgląd zmiany (przed/po) w banerze „Do aktualizacji”, zbiorcze potwierdzenie aktualności i filtr „moje storki”, zwijanie serii i filtry w Historii, objaśnienie sugestii biblioteki, „Kopiuj link”, podpowiedź i walidacja klucza, szukanie węzła i filtr procesu na mapie, „+ Dodaj pytanie” na liście pytań, „Edytuj kroki” na tablicy, walidacja klucza projektu w formularzu.
 
 Układ: usunięto górny limit szerokości (`max-width: 1480px`) — panel zajmuje całą szerokość okna, jak na zrzutach.
 Test e2e „rozwiń” w historii (uwaga 43) ustabilizowany.
+
+## 0.8.0 — iteracja 7 (odpowiedź na przegląd iteracji 6)
+
+- **Zespoły** (ADR-18): zespół jest osobnym bytem. Administrator zakłada go w Administracji → Zespoły, wskazując lidera z katalogu użytkowników; skład (osoby i role) ustala lider zespołu lub administrator. Zespół można usunąć tylko wtedy, gdy nie ma projektów.
+- Projekt ma przypisany jeden zespół (wybór w szczegółach projektu i przy tworzeniu projektu). Dostęp do przestrzeni wynika z zespołów jej projektów (najwyższa rola); biblioteka i pytania zostają wspólne dla przestrzeni. Dotychczasowy zespół każdej przestrzeni stał się zespołem „Zespół: <nazwa przestrzeni>” przypisanym do jej projektów.
+- Ekran „Zespół” w przestrzeni pokazuje zespoły jej projektów; edycja składu przez lidera danego zespołu.
+- Lider procesu jest wybierany tylko spośród zespołu projektu (bez ręcznego e-maila, nie w formularzu tworzenia procesu). Zmiana zespołu projektu jest blokowana, gdy lider procesu nie należy do nowego zespołu.
+- Wycofywanie projektów (bez aktywnych procesów) i procesów zamiast usuwania — z przywracaniem i podglądem „pokaż wycofane”.
+- Usuwanie kroków procesu przez lidera procesu i administratora; krok z przypiętymi artefaktami nie może zostać usunięty.
+- Okno potwierdzenia w aplikacji zamiast okna przeglądarki.
+- Poprawka błędu: po usunięciu osoby z zespołu i przełączeniu się na nią pojawiał się pusty ekran, a przełączenie na innego użytkownika nie działało. Teraz strona przeładowuje się w całości, a przełącznik oznacza osoby „(bez dostępu)”. Osoba zostaje w katalogu użytkowników.
+- Zmiana techniczna: usunięto `PUT/DELETE /workspaces/{id}/members` (skład zmienia się w zespołach).
+## 0.7.2 — poprawki po iteracji 6 (uwagi 54–57)
+
+- Klucz projektu może zawierać znak „_”. Błędy walidacji wejścia (422) mają w całym API polskie, zrozumiałe komunikaty zamiast komunikatów Pydantic i wyrażeń regularnych.
+- Historia: „rozwiń” rozszerza wpis w miejscu (pełny tekst w tym samym wierszu), bez osobnego pola.
+- Wspólne okno potwierdzenia w aplikacji zamiast okien przeglądarki (usuwanie z zespołu, wycofanie przestrzeni, zamykanie z niezapisanymi zmianami).
+- Karta „Treść podobna do R-xx” (powiązanie istnieje, wartości różne): „Popraw wartość w storce” otwiera storkę z podświetlonym kryterium; nic nie zmienia się automatycznie.
 
 ## 0.7.1 — poprawki po iteracji 6 (uwagi 52–53)
 

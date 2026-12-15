@@ -137,8 +137,9 @@ test("B8, B10: bez uprawnień 403 przed walidacją; przełącznik nie pokazuje p
   expect(res.status()).toBe(403);
   await page.request.get("/api/v1/me", { headers: { "X-User-Email": "ktos.przypadkowy@example.com" } });
   const users = await (await page.request.get("/api/v1/auth/dev-users")).json();
-  expect(users.map((u: { email: string }) => u.email)).not.toContain("ktos.przypadkowy@example.com");
-  expect(users.map((u: { email: string }) => u.email)).toContain(ANALYST);
+  const byEmail = Object.fromEntries(users.map((u: { email: string; has_access: boolean }) => [u.email, u.has_access]));
+  expect(byEmail["ktos.przypadkowy@example.com"]).toBe(false); // w przełączniku oznaczone „(bez dostępu)”
+  expect(byEmail[ANALYST]).toBe(true);
 });
 
 test("B9, QoL 9: mapa pokazuje pojęcia bez powiązań, szuka węzła i filtruje po procesie", async ({ page }) => {
@@ -229,13 +230,9 @@ test("QoL 6, 11, 12: objaśnienie sugestii, dodawanie pytania z listy i skrót �
   await shot(page, "13-edytuj-kroki");
 });
 
-test("QoL 10, 13: formularz przestrzeni z liderem i walidacja klucza projektu", async ({ page }) => {
+test("QoL 13: walidacja klucza projektu w formularzu", async ({ page }) => {
   await loginAs(page, "admin@bank.example.com");
   await page.goto("/ustawienia");
-  await page.getByRole("button", { name: "+ Nowa przestrzeń" }).click();
-  await expect(page.getByLabel(/Lider zespołu — e-mail/)).toBeVisible();
-  await shot(page, "14-nowa-przestrzen");
-  await page.getByRole("button", { name: "Anuluj" }).click();
   await page.getByRole("button", { name: "+ Nowy projekt" }).first().click();
   const form = page.getByRole("form", { name: "Nowy projekt" });
   await form.getByLabel("Klucz").fill("t");
