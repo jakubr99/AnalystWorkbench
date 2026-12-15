@@ -16,6 +16,11 @@ export type Role = Schemas["Role"];
 export type ExternalItem = Schemas["ExternalItemOut"];
 export type ExternalLink = Schemas["ExternalLinkOut"];
 export type IntegrationSystem = Schemas["IntegrationSystem"];
+export type Source = Schemas["SourceOut"];
+export type SourceDetail = Schemas["SourceDetailOut"];
+export type Fragment = Schemas["FragmentOut"];
+export type Proposal = Schemas["ProposalOut"];
+export type AiOperation = Schemas["AiOperationOut"];
 
 const USER_KEY = "awb.userEmail";
 

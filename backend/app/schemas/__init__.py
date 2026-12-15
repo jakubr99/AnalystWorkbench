@@ -7,16 +7,21 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 from app.models import (
+    AiOperationKind,
+    AiOperationStatus,
     ArtifactStatus,
     ArtifactType,
     IntegrationSystem,
     LinkDirection,
     Origin,
+    ProposalKind,
+    ProposalStatus,
     QuestionEntryKind,
     QuestionStatus,
     RelationStatus,
     RelationType,
     Role,
+    SourceKind,
     SyncStatus,
 )
 
@@ -612,3 +617,220 @@ class SimulationOutage(BaseModel):
 
 class SimulationRemoteChange(BaseModel):
     external_id: str = Field(min_length=1, max_length=200)
+
+
+# ---------------------------------------------------------------- źródła, operacje AI, propozycje (ADR-19, ADR-20)
+
+
+class SourceOut(ORM):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    process_id: uuid.UUID | None
+    kind: SourceKind
+    title: str
+    filename: str | None
+    meta: dict[str, Any]
+    fragment_count: int
+    created_by: uuid.UUID | None
+    created_by_name: str | None = None
+    created_at: datetime
+    archived: bool
+    # Propozycje z tego źródła czekające na decyzję.
+    pending_proposals: int = 0
+    # Ostatnia operacja AI na tym źródle (stan, do wskaźnika na liście).
+    last_operation: "AiOperationOut | None" = None
+
+
+class FragmentOut(ORM):
+    id: uuid.UUID
+    seq: int
+    speaker: str | None
+    start_ms: int | None
+    end_ms: int | None
+    text: str
+
+
+class SourceDetailOut(SourceOut):
+    fragments: list[FragmentOut] = []
+
+
+class MaskedPreviewOut(BaseModel):
+    """Fragmenty tak, jak zobaczy je model (po maskowaniu danych osobowych), i liczba zamian wg rodzaju."""
+
+    fragments: list[FragmentOut]
+    replacements: dict[str, int]
+
+
+class ExampleSourceOut(BaseModel):
+    name: str
+    title: str
+    description: str
+    loaded_source_id: uuid.UUID | None = None
+
+
+class ExampleLoadIn(BaseModel):
+    process_id: uuid.UUID | None = None
+
+
+class SourceTextIn(BaseModel):
+    """Wklejony tekst (notatka, fragment maila) jako źródło."""
+
+    text: str = Field(min_length=1, max_length=2_000_000)
+    title: str | None = Field(default=None, max_length=300)
+    process_id: uuid.UUID | None = None
+    kind: SourceKind | None = None
+
+
+class ExtractionEstimateOut(BaseModel):
+    estimated_input_tokens: int
+    estimated_cost: float | None
+    provider: str
+    model: str | None
+    too_long: bool
+    needs_confirmation: bool
+    max_input_tokens: int
+
+
+class ExtractIn(BaseModel):
+    confirm_estimate: bool = False
+
+
+class AiOperationOut(ORM):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    kind: AiOperationKind
+    status: AiOperationStatus
+    source_id: uuid.UUID | None
+    skill: str
+    skill_version: str | None
+    provider: str | None
+    model: str | None
+    input_tokens: int | None
+    output_tokens: int | None
+    cache_read_tokens: int | None
+    cache_write_tokens: int | None
+    estimated_input_tokens: int | None
+    cost: float | None
+    latency_ms: int | None
+    error: str | None
+    result_summary: dict[str, Any]
+    requested_by: uuid.UUID | None
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+    # Wyliczane z propozycji (jedno źródło prawdy): ile zaakceptowano, poprawiono, odrzucono, czeka.
+    decisions: dict[str, int] = {}
+
+
+class CitationOut(BaseModel):
+    fragment_id: uuid.UUID | None = None
+    seq: int
+    quote: str
+    speaker: str | None = None
+    start_ms: int | None = None
+
+
+class ProposalTarget(BaseModel):
+    """Bieżąca treść aktualizowanego artefaktu — do widoku różnic."""
+
+    id: uuid.UUID
+    key: str
+    type: ArtifactType
+    title: str
+    body: str
+    acceptance_criteria: list[str]
+    version: int
+    changed_since: bool
+
+
+class ProposalOut(ORM):
+    id: uuid.UUID
+    operation_id: uuid.UUID
+    project_id: uuid.UUID
+    source_id: uuid.UUID | None
+    source_title: str | None = None
+    ref: str
+    kind: ProposalKind
+    artifact_type: ArtifactType | None
+    target_artifact_id: uuid.UUID | None
+    target_version: int | None
+    target: ProposalTarget | None = None
+    story_ref: str | None
+    step_id: uuid.UUID | None
+    payload: dict[str, Any]
+    citations: list[CitationOut]
+    confidence: float | None
+    status: ProposalStatus
+    decided_by: uuid.UUID | None
+    decided_by_name: str | None = None
+    decided_at: datetime | None
+    decision_note: str | None
+    result_artifact_id: uuid.UUID | None
+    result_artifact_key: str | None = None
+    created_at: datetime
+
+
+class ProposalQuestionIn(BaseModel):
+    text: str | None = Field(default=None, min_length=3, max_length=5000)
+    addressees: list[str] | None = None
+    priority: Literal["krytyczny", "wysoki", "sredni", "niski"] | None = None
+
+
+class ProposalPayloadIn(BaseModel):
+    """Poprawiona treść („popraw i akceptuj”); pola pominięte zostają z propozycji."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=500)
+    body: str | None = Field(default=None, max_length=50_000)
+    acceptance_criteria: list[str] | None = None
+    question: ProposalQuestionIn | None = None
+
+
+class ProposalAcceptIn(BaseModel):
+    payload: ProposalPayloadIn | None = None
+    step_id: uuid.UUID | None = None
+    story_id: uuid.UUID | None = None
+    key: str | None = Field(default=None, max_length=40, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+class ProposalRejectIn(BaseModel):
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class ProposalDecision(BaseModel):
+    id: uuid.UUID
+    action: Literal["accept", "reject"]
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class ProposalDecisionsIn(BaseModel):
+    items: list[ProposalDecision] = Field(min_length=1, max_length=200)
+
+
+class ProvenanceVersionOut(BaseModel):
+    """Pochodzenie wersji utworzonej z propozycji AI: źródło, cytaty, operacja (dostawca, model, tokeny, koszt)."""
+
+    version: int
+    proposal_id: uuid.UUID
+    proposal_kind: ProposalKind
+    proposal_status: ProposalStatus
+    confidence: float | None
+    rationale: str | None
+    decided_by_name: str | None
+    decided_at: datetime | None
+    source_id: uuid.UUID | None
+    source_title: str | None
+    source_kind: SourceKind | None
+    citations: list[CitationOut]
+    operation: AiOperationOut
+
+
+class AiStatusOut(BaseModel):
+    provider: str
+    mode_label: str
+    models: dict[str, str]
+    worker: bool
+    demo_materials: bool
+
+
+SourceOut.model_rebuild()
+SourceDetailOut.model_rebuild()

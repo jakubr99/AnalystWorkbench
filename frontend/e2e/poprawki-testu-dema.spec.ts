@@ -167,7 +167,7 @@ test("B9, QoL 9: mapa pokazuje pojęcia bez powiązań, szuka węzła i filtruje
   await page.getByLabel("Szukaj węzła").fill("R-01");
   await expect(page.locator("canvas").first()).toBeVisible();
   await page.getByLabel("Szukaj węzła").fill("");
-  await page.locator("main").getByLabel("Proces").selectOption({ index: 1 });
+  await page.locator("main").getByLabel(/tylko proces/).check();
   await expect(page.locator("canvas").first()).toBeVisible();
   await shot(page, "08-mapa-filtry");
 });

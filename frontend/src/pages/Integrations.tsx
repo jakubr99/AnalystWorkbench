@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useOutletContext, useParams } from "react-router-dom";
 import { getUserEmail, type ExternalItem, type ExternalLink, type IntegrationSystem, type Schemas } from "../api/client";
 import {
   useArtifacts,
@@ -14,6 +14,7 @@ import {
   useSimulation,
   useUnlink,
 } from "../api/hooks";
+import { confirmDialog } from "../components/ConfirmDialog";
 import { RemoteState, SimulationBadge, SyncActions, SyncChip, SyncDiff } from "../components/Integrations";
 import { RichContent } from "../components/RichText";
 import { canEdit, DIRECTION_LABEL, formatDate, SYSTEM_GENITIVE, SYSTEM_LABEL, SYSTEM_LOCATIVE, TYPE_LABEL } from "../lib/labels";
@@ -22,6 +23,14 @@ import { useOpenArtifact } from "../lib/navigation";
 
 const SYSTEMS: IntegrationSystem[] = ["jira", "confluence", "teams"];
 const LIBRARY_IMPORT: Schemas["ArtifactType"][] = ["decision", "rule", "term", "nfr", "component", "data_object"];
+
+const SYSTEM_ABOUT: Record<IntegrationSystem, string> = {
+  jira: "Jira: zgłoszenia (storki do realizacji). Zatwierdzoną storkę z AWB przekazujesz do Jiry, a zgłoszenie z Jiry możesz zaimportować jako storkę.",
+  confluence:
+    "Confluence: strony z dokumentacją. Z AWB publikujesz rejestr pytań i specyfikację bieżącego procesu (wybranego u góry), a istniejące strony możesz zaimportować do biblioteki.",
+  teams:
+    "Teams: nagrania i transkrypty spotkań, tylko do odczytu. Transkrypty nie są dodawane ręcznie — system sam je udostępnia po spotkaniu. W symulacji to 6 przykładowych spotkań z bazy transkryptów; w wersji docelowej AWB pobierze je z Teams przez API. Ekstrakcja storek z transkryptów jest planowana w iteracji 8.",
+};
 
 function useToast() {
   const [toast, setToast] = useState<string | null>(null);
@@ -40,6 +49,7 @@ export function Integrations() {
   const editable = canEdit(role);
   const [system, setSystem] = useState<IntegrationSystem>("jira");
   const [toast, show] = useToast();
+  const { currentProcess } = useOutletContext<{ currentProcess?: string }>();
 
   if (overview.isPending) return <p className="muted">Ładowanie…</p>;
   if (overview.isError) return <p className="error">{overview.error.message}</p>;
@@ -62,7 +72,7 @@ export function Integrations() {
         mają opóźnienie, a awarię można włączyć na żądanie. <b>Nic nie trafia do prawdziwych systemów.</b> Docelowo te
         same ekrany będą działać z prawdziwym API — po zmianie konfiguracji serwera.
       </div>
-      <p className="lead">
+      <p className="lead wide">
         AWB jest źródłem prawdy dla treści wymagań, Jira — dla realizacji (ADR-13). Zatwierdzone storki przekazujesz do
         Jiry, rejestr pytań i specyfikację procesu publikujesz w Confluence; z systemów pobierasz zgłoszenia, strony i
         transkrypty spotkań. Zmiany po każdej stronie widać jako stan synchronizacji — decyzję, co przyjąć, podejmuje
@@ -83,8 +93,9 @@ export function Integrations() {
           );
         })}
       </div>
+      <p className="small muted hint">{SYSTEM_ABOUT[system]}</p>
       <SystemToolbar projectId={projectId!} info={info} editable={editable} onDone={show} />
-      {system === "confluence" && editable && <PublishBar projectId={projectId!} onDone={show} />}
+      {system === "confluence" && editable && <PublishBar projectId={projectId!} currentProcess={currentProcess} onDone={show} />}
       <SystemPanel key={system} projectId={projectId!} system={system} editable={editable} onDone={show} />
       {toast && (
         <div className="toast" role="status">
@@ -115,6 +126,11 @@ function LinksSection({ projectId, editable, onDone }: { projectId: string; edit
         </button>
         {links.isFetching && <span className="small muted">Sprawdzanie stanu w systemach…</span>}
       </div>
+      <p className="small muted hint">
+        „Wymagają uwagi” to powiązania, które nie są zsynchronizowane: ktoś zmienił treść po stronie systemu zewnętrznego
+        albo w AWB, wystąpił konflikt (zmiany po obu stronach) lub system nie odpowiedział. Takie powiązanie rozstrzygasz
+        przyciskami przy nim: przyjmij zmiany, wyślij wersję z AWB albo nadpisz.
+      </p>
       {links.isError && <p className="error">{links.error.message}</p>}
       {links.data && all.length === 0 && (
         <p className="empty">
@@ -124,8 +140,14 @@ function LinksSection({ projectId, editable, onDone }: { projectId: string; edit
       )}
       <div className="ext-links">
         {visible.map((link) => (
-          <LinkRow key={link.id} link={link} editable={editable} onDone={onDone} onOpen={open} onUnlink={() => {
-            if (!window.confirm(`Odłączyć ${link.subject_label} od ${link.external_id}? Element w ${SYSTEM_LOCATIVE[link.system]} zostanie bez zmian.`)) return;
+          <LinkRow key={link.id} link={link} editable={editable} onDone={onDone} onOpen={open} onUnlink={async () => {
+            const ok = await confirmDialog({
+              title: "Odłączyć powiązanie?",
+              message: `${link.subject_label} przestanie być powiązane z ${link.external_id}. Element w ${SYSTEM_LOCATIVE[link.system]} zostanie bez zmian.`,
+              confirmLabel: "Odłącz",
+              danger: true,
+            });
+            if (!ok) return;
             unlink.mutate(link.id, { onSuccess: () => onDone(`Odłączono ${link.external_id}.`), onError: (e) => onDone(e.message) });
           }} />
         ))}
@@ -199,10 +221,15 @@ function SystemToolbar(props: { projectId: string; info: Schemas["IntegrationSys
           <button
             className="btn sm ghost"
             disabled={sim.reset.isPending}
-            onClick={() =>
-              window.confirm(`Przywrócić dane startowe symulacji ${info.label}? Elementy utworzone z AWB znikną z symulowanego systemu.`) &&
-              sim.reset.mutate(undefined, { onSuccess: () => props.onDone(`Przywrócono dane startowe symulacji ${info.label}.`) })
-            }
+            onClick={async () => {
+              const ok = await confirmDialog({
+                title: "Przywrócić dane symulacji?",
+                message: `Dane startowe symulacji ${info.label} zostaną przywrócone. Elementy utworzone z AWB znikną z symulowanego systemu.`,
+                confirmLabel: "Przywróć",
+                danger: true,
+              });
+              if (ok) sim.reset.mutate(undefined, { onSuccess: () => props.onDone(`Przywrócono dane startowe symulacji ${info.label}.`) });
+            }}
           >
             Przywróć dane symulacji
           </button>
@@ -212,10 +239,9 @@ function SystemToolbar(props: { projectId: string; info: Schemas["IntegrationSys
   );
 }
 
-function PublishBar({ projectId, onDone }: { projectId: string; onDone: (m: string) => void }) {
+function PublishBar({ projectId, currentProcess, onDone }: { projectId: string; currentProcess?: string; onDone: (m: string) => void }) {
   const processes = useProcesses(projectId);
   const publish = usePublishPage(projectId);
-  const [processId, setProcessId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const run = (body: Schemas["IntegrationPublish"]) => {
     setError(null);
@@ -224,22 +250,16 @@ function PublishBar({ projectId, onDone }: { projectId: string; onDone: (m: stri
       onError: (e) => setError(e.message),
     });
   };
-  const chosen = processId || processes.data?.[0]?.id || "";
+  const chosen = currentProcess ?? processes.data?.[0]?.id ?? "";
+  const chosenName = processes.data?.find((p) => p.id === chosen)?.name;
   return (
     <div className="row publish-bar">
       <span className="small muted">Publikuj z AWB:</span>
       <button className="btn sm" disabled={publish.isPending} onClick={() => run({ subject: "question_register", force: false })}>
         Opublikuj rejestr pytań
       </button>
-      <select aria-label="Proces do opublikowania" value={chosen} onChange={(e) => setProcessId(e.target.value)}>
-        {processes.data?.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
-        ))}
-      </select>
       <button className="btn sm" disabled={publish.isPending || !chosen} onClick={() => run({ subject: "process_spec", process_id: chosen, force: false })}>
-        Opublikuj specyfikację procesu
+        Opublikuj specyfikację procesu{chosenName ? ` „${chosenName}”` : ""}
       </button>
       {publish.isPending && <span className="small muted">Łączenie z Confluence…</span>}
       {error && <span className="error small">{error}</span>}

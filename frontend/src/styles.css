@@ -521,3 +521,73 @@ input[type="date"] { background: var(--surface); border: 1px solid var(--rule-st
 .transcript { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; max-height: 520px; overflow-y: auto; }
 .transcript li p { margin: 2px 0 0; }
 @media (max-width: 900px) { .ext-split { grid-template-columns: 1fr; } .sync-diff-row { grid-template-columns: 1fr; } }
+
+/* iteracja 8: źródła, skrzynka propozycji, pochodzenie z AI (ADR-19) */
+.chip.ai { background: light-dark(#ecfdf5, #12352a); color: var(--t-rule); border-color: color-mix(in srgb, var(--t-rule) 35%, transparent); font-size: 11px; letter-spacing: 0.04em; }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; margin: 0 0 18px; box-shadow: var(--shadow); }
+.modal.wide { width: min(860px, 100%); }
+.source-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 14px; border-top: 1px solid var(--rule); color: inherit; text-decoration: none; }
+.source-row:first-of-type { border-top: 0; }
+.source-row:hover { background: var(--surface-2); }
+.source-row .t { font-weight: 700; }
+.source-row > .small { grid-column: 2; }
+.source-row > .row { grid-column: 3; grid-row: 1 / span 2; justify-content: flex-end; flex-wrap: wrap; }
+.example-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.example-list li { display: flex; gap: 12px; align-items: center; justify-content: space-between; border: 1px solid var(--rule); border-radius: 10px; padding: 8px 12px; }
+.example-list li > div { display: grid; gap: 2px; }
+.op-result { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border-left: 4px solid var(--brand); }
+.op-result.succeeded { border-left-color: var(--ok); }
+.op-result.failed { border-left-color: var(--danger); background: var(--danger-soft); }
+.op-result details { margin-top: 6px; }
+.op-result ul { margin: 4px 0 0; padding-left: 18px; }
+.fragments { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; }
+.fragments li { display: grid; grid-template-columns: 4.2em 5.4em minmax(0, 1fr); gap: 10px; padding: 7px 12px; border-top: 1px solid var(--rule); font-size: 14px; scroll-margin-top: 120px; }
+.fragments li:first-child { border-top: 0; }
+.fragments li.hl { background: var(--brand-soft); }
+.fragments .fid { font-weight: 700; color: var(--mut); font-size: 12px; }
+.fragments .clock { font-variant-numeric: tabular-nums; color: var(--mut); font-size: 12px; }
+.proposal { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--t-rule); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--shadow); }
+.proposal.decided { border-left-color: var(--rule-strong); opacity: 0.92; }
+.proposal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.proposal-title { font-size: 15px; flex: 1 1 260px; }
+.proposal-body { white-space: pre-wrap; margin: 6px 0; }
+.proposal-ac { margin: 4px 0 6px; padding-left: 20px; }
+.proposal-actions { margin-top: 8px; flex-wrap: wrap; }
+.citations { display: grid; gap: 4px; margin: 6px 0; }
+.citations blockquote { margin: 0; padding: 4px 10px; border-left: 3px solid var(--rule-strong); background: var(--surface-2); border-radius: 0 6px 6px 0; font-size: 13px; }
+.provenance { margin: 14px 0 4px; padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--t-rule) 30%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--t-rule) 5%, var(--surface)); }
+.provenance h3 { margin: 0 0 6px; display: flex; gap: 6px; align-items: center; }
+.prov-item + .prov-item { border-top: 1px solid var(--rule); margin-top: 8px; padding-top: 8px; }
+.lead.wide { max-width: none; }
+.hint { margin: 0 0 10px; max-width: none; }
+.page-narrow { max-width: 1100px; } /* strony z formularzami i krótkimi tabelami — bez rozciągania na cały ekran; tablice i listy zostają na pełną szerokość */
+.diff-text p { margin: 0 0 4px; font-size: 13px; }
+.diff-text p.diff-h { font-weight: 700; margin-top: 8px; }
+.diff-legend { margin: 0; }
+mark.diff-add, .diff-add { background: light-dark(#bbf7d0, #14532d); color: inherit; border-radius: 3px; padding: 0 2px; }
+mark.diff-del, .diff-del { background: light-dark(#fecaca, #7f1d1d); color: inherit; border-radius: 3px; padding: 0 2px; }
+.sync-diff-row .diff-text { max-height: 320px; overflow: auto; }
+
+/* Przewodnik biznesowy (/przewodnik) */
+.guide { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; padding-block: 20px; }
+.guide-nav { position: sticky; top: 12px; align-self: start; }
+.guide-nav ul { list-style: none; padding: 0; margin: 0 0 14px; }
+.guide-nav li a { display: block; padding: 6px 8px; border-radius: 6px; text-decoration: none; color: var(--ink); }
+.guide-nav li a:hover { background: var(--surface-2); }
+.guide-toggle { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.guide-body { max-width: 1100px; }
+.guide-body section { margin-bottom: 34px; scroll-margin-top: 12px; }
+.guide-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-block: 12px; }
+.guide-card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.guide-card h3, .guide-card h4 { margin-top: 0; }
+.guide-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px; }
+.guide-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.guide-pills button { border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-weight: 600; }
+.guide-pills button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.guide-steps { padding-left: 20px; }
+.guide-steps li { margin-bottom: 6px; }
+.guide-dl div { display: grid; grid-template-columns: 260px 1fr; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.guide-dl dt { font-weight: 700; } .guide-dl dd { margin: 0; }
+.guide-table { border-collapse: collapse; margin-top: 16px; width: 100%; }
+.guide-table th, .guide-table td { border: 1px solid var(--rule); padding: 6px 10px; text-align: left; }
+@media (max-width: 800px) { .guide { grid-template-columns: 1fr; } .guide-nav { position: static; } .guide-two, .guide-dl div { grid-template-columns: 1fr; } }

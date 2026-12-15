@@ -14,6 +14,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 5 | Odpowiedź na przegląd iteracji 4: administrator systemu i panel zespołu (ADR-16), brakujące powiązania i odrzucanie sugestii, pełna treść w historii, przyciski przepływu po prawej, bezpieczne zamykanie okien | [PR 6](https://github.com/jakubr99/AnalystWorkbench/pull/6) | ✅ połączona 2026-12-14 |
 | 6 | Odpowiedź na przegląd iteracji 5: panel administracji jako drzewo Przestrzeń → Projekt → Proces, lider przy procesie (ADR-17), liderzy procesów i edycja kroków w „Zespole”, wycofywanie pustych przestrzeni | [PR 9](https://github.com/jakubr99/AnalystWorkbench/pull/9) | ✅ połączona 2026-12-14 |
 | 7 | Odpowiedź na przegląd iteracji 6 (punkty 2, 3, 5 i błąd przełączania użytkownika): zespoły jako osobny byt przypisany do projektów (ADR-18), lider procesu z zespołu projektu, wycofywanie projektów i procesów, usuwanie kroków, okno potwierdzenia | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja 0.8.0) |
+| 8 | Storki z transkryptów: źródła (plik, wklejony tekst, przykładowy transkrypt), maskowanie danych osobowych przed modelem, warstwa dostawcy AI z symulacją i Anthropic API (ADR-19), operacje AI w tle (ADR-20), skill `ba-transcript-extract`, skrzynka propozycji (akceptuj / popraw / odrzuć), pochodzenie w artefakcie | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja 0.9.0) |
 
 ## Backlog uwag
 
@@ -82,10 +83,18 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 59 | 2026-12-14 | Przestrzeni nie dało się wycofać, bo nie było jak usunąć projektów i procesów — dodane wycofywanie i przywracanie projektów (tylko bez aktywnych procesów) i procesów; bez fizycznego usuwania, bo dziennik audytu jest tylko do dopisywania | przegląd iteracji 6 (punkt 3) | zrobiona (iteracja 7) |
 | 60 | 2026-12-14 | Lider procesu dodawał kroki, ale nie mógł ich usuwać — usuwanie kroków przez lidera procesu i administratora (409, gdy są do kroku przypięte storki), z oknem potwierdzenia | przegląd iteracji 6 (punkt 5) | zrobiona (iteracja 7) |
 | 61 | 2026-12-14 | Błąd: osoba usunięta z zespołu zostawała na liście przełącznika; po wejściu na nią ekran „Witaj… nie należysz”, a przełączenie na innego użytkownika nie pomagało (strona startowa się nie odświeżała). Teraz pełne przeładowanie strony, a przełącznik oznacza osoby „(bez dostępu)”. Osoba zostaje w katalogu użytkowników — może należeć do innego zespołu | zgłoszenie Jakuba w przeglądzie iteracji 6 | zrobiona (iteracja 7) |
-| 62 | 2026-12-14 | Plan iteracji 8+ (`docs/plan/iteracje-8-plus.md`) i projekt techniczny iteracji 8 (`docs/plan/iteracja-8-projekt.md`) z proponowanymi ADR-19 i ADR-20; przygotowane przez koordynatora w nocy, propozycja do przeglądu | koordynator | nowa (do przeglądu PR) |
-| 63 | 2026-12-14 | Kierunek: narzędzie ma jak najmocniej wspierać analityka w tworzeniu storek — szablony storek, storki z transkryptów, podpowiedzi (obecna forma to „zwykły panel do pisania storki”) | rozmowa | zaplanowana (iteracje 8–10) |
+| 62 | 2026-12-14 | Plan iteracji 8+ (`docs/plan/iteracje-8-plus.md`) i projekt techniczny iteracji 8 (`docs/plan/iteracja-8-projekt.md`) z proponowanymi ADR-19 i ADR-20; przygotowane przez koordynatora w nocy, propozycja do przeglądu | koordynator | zrobiona (ADR-19 i ADR-20 przyjęte 2026-12-15; iteracja 8) |
+| 63 | 2026-12-14 | Kierunek: narzędzie ma jak najmocniej wspierać analityka w tworzeniu storek — szablony storek, storki z transkryptów, podpowiedzi (obecna forma to „zwykły panel do pisania storki”) | rozmowa | zaplanowana (iteracje 8–10); część „storki z transkryptów” zrobiona w iteracji 8 |
 | 64 | 2026-12-14 | Kreator storki za mały („na tym małym okienku tworzenie storki to będzie udręka”) → pełnoekranowy kreator jako osobna strona | rozmowa | zaplanowana (iteracja 9) |
 | 65 | 2026-12-14 | Baza transkryptów i materiały imitujące integracje z Jirą i Confluence, żeby w środowisku testowym pokazać integrację w obie strony (pobieranie i przesyłanie) → symulowane integracje (ADR-21) i sześć fikcyjnych transkryptów z oczekiwanymi wynikami; materiały demo bez numeru iteracji (0.8.1), prawdziwe integracje w planie jako iteracje 12–13 | rozmowa | zrobiona (0.8.1, PR 15) |
+| 66 | 2026-12-15 | Zakres iteracji 8 zaakceptowany: transkrypt → propozycje w skrzynce, bez DOCX/PDF, okien dla długich transkryptów, filtra historii człowiek/AI, skryptu oceny jakości i odpowiedzi na istniejące pytania (pozycje 67–71 niżej) | Jakub (akceptacja planu) | zrobiona (iteracja 8) |
+| 67 | 2026-12-15 | Odstępstwo od projektu: gdy propozycja nowego elementu jest podobna do istniejącego, karta pokazuje podpowiedź „podobny element” (`similar_to`) zamiast automatycznej zamiany na aktualizację — decyzja zostaje przy analityku, a skrypt podobieństwa nie przesądza o rodzaju propozycji | realizacja iteracji 8 | zrobiona (iteracja 8) |
+| 68 | 2026-12-15 | Obraz Docker zawiera `skills/` i ustawia `AWB_SKILLS_DIR` (Z8-8), żeby wdrożona aplikacja miała skille u siebie; demo na Renderze zostaje w trybie symulacji (Z8-1) | Jakub, Z8-8 | zrobiona (iteracja 8) |
+| 69 | 2026-12-15 | Długi transkrypt: dziś źródło ponad limit tokenów jest odrzucane (422) z komunikatem; dzielenie na okna z zakładką i scalanie wyników (Z8-5) | plan iteracji 8 | nowa (backlog) |
+| 70 | 2026-12-15 | Źródła w formatach DOCX i PDF (dziś VTT, SRT, TXT, MD i wklejony tekst; max 2 MB) | plan iteracji 8 | nowa (backlog; PDF/BPMN/OpenAPI — „Później”) |
+| 71 | 2026-12-15 | Filtr historii „człowiek / AI” (znacznik AI przy wpisach już jest) | plan iteracji 8 | nowa (backlog) |
+| 72 | 2026-12-15 | Skrypt oceny jakości ekstrakcji względem `examples/…/transkrypty/oczekiwane-wyniki.md`; nagrania dostawcy symulowanego pokrywają dziś 2 z 6 transkryptów (01 i 05), pozostałe obsługuje heurystyka | plan iteracji 8 | zaplanowana (iteracja 11) |
+| 73 | 2026-12-15 | Odpowiedzi na istniejące pytania do biznesu jako czwarty rodzaj propozycji (dziś są trzy: nowy element, możliwa aktualizacja, pytanie do biznesu) | plan iteracji 8 | nowa (backlog) |
 
 ## Iteracja 1 — jak sprawdzić
 
@@ -131,6 +140,18 @@ Zrzuty ekranu: `docs/zrzuty/iteracja-7/` (`01-administracja-zespoly`, `02-projek
 5. Zaloguj się jako „Lider zespołu analityków” → Zespół → przy swoim procesie „Kroki procesu” → „Usuń” przy kroku → okno potwierdzenia. Krok z przypiętymi artefaktami nie da się usunąć (komunikat).
 6. Test błędu przełączania: jako lider usuń osobę z zespołu, potem w menu użytkownika przełącz się na nią — jest oznaczona „(bez dostępu)”, widać komunikat o braku dostępu, a przełączenie na innego użytkownika działa.
 
+## Iteracja 8 — jak sprawdzić
+
+Zrzuty ekranu: `docs/zrzuty/iteracja-8/` (7 plików). Scenariusz e2e: `frontend/e2e/iteracja-8.spec.ts`. Wersja 0.9.0. Aplikacja działa w trybie symulacji AI (bez klucza): dla transkryptów 01 i 05 zwraca zapisane nagrania wyników, dla pozostałych prostą heurystykę.
+
+1. Zaloguj się jako analityk (`analityk.a@bank.example.com`), projekt KRED → **Źródła** → zakładka „Przykładowe transkrypty” → „Wczytaj” przy transkrypcie 01. Ponowne wczytanie tego samego pliku → komunikat o duplikacie.
+2. Otwórz źródło: fragmenty z mówcą i czasem. „Jak widzi model” pokazuje tekst po zamaskowaniu danych osobowych (`[OSOBA-1]`, `[PESEL-1]`…), „Oryginał” wraca do pełnego tekstu.
+3. „Wyodrębnij propozycje”: operacja idzie w tle (stan odświeża się co 2 s); po zakończeniu widać wynik (liczba propozycji, tokeny, koszt) i „Odrzucone przez walidację” — jedna propozycja ma celowo zmyślony cytat.
+4. **Propozycje** (licznik w nawigacji): „Akceptuj” nową storkę (wybierz krok procesu; klucz powstaje z inicjału właściciela, np. A-05), „Popraw i akceptuj” (okno z edycją), „Odrzuć” z powodem, zaznaczenie kilku kart i „Akceptuj zaznaczone”, widok „Wszystkie” z decyzjami. „Możliwa aktualizacja” pokazuje różnice względem bieżącej wersji. Pytanie do proponowanej storki wymaga jej wcześniejszej akceptacji.
+5. Otwórz zaakceptowaną storkę: sekcja **Pochodzenie** (źródło, cytaty, kto zdecydował) i znacznik AI w historii.
+6. Wczytaj i przetwórz transkrypt 05 (komitet): propozycja zmiany R-01 do 60 000 zł; po akceptacji zależne storki trafiają do „Do aktualizacji”.
+7. Stopka: „AI: tryb symulacji”. Czytelnik widzi listę propozycji, ale nie treść fragmentów źródeł i nie podejmuje decyzji.
+
 ## Integracje (symulacja) — jak sprawdzić
 
 Wersja 0.8.1: materiały demo bez numeru iteracji (ADR-21); prawdziwe integracje w planie jako iteracja 12. Zrzuty: `docs/zrzuty/integracje/`.
@@ -147,3 +168,23 @@ Wersja 0.8.1: materiały demo bez numeru iteracji (ADR-21); prawdziwe integracje
 Źródło: raport `przeglady/2026-12-15-test-demo` (PR 13) — wszystkie 10 błędów (B1–B10) i 13 usprawnień (QoL 1–13) wdrożone w jednym PR; komunikaty walidacji 422 po polsku obsługuje PR z poprawkami 0.7.2. Wersja 0.8.2. Zrzuty: `docs/zrzuty/poprawki-testu-dema/`. Scenariusze: `frontend/e2e/poprawki-testu-dema.spec.ts`, `backend/tests/test_demo_review.py`.
 
 Przyczyna „marginesów na Renderze”: `.wrap` miał `max-width: 1480px` i `margin: 0 auto`; zrzuty robiono w oknie 1360–1440 px (poniżej limitu), więc były pełnej szerokości, a na szerszym monitorze powstawały pasy po bokach. Limit usunięty.
+
+## Poprawki 0.8.3 po uwagach do 0.8.2 (2026-12-15)
+
+Uwagi 2–10 z przeglądu 0.8.2 (zakres: nawigacja, Integracje, układ) w jednym PR, wersja 0.8.3. Zrzuty: `docs/zrzuty/poprawki-0.8.3/`, scenariusze: `frontend/e2e/poprawki-0-8-3.spec.ts`.
+
+- 2 — mapa powiązań: filtr procesu to pole wyboru bieżącego procesu (z menu u góry).
+- 3 — Integracje → Confluence: publikacja specyfikacji dotyczy bieżącego procesu.
+- 4 — Teams: opis na ekranie; w symulacji transkrypty to 6 spotkań z bazy transkryptów, nie są dodawane ręcznie; docelowo pobieranie przez API (iteracja 12), ekstrakcja storek w iteracji 8.
+- 5 — „Odłącz” i pozostałe potwierdzenia przez `confirmDialog`.
+- 6 — „Wymagają uwagi” = powiązania w stanie innym niż „zsynchronizowane”; dodano objaśnienie.
+- 7 — wstęp w Integracjach na całą szerokość.
+- 8 — Zespół i Administracja: max 1100 px; tablice, listy i mapa na pełną szerokość.
+- 9, 10 — kolejność zakładek; „Edytuj kroki” zaznacza zakładkę Zespół.
+
+Poza zakresem (backlog): 1 — pełnoekranowy kreator storki (iteracja 9), 11 — interaktywna dokumentacja biznesowa.
+- 12 — porównanie w „Wymagają uwagi”: formatowanie zachowane, różnice podświetlone kolorem (diff słów, `frontend/src/lib/wordDiff.ts`).
+
+## Przewodnik biznesowy (uwaga 11 do 0.8.2)
+
+Jak sprawdzić: w stopce kliknij „Przewodnik”. Zmień rolę w sekcji 2, zaznacz „Tryb prowadzącego” (pojawia się sekcja 5), w scenariuszu kliknij „Otwórz demo jako…”. Treść w `frontend/src/guide/content.ts`; zrzuty w `docs/zrzuty/przewodnik/`, test `frontend/e2e/przewodnik.spec.ts`. Treść przewodnika trzeba aktualizować razem ze zmianą funkcji, której dotyczy.

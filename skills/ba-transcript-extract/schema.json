@@ -1,0 +1,60 @@
+{
+  "$comment": "Wynik skilla ba-transcript-extract. Schemat zgodny z trybem ścisłym structured outputs: wszystkie pola wymagane, brak wartości = null; ten sam plik czyta walidator aplikacji (backend/app/ai/validate.py).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["proposals", "not_extracted", "assumptions"],
+  "properties": {
+    "proposals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ref", "kind", "artifact_type", "target_key", "story_ref", "step", "title", "body",
+          "acceptance_criteria", "question", "rationale", "citations", "confidence"
+        ],
+        "properties": {
+          "ref": {"type": "string", "description": "Identyfikator w obrębie wyniku: N-01, N-02…"},
+          "kind": {"type": "string", "enum": ["new_artifact", "update_artifact", "new_question"]},
+          "artifact_type": {
+            "type": ["string", "null"],
+            "enum": ["story", "rule", "term", "nfr", "decision", null],
+            "description": "Typ elementu dla new_artifact i update_artifact; null dla new_question"
+          },
+          "target_key": {"type": ["string", "null"], "description": "Klucz aktualizowanego artefaktu (A-01, R-01) dla update_artifact"},
+          "story_ref": {"type": ["string", "null"], "description": "Dla new_question: klucz istniejącej storki albo ref propozycji storki z tego wyniku"},
+          "step": {"type": ["string", "null"], "description": "Kod kroku procesu (S1…), jeśli da się go wskazać"},
+          "title": {"type": "string"},
+          "body": {"type": ["string", "null"], "description": "Treść elementu (zwykły tekst); dla update_artifact pełna nowa treść"},
+          "acceptance_criteria": {"type": "array", "items": {"type": "string"}, "description": "Dla storki: pełna lista kryteriów (przy aktualizacji — po zmianie)"},
+          "question": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["text", "addressees", "priority"],
+            "properties": {
+              "text": {"type": "string"},
+              "addressees": {"type": "array", "items": {"type": "string"}},
+              "priority": {"type": "string", "enum": ["krytyczny", "wysoki", "sredni", "niski"]}
+            }
+          },
+          "rationale": {"type": "string", "description": "Dlaczego ta propozycja wynika ze źródła"},
+          "citations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["fragment", "quote"],
+              "properties": {
+                "fragment": {"type": "string", "description": "Identyfikator fragmentu źródła: F-001…"},
+                "quote": {"type": "string", "description": "Dosłowny cytat z tego fragmentu"}
+              }
+            }
+          },
+          "confidence": {"type": "number", "description": "Pewność 0.0–1.0"}
+        }
+      }
+    },
+    "not_extracted": {"type": "array", "items": {"type": "string"}, "description": "Wątki celowo pominięte i dlaczego"},
+    "assumptions": {"type": "array", "items": {"type": "string"}}
+  }
+}

@@ -1,3 +1,4 @@
+import { Guide } from "./pages/Guide";
 import { Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { Admin } from "./pages/Admin";
@@ -8,8 +9,11 @@ import { Graph } from "./pages/Graph";
 import { Library } from "./pages/Library";
 import { Home, ProjectHome, WorkspaceHome } from "./pages/Home";
 import { NotFound } from "./pages/NotFound";
+import { Proposals } from "./pages/Proposals";
 import { Questions } from "./pages/Questions";
 import { Review } from "./pages/Review";
+import { SourceDetail } from "./pages/SourceDetail";
+import { Sources } from "./pages/Sources";
 import { Team } from "./pages/Team";
 
 /** Ścieżki aplikacji: przestrzeń (w) → projekt (p) → proces (proc). Panel artefaktu: parametr ?a=<id>. */
@@ -19,6 +23,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="w/:workspaceId" element={<WorkspaceHome />} />
+        <Route path="przewodnik" element={<Guide />} />
         <Route path="ustawienia" element={<Admin />} />
         <Route path="w/:workspaceId/zespol" element={<Team />} />
         <Route path="w/:workspaceId/p/:projectId/zespol" element={<Team />} />
@@ -31,6 +36,9 @@ export default function App() {
         <Route path="w/:workspaceId/p/:projectId/biblioteka" element={<Library />} />
         <Route path="w/:workspaceId/p/:projectId/mapa" element={<Graph />} />
         <Route path="w/:workspaceId/p/:projectId/integracje" element={<Integrations />} />
+        <Route path="w/:workspaceId/p/:projectId/zrodla" element={<Sources />} />
+        <Route path="w/:workspaceId/p/:projectId/zrodla/:sourceId" element={<SourceDetail />} />
+        <Route path="w/:workspaceId/p/:projectId/propozycje" element={<Proposals />} />
         <Route path="w/:workspaceId/p/:projectId/proc/:processId" element={<Board />} />
         <Route path="*" element={<NotFound />} />
       </Route>
