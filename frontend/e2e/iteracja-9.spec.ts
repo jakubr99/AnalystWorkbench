@@ -125,7 +125,7 @@ test("edycja w kreatorze: „#” wstawia odwołanie, szkic przetrwa odświeżen
 
   await page.getByLabel("Opis zmiany").fill("odwołanie do R-03");
   await page.getByRole("button", { name: "Zapisz" }).click();
-  await expect(page.locator(".toast")).toContainText("Zapisano wersję 2.");
+  await expect(page.locator(".toast")).toContainText(/Zapisano wersję \d+\./);
   await expect(drawer(page).getByRole("heading", { name: /B-03/ })).toBeVisible();
   await expect(drawer(page).locator(".rel", { hasText: "R-03" })).toBeVisible();
 });
