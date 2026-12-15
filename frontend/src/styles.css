@@ -524,3 +524,9 @@ input[type="date"] { background: var(--surface); border: 1px solid var(--rule-st
 .lead.wide { max-width: none; }
 .hint { margin: 0 0 10px; max-width: none; }
 .page-narrow { max-width: 1100px; } /* strony z formularzami i krótkimi tabelami — bez rozciągania na cały ekran; tablice i listy zostają na pełną szerokość */
+.diff-text p { margin: 0 0 4px; font-size: 13px; }
+.diff-text p.diff-h { font-weight: 700; margin-top: 8px; }
+.diff-legend { margin: 0; }
+mark.diff-add, .diff-add { background: light-dark(#bbf7d0, #14532d); color: inherit; border-radius: 3px; padding: 0 2px; }
+mark.diff-del, .diff-del { background: light-dark(#fecaca, #7f1d1d); color: inherit; border-radius: 3px; padding: 0 2px; }
+.sync-diff-row .diff-text { max-height: 320px; overflow: auto; }

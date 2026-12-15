@@ -6,6 +6,7 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 
 - **Mapa powiązań:** zamiast listy procesów jest pole „tylko proces „…”” — proces bierze się z menu u góry (uwaga 2).
 - **Integracje:** publikacja w Confluence dotyczy procesu wybranego u góry, bez własnej listy (3); przy każdym systemie krótki opis, czym jest (Teams: transkrypty udostępnia system, nie dodaje się ich ręcznie) (4); objaśnienie „Wymagają uwagi” (6); potwierdzenia „Odłącz”, „Nadpisz”, „Przywróć dane symulacji” w oknie aplikacji zamiast okna przeglądarki (5); wstęp na całą szerokość (7).
+- **Porównanie AWB ↔ Jira/Confluence:** zachowuje akapity, nagłówki i listy, a różnice są podświetlone kolorem słowo po słowie (usunięte na czerwono, dodane na zielono) (uwaga 12).
 - **Układ:** strony Zespół i Administracja mają ograniczoną szerokość (1100 px), tablice i listy zostają na pełną (8).
 - **Zakładki:** Zespół przed Historią (9); „Edytuj kroki” prowadzi na adres projektu, więc zakładka Zespół jest zaznaczona (10).
 

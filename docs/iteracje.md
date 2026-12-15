@@ -162,3 +162,4 @@ Uwagi 2–10 z przeglądu 0.8.2 (zakres: nawigacja, Integracje, układ) w jednym
 - 9, 10 — kolejność zakładek; „Edytuj kroki” zaznacza zakładkę Zespół.
 
 Poza zakresem (backlog): 1 — pełnoekranowy kreator storki (iteracja 9), 11 — interaktywna dokumentacja biznesowa.
+- 12 — porównanie w „Wymagają uwagi”: formatowanie zachowane, różnice podświetlone kolorem (diff słów, `frontend/src/lib/wordDiff.ts`).

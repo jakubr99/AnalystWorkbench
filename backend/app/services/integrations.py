@@ -102,6 +102,15 @@ def html_to_text(value: str | None) -> str:
     return "\n".join(line for line in lines if line)
 
 
+def html_to_structured_text(value: str | None) -> str:
+    """Tekst do pokazania w porównaniu: zachowuje akapity, nagłówki („## ”) i listy („• ”)."""
+    if not value:
+        return ""
+    v = re.sub(r"<h[1-6][^>]*>", "\n## ", value, flags=re.IGNORECASE)
+    v = re.sub(r"<li[^>]*>", "\n• ", v, flags=re.IGNORECASE)
+    return html_to_text(v)
+
+
 def text_to_html(value: str | None) -> str | None:
     if not value:
         return None
@@ -264,14 +273,31 @@ class LinkState:
 DIFF_LABELS = {"title": "tytuł", "description": "opis", "acceptance_criteria": "kryteria akceptacji", "body": "treść"}
 
 
+def _display(kind: str, title: str, description: str | None, criteria: list[str], body_html: str | None):
+    """Treść do pokazania użytkownikowi (z podziałem na linie), w tych samych polach co _comparable."""
+    if kind == "issue":
+        return {
+            "title": title.strip(),
+            "description": html_to_text(description) if description and "<" in description else (description or ""),
+            "acceptance_criteria": [c.strip() for c in criteria if c.strip()],
+        }
+    return {"title": title.strip(), "body": html_to_structured_text(body_html)}
+
+
 def _diff(local: OutboundItem, item: ExternalItem) -> list[dict[str, Any]]:
     a = _comparable(local.kind, local.title, local.description, local.acceptance_criteria, local.body_html)
     b = _comparable(item.kind, item.title, item.description, item.acceptance_criteria, item.body_html)
+    da = _display(local.kind, local.title, local.description, local.acceptance_criteria, local.body_html)
+    db = _display(item.kind, item.title, item.description, item.acceptance_criteria, item.body_html)
     result = []
     for key in a:
         if a[key] != b[key]:
-            show = (lambda v: "\n".join(v)) if isinstance(a[key], list) else (lambda v: v)
-            result.append({"field": key, "label": DIFF_LABELS[key], "awb": show(a[key]), "remote": show(b[key])})
+            show = (
+                (lambda v: "\n".join(f"{n}. {c}" for n, c in enumerate(v, 1)))
+                if isinstance(da[key], list)
+                else (lambda v: v)
+            )
+            result.append({"field": key, "label": DIFF_LABELS[key], "awb": show(da[key]), "remote": show(db[key])})
     return result
 
 

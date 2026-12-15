@@ -1,3 +1,4 @@
+import { wordDiff, type Piece } from "../lib/wordDiff";
 import { confirmDialog } from "./ConfirmDialog";
 import { useState } from "react";
 import type { Artifact, ExternalLink } from "../api/client";
@@ -21,25 +22,49 @@ export function SyncChip({ link }: { link: ExternalLink }) {
   );
 }
 
+function DiffText({ lines, kind }: { lines: Piece[][]; kind: "add" | "del" }) {
+  if (lines.every((l) => l.length === 0)) return <div className="diff-text">—</div>;
+  return (
+    <div className="diff-text">
+      {lines.map((words, n) => (
+        <p key={n} className={words[0]?.text === "##" ? "diff-h" : undefined}>
+          {words.map((w, i) => (
+            <span key={i}>
+              {w.changed ? <mark className={`diff-${kind}`}>{w.text}</mark> : w.text}{" "}
+            </span>
+          ))}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 /** Różnice treści AWB ↔ system (tylko pola, które się różnią). */
 export function SyncDiff({ link }: { link: ExternalLink }) {
   if (!link.diff.length) return null;
   const where = SYSTEM_LOCATIVE[link.system];
   return (
     <div className="sync-diff" aria-label="Różnice między AWB a systemem">
-      {link.diff.map((d) => (
-        <div key={d.field} className="sync-diff-row">
-          <span className="lbl">{d.label}</span>
-          <div>
-            <span className="small muted">w AWB</span>
-            <pre>{String(d.awb || "—")}</pre>
+      <p className="small muted diff-legend">
+        Kolorem zaznaczono słowa, które różnią się między wersjami: <span className="diff-del">usunięte lub zmienione</span> po lewej,{" "}
+        <span className="diff-add">dodane lub zmienione</span> po prawej.
+      </p>
+      {link.diff.map((d) => {
+        const { left, right } = wordDiff(String(d.awb ?? ""), String(d.remote ?? ""));
+        return (
+          <div key={d.field} className="sync-diff-row">
+            <span className="lbl">{d.label}</span>
+            <div>
+              <span className="small muted">w AWB</span>
+              <DiffText lines={left} kind="del" />
+            </div>
+            <div>
+              <span className="small muted">w {where}</span>
+              <DiffText lines={right} kind="add" />
+            </div>
           </div>
-          <div>
-            <span className="small muted">w {where}</span>
-            <pre>{String(d.remote || "—")}</pre>
-          </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
