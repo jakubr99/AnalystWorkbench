@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { settle } from "./helpers";
 
 /** Przewodnik biznesowy (/przewodnik): dostępny ze stopki, role, scenariusze, tryb prowadzącego. */
 
@@ -7,6 +8,7 @@ const SHOTS = process.env.AWB_SCREENSHOTS?.endsWith("przewodnik") ? process.env.
 test("przewodnik: link w stopce, role, scenariusze i tryb prowadzącego", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("awb.userEmail", "analityk.a@bank.example.com"));
   await page.goto("/");
+  await settle(page);
   await expect(page.locator(".item[data-key='A-01']")).toBeVisible();
   await page.getByRole("contentinfo").getByRole("link", { name: "Przewodnik" }).click();
   await expect(page).toHaveURL(/\/przewodnik$/);

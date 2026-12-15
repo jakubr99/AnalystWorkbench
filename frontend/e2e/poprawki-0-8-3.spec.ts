@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { settle } from "./helpers";
 
 /** Poprawki 0.8.3 po uwagach do 0.8.2: nawigacja, mapa powiązań, Integracje, układ stron. */
 
@@ -12,6 +13,7 @@ const nav = (page: Page) => page.getByRole("navigation", { name: "Sekcje" });
 test("zakładka Zespół jest przed Historią, a „Edytuj kroki” zaznacza Zespół na belce", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await expect(nav(page).getByRole("link", { name: "Integracje" })).toBeVisible();
   const labels = (await nav(page).getByRole("link").allInnerTexts()).map((t) => t.replace(/\d+$/, "").trim());
   expect(labels.indexOf("Zespół")).toBe(labels.length - 2);
@@ -25,6 +27,7 @@ test("zakładka Zespół jest przed Historią, a „Edytuj kroki” zaznacza Zes
 test("mapa powiązań: proces bieżący to pole wyboru, nie lista procesów", async ({ page }) => {
   await loginAs(page, "analityk.a@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await nav(page).getByRole("link", { name: "Mapa powiązań" }).click();
   await expect(page.locator("main").locator("select")).toHaveCount(0);
   const only = page.getByLabel(/tylko proces „/);
@@ -36,6 +39,7 @@ test("mapa powiązań: proces bieżący to pole wyboru, nie lista procesów", as
 test("Integracje: Confluence publikuje bieżący proces, potwierdzenia są w oknie aplikacji", async ({ page }) => {
   await loginAs(page, "analityk.a@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await nav(page).getByRole("link", { name: "Integracje" }).click();
   await page.getByRole("tab", { name: /Confluence/ }).click();
   await expect(page.getByLabel("Proces do opublikowania")).toHaveCount(0);
@@ -56,6 +60,7 @@ test("układ: Zespół ma ograniczoną szerokość, tablica procesu — pełną"
   await page.setViewportSize({ width: 2200, height: 1000 });
   await loginAs(page, "analityk.a@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await nav(page).getByRole("link", { name: "Zespół" }).click();
   const box = (await page.locator(".page-narrow").boundingBox())!;
   expect(box.width).toBeLessThanOrEqual(1100);
