@@ -78,6 +78,12 @@ def test_tryb_json_object_wstawia_schemat_do_promptu_i_zdejmuje_blok_kodu():
     assert response.content == OK_CONTENT
 
 
+def test_tokeny_rozumowania_gemini_z_total_tokens():
+    body = _ok() | {"usage": {"prompt_tokens": 8000, "completion_tokens": 900, "total_tokens": 21200}}
+    response = _provider(lambda r: httpx.Response(200, json=body)).complete(_request())
+    assert (response.usage.input_tokens, response.usage.output_tokens) == (8000, 13200)
+
+
 def test_niepoprawny_json_to_pusta_tresc_do_ponowienia():
     response = _provider(lambda r: httpx.Response(200, json=_ok("to nie JSON"))).complete(_request())
     assert response.content is None and response.raw_text == "to nie JSON"
@@ -263,3 +269,51 @@ def test_porzucona_operacja_od_razu_bledem_a_zywa_pominieta(as_user):
     with SessionLocal() as s:
         assert s.get(AiOperation, ids[0]).status == AiOperationStatus.running
         assert s.get(AiOperation, ids[1]).status == AiOperationStatus.failed
+
+
+def test_szacunek_kalibrowany_historia_modelu(as_user, monkeypatch):
+    """Bez historii: znaki ÷ 4 i szeroki zakres; po operacjach modelu — korekta o medianę rzeczywistość/szacunek
+    i zakres wyjścia (z rozumowaniem) z poprzednich operacji; 1–2 zapytania do dostawcy."""
+    from app.db import SessionLocal, utcnow
+    from app.models import AiOperation, AiOperationKind, AiOperationStatus
+    from app.seed.kredyt import seed
+
+    with SessionLocal.begin() as s:
+        seed(s)
+    analyst = as_user("analityk.a@bank.example.com")
+    ws = analyst.get("/me", 200).json()["workspaces"][0]
+    project = analyst.get(f"/workspaces/{ws['id']}/projects", 200).json()[0]
+    source = analyst.post(f"/projects/{project['id']}/sources/text", 201, json={"text": SAMPLE_TEXT}).json()
+    settings = get_settings()
+    for key, value in _settings(ai_free_plan=True).model_dump().items():
+        if key.startswith("ai_"):
+            monkeypatch.setattr(settings, key, value)
+    first = analyst.get(f"/sources/{source['id']}/estimate", 200).json()
+    assert first["calibrated_from"] == 0 and first["requests_range"] == [1, 2]
+    lo, hi = first["input_tokens_range"]
+    assert lo < first["estimated_input_tokens"] < hi
+    with SessionLocal.begin() as s:
+        for actual_in, out in ((2000, 9000), (2400, 13000), (2200, 11000)):
+            s.add(
+                AiOperation(
+                    workspace_id=ws["id"],
+                    project_id=project["id"],
+                    kind=AiOperationKind.extract_from_source,
+                    status=AiOperationStatus.succeeded,
+                    source_id=source["id"],
+                    skill="ba-transcript-extract",
+                    provider="openai",
+                    model="gemini-flash",
+                    estimated_input_tokens=1000,
+                    input_tokens=actual_in,
+                    output_tokens=out,
+                    finished_at=utcnow(),
+                )
+            )
+    second = analyst.get(f"/sources/{source['id']}/estimate", 200).json()
+    assert second["calibrated_from"] == 3
+    assert second["estimated_input_tokens"] == round(first["estimated_input_tokens"] * 2.2)
+    assert second["estimated_output_tokens"] == 11000 and second["output_tokens_range"] == [9000, 13000]
+
+
+SAMPLE_TEXT = "Notatka ze spotkania o weryfikacji dochodu klienta. " * 20

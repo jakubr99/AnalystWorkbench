@@ -712,7 +712,15 @@ class SourceTextIn(BaseModel):
 
 
 class ExtractionEstimateOut(BaseModel):
+    """Szacunek przed uruchomieniem: cały prompt (skill, schemat, kontekst, zamaskowany tekst), wyjście z rozumowaniem,
+    zakresy skalibrowane na historii operacji tego modelu i liczba zapytań do dostawcy."""
+
     estimated_input_tokens: int
+    input_tokens_range: tuple[int, int]
+    estimated_output_tokens: int
+    output_tokens_range: tuple[int, int]
+    requests_range: tuple[int, int]
+    calibrated_from: int
     estimated_cost: float | None
     provider: str
     model: str | None

@@ -9871,6 +9871,56 @@
             "type": "integer",
             "title": "Estimated Input Tokens"
           },
+          "input_tokens_range": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Input Tokens Range"
+          },
+          "estimated_output_tokens": {
+            "type": "integer",
+            "title": "Estimated Output Tokens"
+          },
+          "output_tokens_range": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Output Tokens Range"
+          },
+          "requests_range": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Requests Range"
+          },
+          "calibrated_from": {
+            "type": "integer",
+            "title": "Calibrated From"
+          },
           "estimated_cost": {
             "anyOf": [
               {
@@ -9913,6 +9963,11 @@
         "type": "object",
         "required": [
           "estimated_input_tokens",
+          "input_tokens_range",
+          "estimated_output_tokens",
+          "output_tokens_range",
+          "requests_range",
+          "calibrated_from",
           "estimated_cost",
           "provider",
           "model",
@@ -9920,7 +9975,8 @@
           "needs_confirmation",
           "max_input_tokens"
         ],
-        "title": "ExtractionEstimateOut"
+        "title": "ExtractionEstimateOut",
+        "description": "Szacunek przed uruchomieniem: cały prompt (skill, schemat, kontekst, zamaskowany tekst), wyjście z rozumowaniem,\nzakresy skalibrowane na historii operacji tego modelu i liczba zapytań do dostawcy."
       },
       "FileOut": {
         "properties": {

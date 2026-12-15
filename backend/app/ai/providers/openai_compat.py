@@ -130,7 +130,11 @@ class OpenAiCompatProvider:
         cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
         usage = AiUsage(
             input_tokens=max(0, (u.get("prompt_tokens") or 0) - cached),
-            output_tokens=u.get("completion_tokens") or 0,
+            # Tokeny rozumowania: OpenAI wlicza je do completion_tokens, Gemini tylko do total_tokens — bierzemy większą
+            # wartość, żeby zużycie zgadzało się z panelem dostawcy.
+            output_tokens=max(
+                u.get("completion_tokens") or 0, (u.get("total_tokens") or 0) - (u.get("prompt_tokens") or 0)
+            ),
             cache_read_tokens=cached,
         )
         return AiResponse(

@@ -109,3 +109,5 @@ cd ../frontend && npm run api:types
 ```
 
 CI odrzuca PR, jeśli `openapi.json` lub `schema.ts` nie są aktualne.
+
+- **Szacunek ekstrakcji** (`GET /sources/{id}/estimate`): `estimated_input_tokens` z zakresem `input_tokens_range`, `estimated_output_tokens` (z rozumowaniem) z `output_tokens_range`, `requests_range` (1–2 zapytania do dostawcy, 0 w symulacji), `calibrated_from` — liczba ostatnich udanych operacji tego modelu (do 20), na których skalibrowano szacunek (mediana rzeczywistość/szacunek). `ai_operations.estimated_input_tokens` przechowuje szacunek bez korekty — podstawę kalibracji.

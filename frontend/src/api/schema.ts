@@ -2042,10 +2042,33 @@ export interface components {
              */
             workspace_level: boolean;
         };
-        /** ExtractionEstimateOut */
+        /**
+         * ExtractionEstimateOut
+         * @description Szacunek przed uruchomieniem: cały prompt (skill, schemat, kontekst, zamaskowany tekst), wyjście z rozumowaniem,
+         *     zakresy skalibrowane na historii operacji tego modelu i liczba zapytań do dostawcy.
+         */
         ExtractionEstimateOut: {
             /** Estimated Input Tokens */
             estimated_input_tokens: number;
+            /** Input Tokens Range */
+            input_tokens_range: [
+                number,
+                number
+            ];
+            /** Estimated Output Tokens */
+            estimated_output_tokens: number;
+            /** Output Tokens Range */
+            output_tokens_range: [
+                number,
+                number
+            ];
+            /** Requests Range */
+            requests_range: [
+                number,
+                number
+            ];
+            /** Calibrated From */
+            calibrated_from: number;
             /** Estimated Cost */
             estimated_cost: number | null;
             /** Provider */

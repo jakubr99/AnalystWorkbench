@@ -105,7 +105,7 @@ function Extraction({ s }: { s: SourceData }) {
             {estimate.data && (
               <>
                 {" "}
-                · ok. {formatTokens(estimate.data.estimated_input_tokens)} tokenów wejścia · {formatCost(estimate.data.estimated_cost)}
+                · <EstimateText e={estimate.data} />
               </>
             )}
           </p>
@@ -138,7 +138,27 @@ type Summary = {
   dropped_items?: { ref: string; title: string; reason: string }[];
   not_extracted?: string[];
   assumptions?: string[];
+  retries?: number;
 };
+
+type Estimate = NonNullable<ReturnType<typeof useExtractionEstimate>["data"]>;
+
+/** Szacunek przed uruchomieniem: zakresy tokenów, liczba zapytań do dostawcy i podstawa szacunku. */
+function EstimateText({ e }: { e: Estimate }) {
+  const range = ([a, b]: number[]) => `${formatTokens(a)}–${formatTokens(b)}`;
+  const [r1, r2] = e.requests_range;
+  return (
+    <span title="Szacunek liczy cały prompt: instrukcje skilla, schemat wyniku, kontekst projektu i zamaskowaną treść.">
+      szacunek: wejście ok. {formatTokens(e.estimated_input_tokens)} ({range(e.input_tokens_range)}), wyjście z rozumowaniem ok.{" "}
+      {formatTokens(e.estimated_output_tokens)} ({range(e.output_tokens_range)}) tokenów
+      {r2 > 0 && ` · ${r1 === r2 ? r1 : `${r1}–${r2}`} ${pluralPl(r2, "zapytanie", "zapytania", "zapytań")} do dostawcy`} ·{" "}
+      {formatCost(e.estimated_cost)} ·{" "}
+      {e.calibrated_from > 0
+        ? `skalibrowany na ${e.calibrated_from} ${pluralPl(e.calibrated_from, "operacji", "operacjach", "operacjach")} tego modelu`
+        : "bez historii modelu (znaki ÷ 4)"}
+    </span>
+  );
+}
 
 /** Wynik operacji: stan, liczby, tokeny i koszt; odrzucone przez walidację z powodem. */
 function OperationResult({ op }: { op: AiOperation }) {
@@ -162,9 +182,11 @@ function OperationResult({ op }: { op: AiOperation }) {
         )}
       </p>
       {op.status === "failed" && op.error && <p className="error" style={{ margin: "4px 0 0" }}>{op.error}</p>}
-      {op.status === "succeeded" && (
+      {(op.status === "succeeded" || (op.status === "failed" && tokens > 0)) && (
         <p className="small muted" style={{ margin: "4px 0 0" }}>
-          {op.model ?? op.provider} · {formatTokens(tokens)} tokenów
+          {op.model ?? op.provider} · zużycie wg dostawcy: wejście {formatTokens(op.input_tokens ?? 0)}, wyjście z rozumowaniem{" "}
+          {formatTokens(op.output_tokens ?? 0)}, razem {formatTokens(tokens)} tokenów
+          {sum?.retries ? ` (${sum.retries + 1} zapytania)` : ""}
           {op.cache_read_tokens ? ` (z pamięci podręcznej: ${formatTokens(op.cache_read_tokens)})` : ""} · {formatCost(op.cost)}
           {op.latency_ms != null && ` · ${(op.latency_ms / 1000).toFixed(1)} s`}
           {op.finished_at && ` · ${formatDate(op.finished_at)}`}
