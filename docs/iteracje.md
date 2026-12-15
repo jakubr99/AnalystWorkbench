@@ -110,7 +110,7 @@ Pełna instrukcja w opisie pull requesta: każda uwaga z przeglądu (49–51) ma
 
 ## Integracje (symulacja) — jak sprawdzić
 
-Materiały demo bez numeru iteracji (ADR-21); prawdziwe integracje w planie jako iteracja 12. Zrzuty: `docs/zrzuty/integracje/`.
+Wersja 0.8.1: materiały demo bez numeru iteracji (ADR-21); prawdziwe integracje w planie jako iteracja 12. Zrzuty: `docs/zrzuty/integracje/`.
 
 1. Zaloguj się jako analityk (`analityk.a@bank.example.com`), wejdź w projekt KRED → **Integracje**. Na górze znacznik „symulacja”.
 2. Otwórz zatwierdzoną storkę → sekcja „Powiązania i synchronizacja” → „Przekaż do Jiry”. Storka dostaje numer zgłoszenia, a w zakładce Jira widać je w liście; w historii wpis z dopiskiem „(symulacja)”.

@@ -2,7 +2,7 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
-## Nieopublikowane — symulowane integracje i baza transkryptów
+## 0.8.1 — symulowane integracje i baza transkryptów (materiały demo, ADR-21)
 
 - Nowa zakładka **Integracje** w projekcie: podgląd Jiry, Confluence i Microsoft Teams w obie strony. Systemy są **symulowane** (oznaczone na ekranie i w historii „(symulacja)”), więc demo działa bez dostępu do prawdziwych systemów; przejście na prawdziwe API nie zmieni ekranów (ADR-21).
 - Z AWB do systemów: zatwierdzoną storkę można **przekazać do Jiry** jako zgłoszenie i potem wysyłać jej zmiany; **rejestr pytań do biznesu** i **specyfikację procesu** można opublikować jako strony w Confluence.
