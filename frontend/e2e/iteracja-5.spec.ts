@@ -114,7 +114,7 @@ test("lider konfiguruje zespół, analityk widzi skład bez edycji (uwaga 45)", 
   await page.goto("/");
   await settle(page);
   await nav(page).getByRole("link", { name: "Zespół" }).click();
-  await expect(page.getByRole("heading", { name: /Zespół/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Zespół/ })).toBeVisible();
   const add = page.getByRole("form", { name: "Dodaj osobę do zespołu" });
   await add.getByLabel("Osoba").selectOption({ label: "Osoba spoza listy (podaj e-mail)…" });
   await add.getByRole("textbox", { name: "E-mail" }).fill("ewa.nowak@bank.example.com");
