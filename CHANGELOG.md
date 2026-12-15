@@ -9,6 +9,10 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 - `AWB_AI_REASONING_EFFORT` (np. `low` dla Gemini Flash) skraca czas ekstrakcji; przebieg operacji AI (start, czas odpowiedzi, tokeny, błędy) jest w logach aplikacji. Operacja „w toku” jest uznawana za porzuconą dopiero po czasie uwzględniającym ponowienia.
 - Przeciążony model (503): dłuższe odstępy ponowień (15 s, 30 s), model zapasowy `AWB_AI_FALLBACK_MODEL` i komunikat z podpowiedzią, co zrobić.
 - Stopka pokazuje „AI: API zgodne z OpenAI · <model> (darmowy plan)”. Symulacja zostaje domyślna w demo, testach i CI; maskowanie danych osobowych działa bez zmian. Darmowy plan tylko dla danych fikcyjnych.
+- **Transkrypty z Worda w Markdown:** rozpoznawane są wypowiedzi „[10:00:04] Imię Nazwisko (rola): tekst” (także z pogrubieniami i łamaniami z eksportu), fragmenty czatu, notatki po spotkaniu i metryczka spotkania. Maskowanie obejmuje uczestników z metryczki i mówców (ADR-22).
+- **Podgląd przed importem:** w „Dodaj źródło” (plik i wklejony tekst) widać rozpoznany format, mówców, osoby do zamaskowania i ostrzeżenia; import nadal jest możliwy.
+- **Dopisywanie osób do maskowania:** w „Jak widzi model” pole „Dodatkowe osoby do zamaskowania” — na wypadek form, których skrypt nie wykrył (np. odmienionych imion).
+- Treść fragmentów źródła zajmuje całą szerokość, zachowuje wiersze i pogrubienia.
 
 ## Niewydane — przewodnik jako dokumentacja rozwiązania (uwaga 11 do 0.8.2)
 

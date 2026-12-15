@@ -14,7 +14,15 @@ from app.models import Process, Project, Source, SourceFragment, SourceKind, Use
 from app.models.enums import SOURCE_KIND_LABEL_PL
 from app.services import audit
 from app.services.masking import Masker
-from app.services.parsing import SUPPORTED_EXTENSIONS, SUPPORTED_LABEL, ParseError, parse
+from app.services.parsing import (
+    FORMAT_LABEL_PL,
+    SUPPORTED_EXTENSIONS,
+    SUPPORTED_LABEL,
+    TRANSCRIPT_FORMATS,
+    Parsed,
+    ParseError,
+    parse,
+)
 
 MAX_BYTES = 2 * 1024 * 1024  # Z8-3: jak grafiki (ADR-14)
 # Baza przykładowych transkryptów — kopia examples/kredyt-gotowkowy/transkrypty/ (jest w obrazie Docker, Z8-8).
@@ -75,18 +83,7 @@ def _check_process(session: Session, project: Project, process_id: uuid.UUID | N
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Wybrany proces nie należy do tego projektu.")
 
 
-def create_source(
-    session: Session,
-    project: Project,
-    *,
-    actor: User,
-    data: bytes,
-    filename: str | None,
-    title: str | None,
-    kind: SourceKind | None,
-    process_id: uuid.UUID | None,
-    origin_ref: str | None = None,
-) -> Source:
+def _validated_text(data: bytes, filename: str | None) -> str:
     if len(data) > MAX_BYTES:
         raise HTTPException(
             status.HTTP_413_CONTENT_TOO_LARGE, "Plik jest za duży — limit to 2 MB tekstu (kilkugodzinny transkrypt)."
@@ -99,8 +96,102 @@ def create_source(
                 f"Format „{ext or filename}” nie jest jeszcze obsługiwany. Obsługiwane: {SUPPORTED_LABEL}. "
                 "Dokument Word lub PDF zapisz jako tekst albo wklej jego treść.",
             )
+    return _decode(data)
+
+
+def _parse_or_422(filename: str | None, text: str) -> Parsed:
+    try:
+        return parse(filename, text)
+    except ParseError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+
+
+def people_to_mask(meta: dict) -> list[str]:
+    """Osoby maskowane w źródle: uczestnicy z metryczki, mówcy i osoby dopisane ręcznie przez analityka."""
+    seen: list[str] = []
+    for name in [*meta.get("participants", []), *meta.get("speakers", []), *meta.get("extra_people", [])]:
+        if name and name not in seen:
+            seen.append(name)
+    return seen
+
+
+def analyze(data: bytes, filename: str | None) -> dict:
+    """Podgląd przed importem (bez zapisu): rozpoznany format, fragmenty, mówcy, co zostanie zamaskowane i ostrzeżenia.
+
+    Parser i maskowanie to skrypt (ADR-22) — model dostaje treść dopiero po maskowaniu, więc mówców musi rozpoznać kod.
+    """
+    parsed = _parse_or_422(filename, _validated_text(data, filename))
+    people = people_to_mask(parsed.meta)
+    masker = Masker(people=people)
+    for f in parsed.fragments:
+        masker.mask_speaker(f.speaker)
+        masker.mask(f.text)
+    warnings: list[str] = []
+    if parsed.format not in TRANSCRIPT_FORMATS:
+        warnings.append(
+            "Nie rozpoznano wypowiedzi (osoba, czas) — tekst zostanie podzielony na akapity. Jeśli to transkrypt, "
+            "sprawdź format (np. „[10:00:04] Imię Nazwisko: tekst” albo eksport VTT z Teams)."
+        )
+    if not any(len(p.split()) >= 2 for p in people):
+        warnings.append(
+            "Nie znaleziono imion i nazwisk do zamaskowania. Model dostanie treść z nazwiskami, chyba że dopiszesz "
+            "osoby na karcie źródła (podgląd „Jak widzi model”) przed ekstrakcją."
+        )
+    return {
+        "format": parsed.format,
+        "format_label": FORMAT_LABEL_PL.get(parsed.format, parsed.format),
+        "is_transcript": parsed.format in TRANSCRIPT_FORMATS,
+        "fragment_count": len(parsed.fragments),
+        "speakers": parsed.meta.get("speakers", []),
+        "people_to_mask": [p for p in people if len(p.split()) >= 2],
+        "replacements": masker.replacements,
+        "warnings": warnings,
+        "sample": [
+            {"seq": f.seq, "speaker": f.speaker, "start_ms": f.start_ms, "text": f.text[:300]}
+            for f in parsed.fragments[:3]
+        ],
+    }
+
+
+def set_extra_people(session: Session, source: Source, people: list[str], *, actor: User) -> Source:
+    """Ręcznie dopisane osoby do maskowania (gdy skrypt ich nie rozpoznał) — bez nowej wersji treści, z audytem."""
+    cleaned: list[str] = []
+    for name in people:
+        name = re.sub(r"\s+", " ", name).strip()
+        if name and name not in cleaned:
+            cleaned.append(name)
+    before = list(source.meta.get("extra_people", []))
+    if cleaned == before:
+        return source
+    source.meta = {**source.meta, "extra_people": cleaned}
+    audit.record(
+        session,
+        workspace_id=source.workspace_id,
+        actor=actor,
+        action="source.masking_updated",
+        entity_type="source",
+        entity_id=source.id,
+        summary=f"Zmieniono osoby dopisane do maskowania w źródle „{source.title}” ({len(cleaned)})",
+        data={"project_id": str(source.project_id), "before": before, "after": cleaned},
+    )
+    session.flush()
+    return source
+
+
+def create_source(
+    session: Session,
+    project: Project,
+    *,
+    actor: User,
+    data: bytes,
+    filename: str | None,
+    title: str | None,
+    kind: SourceKind | None,
+    process_id: uuid.UUID | None,
+    origin_ref: str | None = None,
+) -> Source:
+    text = _validated_text(data, filename)
     _check_process(session, project, process_id)
-    text = _decode(data)
     sha = hashlib.sha256(data).hexdigest()
     existing = session.scalar(select(Source).where(Source.project_id == project.id, Source.content_sha256 == sha))
     if existing is not None:
@@ -108,14 +199,11 @@ def create_source(
             status.HTTP_409_CONFLICT,
             f"To źródło jest już w projekcie: „{existing.title}”. Otwórz je na liście źródeł.",
         )
-    try:
-        parsed = parse(filename, text)
-    except ParseError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    parsed = _parse_or_422(filename, text)
     if kind is None:
         kind = (
             SourceKind.transcript
-            if parsed.format in ("vtt", "srt", "teams", "speaker_lines")
+            if parsed.format in TRANSCRIPT_FORMATS
             else (SourceKind.document if filename else SourceKind.note)
         )
     if not title:
@@ -198,8 +286,7 @@ def load_example(session: Session, project: Project, *, actor: User, name: str, 
 
 
 def masker_for(source: Source) -> Masker:
-    people = list(source.meta.get("participants", [])) + list(source.meta.get("speakers", []))
-    return Masker(people=people)
+    return Masker(people=people_to_mask(source.meta))
 
 
 def masked_fragments(source: Source, masker: Masker | None = None) -> list[tuple[int, str | None, int | None, str]]:

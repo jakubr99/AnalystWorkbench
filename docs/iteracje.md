@@ -96,6 +96,7 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 72 | 2026-12-15 | Skrypt oceny jakości ekstrakcji względem `examples/…/transkrypty/oczekiwane-wyniki.md`; nagrania dostawcy symulowanego pokrywają dziś 2 z 6 transkryptów (01 i 05), pozostałe obsługuje heurystyka | plan iteracji 8 | zaplanowana (iteracja 11) |
 | 73 | 2026-12-15 | Odpowiedzi na istniejące pytania do biznesu jako czwarty rodzaj propozycji (dziś są trzy: nowy element, możliwa aktualizacja, pytanie do biznesu) | plan iteracji 8 | nowa (backlog) |
 | 74 | 2026-12-15 | Prośba Jakuba: uruchomić prawdziwe AI bez opłat — adapter API zgodnego z OpenAI przesunięty z iteracji 11 przed iterację 9; wybór: Google Gemini (Flash, darmowy plan AI Studio); w dokumentacji dla prowadzących mają być powody wyboru (ADR-19, przewodnik); w iteracji 11 zostają routing modeli, zestaw referencyjny i panel zużycia | Jakub | zrobiona (zmiana między iteracjami 8 i 9, niewydane) |
+| 75 | 2026-12-15 | Prawdziwy transkrypt Jakuba (MD wyeksportowany z Worda przez pandoc) został źle sparsowany (jeden blok), maskowanie nic nie znalazło, a treść fragmentów była wąska. Poprawione: format „[czas] Osoba (rola): tekst” w Markdown, czat i notatki, maskowanie uczestników, treść na pełną szerokość; **podgląd przed importem** z ostrzeżeniami (bez twardej blokady) i dopisywanie osób do maskowania → ADR-22 (przyjęty 2026-12-15) | Jakub (prawdziwy transkrypt) | zrobiona (ten PR) |
 
 ## Iteracja 1 — jak sprawdzić
 

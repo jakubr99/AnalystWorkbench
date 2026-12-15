@@ -226,3 +226,40 @@ def test_przeciazenie_dluzszy_odstep_i_model_zapasowy():
 def test_bez_modelu_zapasowego_blad_przeciazenia():
     with pytest.raises(AiError, match="AWB_AI_FALLBACK_MODEL"):
         _provider(lambda r: httpx.Response(503, json={"error": {"message": "x"}}), ai_retries=0).complete(_request())
+
+
+def test_porzucona_operacja_od_razu_bledem_a_zywa_pominieta(as_user):
+    """Restart (nowe wdrożenie) zostawia operację „w toku” bez wykonawcy — sprzątanie przy starcie oznacza ją od razu,
+    a operację, której wiersz blokuje żywy wątek roboczy, pomija bez względu na czas oczekiwania na model."""
+    from datetime import timedelta
+
+    from app.db import SessionLocal, utcnow
+    from app.models import AiOperation, AiOperationStatus
+    from app.seed.kredyt import seed
+    from app.services import ai_operations
+
+    with SessionLocal.begin() as s:
+        seed(s)
+    analyst = as_user("analityk.a@bank.example.com")
+    ws = analyst.get("/me", 200).json()["workspaces"][0]
+    project = analyst.get(f"/workspaces/{ws['id']}/projects", 200).json()[0]
+    ids = []
+    for text in ("Notatka pierwsza.", "Notatka druga."):
+        src = analyst.post(f"/projects/{project['id']}/sources/text", 201, json={"text": text}).json()
+        ids.append(analyst.post(f"/sources/{src['id']}/extract", 202, json={}).json()["id"])
+    with SessionLocal.begin() as s:
+        for op_id in ids:
+            row = s.get(AiOperation, op_id)
+            row.status, row.started_at = AiOperationStatus.running, utcnow() - timedelta(minutes=5)
+    live = SessionLocal()
+    live.begin()
+    live.get(AiOperation, ids[0], with_for_update=True)  # żywy wykonawca trzyma blokadę
+    try:
+        with SessionLocal.begin() as s:
+            assert ai_operations.fail_stale(s) == 1
+    finally:
+        live.rollback()
+        live.close()
+    with SessionLocal() as s:
+        assert s.get(AiOperation, ids[0]).status == AiOperationStatus.running
+        assert s.get(AiOperation, ids[1]).status == AiOperationStatus.failed

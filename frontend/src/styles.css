@@ -142,6 +142,7 @@ a.kpi:hover { border-color: var(--brand); }
 .notice { background: var(--warn-soft); border-radius: 10px; padding: 12px 14px; margin: 0 0 14px; border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent); }
 .notice.b { background: var(--brand-soft); border-color: color-mix(in srgb, var(--brand) 25%, transparent); }
 .notice.g { background: var(--ok-soft); border-color: transparent; }
+.notice.warn { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
 .notice.plain { background: var(--surface-2); border-color: var(--rule); }
 .empty { border: 1px dashed var(--rule-strong); border-radius: 12px; padding: 24px; color: var(--mut); text-align: center; background: var(--surface); }
 .error { color: var(--danger); font-size: 14px; margin: 6px 0; }
@@ -546,6 +547,9 @@ input[type="date"] { background: var(--surface); border: 1px solid var(--rule-st
 .fragments li.hl { background: var(--brand-soft); }
 .fragments .fid { font-weight: 700; color: var(--mut); font-size: 12px; }
 .fragments .clock { font-variant-numeric: tabular-nums; color: var(--mut); font-size: 12px; }
+.mask-people { align-items: flex-end; margin: 0 0 10px; }
+.import-preview { border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.fragments .ftext { white-space: pre-line; overflow-wrap: anywhere; }
 .proposal { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--t-rule); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--shadow); }
 .proposal.decided { border-left-color: var(--rule-strong); opacity: 0.92; }
 .proposal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

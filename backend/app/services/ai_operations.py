@@ -304,14 +304,17 @@ def run_next_operation(session: Session) -> AiOperation | None:
 
 
 def fail_stale(session: Session) -> int:
-    """Operacje „w toku” porzucone przez restart aplikacji (np. uśpienie usługi na Renderze) → „błąd”."""
-    s = get_settings()
-    # Najdłuższy uczciwy czas operacji: dwa wywołania modelu (z ponowieniem po złym JSON), każde z ponowieniami
-    # przy limicie zapytań; dłużej „w toku” = operacja porzucona (restart aplikacji).
-    per_call = (s.ai_retries + 1) * s.ai_timeout_s + s.ai_retries * s.ai_retry_max_wait_s
-    limit = utcnow() - timedelta(seconds=2 * per_call)
+    """Operacje „w toku” porzucone przez restart aplikacji (np. nowe wdrożenie na Renderze) → „błąd”.
+
+    Żywa operacja trzyma blokadę swojego wiersza przez cały potok (transakcja wątku roboczego), więc `SKIP LOCKED`
+    pomija ją bez względu na to, jak długo czeka na model. Wiersz bez blokady w stanie „w toku” nie ma już
+    wykonawcy — oznaczamy go od razu. Krótki margines chroni chwilę między pobraniem zadania a startem potoku.
+    """
+    limit = utcnow() - timedelta(seconds=30)
     stale = session.scalars(
-        select(AiOperation).where(AiOperation.status == AiOperationStatus.running, AiOperation.started_at < limit)
+        select(AiOperation)
+        .where(AiOperation.status == AiOperationStatus.running, AiOperation.started_at < limit)
+        .with_for_update(skip_locked=True)
     ).all()
     for op in stale:
         _fail(session, op, "Operacja została przerwana (np. restart aplikacji) — uruchom ekstrakcję ponownie.")

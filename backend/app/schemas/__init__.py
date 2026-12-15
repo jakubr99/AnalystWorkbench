@@ -664,6 +664,33 @@ class MaskedPreviewOut(BaseModel):
     replacements: dict[str, int]
 
 
+class SourceSampleOut(BaseModel):
+    seq: int
+    speaker: str | None
+    start_ms: int | None
+    text: str
+
+
+class SourceAnalysisOut(BaseModel):
+    """Podgląd przed importem: co skrypt rozpoznał i co zamaskuje przed wysłaniem do modelu (ADR-22)."""
+
+    format: str
+    format_label: str
+    is_transcript: bool
+    fragment_count: int
+    speakers: list[str]
+    people_to_mask: list[str]
+    replacements: dict[str, int]
+    warnings: list[str]
+    sample: list[SourceSampleOut]
+
+
+class MaskPeopleIn(BaseModel):
+    """Osoby dopisane ręcznie do maskowania (imię i nazwisko), gdy skrypt ich nie rozpoznał."""
+
+    people: list[Annotated[str, Field(min_length=1, max_length=120)]] = Field(max_length=200)
+
+
 class ExampleSourceOut(BaseModel):
     name: str
     title: str

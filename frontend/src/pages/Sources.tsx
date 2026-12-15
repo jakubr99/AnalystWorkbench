@@ -1,8 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Source } from "../api/client";
-import { useAddTextSource, useAiStatus, useExampleSources, useLoadExample, useSources, useUploadSource } from "../api/hooks";
-import { AI_OPERATION_STATUS_LABEL, canEdit, formatDate, pluralPl, SOURCE_KIND_LABEL } from "../lib/labels";
+import { useAddTextSource, useAiStatus, useAnalyzeSource, useExampleSources, useLoadExample, useSources, useUploadSource } from "../api/hooks";
+import { AI_OPERATION_STATUS_LABEL, canEdit, formatClock, formatDate, pluralPl, SOURCE_KIND_LABEL } from "../lib/labels";
 import { useMyRole } from "../lib/context";
 
 const OP_TONE = { queued: "brand", running: "brand", succeeded: "ok", failed: "danger" } as const;
@@ -111,6 +111,7 @@ function useGoToSource() {
 
 function FileForm({ projectId }: { projectId: string }) {
   const upload = useUploadSource(projectId);
+  const analyze = useAnalyzeSource(projectId);
   const go = useGoToSource();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -130,13 +131,20 @@ function FileForm({ projectId }: { projectId: string }) {
       <div className="row">
         <label style={{ flex: 1 }}>
           Plik
-          <input ref={input} type="file" accept=".vtt,.srt,.txt,.md" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <input ref={input} type="file" accept=".vtt,.srt,.txt,.md" onChange={(e) => {
+              const f = e.target.files?.[0] ?? null;
+              setFile(f);
+              if (f) analyze.mutate({ file: f });
+              else analyze.reset();
+            }}
+          />
         </label>
         <label style={{ flex: 1 }}>
           Tytuł (opcjonalnie)
           <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="domyślnie z nazwy pliku" />
         </label>
       </div>
+      {file && <ImportPreview analyze={analyze} />}
       {upload.isError && <p className="error">{upload.error.message}</p>}
       <div className="row">
         <button className="btn pri" disabled={!file || upload.isPending}>
@@ -149,9 +157,19 @@ function FileForm({ projectId }: { projectId: string }) {
 
 function TextForm({ projectId }: { projectId: string }) {
   const add = useAddTextSource(projectId);
+  const analyze = useAnalyzeSource(projectId);
+  const { mutate: runAnalyze, reset: resetAnalyze } = analyze;
   const go = useGoToSource();
   const [text, setText] = useState("");
   const [title, setTitle] = useState("");
+  useEffect(() => {
+    if (!text.trim()) {
+      resetAnalyze();
+      return;
+    }
+    const t = setTimeout(() => runAnalyze({ text }), 500);
+    return () => clearTimeout(t);
+  }, [text, runAnalyze, resetAnalyze]);
   return (
     <form
       className="form"
@@ -174,6 +192,7 @@ function TextForm({ projectId }: { projectId: string }) {
           placeholder={"Wklej notatkę, fragment maila albo transkrypt.\nLinie w formacie „Osoba: wypowiedź” zostaną rozpoznane jako wypowiedzi uczestników."}
         />
       </label>
+      {text.trim() && <ImportPreview analyze={analyze} />}
       {add.isError && <p className="error">{add.error.message}</p>}
       <div className="row">
         <button className="btn pri" disabled={!text.trim() || add.isPending}>
@@ -218,5 +237,48 @@ function Examples({ projectId }: { projectId: string }) {
         ))}
       </ul>
     </>
+  );
+}
+
+/** Podgląd przed importem: co rozpoznał skrypt i co zostanie zamaskowane przed wysłaniem do modelu (ADR-22). */
+function ImportPreview({ analyze }: { analyze: ReturnType<typeof useAnalyzeSource> }) {
+  if (analyze.isPending) return <p className="small muted">Sprawdzanie treści…</p>;
+  if (analyze.isError) return <p className="error">{analyze.error.message}</p>;
+  const a = analyze.data;
+  if (!a) return null;
+  return (
+    <section className="import-preview" aria-label="Podgląd przed importem">
+      <p style={{ margin: 0 }}>
+        <b>Rozpoznano:</b> {a.format_label} · {a.fragment_count} {pluralPl(a.fragment_count, "fragment", "fragmenty", "fragmentów")}
+        {a.speakers.length > 0 && <> · mówcy: {a.speakers.join(", ")}</>}
+      </p>
+      <p style={{ margin: "4px 0 0" }}>
+        <b>Do zamaskowania przed modelem:</b>{" "}
+        {a.people_to_mask.length ? a.people_to_mask.join(", ") : "brak rozpoznanych osób"}
+        {Object.entries(a.replacements)
+          .filter(([k, n]) => k !== "OSOBA" && n > 0)
+          .map(([k, n]) => ` · ${k} ${n}`)
+          .join("")}
+      </p>
+      {a.warnings.map((w) => (
+        <p key={w} className="notice warn" role="alert" style={{ margin: "8px 0 0" }}>
+          {w}
+        </p>
+      ))}
+      {a.sample.length > 0 && (
+        <ol className="fragments" style={{ marginTop: 8 }}>
+          {a.sample.map((f) => (
+            <li key={f.seq}>
+              <span className="fid">F-{String(f.seq).padStart(3, "0")}</span>
+              <span className="clock">{f.start_ms != null ? formatClock(f.start_ms) : ""}</span>
+              <div className="ftext">
+                {f.speaker && <b>{f.speaker}: </b>}
+                {f.text}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }

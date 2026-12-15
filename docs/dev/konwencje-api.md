@@ -88,6 +88,8 @@ Routery `sources` (tag „Źródła”), `ai`, `proposals` (tag „Propozycje”
 |---|---|---|
 | `GET /projects/{id}/sources`, `/sources/examples` | czytelnik | lista źródeł; przykładowe transkrypty (tylko `AWB_DEMO_MATERIALS=true`) |
 | `POST /projects/{id}/sources` (plik, max 2 MB), `/sources/text`, `/sources/examples/{name}` | analityk | dodanie źródła (201) |
+| `POST /projects/{id}/sources/analyze` (plik), `/sources/analyze-text` (tekst) | analityk | podgląd przed importem bez zapisu (`SourceAnalysisOut`): format, mówcy, osoby do zamaskowania, liczby zamian, ostrzeżenia, 3 pierwsze fragmenty (ADR-22) |
+| `PUT /sources/{id}/mask-people` `{people}` | analityk | osoby dopisane do maskowania (`meta.extra_people`); 409 dla wycofanego źródła; audyt `source.masking_updated`, bez nowej wersji |
 | `GET /sources/{id}`, `/sources/{id}/masked-preview` | kontrybutor | fragmenty (mogą zawierać dane osobowe); widok po maskowaniu |
 | `GET /sources/{id}/estimate`, `POST /sources/{id}/extract` | analityk | szacunek tokenów i kosztu; uruchomienie (202) |
 | `POST /sources/{id}/archive` | analityk — autor źródła lub lider zespołu | wycofanie |

@@ -50,7 +50,8 @@ class Worker:
         if op_id is None:
             return False
         with SessionLocal.begin() as session:
-            run_operation(session, session.get(AiOperation, op_id))
+            # Blokada wiersza na cały potok: znak, że operacja ma żywego wykonawcę (`fail_stale` ją pomija).
+            run_operation(session, session.get(AiOperation, op_id, with_for_update=True))
         return True
 
     def _loop(self) -> None:

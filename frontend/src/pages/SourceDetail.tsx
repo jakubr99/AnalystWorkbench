@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { AiOperation, SourceDetail as SourceData } from "../api/client";
-import { useAiOperation, useAiStatus, useArchiveSource, useExtractionEstimate, useMaskedPreview, useMe, useSource, useStartExtraction } from "../api/hooks";
+import { useAiOperation, useAiStatus, useArchiveSource, useExtractionEstimate, useMaskedPreview, useMe, useSetMaskPeople, useSource, useStartExtraction } from "../api/hooks";
 import { confirmDialog } from "../components/ConfirmDialog";
 import { ProposalList } from "../components/Proposals";
 import { AI_OPERATION_KIND_LABEL, AI_OPERATION_STATUS_LABEL, canEdit, formatClock, formatCost, formatDate, formatTokens, pluralPl, SOURCE_KIND_LABEL } from "../lib/labels";
@@ -68,7 +68,7 @@ export function SourceDetail() {
         </p>
       )}
 
-      <Fragments s={s} />
+      <Fragments s={s} editable={editable && !s.archived} />
       {editable && !s.archived && <ArchiveButton s={s} />}
     </>
   );
@@ -206,7 +206,7 @@ function OperationResult({ op }: { op: AiOperation }) {
   );
 }
 
-function Fragments({ s }: { s: SourceData }) {
+function Fragments({ s, editable }: { s: SourceData; editable: boolean }) {
   const [masked, setMasked] = useState(false);
   const preview = useMaskedPreview(s.id, masked);
   const { hash } = useLocation();
@@ -245,6 +245,7 @@ function Fragments({ s }: { s: SourceData }) {
           )}
         </div>
       )}
+      {masked && editable && <MaskPeople s={s} />}
       {masked && preview.isPending && <p className="muted">Ładowanie…</p>}
       {masked && preview.isError && <p className="error">{preview.error.message}</p>}
       <ol className="fragments">
@@ -253,15 +254,63 @@ function Fragments({ s }: { s: SourceData }) {
           return (
             <li key={f.id} id={id} className={highlighted === id ? "hl" : undefined}>
               <span className="fid">{id}</span>
-              {f.start_ms != null && <span className="clock">{formatClock(f.start_ms)}</span>}
-              <div>
+              <span className="clock">{f.start_ms != null ? formatClock(f.start_ms) : ""}</span>
+              <div className="ftext">
                 {f.speaker && <b>{f.speaker}: </b>}
-                {f.text}
+                <InlineMarkdown text={f.text} />
               </div>
             </li>
           );
         })}
       </ol>
+    </>
+  );
+}
+
+/** Ręczne dopisanie osób do maskowania, gdy skrypt ich nie rozpoznał (np. nazwisko spoza listy uczestników). */
+function MaskPeople({ s }: { s: SourceData }) {
+  const save = useSetMaskPeople(s.id);
+  const current = ((s.meta.extra_people as string[] | undefined) ?? []).join(", ");
+  const [value, setValue] = useState(current);
+  useEffect(() => setValue(current), [current]);
+  const people = value
+    .split(/[,;\n]/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  return (
+    <form
+      className="row mask-people"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate(people);
+      }}
+    >
+      <label style={{ flex: 1 }}>
+        Dodatkowe osoby do zamaskowania (imię i nazwisko, po przecinku)
+        <input type="text" value={value} onChange={(e) => setValue(e.target.value)} placeholder="np. Jan Kowalski, Karolina Nowicka" />
+      </label>
+      <button className="btn" disabled={save.isPending || value === current}>
+        Zapisz osoby
+      </button>
+      {save.isError && <p className="error">{save.error.message}</p>}
+    </form>
+  );
+}
+
+/** Lekki Markdown w treści fragmentu: **pogrubienie** i *kursywa*; wiersze (np. listy) zostają — bez HTML z wejścia. */
+function InlineMarkdown({ text }: { text: string }) {
+  const parts = text.split(/(\*\*[^*\n]+\*\*|\*[^*\s][^*\n]*\*)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+          <b key={i}>{part.slice(2, -2)}</b>
+        ) : part.startsWith("*") && part.endsWith("*") && part.length > 2 ? (
+          <i key={i}>{part.slice(1, -1)}</i>
+        ) : (
+          part
+        ),
+      )}
     </>
   );
 }
