@@ -11,10 +11,11 @@ import time
 
 import httpx
 
-from app.ai.provider import AiError, AiRequest, AiResponse, AiUsage, Tier
+from app.ai.provider import AiError, AiRequest, AiResponse, AiUsage, Tier, tier_model
 from app.config import Settings
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+DEFAULT_BASE_URL = "https://api.anthropic.com"
 
 
 class AnthropicProvider:
@@ -27,11 +28,7 @@ class AnthropicProvider:
         self.transport = transport
 
     def model_for(self, tier: Tier) -> str:
-        return {
-            "small": self.settings.ai_model_small,
-            "medium": self.settings.ai_model_medium,
-            "large": self.settings.ai_model_large,
-        }[tier]
+        return tier_model(self.settings, tier)
 
     def build_body(self, request: AiRequest) -> dict:
         body: dict = {
@@ -63,7 +60,9 @@ class AnthropicProvider:
         started = time.monotonic()
         try:
             with httpx.Client(
-                base_url=self.settings.ai_base_url, timeout=self.settings.ai_timeout_s, transport=self.transport
+                base_url=self.settings.ai_base_url or DEFAULT_BASE_URL,
+                timeout=self.settings.ai_timeout_s,
+                transport=self.transport,
             ) as client:
                 resp = client.post("/v1/messages", headers=self.headers(), json=body)
         except httpx.TimeoutException as exc:

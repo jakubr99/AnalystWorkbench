@@ -81,7 +81,9 @@ def estimate(session: Session, source: Source) -> dict:
         "provider": settings.ai_provider,
         "model": model,
         "too_long": tokens > settings.ai_max_input_tokens,
-        "needs_confirmation": settings.ai_provider != "simulated" and tokens > settings.ai_confirm_above_tokens,
+        "needs_confirmation": settings.ai_provider != "simulated"
+        and not settings.ai_free_plan
+        and tokens > settings.ai_confirm_above_tokens,
         "max_input_tokens": settings.ai_max_input_tokens,
     }
 

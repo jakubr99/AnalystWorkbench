@@ -94,7 +94,7 @@ export const SECURITY: [string, string][] = [
   ["Dane osobowe przed modelem", "Imiona i nazwiska, PESEL, telefon, e-mail, numer rachunku i dowodu są maskowane, zanim tekst trafi do dostawcy AI. Mapa zamian żyje tylko w pamięci operacji; analityk widzi dokładnie to, co zobaczy model."],
   ["Człowiek w pętli", "AI nie zapisuje do modelu. Wszystko przechodzi przez skrzynkę propozycji z wymaganym cytatem; skrypt odrzuca propozycje bez prawdziwego cytatu, duplikaty i odwołania do nieistniejących elementów."],
   ["Kontrola kosztu", "Szacunek tokenów i kosztu przed uruchomieniem, potwierdzenie powyżej progu, koszt liczy kod z cennika, nie model."],
-  ["Wymienny dostawca", "Interfejs AiProvider z adapterami: symulacja (domyślna, bez klucza) i Anthropic API; kolejny adapter (zgodny z OpenAI) w planie. Demo i CI nie zależą od zewnętrznej usługi."],
+  ["Wymienny dostawca", "Interfejs AiProvider z adapterami: symulacja (domyślna, bez klucza), Anthropic API i adapter zgodny z OpenAI (np. darmowy plan Google Gemini — tylko dane fikcyjne). Demo i CI nie zależą od zewnętrznej usługi."],
   ["Uprawnienia", "Role w przestrzeni, osobna rola administratora, kontrola wyłącznie przez wspólne funkcje: brak członkostwa → 404, zbyt niska rola → 403."],
   ["Audyt", "Niezmienny dziennik zmian stanu, blokowany wyzwalaczem bazy."],
   ["Treść HTML", "Oczyszczana na serwerze do bezpiecznego podzbioru (ochrona przed wstrzyknięciem kodu); grafiki w bazie pod nieodgadywalnym adresem."],
@@ -120,7 +120,7 @@ export const ADRS: [string, string, string][] = [
   ["16", "Administrator systemu i lider zespołu", "Struktura (administrator) oddzielona od treści i składu zespołu (lider)."],
   ["17", "Przestrzeń → projekt → proces i lider procesu", "Drzewo w panelu administracji; lider procesu wskazywany z zespołu."],
   ["18", "Zespoły przypisywane do projektów", "Zespół jako osobny byt, dostęp do przestrzeni pochodny od zespołów projektów."],
-  ["19", "Wymienny dostawca AI", "Interfejs AiProvider z adapterami; skille czytane z repozytorium; koszt liczy kod."],
+  ["19", "Wymienny dostawca AI", "Interfejs AiProvider z adapterami (symulacja, Anthropic, zgodny z OpenAI); skille czytane z repozytorium; koszt liczy kod. Na demo Gemini Flash z darmowego planu."],
   ["20", "Operacje AI w tle", "Tabela ai_operations jako kolejka, wątek roboczy z SKIP LOCKED, bez nowej infrastruktury."],
   ["21", "Integracje przez adaptery, symulacja na demo", "Reszta aplikacji zna tylko interfejs adaptera; symulacja Jiry, Confluence i Teams pokazuje przepływ w obie strony."],
 ];
@@ -138,10 +138,31 @@ export const ITERATIONS: [string, string, string][] = [
   ["8", "Źródła i skrzynka propozycji (0.9.0)", "Storki z transkryptów, maskowanie danych osobowych, skrzynka propozycji, dostawca AI, operacje w tle."],
 ];
 
+export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
+  chosen: "Google Gemini (rodzina Flash) z darmowego planu Google AI Studio, przez endpoint zgodny z OpenAI.",
+  why: [
+    "Klucz bez karty płatniczej — można uruchomić prawdziwe AI bez kosztów.",
+    "Duży limit tokenów na minutę i długi kontekst: cały transkrypt (ok. 5–15 tys. tokenów z promptem skilla) idzie w jednym zapytaniu.",
+    "Dzienny limit zapytań wystarcza na demo: jedna ekstrakcja to 1–2 zapytania.",
+    "Wymuszanie schematu wyniku (structured outputs) przez warstwę zgodną z OpenAI, a w razie problemów tryb json_object; walidacja i jedno ponowienie w potoku (ADR-15) chronią przed słabszym JSON-em.",
+  ],
+  rejected: [
+    ["Anthropic API", "Najlepsza jakość i już zaimplementowane, ale płatne — subskrypcja Pro nie obejmuje API. Zostaje opcją jednego przełącznika."],
+    ["Groq", "Nie trenuje na danych i jest szybki, ale darmowy limit ok. 6–12 tys. tokenów na minutę nie wystarcza na jedną ekstrakcję."],
+    ["OpenRouter (modele :free)", "Ok. 50 zapytań dziennie bez doładowania, darmowe modele często znikają, a podwykonawcy się zmieniają."],
+  ],
+  risks: [
+    "W darmowym planie Google może wykorzystywać treści do ulepszania produktów (możliwy przegląd przez ludzi) — dopuszczalne tylko dla danych fikcyjnych. W banku: wyłącznie płatny endpoint w UE z umową wykluczającą trenowanie.",
+    "Warunki Google dla EOG i Wielkiej Brytanii mogą ograniczać darmowy plan w aplikacjach udostępnianych użytkownikom z EOG — obszar do potwierdzenia, nie przesądzamy.",
+    "Limity i nazwy modeli zmieniają się bez zapowiedzi (starsze modele są wycofywane), dlatego model jest w konfiguracji (AWB_AI_MODEL), nie w kodzie.",
+    "Jakość jest słabsza niż modeli Claude — różnicę zmierzy zestaw referencyjny (iteracja 11).",
+  ],
+};
+
 export const PLAN: [string, string][] = [
   ["9", "Asystent storki I — pełnoekranowy kreator, szablony, podpowiedzi na żywo bez AI."],
   ["10", "Asystent storki II — pomoc AI w edytorze (kryteria akceptacji, ocena, redakcja ze szkicu)."],
-  ["11", "Drugi dostawca AI (zgodny z OpenAI), routing modeli, pomiar zużycia."],
+  ["11", "Routing modeli, pomiar zużycia, zestaw referencyjny (adapter zgodny z OpenAI już jest — wszedł przed iteracją 9)."],
   ["12", "Integracje przez skrzynkę propozycji (import z Jiry, zmiany w systemie jako propozycje)."],
   ["13–15", "Opcjonalnie: prawdziwe adaptery Jira/Confluence, skille analityczne projektu, tryb MCP."],
   ["16", "Szlif i oddanie."],

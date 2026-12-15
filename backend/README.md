@@ -50,13 +50,26 @@ Zmienne środowiskowe z prefiksem `AWB_` (lub plik `.env`):
 | `AWB_FRONTEND_DIST` | `../frontend/dist` | Katalog zbudowanego interfejsu; jeśli istnieje, backend serwuje go pod `/` |
 | `AWB_SEED_ON_START` | `false` | Załaduj dane przykładowe przy starcie, jeśli ich nie ma |
 | `AWB_DEMO_PASSWORD` | — | Hasło do publicznej wersji demonstracyjnej (HTTP Basic); puste = brak blokady |
-| `AWB_AI_PROVIDER` | `simulated` | Dostawca AI (ADR-19): `simulated` — bez klucza (nagrania i heurystyka, demo, testy); `anthropic` — Messages API, wymaga `AWB_AI_API_KEY` |
-| `AWB_AI_API_KEY`, `AWB_AI_BASE_URL` | — / adres API dostawcy | Klucz i opcjonalnie adres (np. brama korporacyjna) |
+| `AWB_AI_PROVIDER` | `simulated` | Dostawca AI (ADR-19): `simulated` — bez klucza (nagrania i heurystyka, demo, testy); `anthropic` — Messages API, wymaga `AWB_AI_API_KEY`; `openai` — API zgodne z OpenAI (Chat Completions: Gemini, Groq, OpenRouter, Azure, serwery lokalne) |
+| `AWB_AI_API_KEY`, `AWB_AI_BASE_URL` | — / puste = adres dostawcy (`api.anthropic.com`, `https://api.openai.com/v1`) | Klucz i opcjonalnie adres (brama korporacyjna; dla Gemini `https://generativelanguage.googleapis.com/v1beta/openai/`) |
+| `AWB_AI_MODEL` | — | Jeden model dla wszystkich poziomów (nadpisuje `AWB_AI_MODEL_*`) |
+| `AWB_AI_JSON_MODE` | `json_schema` | Adapter `openai`: `json_schema` (structured outputs) albo `json_object` (schemat w prompcie — dla dostawców bez obsługi schematu) |
+| `AWB_AI_FREE_PLAN` | `false` | Darmowy plan: koszt 0 i brak potwierdzania kosztu przed uruchomieniem |
+| `AWB_AI_RETRIES`, `AWB_AI_RETRY_MAX_WAIT_S` | `2`, `60` | Ponowienia przy 429/5xx (czekanie wg `Retry-After`/`retryDelay`, nie dłużej niż limit); dzienny limit dostawcy → od razu błąd po polsku |
 | `AWB_AI_MODEL_SMALL` / `_MEDIUM` / `_LARGE` | `claude-haiku-5-5` / `claude-sonnet-5-5` / `claude-opus-5-5` | Modele per poziom operacji; `AWB_AI_EFFORT` — głębokość rozumowania |
 | `AWB_AI_MAX_INPUT_TOKENS`, `AWB_AI_CONFIRM_ABOVE_TOKENS` | `60000`, `20000` | Limit wejścia jednej ekstrakcji (powyżej: 422) i próg, od którego prawdziwy dostawca wymaga potwierdzenia kosztu |
 | `AWB_AI_WORKER` | `true` | Wątek roboczy operacji AI w tle (ADR-20); w testach `false` |
 | `AWB_SKILLS_DIR` | `skills/` w repozytorium | Katalog skilli; w obrazie Docker `/app/skills` |
 | `AWB_DEMO_MATERIALS` | `true` | „Wczytaj przykładowy transkrypt” (baza materiałów demo); w produkcji wyłącz |
+
+### Darmowe AI: Gemini
+
+1. W Google AI Studio utwórz klucz API (bez karty płatniczej).
+2. Ustaw: `AWB_AI_PROVIDER=openai`, `AWB_AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`, `AWB_AI_API_KEY=<klucz>`, `AWB_AI_MODEL=<aktualny model z rodziny Flash>`, `AWB_AI_FREE_PLAN=true`.
+3. Gdy dostawca odrzuca schemat: `AWB_AI_JSON_MODE=json_object`.
+4. Stopka pokaże „AI: API zgodne z OpenAI · <model> (darmowy plan)”.
+
+Uwaga: w darmowym planie Google może wykorzystywać treści do ulepszania produktów — **tylko dane fikcyjne**; w banku wyłącznie płatny endpoint w UE z umową wykluczającą trenowanie. Limity i nazwy modeli zmieniają się bez zapowiedzi (dlatego model jest w konfiguracji). Uzasadnienie wyboru: ADR-19 w `docs/analyst-workbench.md`.
 
 Adres bazy w formacie `postgres://…` (typowy dla hostingów) jest akceptowany.
 

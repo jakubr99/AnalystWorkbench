@@ -95,6 +95,7 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 71 | 2026-12-15 | Filtr historii „człowiek / AI” (znacznik AI przy wpisach już jest) | plan iteracji 8 | nowa (backlog) |
 | 72 | 2026-12-15 | Skrypt oceny jakości ekstrakcji względem `examples/…/transkrypty/oczekiwane-wyniki.md`; nagrania dostawcy symulowanego pokrywają dziś 2 z 6 transkryptów (01 i 05), pozostałe obsługuje heurystyka | plan iteracji 8 | zaplanowana (iteracja 11) |
 | 73 | 2026-12-15 | Odpowiedzi na istniejące pytania do biznesu jako czwarty rodzaj propozycji (dziś są trzy: nowy element, możliwa aktualizacja, pytanie do biznesu) | plan iteracji 8 | nowa (backlog) |
+| 74 | 2026-12-15 | Prośba Jakuba: uruchomić prawdziwe AI bez opłat — adapter API zgodnego z OpenAI przesunięty z iteracji 11 przed iterację 9; wybór: Google Gemini (Flash, darmowy plan AI Studio); w dokumentacji dla prowadzących mają być powody wyboru (ADR-19, przewodnik); w iteracji 11 zostają routing modeli, zestaw referencyjny i panel zużycia | Jakub | zrobiona (zmiana między iteracjami 8 i 9, niewydane) |
 
 ## Iteracja 1 — jak sprawdzić
 
@@ -151,6 +152,15 @@ Zrzuty ekranu: `docs/zrzuty/iteracja-8/` (7 plików). Scenariusz e2e: `frontend/
 5. Otwórz zaakceptowaną storkę: sekcja **Pochodzenie** (źródło, cytaty, kto zdecydował) i znacznik AI w historii.
 6. Wczytaj i przetwórz transkrypt 05 (komitet): propozycja zmiany R-01 do 60 000 zł; po akceptacji zależne storki trafiają do „Do aktualizacji”.
 7. Stopka: „AI: tryb symulacji”. Czytelnik widzi listę propozycji, ale nie treść fragmentów źródeł i nie podejmuje decyzji.
+
+## Adapter zgodny z OpenAI (Gemini) — jak sprawdzić
+
+Zmiana między iteracjami 8 i 9, bez podbicia wersji (uwaga 74). Domyślnie nadal działa symulacja AI.
+
+1. Uzyskaj klucz w Google AI Studio i ustaw zmienne z przepisu „Darmowe AI: Gemini” w `backend/README.md` (`AWB_AI_PROVIDER=openai`, `AWB_AI_BASE_URL`, `AWB_AI_API_KEY`, `AWB_AI_MODEL`, `AWB_AI_FREE_PLAN=true`).
+2. Uruchom aplikację, wczytaj przykładowy transkrypt i „Wyodrębnij propozycje” — stopka pokazuje „AI: API zgodne z OpenAI · <model> (darmowy plan)”, koszt operacji to 0, a okno potwierdzenia kosztu się nie pojawia.
+3. Przy przekroczeniu limitu minutowego operacja czeka i ponawia; przy limicie dziennym kończy się czytelnym komunikatem po polsku.
+4. Używaj wyłącznie danych fikcyjnych (darmowy plan — treści mogą służyć do ulepszania produktów dostawcy).
 
 ## Integracje (symulacja) — jak sprawdzić
 

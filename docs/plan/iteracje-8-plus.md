@@ -93,13 +93,13 @@
 
 - **Cel:** pokazać, że dostawcę modelu wybiera się konfiguracją (wymaganie banku: endpoint w UE albo model on-prem), i dać liderowi wgląd w koszt AI (M9, uwaga 36).
 - **Zakres:**
-  - drugi adapter **zgodny z OpenAI** (obsługuje m.in. Azure OpenAI oraz lokalne serwery modeli typu vLLM/Ollama w wariancie on-prem) i wybór dostawcy per instalacja (**Z-3**); Bedrock/Vertex opisane jako kolejne adaptery tego samego interfejsu;
+  - ~~drugi adapter zgodny z OpenAI~~ — **zrobiony wcześniej, między iteracjami 8 i 9** (2026-12-15, na prośbę Jakuba; Z-6): Gemini, Groq, OpenRouter, Azure OpenAI, vLLM/Ollama; do zrobienia tu zostaje opis Bedrock/Vertex jako kolejnych adapterów tego samego interfejsu;
   - routing modeli per typ operacji (ADR-03): poziomy „mały / średni / duży” w konfiguracji;
   - tabela cen w konfiguracji, szacunek tokenów **przed** uruchomieniem (potwierdzenie przy dużym źródle);
   - panel „Zużycie AI” (lider): tokeny, koszt, liczba operacji, współczynnik akceptacji, koszt na zatwierdzony artefakt, top 10 operacji;
   - zestaw referencyjny (golden set): transkrypty z bazy + oczekiwane propozycje, skrypt porównujący wynik ekstrakcji (precyzja/kompletność) — uruchamiany ręcznie, nie w CI (koszt);
   - pierwsza operacja AI na danych aplikacji: **propozycja treści reguły** dla kandydata do biblioteki (domyka uwagę 34), wynik do skrzynki propozycji.
-- **Gotowe, gdy:** zmiana `AWB_AI_PROVIDER` przełącza dostawcę bez zmian w kodzie (test kontraktu adapterów); panel pokazuje operacje z iteracji 8–11; kandydat do biblioteki ma przycisk „Zaproponuj regułę (AI)”.
+- **Gotowe, gdy:** zmiana `AWB_AI_PROVIDER` przełącza dostawcę bez zmian w kodzie (test kontraktu adapterów — adapter zgodny z OpenAI już jest, zob. `test_ai_openai_compat.py`); panel pokazuje operacje z iteracji 8–11; kandydat do biblioteki ma przycisk „Zaproponuj regułę (AI)”.
 
 ### Iteracja integracji symulowanych (równoległa, osobny wątek)
 
@@ -196,6 +196,7 @@ Pomysły zebrane na prośbę Jakuba. **M** = must-have do oddania, **S** = jeśl
 | Z-1 | Rdzeń do oddania to 8, 9, 10, 11, 12 i 16 (plus iteracja integracji symulowanych); 13, 14 i 15 tylko jeśli starczy czasu | Termin w połowie stycznia; wsparcie tworzenia storek to priorytet Jakuba; integracja w obie strony była jego prośbą i powstaje równolegle; MCP trudno pokazać na demo |
 | Z-2 | Kolejne iteracje używają warstwy `backend/app/integrations/` i symulacji w bazie z wątku integracji, bez własnej piaskownicy | Jedna warstwa adapterów, jeden obraz Docker (ADR-10), działa na Renderze |
 | Z-3 | Drugim dostawcą AI jest adapter zgodny z OpenAI (Azure OpenAI, vLLM/Ollama), a nie Bedrock | Jeden adapter pokrywa i chmurę, i model on-prem; Bedrock/Vertex dla Claude dochodzą jako kolejne adaptery tego samego interfejsu |
+| Z-6 | Adapter zgodny z OpenAI przesunięty z iteracji 11 przed iterację 9; na demo i do nauki Google Gemini (Flash, darmowy plan AI Studio) | Prośba Jakuba: prawdziwe AI bez opłat (subskrypcja Pro nie obejmuje API Anthropic). Powody wyboru i odrzucone opcje: ADR-19. Darmowy plan tylko dla danych fikcyjnych |
 | Z-4 | Tryb MCP przesunięty z pierwszej iteracji AI (pierwotny plan) do 15 | Tryb API z symulacją daje się pokazać na demo i przetestować w CI; warstwa serwisów z 8 jest gotowa pod MCP bez przebudowy |
 | Z-5 | Import i „zmiany w systemie” idą przez skrzynkę propozycji (12), a nie prosto do modelu | ADR-02 i ADR-13: zewnętrzna zmiana nie nadpisuje pracy analityka bez jego decyzji |
 | Z-6 | Prawdziwą Jirę testujemy tylko, jeśli Jakub założy darmową instancję Jira Cloud | Bez niej wystarczą testy kontraktu na nagranych odpowiedziach |

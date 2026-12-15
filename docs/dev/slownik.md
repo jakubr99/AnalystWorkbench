@@ -80,7 +80,7 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Fragment źródła | `SourceFragment` (`speaker`, `start_ms`, `text`) | fragment, wypowiedź z mówcą i czasem |
 | Maskowanie danych osobowych | `services/masking.py`, znaczniki `[OSOBA-n]`, `[PESEL-n]`, `[TELEFON-n]`, `[EMAIL-n]`, `[NRB-n]`, `[DOWOD-n]` | „Jak widzi model” (podgląd), „Oryginał” |
 | Operacja AI | `AiOperation`, `AiOperationStatus`, `/ai-operations` | ekstrakcja ze źródła: w kolejce / w toku / zakończona / błąd; tokeny i koszt |
-| Dostawca AI | `AiProvider`, `AWB_AI_PROVIDER` (simulated, anthropic) | stopka „AI: tryb symulacji” |
+| Dostawca AI | `AiProvider`, `AWB_AI_PROVIDER` (simulated, anthropic, openai) | stopka „AI: tryb symulacji”, „AI: API zgodne z OpenAI · <model> (darmowy plan)” |
 | Tryb symulacji AI | `providers/simulated.py`, `ai/recordings/` | „AI: tryb symulacji” (nagrania i heurystyka, bez klucza) |
 | Skill w aplikacji | `ai/skills.py`, `skills/ba-transcript-extract/` | — (wersja skilla zapisana w operacji: `ai_operations.skill_version`) |
 | Propozycja | `Proposal`, `ProposalKind` (new_artifact, update_artifact, new_question), `ref` N-01… | nowy element, możliwa aktualizacja, pytanie do biznesu |

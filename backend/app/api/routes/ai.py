@@ -5,6 +5,7 @@ import uuid
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
+from app.ai.provider import tier_model
 from app.api.deps import PageDep, SessionDep, UserDep, load_project, require_role
 from app.api.routes.sources import operation_out
 from app.config import get_settings
@@ -17,8 +18,12 @@ router = APIRouter(tags=["AI"])
 @router.get("/ai/status", response_model=AiStatusOut, summary="Tryb AI: symulacja albo dostawca i modele")
 def ai_status(user: UserDep):
     s = get_settings()
-    models = {"small": s.ai_model_small, "medium": s.ai_model_medium, "large": s.ai_model_large}
-    label = "AI: tryb symulacji" if s.ai_provider == "simulated" else f"AI: Anthropic · {s.ai_model_large}"
+    models = {tier: tier_model(s, tier) for tier in ("small", "medium", "large")}
+    if s.ai_provider == "simulated":
+        label = "AI: tryb symulacji"
+    else:
+        vendor = "Anthropic" if s.ai_provider == "anthropic" else "API zgodne z OpenAI"
+        label = f"AI: {vendor} · {models['large']}" + (" (darmowy plan)" if s.ai_free_plan else "")
     return AiStatusOut(
         provider=s.ai_provider, mode_label=label, models=models, worker=s.ai_worker, demo_materials=s.demo_materials
     )
