@@ -75,7 +75,7 @@ class MemberOut(ORM):
 
 
 class ProjectCreate(BaseModel):
-    key: str = Field(min_length=2, max_length=20, pattern=r"^[A-Z][A-Z0-9]*$")
+    key: str = Field(min_length=2, max_length=20, pattern=r"^[A-Z][A-Z0-9_]*$")
     name: str = Field(min_length=1, max_length=200)
     description: str | None = None
 

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Schemas } from "../api/client";
+import { confirmDialog } from "../components/ConfirmDialog";
 import {
   useAdminAddStep,
   useAdminCreateProcess,
@@ -313,9 +314,13 @@ function WorkspaceDetail({ w, onPick }: { w: Ws; onPick: (s: Selection) => void 
             className="btn sm"
             disabled={active > 0 || update.isPending}
             title={active > 0 ? "Wycofać można tylko przestrzeń bez aktywnych projektów" : undefined}
-            onClick={() =>
-              window.confirm(`Wycofać przestrzeń „${w.name}”? Zniknie z list; historia zostaje, można ją przywrócić.`) &&
-              update.mutate({ workspaceId: w.id, archived: true })
+            onClick={async () =>
+              (await confirmDialog({
+                title: `Wycofać przestrzeń „${w.name}”?`,
+                message: "Zniknie z list; historia zostaje, można ją przywrócić.",
+                confirmLabel: "Wycofaj",
+                danger: true,
+              })) && update.mutate({ workspaceId: w.id, archived: true })
             }
           >
             Wycofaj przestrzeń

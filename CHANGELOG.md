@@ -2,6 +2,13 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.7.2 — poprawki po iteracji 6 (uwagi 54–57)
+
+- Klucz projektu może zawierać znak „_”. Błędy walidacji wejścia (422) mają w całym API polskie, zrozumiałe komunikaty zamiast komunikatów Pydantic i wyrażeń regularnych.
+- Historia: „rozwiń” rozszerza wpis w miejscu (pełny tekst w tym samym wierszu), bez osobnego pola.
+- Wspólne okno potwierdzenia w aplikacji zamiast okien przeglądarki (usuwanie z zespołu, wycofanie przestrzeni, zamykanie z niezapisanymi zmianami).
+- Karta „Treść podobna do R-xx” (powiązanie istnieje, wartości różne): „Popraw wartość w storce” otwiera storkę z podświetlonym kryterium; nic nie zmienia się automatycznie.
+
 ## 0.7.1 — poprawki po iteracji 6 (uwagi 52–53)
 
 - Historia: „rozwiń” działa też dla starszych wpisów o pytaniach, odpowiedziach i notatkach (sprzed iteracji 5), które nie miały zapisanej pełnej treści — serwer odtwarza ją przy odczycie (dziennik pozostaje tylko do dopisywania).

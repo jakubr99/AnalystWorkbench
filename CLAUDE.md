@@ -30,6 +30,7 @@ Ten plik jest krótki celowo: zasady, których nie wolno złamać, i mapa, gdzie
   5. merge wykonuje użytkownik; dopiero potem kolejna iteracja.
   Użytkownik jest analitykiem i dopiero uczy się gita — wyjaśniaj kroki prosto.
 - **Decyzje architektoniczne zapisuj jako kolejne ADR** w dokumencie; zaktualizuj sekcję 11 po każdym etapie.
+- **Interfejs:** żadnych okien przeglądarkowych (`window.confirm`/`alert`/`prompt`) — potwierdzenia przez `confirmDialog` z `frontend/src/components/ConfirmDialog.tsx`. Komunikaty błędów dla użytkownika po polsku i w języku biznesu (nie komunikaty Pydantic ani wyrażenia regularne).
 - **Najpierw skrypt, potem model** (ADR-15): deterministyczny kod wszędzie, gdzie się da; model językowy tylko tam, gdzie potrzebny jest język lub ocena.
 
 ## Niezmienniki domeny (nie łam bez nowego ADR)

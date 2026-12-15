@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { ApiError } from "./api/client";
 import App from "./App";
+import { ConfirmHost } from "./components/ConfirmDialog";
 import { applyTheme } from "./lib/theme";
 import "./styles.css";
 
@@ -30,6 +31,7 @@ createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <App />
+        <ConfirmHost />
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,

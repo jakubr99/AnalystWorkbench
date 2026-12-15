@@ -3,7 +3,7 @@
   "info": {
     "title": "Analyst Workbench API",
     "description": "Żywy model wymagań: przestrzenie, projekty, procesy, artefakty z wersjami, relacje, aktualność (podejrzane powiązania), analiza wpływu i dziennik audytu.",
-    "version": "0.7.1"
+    "version": "0.7.2"
   },
   "paths": {
     "/health": {
@@ -5776,7 +5776,7 @@
             "type": "string",
             "maxLength": 20,
             "minLength": 2,
-            "pattern": "^[A-Z][A-Z0-9]*$",
+            "pattern": "^[A-Z][A-Z0-9_]*$",
             "title": "Key"
           },
           "name": {
