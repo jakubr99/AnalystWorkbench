@@ -1,182 +1,304 @@
-import { useState } from "react";
-import { setUserEmail } from "../api/client";
-import {
-  DEMO_PLANS,
-  GLOSSARY,
-  MODULES,
-  PRESENTER_MESSAGES,
-  PRESENTER_PITFALLS,
-  PRESENTER_QUESTIONS,
-  PRINCIPLES,
-  ROLES,
-  SCENARIOS,
-  SECTIONS,
-  STATUS_ROWS,
-} from "../guide/content";
+import { ADRS, DATA_GROUPS, GLOSSARY, INVARIANTS, ITERATIONS, KPIS, MODULES, PLAN, PRINCIPLES, PROBLEMS, ROLES, SECTIONS, SECURITY } from "../guide/content";
 
-/** Interaktywny przewodnik biznesowy po rozwiązaniu: role, moduły, scenariusze, przewodnik prowadzącego. */
+const images = import.meta.glob("../guide/img/*.jpg", { eager: true, import: "default" }) as Record<string, string>;
+const img = (name: string) => images[`../guide/img/${name}.jpg`];
+
+/** Dokumentacja biznesowa i projektowa rozwiązania — do przeglądu (np. przez prowadzącego zajęcia). */
 export function Guide() {
-  const [presenter, setPresenter] = useState(false);
-  const [roleId, setRoleId] = useState(ROLES[2].id);
-  const [done, setDone] = useState<Record<string, boolean>>({});
-  const role = ROLES.find((r) => r.id === roleId)!;
-  const sections = SECTIONS.filter((s) => presenter || !s.presenterOnly);
-
-  const openDemo = (email: string) => {
-    setUserEmail(email);
-    window.location.assign("/");
-  };
-
   return (
     <div className="guide">
-      <aside className="guide-nav" aria-label="Spis treści przewodnika">
-        <h2>Przewodnik</h2>
+      <aside className="guide-nav" aria-label="Spis treści dokumentacji">
+        <h2>Dokumentacja</h2>
         <ul>
-          {sections.map((s) => (
+          {SECTIONS.map((s) => (
             <li key={s.id}>
               <a href={`#${s.id}`}>{s.title}</a>
             </li>
           ))}
         </ul>
-        <label className="guide-toggle">
-          <input type="checkbox" checked={presenter} onChange={(e) => setPresenter(e.target.checked)} /> Tryb prowadzącego
-        </label>
+        <p className="muted">
+          Pełny dokument: <code>docs/analyst-workbench.md</code>. Dokumentacja techniczna: <code>docs/dev/</code>. <a href="/docs">API</a>.
+        </p>
       </aside>
 
       <article className="guide-body">
-        <section id="po-co">
-          <h1>Analyst Workbench — przewodnik biznesowy</h1>
-          <p>
-            Analityk biznesowo-systemowy utrzymuje „żywy model wymagań”: procesy, kroki, storki, reguły, pojęcia i pytania do biznesu
-            połączone w graf. Gdy zmienia się jedna rzecz, narzędzie pokazuje, co jeszcze trzeba sprawdzić.
+        <section id="cel">
+          <h1>Analyst Workbench — dokumentacja rozwiązania</h1>
+          <p className="guide-lead">
+            Narzędzie dla analityka biznesowo-systemowego, w którym wymagania są <b>żywym modelem</b> — grafem powiązanych procesów, kroków, storek,
+            reguł, pojęć, pytań i właścicieli — a operacje AI są zapisane jako skille. Projekt zaliczeniowy szkolenia „AI-First Analityk Architekt”
+            (wariant B — aplikacja). Przykładowa domena: bankowość detaliczna, proces „Wniosek o kredyt gotówkowy online”.
           </p>
-          <div className="guide-cards">
-            {PRINCIPLES.map((p) => (
-              <div className="guide-card" key={p.title}>
-                <h3>{p.title}</h3>
-                <p>{p.text}</p>
-              </div>
-            ))}
-          </div>
+          <h2>1. Cel i problem</h2>
+          <p>Wymagania w backlogu żyją jako niepowiązane storki. W praktyce prowadzi to do sześciu powtarzalnych problemów:</p>
+          <table className="guide-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Problem</th>
+                <th>Skutek</th>
+              </tr>
+            </thead>
+            <tbody>
+              {PROBLEMS.map(([id, t, d]) => (
+                <tr key={id}>
+                  <td>{id}</td>
+                  <td>
+                    <b>{t}</b>
+                  </td>
+                  <td>{d}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>
+            <b>Teza:</b> AWB jest wspólnym frontem pracy analitycznej z AI — warsztatem przed Jirą i Confluence, w którym analitycy przygotowują i
+            weryfikują wymagania na wspólnym kontekście, zanim trafią do systemu realizacji.
+          </p>
+          <h3>Mierniki sukcesu (hipotezy)</h3>
+          <table className="guide-table">
+            <thead>
+              <tr>
+                <th>Cel</th>
+                <th>Miernik</th>
+                <th>Wartość docelowa</th>
+              </tr>
+            </thead>
+            <tbody>
+              {KPIS.map(([a, b, c]) => (
+                <tr key={a}>
+                  <td>{a}</td>
+                  <td>{b}</td>
+                  <td>{c}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted">Wartości są założeniami do zweryfikowania; aplikacja nie mierzy jeszcze wszystkich tych wskaźników.</p>
         </section>
 
-        <section id="role">
-          <h2>2. Role i uprawnienia</h2>
-          <p>Wybierz rolę, aby zobaczyć, co może, a czego nie. Przycisk przełącza demo na przykładowe konto tej roli.</p>
-          <div className="guide-pills" role="tablist" aria-label="Rola">
-            {ROLES.map((r) => (
-              <button
-                key={r.id}
-                role="tab"
-                aria-selected={r.id === roleId}
-                className={r.id === roleId ? "on" : ""}
-                onClick={() => setRoleId(r.id)}
-              >
-                {r.name}
-              </button>
-            ))}
+        <section id="koncepcja">
+          <h2>2. Koncepcja</h2>
+          <p>
+            Sercem jest <b>graf wiedzy o wymaganiach</b>: artefakt (storka, reguła, pojęcie, pytanie…) to węzeł, a relacja to obiekt z typem, wersją i
+            statusem. Hierarchia organizacyjna: <b>Przestrzeń → Projekt → Proces → Krok</b>, a artefakty należą do projektu i są powiązane z krokami.
+          </p>
+          <div className="guide-flow" aria-label="Schemat modelu">
+            <span>Proces</span>→<span>Krok</span>←<span>Storka</span>→<span>Reguła / Pojęcie</span>
+            <span className="guide-flow-note">storka zależy od reguły: zmiana reguły → storka „Do aktualizacji”</span>
           </div>
-          <div className="guide-card" data-testid="guide-role">
-            <h3>{role.name}</h3>
-            <p>{role.who}</p>
-            <div className="guide-two">
-              <div>
-                <h4>Może</h4>
-                <ul>{role.can.map((c) => <li key={c}>{c}</li>)}</ul>
+          <h3>Zasady projektowe</h3>
+          <div className="guide-cards">
+            {PRINCIPLES.map(([t, d]) => (
+              <div className="guide-card" key={t}>
+                <h4>{t}</h4>
+                <p>{d}</p>
               </div>
-              <div>
-                <h4>Nie może</h4>
-                <ul>{role.cannot.map((c) => <li key={c}>{c}</li>)}</ul>
-              </div>
-            </div>
-            {role.email ? (
-              <button className="btn" onClick={() => openDemo(role.email!)}>
-                Otwórz demo jako: {role.name}
-              </button>
-            ) : (
-              <p className="muted">Ta rola nie ma osobnego konta w demo; nadaje się ją w zakładce Zespół.</p>
-            )}
+            ))}
           </div>
         </section>
 
         <section id="moduly">
-          <h2>3. Moduły krok po kroku</h2>
+          <h2>3. Moduły</h2>
+          <p>Stan wg wersji 0.9.0. „Symulacja” oznacza, że funkcja działa za wymiennym adapterem, a na demo korzysta z danych przykładowych.</p>
           {MODULES.map((m) => (
-            <details className="guide-card" key={m.id} data-module={m.id}>
-              <summary>
-                <b>{m.name}</b> — {m.purpose}
-              </summary>
-              <p>
-                <b>Kiedy użyć:</b> {m.when}
-              </p>
-              {m.tip && (
-                <p className="muted">
-                  <b>Wskazówka:</b> {m.tip}
-                </p>
-              )}
-            </details>
-          ))}
-        </section>
-
-        <section id="scenariusze">
-          <h2>4. Scenariusze do przeklikania</h2>
-          <p>Odhaczaj kroki w trakcie pokazu; zaznaczenia są tylko na tej stronie.</p>
-          {SCENARIOS.map((s) => (
-            <div className="guide-card" key={s.id} data-scenario={s.id}>
-              <h3>{s.title}</h3>
-              <p>{s.goal}</p>
-              <ol className="guide-steps">
-                {s.steps.map((step, i) => {
-                  const k = `${s.id}-${i}`;
-                  return (
-                    <li key={k}>
-                      <label>
-                        <input type="checkbox" checked={!!done[k]} onChange={(e) => setDone({ ...done, [k]: e.target.checked })} /> {step}
-                      </label>
-                    </li>
-                  );
-                })}
-              </ol>
-              <p>
-                <b>Efekt:</b> {s.result}
-              </p>
-              <button className="btn" onClick={() => openDemo(s.role)}>
-                Otwórz demo jako {s.role.startsWith("admin") ? "administrator" : s.role.startsWith("lider") ? "lider zespołu" : "Analityk A"}
-              </button>
+            <div className="guide-module" key={m.id} data-module={m.id}>
+              <div>
+                <h3>
+                  {m.name} <span className="guide-badge">{m.state}</span>
+                </h3>
+                <p>{m.text}</p>
+              </div>
+              {m.img && img(m.img) && <img src={img(m.img)} alt={`Ekran: ${m.name}`} loading="lazy" />}
             </div>
           ))}
         </section>
 
-        {presenter && (
-          <section id="prowadzacy" data-testid="guide-presenter">
-            <h2>5. Przewodnik prowadzącego</h2>
-            <div className="guide-cards">
-              {DEMO_PLANS.map((p) => (
-                <div className="guide-card" key={p.title}>
-                  <h3>{p.title}</h3>
-                  <ul>{p.agenda.map((a) => <li key={a}>{a}</li>)}</ul>
-                </div>
+        <section id="role">
+          <h2>4. Role i uprawnienia</h2>
+          <p>
+            W przestrzeni obowiązuje hierarchia czytelnik &lt; kontrybutor &lt; analityk &lt; lider zespołu. Osobno istnieje administrator systemu.
+            Brak członkostwa daje odpowiedź 404, zbyt niska rola — 403.
+          </p>
+          <table className="guide-table">
+            <thead>
+              <tr>
+                <th>Rola</th>
+                <th>Może</th>
+                <th>Nie może</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ROLES.map(([r, a, b]) => (
+                <tr key={r}>
+                  <td>
+                    <b>{r}</b>
+                  </td>
+                  <td>{a}</td>
+                  <td>{b}</td>
+                </tr>
               ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section id="architektura">
+          <h2>5. Architektura</h2>
+          <div className="guide-arch" aria-label="Diagram architektury">
+            <div className="guide-box">
+              <b>Przeglądarka</b>
+              <span>React + TypeScript (Vite), TanStack Query, typy z OpenAPI</span>
             </div>
-            <div className="guide-cards">
-              <div className="guide-card">
-                <h3>Kluczowe komunikaty</h3>
-                <ul>{PRESENTER_MESSAGES.map((a) => <li key={a}>{a}</li>)}</ul>
-              </div>
-              <div className="guide-card">
-                <h3>Pytania do uczestników</h3>
-                <ul>{PRESENTER_QUESTIONS.map((a) => <li key={a}>{a}</li>)}</ul>
-              </div>
-              <div className="guide-card">
-                <h3>Pułapki</h3>
-                <ul>{PRESENTER_PITFALLS.map((a) => <li key={a}>{a}</li>)}</ul>
-              </div>
+            <div className="guide-arrow">REST /api/v1</div>
+            <div className="guide-box wide">
+              <b>Backend — jeden obraz Docker (FastAPI, Python 3.13)</b>
+              <span>API (ścieżki, uprawnienia) → Schematy (Pydantic) → Serwisy (logika, audyt) → Model (SQLAlchemy 2)</span>
+              <span>Wątek roboczy operacji AI · warstwa dostawcy AI · adaptery integracji · serwowanie frontu</span>
             </div>
-          </section>
-        )}
+            <div className="guide-arrow">SQL</div>
+            <div className="guide-box">
+              <b>PostgreSQL 16 + pgvector</b>
+              <span>dane, kolejka zadań AI, audyt, grafiki</span>
+            </div>
+          </div>
+          <ul>
+            <li>
+              <b>Warstwy backendu</b> mają jednokierunkowe zależności. Uprawnienia sprawdza tylko warstwa API przez wspólne funkcje, a serwisy nie robią commit
+              (jedna transakcja na żądanie).
+            </li>
+            <li>
+              <b>Wdrożenie:</b> jeden obraz Docker (front budowany w pierwszym etapie), migracje Alembic przy starcie; demo na Render z bazą w Neon; kod
+              niezależny od dostawcy (ADR-11).
+            </li>
+            <li>
+              <b>Kontrakt API</b> jest generowany z kodu (OpenAPI), a CI blokuje rozjazd z typami frontu (ADR-10).
+            </li>
+            <li>
+              <b>Warstwa AI</b> to wymienne adaptery (symulacja, Anthropic API); operacje trwające dłużej idą w tle przez kolejkę w bazie (ADR-19, ADR-20).
+            </li>
+            <li>
+              <b>Integracje</b> Jira, Confluence i Teams są za interfejsem adaptera; na demo działa symulacja (ADR-21).
+            </li>
+          </ul>
+        </section>
+
+        <section id="dane">
+          <h2>6. Model danych</h2>
+          <table className="guide-table">
+            <tbody>
+              {DATA_GROUPS.map(([g, d]) => (
+                <tr key={g}>
+                  <td>
+                    <b>{g}</b>
+                  </td>
+                  <td>{d}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h3>Niezmienniki domeny</h3>
+          <ol>
+            {INVARIANTS.map((i) => (
+              <li key={i}>{i}</li>
+            ))}
+          </ol>
+          <p className="muted">Schemat szczegółowy: docs/dev/model-danych.md. Zmiany schematu idą przez migracje Alembic sprawdzane w górę i w dół.</p>
+        </section>
+
+        <section id="ai">
+          <h2>7. AI i bezpieczeństwo</h2>
+          <p>
+            Zasada nadrzędna: <b>AI proponuje, człowiek decyduje</b>, a deterministyczny kod robi wszystko, co da się policzyć bez modelu (ADR-15).
+            Na demo AI działa w trybie symulacji, bez klucza: nagrania wyników dla dwóch przykładowych transkryptów i prosta heurystyka dla pozostałych.
+          </p>
+          <table className="guide-table">
+            <tbody>
+              {SECURITY.map(([t, d]) => (
+                <tr key={t}>
+                  <td>
+                    <b>{t}</b>
+                  </td>
+                  <td>{d}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section id="adr">
+          <h2>8. Decyzje architektoniczne (ADR)</h2>
+          <p>Pełne uzasadnienia, alternatywy i konsekwencje: sekcja 8 dokumentu głównego.</p>
+          <table className="guide-table">
+            <thead>
+              <tr>
+                <th>ADR</th>
+                <th>Decyzja</th>
+                <th>W skrócie</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ADRS.map(([n, t, d]) => (
+                <tr key={n}>
+                  <td>{n}</td>
+                  <td>
+                    <b>{t}</b>
+                  </td>
+                  <td>{d}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+
+        <section id="jakosc">
+          <h2>9. Jakość i testy</h2>
+          <ul>
+            <li>Testy backendu (pytest, ponad 100) działają na prawdziwym PostgreSQL, bez mockowania bazy; migracje są sprawdzane w górę i w dół.</li>
+            <li>Testy end-to-end w przeglądarce (Playwright) obejmują scenariusze każdej iteracji; z nich powstają zrzuty ekranu w repozytorium.</li>
+            <li>CI (GitHub Actions): lint i testy backendu, typy, lint i build frontu, e2e, budowa obrazu Docker; PR tylko z dokumentacją pomija ciężkie kroki.</li>
+            <li>Pracę wspierają agenci pomocniczy: weryfikator (pełna kontrola przed PR), recenzent spójności (zgodność z niezmiennikami) i dokumentalista.</li>
+            <li>Praca iteracyjna: każda iteracja to kawałek „od bazy do ekranu” (backend, front, testy) i osobny pull request z instrukcją sprawdzenia i zrzutami.</li>
+          </ul>
+        </section>
+
+        <section id="iteracje">
+          <h2>10. Przebieg iteracji, status i plan</h2>
+          <table className="guide-table">
+            <thead>
+              <tr>
+                <th>Iteracja</th>
+                <th>Temat</th>
+                <th>Zakres</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ITERATIONS.map(([n, t, d]) => (
+                <tr key={t}>
+                  <td>{n}</td>
+                  <td>
+                    <b>{t}</b>
+                  </td>
+                  <td>{d}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h3>Plan</h3>
+          <table className="guide-table">
+            <tbody>
+              {PLAN.map(([n, d]) => (
+                <tr key={n}>
+                  <td>{n}</td>
+                  <td>{d}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted">Przebieg, uwagi z przeglądów i backlog: docs/iteracje.md; plan iteracji 8–16: docs/plan/.</p>
+        </section>
 
         <section id="slownik">
-          <h2>6. Słownik i status prac</h2>
+          <h2>11. Słownik</h2>
           <dl className="guide-dl">
             {GLOSSARY.map(([t, d]) => (
               <div key={t}>
@@ -185,22 +307,6 @@ export function Guide() {
               </div>
             ))}
           </dl>
-          <table className="guide-table">
-            <thead>
-              <tr>
-                <th>Obszar</th>
-                <th>Stan</th>
-              </tr>
-            </thead>
-            <tbody>
-              {STATUS_ROWS.map(([a, s]) => (
-                <tr key={a}>
-                  <td>{a}</td>
-                  <td>{s}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </section>
       </article>
     </div>

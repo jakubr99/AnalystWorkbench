@@ -1,30 +1,36 @@
 import { expect, test } from "@playwright/test";
 
-/** Przewodnik biznesowy (/przewodnik): dostępny ze stopki, role, scenariusze, tryb prowadzącego. */
+/** Dokumentacja rozwiązania (/przewodnik): dostępna ze stopki, zawiera wszystkie rozdziały. */
 
 const SHOTS = process.env.AWB_SCREENSHOTS?.endsWith("przewodnik") ? process.env.AWB_SCREENSHOTS : undefined;
 
-test("przewodnik: link w stopce, role, scenariusze i tryb prowadzącego", async ({ page }) => {
+test("dokumentacja: link w stopce, rozdziały, moduły ze zrzutami i ADR", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("awb.userEmail", "analityk.a@bank.example.com"));
   await page.goto("/");
   await expect(page.locator(".item[data-key='A-01']")).toBeVisible();
   await page.getByRole("contentinfo").getByRole("link", { name: "Przewodnik" }).click();
   await expect(page).toHaveURL(/\/przewodnik$/);
-  await expect(page.getByRole("heading", { name: /przewodnik biznesowy/ })).toBeVisible();
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/01-przewodnik.png`, fullPage: true });
+  await expect(page.getByRole("heading", { name: /dokumentacja rozwiązania/ })).toBeVisible();
 
-  await page.getByRole("tab", { name: "Administrator systemu" }).click();
-  await expect(page.getByTestId("guide-role")).toContainText("Celowo nie ma dostępu do treści");
-  await page.getByRole("tab", { name: "Lider procesu" }).click();
-  await expect(page.getByTestId("guide-role")).toContainText("nie ma osobnego konta");
-  if (SHOTS) await page.locator("#role").screenshot({ path: `${SHOTS}/02-role.png` });
+  const nav = page.getByRole("complementary", { name: "Spis treści dokumentacji" });
+  await expect(nav.getByRole("list").getByRole("link")).toHaveCount(11);
+  for (const id of ["cel", "koncepcja", "moduly", "role", "architektura", "dane", "ai", "adr", "jakosc", "iteracje", "slownik"]) {
+    await expect(page.locator(`section#${id}`)).toHaveCount(1);
+  }
+  await expect(page.locator("#adr tbody tr")).toHaveCount(21);
+  await expect(page.locator("[data-module='zrodla'] img")).toBeVisible();
+  await expect(page.getByText("Tryb prowadzącego")).toHaveCount(0);
 
-  await expect(page.locator("[data-scenario='zmiana-reguly']")).toContainText("R-01");
-  await expect(page.getByTestId("guide-presenter")).toHaveCount(0);
-  await page.getByLabel("Tryb prowadzącego").check();
-  await expect(page.getByTestId("guide-presenter")).toContainText("Wersja 15 minut");
-  if (SHOTS) await page.locator("#prowadzacy").screenshot({ path: `${SHOTS}/03-prowadzacy.png` });
-
-  await page.locator("[data-scenario='zmiana-reguly']").getByRole("button", { name: /Otwórz demo/ }).click();
-  await expect(page).toHaveURL(/\/$|\/w\//);
+  await nav.getByRole("link", { name: "8. Decyzje (ADR)" }).click();
+  await expect(page.locator("#adr")).toBeInViewport();
+  if (SHOTS) {
+    await page.goto("/przewodnik");
+    await page.screenshot({ path: `${SHOTS}/01-dokumentacja.png`, fullPage: true });
+    await page.locator("#architektura").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(400);
+    await page.locator("#architektura").screenshot({ path: `${SHOTS}/02-architektura.png` });
+    await page.locator("#moduly").scrollIntoViewIfNeeded();
+    await page.waitForLoadState("networkidle");
+    await page.locator("#moduly").screenshot({ path: `${SHOTS}/03-moduly.png` });
+  }
 });
