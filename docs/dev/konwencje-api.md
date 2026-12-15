@@ -23,16 +23,16 @@ Dotyczy `backend/app/api/` i `backend/app/schemas/`. Kontrakt OpenAPI jest gener
 | Brak zasobu **lub brak członkostwa w przestrzeni** | — | 404 „Nie znaleziono zasobu.” |
 | Za niska rola | — | 403 |
 | Naruszenie reguły domenowej (np. niedozwolone przejście statusu, DoR) | — | 409 lub 422 z opisem po polsku |
-| Błąd walidacji schematu | — | 422 (automatycznie, Pydantic) |
+| Błąd walidacji schematu | — | 422, `detail` po polsku (`api/errors.py` zamienia błędy Pydantic na zdania; podpowiedzi do pól z wzorcem w `PATTERN_HINT`) |
 
 Komunikaty `HTTPException(..., "…")` są **po polsku i dla użytkownika** — front pokazuje `detail` bez zmian (`client.ts` → `ApiError`).
 
 ## Uprawnienia
 
 - Zawsze przez `api/deps.py`: `load_project`, `load_process`, `load_step`, `load_artifact` (ładują i sprawdzają rolę) albo `require_role(session, user, workspace_id, Role.x)`.
-- Minimalne role: odczyt `viewer`; komentarze i decyzje weryfikacji `contributor`; zmiana modelu wymagań `analyst`; zespół (członkowie, role) `owner` lub administrator — `require_team_manager`.
+- Minimalne role: odczyt `viewer`; komentarze i decyzje weryfikacji `contributor`; zmiana modelu wymagań `analyst`; skład zespołu (osoby, role) lider tego zespołu lub administrator — `require_team_manager(team_id)`; zespół widzą jego członkowie i administrator (`load_team`, obcy → 404). Zespoły nie są częścią przestrzeni (ADR-18): `memberships` zmienia wyłącznie synchronizacja, więc nie ma endpointów `PUT/DELETE /workspaces/{id}/members`.
 - **Struktura** (tworzenie przestrzeni, zmiany projektów, procesów i kroków) — tylko administrator systemu: `require_admin` (poza przestrzenią) lub `require_structure_admin` (członek bez flagi → 403, obcy → 404). Administrator nie widzi treści przestrzeni, dopóki nie jest jej członkiem (ADR-16).
-- **Lider procesu** (`processes.lead_id`, ADR-17): kroki swojego procesu zmienia też on — `require_process_editor` (administrator albo lider tego procesu będący członkiem przestrzeni; inaczej 403). Samego lidera procesu wskazuje (`PUT /processes/{id}/lead`) administrator albo lider zespołu (`require_team_manager`); nazwę procesu, projekty i przestrzenie nadal zmienia tylko administrator. Usunięcie z zespołu lub obniżenie roli lidera procesu → 409.
+- **Lider procesu** (`processes.lead_id`, ADR-17): kroki swojego procesu zmienia też on — `require_process_editor` (administrator albo lider tego procesu będący członkiem przestrzeni; inaczej 403). Samego lidera procesu wskazuje (`PUT /processes/{id}/lead`, body `user_id` — osoba z zespołu projektu) administrator albo lider zespołu projektu (`require_project_team_lead`); nazwę procesu, projekty i przestrzenie nadal zmienia tylko administrator. Usunięcie z zespołu lub obniżenie roli lidera procesu → 409. Wycofywanie projektów i procesów: `PATCH` z `archived` (nie ma `DELETE`; dziennik jest tylko do dopisywania); listy z `include_archived`. `DELETE /steps/{id}` — lider procesu lub administrator, 409 przy przypiętych artefaktach. Zespoły: `GET /users` (administrator i liderzy zespołów, inaczej 403), `GET/POST /teams`, `GET/PATCH/DELETE /teams/{id}`, `PUT /teams/{id}/members`, `DELETE /teams/{id}/members/{user_id}`; `/auth/dev-users` zwraca `has_access`.
 - Endpointy tylko dla administratora mają prefiks `/admin/` lub opis „(administrator)” w `summary`. Rola dla przejść statusów jest w tabelach `services/workflow.py`.
 
 ## Schematy (Pydantic)

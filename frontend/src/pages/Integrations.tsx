@@ -401,7 +401,7 @@ function TeamsMeeting({ i, projectId }: { i: ExternalItem; projectId: string }) 
         {error && <span className="error small">{error}</span>}
       </div>
       <p className="small muted">
-        Ekstrakcja storek i pytań z transkryptu to skill planowany w iteracji 7 — tutaj podgląd podzielony skryptem na
+        Ekstrakcja storek i pytań z transkryptu to skill planowany w iteracji 8 — tutaj podgląd podzielony skryptem na
         wypowiedzi.
       </p>
       <ol className="transcript">

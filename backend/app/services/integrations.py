@@ -511,7 +511,7 @@ def import_item(
     if system == IntegrationSystem.teams:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            "Transkryptów nie importujemy wprost — ekstrakcja storek i pytań z transkryptu to skill (iteracja 7).",
+            "Transkryptów nie importujemy wprost — ekstrakcja storek i pytań z transkryptu to skill (iteracja 8).",
         )
     _ensure_not_linked(session, project.workspace_id, system, external_id)
     item = remote(adapter.get_item, project.key, external_id)

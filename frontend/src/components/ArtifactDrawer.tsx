@@ -41,7 +41,7 @@ import { QuestionsPanel } from "./Questions";
 import { RichContent, RichEditor } from "./RichText";
 import { WorkflowBar } from "./Workflow";
 import { useOpenArtifact } from "../lib/navigation";
-import { confirmDiscard, hasUnsavedForm, UNSAVED_MSG } from "../lib/unsaved";
+import { confirmDiscard, hasUnsavedForm } from "../lib/unsaved";
 
 type Tab = "relations" | "map" | "questions" | "history" | "notes" | "versions" | "impact";
 
@@ -49,10 +49,11 @@ type Tab = "relations" | "map" | "questions" | "history" | "notes" | "versions" 
 export function ArtifactDrawer() {
   const [params, setParams] = useSearchParams();
   const id = params.get("a") ?? undefined;
-  const close = () => {
-    if (hasUnsavedForm() && !window.confirm(UNSAVED_MSG)) return;
+  const close = async () => {
+    if (!(await confirmDiscard(hasUnsavedForm()))) return;
     const next = new URLSearchParams(params);
     next.delete("a");
+    next.delete("ac");
     setParams(next);
   };
   useEffect(() => {
@@ -205,6 +206,8 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
 function Content({ a, editable, projectId, onEdit, onExtracted }: { a: Artifact; editable: boolean; projectId?: string; onEdit: () => void; onExtracted: (key: string) => void }) {
   const ac = acceptanceCriteria(a.attributes as Record<string, unknown>);
   const [extracting, setExtracting] = useState<number | null>(null);
+  const [params] = useSearchParams();
+  const hit = Number(params.get("ac")) - 1;
   return (
     <>
       <RichContent value={a.body} />
@@ -213,7 +216,11 @@ function Content({ a, editable, projectId, onEdit, onExtracted }: { a: Artifact;
           <h3>Kryteria akceptacji</h3>
           <ol className="ac">
             {ac.map((c, i) => (
-              <li key={i}>
+              <li
+                key={i}
+                className={i === hit ? "ac-hit" : undefined}
+                ref={i === hit ? (el) => el?.scrollIntoView({ block: "center" }) : undefined}
+              >
                 {c}
                 {editable && a.type === "story" && !/\(reguła [^)]+\)$/.test(c) && (
                   <button className="btn link small act" onClick={() => setExtracting(i)} title="Wydziel ten punkt jako regułę współdzieloną przez wiele storek">
@@ -793,7 +800,7 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
         <button className="btn pri" disabled={update.isPending}>
           Zapisz
         </button>
-        <button type="button" className="btn" onClick={() => confirmDiscard(dirty) && onCancel()}>
+        <button type="button" className="btn" onClick={async () => (await confirmDiscard(dirty)) && onCancel()}>
           Anuluj
         </button>
       </div>

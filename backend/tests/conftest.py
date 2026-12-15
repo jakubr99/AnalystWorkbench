@@ -76,16 +76,32 @@ def as_user(client):
 
 @pytest.fixture
 def workspace(owner):
-    return owner.post(
-        "/workspaces", 201,
-        json={"name": "Kredyty detaliczne", "slug": "kredyty", "owner_email": "wlasciciel@bank.example.com"},
-    ).json()  # fmt: skip
+    return owner.post("/workspaces", 201, json={"name": "Kredyty detaliczne", "slug": "kredyty"}).json()
 
 
 @pytest.fixture
-def project(owner, workspace):
+def team(owner):
+    """Zespół projektu (ADR-18) z właścicielem jako liderem — daje mu dostęp do przestrzeni projektu."""
+    leader = {"email": "wlasciciel@bank.example.com"}
+    return owner.post("/teams", 201, json={"name": "Zespół kredytów", "leader": leader}).json()
+
+
+@pytest.fixture
+def add_member(owner, team):
+    """Dodaje osobę do zespołu projektu z daną rolą."""
+
+    def add(email, role, *, by=None, expected=200):
+        return (by or owner).put(f"/teams/{team['id']}/members", expected, json={"email": email, "role": role})
+
+    return add
+
+
+@pytest.fixture
+def project(owner, workspace, team):
     return owner.post(
-        f"/workspaces/{workspace['id']}/projects", 201, json={"key": "KRED", "name": "Cyfrowy kredyt gotówkowy"}
+        f"/workspaces/{workspace['id']}/projects",
+        201,
+        json={"key": "KRED", "name": "Cyfrowy kredyt gotówkowy", "team_id": team["id"]},
     ).json()
 
 

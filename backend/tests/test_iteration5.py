@@ -14,14 +14,20 @@ def admin(owner):
 
 @pytest.fixture
 def led_workspace(admin):
-    """Przestrzeń założona przez administratora z innym liderem zespołu."""
-    return admin.post(
-        "/workspaces", 201, json={"name": "Karty", "slug": "karty", "owner_email": LEAD, "owner_name": "Lider kart"}
+    """Przestrzeń założona przez administratora; zespół z innym liderem przypisany do projektu (ADR-18)."""
+    ws = admin.post("/workspaces", 201, json={"name": "Karty", "slug": "karty"}).json()
+    team = admin.post(
+        "/teams", 201, json={"name": "Zespół kart", "leader": {"email": LEAD, "display_name": "Lider kart"}}
     ).json()
+    project = admin.post(
+        f"/workspaces/{ws['id']}/projects", 201, json={"key": "KART", "name": "Karty kredytowe", "team_id": team["id"]}
+    ).json()
+    return {**ws, "team": team, "project": project}
 
 
 def test_admin_creates_workspace_with_leader(admin, as_user, led_workspace):
     assert led_workspace["role"] is None  # administrator nie należy do zespołu
+    assert led_workspace["team"]["role"] is None
     lead = as_user(LEAD)
     me = lead.get("/me", 200).json()
     assert me["user"]["is_admin"] is False
@@ -30,18 +36,20 @@ def test_admin_creates_workspace_with_leader(admin, as_user, led_workspace):
     structure = admin.get("/admin/workspaces", 200).json()
     karty = next(w for w in structure if w["slug"] == "karty")
     assert [o["display_name"] for o in karty["owners"]] == ["Lider kart"] and karty["member_count"] == 1
+    assert karty["projects"][0]["team"]["name"] == "Zespół kart"
 
     lead.post("/workspaces", 403, json={"name": "X", "slug": "xx"})  # tylko administrator
+    lead.post("/teams", 403, json={"name": "X", "leader": {"email": LEAD}})
     lead.get("/admin/workspaces", 403)
 
 
 def test_structure_only_by_admin(admin, as_user, led_workspace):
     lead = as_user(LEAD)
     ws = led_workspace["id"]
-    lead.post(f"/workspaces/{ws}/projects", 403, json={"key": "KART", "name": "Karty kredytowe"})
-    as_user("obcy@bank.example.com").post(f"/workspaces/{ws}/projects", 404, json={"key": "KART", "name": "K"})
+    lead.post(f"/workspaces/{ws}/projects", 403, json={"key": "KAR2", "name": "Karty debetowe"})
+    as_user("obcy@bank.example.com").post(f"/workspaces/{ws}/projects", 404, json={"key": "KAR2", "name": "K"})
 
-    project = admin.post(f"/workspaces/{ws}/projects", 201, json={"key": "KART", "name": "Karty kredytowe"}).json()
+    project = led_workspace["project"]
     process = admin.post(
         f"/projects/{project['id']}/processes", 201,
         json={"name": "Wniosek o kartę", "steps": [{"code": "S1", "name": "Dane"}, {"code": "S2", "name": "Limit"}]},
@@ -62,23 +70,26 @@ def test_structure_only_by_admin(admin, as_user, led_workspace):
 
 def test_leader_configures_team(admin, as_user, led_workspace):
     lead = as_user(LEAD)
-    ws = led_workspace["id"]
-    m = lead.put(f"/workspaces/{ws}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"}).json()
-    lead.put(f"/workspaces/{ws}/members", 200, json={"email": "po@bank.example.com", "role": "contributor"})
-    lead.put(f"/workspaces/{ws}/members", 200, json={"email": "anna@bank.example.com", "role": "owner"})
+    ws, tid = led_workspace["id"], led_workspace["team"]["id"]
+    m = lead.put(f"/teams/{tid}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"}).json()
+    lead.put(f"/teams/{tid}/members", 200, json={"email": "po@bank.example.com", "role": "contributor"})
+    lead.put(f"/teams/{tid}/members", 200, json={"user_id": m["user"]["id"], "role": "owner"})
     roles = {x["user"]["email"]: x["role"] for x in lead.get(f"/workspaces/{ws}/members", 200).json()}
     assert roles == {LEAD: "owner", "anna@bank.example.com": "owner", "po@bank.example.com": "contributor"}
 
     analyst = as_user("po@bank.example.com")
-    analyst.put(f"/workspaces/{ws}/members", 403, json={"email": "x@bank.example.com", "role": "viewer"})
+    analyst.put(f"/teams/{tid}/members", 403, json={"email": "x@bank.example.com", "role": "viewer"})
+    as_user("obcy@bank.example.com").get(f"/teams/{tid}", 404)
 
-    lead.delete(f"/workspaces/{ws}/members/{m['user']['id']}", 204)
-    lead_id = next(x["user"]["id"] for x in lead.get(f"/workspaces/{ws}/members", 200).json() if x["role"] == "owner")
-    lead.delete(f"/workspaces/{ws}/members/{lead_id}", 409)  # ostatni lider zostaje
-    admin.delete(f"/workspaces/{ws}/members/{m['user']['id']}", 404)  # już usunięta
+    lead.delete(f"/teams/{tid}/members/{m['user']['id']}", 204)
+    assert "anna@bank.example.com" not in {x["user"]["email"] for x in lead.get(f"/workspaces/{ws}/members").json()}
+    as_user("anna@bank.example.com").get(f"/workspaces/{ws}", 404)  # bez zespołu — bez dostępu
+    lead_id = next(x["user"]["id"] for x in lead.get(f"/teams/{tid}", 200).json()["members"] if x["role"] == "owner")
+    lead.delete(f"/teams/{tid}/members/{lead_id}", 409)  # ostatni lider zostaje
+    admin.delete(f"/teams/{tid}/members/{m['user']['id']}", 404)  # już usunięta
 
     history = lead.get(f"/workspaces/{ws}/audit?action=membership", 200).json()
-    assert history[0]["summary"].startswith("Zespół: usunięto")
+    assert history[0]["summary"] == "Zespół „Zespół kart”: usunięto anna"
 
 
 def _ac(*items):
@@ -150,11 +161,11 @@ def test_history_restores_full_text_of_old_truncated_entries(owner, make_artifac
     assert all(e["data"]["full_text"] == long_text for e in history)
 
 
-def test_reuse_candidates_visibility_by_role(owner, workspace, project, make_artifact, as_user):
+def test_reuse_candidates_visibility_by_role(add_member, owner, workspace, project, make_artifact, as_user):
     """Lider zespołu widzi wszystkie propozycje do biblioteki, analityk tylko te z własnych storek (uwaga 53)."""
     ws = workspace["id"]
-    owner.put(f"/workspaces/{ws}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"})
-    owner.put(f"/workspaces/{ws}/members", 200, json={"email": "jan@bank.example.com", "role": "analyst"})
+    add_member("anna@bank.example.com", "analyst")
+    add_member("jan@bank.example.com", "analyst")
     ids = {m["user"]["email"]: m["user"]["id"] for m in owner.get(f"/workspaces/{ws}/members", 200).json()}
     pesel = "Numer PESEL jest walidowany (11 cyfr, suma kontrolna)."
     make_artifact("A-02", owner_id=ids["anna@bank.example.com"], **_ac(pesel))
@@ -175,11 +186,11 @@ def test_reuse_candidates_visibility_by_role(owner, workspace, project, make_art
     as_user("anna@bank.example.com").post(f"{url}/dismiss", 404, json={"fingerprint": fingerprint})
 
 
-def test_dismissals_are_personal_leader_sees_all(owner, workspace, project, make_artifact, as_user):
+def test_dismissals_are_personal_leader_sees_all(add_member, owner, workspace, project, make_artifact, as_user):
     """Odrzucone sugestie: każdy widzi własne, lider wszystkie — z osobą i datą (uwaga 53)."""
     ws = workspace["id"]
-    owner.put(f"/workspaces/{ws}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"})
-    owner.put(f"/workspaces/{ws}/members", 200, json={"email": "jan@bank.example.com", "role": "analyst"})
+    add_member("anna@bank.example.com", "analyst")
+    add_member("jan@bank.example.com", "analyst")
     ids = {m["user"]["email"]: m["user"]["id"] for m in owner.get(f"/workspaces/{ws}/members", 200).json()}
     pesel = "Numer PESEL jest walidowany (11 cyfr, suma kontrolna)."
     make_artifact("A-02", owner_id=ids["anna@bank.example.com"], **_ac(pesel))

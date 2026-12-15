@@ -1,6 +1,6 @@
 # Baza transkryptów — kredyt gotówkowy online
 
-> Materiał **fikcyjny** (osoby, rozmowy, numery zgłoszeń, dane osobowe). Przygotowany jako wejście dla planowanego skilla „transkrypt → storki i pytania” (iteracja 7) i jako zestaw referencyjny do jego oceny (`oczekiwane-wyniki.md`). Pasuje do danych przykładowych aplikacji (`backend/app/seed/kredyt.py`) i do wyników skilli w `../wyniki/` (pytania P-xx, niespójności K-xx).
+> Materiał **fikcyjny** (osoby, rozmowy, numery zgłoszeń, dane osobowe). Przygotowany jako wejście dla planowanego skilla „transkrypt → storki i pytania” (iteracja 8) i jako zestaw referencyjny do jego oceny (`oczekiwane-wyniki.md`). Pasuje do danych przykładowych aplikacji (`backend/app/seed/kredyt.py`) i do wyników skilli w `../wyniki/` (pytania P-xx, niespójności K-xx).
 
 Spotkania układają się w jedną historię: warsztaty z biznesem i zespołami eksperckimi (2–8 grudnia) → komitet produktowy z decyzjami (11 grudnia) → refinement zespołu deweloperskiego (12 grudnia).
 
@@ -35,6 +35,6 @@ Transkrypty mają sprawdzać skill w warunkach zbliżonych do prawdziwych, dlate
 
 ## Jak używać
 
-- **Skill (iteracja 7):** wejście = jeden plik + projekt i proces (KRED, „Wniosek kredytowy online”) + bieżący model (storki, biblioteka, pytania). Wynik porównuj z `oczekiwane-wyniki.md`: kompletność (czy znaleziono pozycje z listy), precyzja (czy nie dodano pozycji z kolumny „Nie wyciągać”), poprawne przypisanie do istniejących pytań i storek.
+- **Skill (iteracja 8):** wejście = jeden plik + projekt i proces (KRED, „Wniosek kredytowy online”) + bieżący model (storki, biblioteka, pytania). Wynik porównuj z `oczekiwane-wyniki.md`: kompletność (czy znaleziono pozycje z listy), precyzja (czy nie dodano pozycji z kolumny „Nie wyciągać”), poprawne przypisanie do istniejących pytań i storek.
 - **Aplikacja (symulacja integracji):** te same pliki są dostępne w zakładce *Integracje → Teams* jako „nagrania spotkań” — z podglądem podzielonym na wypowiedzi i pobraniem pliku. Kopia w `backend/app/integrations/mock_data/teams/` (obraz Docker zawiera tylko katalog `backend/`); test `test_integrations.py::test_transkrypty_zgodne_z_przykladami` pilnuje, żeby obie kopie były identyczne.
 - **Zmiana transkryptu:** edytuj plik tutaj, skopiuj do `backend/app/integrations/mock_data/teams/`, zaktualizuj `oczekiwane-wyniki.md` i ten opis.

@@ -6,7 +6,34 @@ on:
   pull_request:
 
 jobs:
+  zmiany:
+    name: Rodzaj zmian
+    runs-on: ubuntu-latest
+    outputs:
+      kod: ${{ steps.filtr.outputs.kod }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - id: filtr
+        # Sama dokumentacja = wszystkie zmienione pliki to *.md lub docs/**.
+        # Wyjątek: CHANGELOG.md — test sprawdza zgodność jego wersji z kodem.
+        # Gdy nie da się ustalić zmian (push, błąd), uruchamiamy wszystko.
+        run: |
+          kod=true
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags origin "${{ github.base_ref }}"
+            if files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD") && [ -n "$files" ]; then
+              if ! echo "$files" | grep -qvE '^docs/|\.md$' && ! echo "$files" | grep -qx 'CHANGELOG.md'; then
+                kod=false
+              fi
+            fi
+          fi
+          echo "kod=$kod" >> "$GITHUB_OUTPUT"
+          echo "Zmiany w kodzie: $kod"
+
   backend:
+    needs: [zmiany]
+    if: needs.zmiany.outputs.kod == 'true'
     name: Backend (lint + testy)
     runs-on: ubuntu-latest
     defaults:
@@ -36,6 +63,8 @@ jobs:
           git diff --exit-code ../frontend/src/api/openapi.json || (echo "::error::Uruchom: uv run python -m app.export_openapi ../frontend/src/api/openapi.json oraz npm run api:types" && exit 1)
 
   frontend:
+    needs: [zmiany]
+    if: needs.zmiany.outputs.kod == 'true'
     name: Frontend (typy + lint + build)
     runs-on: ubuntu-latest
     defaults:
@@ -54,7 +83,8 @@ jobs:
   e2e:
     name: Testy end-to-end (przeglądarka)
     runs-on: ubuntu-latest
-    needs: [backend, frontend]
+    needs: [zmiany, backend, frontend]
+    if: needs.zmiany.outputs.kod == 'true'
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -83,7 +113,8 @@ jobs:
   docker:
     name: Obraz Docker
     runs-on: ubuntu-latest
-    needs: [backend, frontend]
+    needs: [zmiany, backend, frontend]
+    if: needs.zmiany.outputs.kod == 'true'
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t analyst-workbench .

@@ -311,9 +311,8 @@ def test_integracje_wylaczone(owner, project, settings):
     assert "wyłączone" in resp.json()["detail"]
 
 
-def test_uprawnienia(owner, as_user, project, workspace, story):
-    ws = workspace["id"]
-    owner.put(f"/workspaces/{ws}/members", 200, json={"email": "czytelnik@bank.example.com", "role": "viewer"})
+def test_uprawnienia(owner, as_user, project, add_member, story):
+    add_member("czytelnik@bank.example.com", "viewer")
     viewer, stranger = as_user("czytelnik@bank.example.com"), as_user("obcy@bank.example.com")
     viewer.get(f"/projects/{project['id']}/integrations/jira/items", 200)
     viewer.post(f"/artifacts/{story['id']}/integrations/jira/push", 403, json={})
@@ -323,7 +322,7 @@ def test_uprawnienia(owner, as_user, project, workspace, story):
     stranger.post(f"/artifacts/{story['id']}/integrations/jira/push", 404, json={})
 
 
-def test_symulacja_osobna_dla_kazdej_przestrzeni(owner, project, story):
+def test_symulacja_osobna_dla_kazdej_przestrzeni(owner, project, team, story):
     """Projekt o tym samym kluczu w innej przestrzeni nie widzi zgłoszeń, awarii ani resetu z pierwszej."""
     owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={})
     owner.put(f"/projects/{project['id']}/integrations/confluence/simulation/outage", 200, json={"enabled": True})
@@ -331,7 +330,9 @@ def test_symulacja_osobna_dla_kazdej_przestrzeni(owner, project, story):
         "/workspaces", 201,
         json={"name": "Inna przestrzeń", "slug": "inna", "owner_email": "wlasciciel@bank.example.com"},
     ).json()  # fmt: skip
-    other = owner.post(f"/workspaces/{other_ws['id']}/projects", 201, json={"key": "KRED", "name": "Inny"}).json()
+    other = owner.post(
+        f"/workspaces/{other_ws['id']}/projects", 201, json={"key": "KRED", "name": "Inny", "team_id": team["id"]}
+    ).json()
     keys = {i["external_id"] for i in owner.get(f"/projects/{other['id']}/integrations/jira/items", 200).json()}
     assert "KRED-150" not in keys and "KRED-118" in keys
     owner.get(f"/projects/{other['id']}/integrations/confluence/items", 200)
@@ -339,11 +340,9 @@ def test_symulacja_osobna_dla_kazdej_przestrzeni(owner, project, story):
     assert _links(owner, project)[0]["sync_status"] == "synced"
 
 
-def test_uprawnienia_operacji_zapisu(owner, as_user, project, workspace, story):
+def test_uprawnienia_operacji_zapisu(owner, as_user, project, add_member, story):
     link = owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={}).json()
-    owner.put(
-        f"/workspaces/{workspace['id']}/members", 200, json={"email": "po@bank.example.com", "role": "contributor"}
-    )
+    add_member("po@bank.example.com", "contributor")
     po = as_user("po@bank.example.com")
     po.get(f"/projects/{project['id']}/integrations/links", 200)
     po.post(f"/integrations/links/{link['id']}/push", 403, json={})

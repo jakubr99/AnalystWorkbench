@@ -64,11 +64,13 @@ test("edycja storki: przyciski przepływu po prawej, okno zamyka tylko „Anuluj
 
   // niezapisane zmiany: zamknięcie panelu pyta o potwierdzenie
   await drawer.getByLabel("Tytuł").fill("Weryfikacja danych klienta — zmiana robocza");
-  page.once("dialog", (d) => d.dismiss());
+  const confirm = page.getByRole("alertdialog");
   await drawer.getByRole("button", { name: "Zamknij" }).click();
+  await expect(confirm).toContainText("Niezapisane zmiany");
+  await confirm.getByRole("button", { name: "Wróć do edycji" }).click();
   await expect(drawer).toBeVisible();
-  page.once("dialog", (d) => d.accept());
   await drawer.getByRole("button", { name: "Anuluj", exact: true }).click();
+  await confirm.getByRole("button", { name: "Zamknij bez zapisywania" }).click();
   await expect(drawer.getByRole("button", { name: "Edytuj" })).toBeVisible();
   await drawer.getByRole("button", { name: "Zamknij" }).click();
 
@@ -78,8 +80,8 @@ test("edycja storki: przyciski przepływu po prawej, okno zamyka tylko „Anuluj
   await dialog.getByLabel("Tytuł").fill("Storka w trakcie pisania");
   await page.mouse.click(15, 450);
   await expect(dialog).toBeVisible();
-  page.once("dialog", (d) => d.accept());
   await dialog.getByRole("button", { name: "Anuluj" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Zamknij bez zapisywania" }).click();
   await expect(dialog).toHaveCount(0);
 });
 
@@ -91,7 +93,7 @@ test("historia: „rozwiń” pokazuje pełną treść skróconego wpisu (uwaga 
   const row = page.locator(".h-row", { hasText: "Pytanie #2 do C-01 (adresat" });
   await expect(row.locator(".sum")).toContainText("…");
   await row.getByRole("button", { name: "rozwiń" }).click();
-  await expect(row.locator(".full-text")).toContainText("silnego uwierzytelnienia?");
+  await expect(page.locator(".h-row.open .sum")).toContainText("silnego uwierzytelnienia?");
   await shot(page, "04-historia-pelna-tresc");
 });
 
@@ -99,13 +101,13 @@ test("historia: „rozwiń” pokazuje pełną treść skróconego wpisu (uwaga 
 
 test("lider konfiguruje zespół, analityk widzi skład bez edycji (uwaga 45)", async ({ page, context }) => {
   await loginAs(page, "lider@bank.example.com");
-  page.on("dialog", (d) => d.accept());
   await page.goto("/");
   await nav(page).getByRole("link", { name: "Zespół" }).click();
   await expect(page.getByRole("heading", { name: /Zespół/ })).toBeVisible();
   const add = page.getByRole("form", { name: "Dodaj osobę do zespołu" });
-  await add.getByLabel("E-mail").fill("ewa.nowak@bank.example.com");
-  await add.getByLabel("Imię i nazwisko").fill("Ewa Nowak — PO");
+  await add.getByLabel("Osoba").selectOption({ label: "Osoba spoza listy (podaj e-mail)…" });
+  await add.getByRole("textbox", { name: "E-mail" }).fill("ewa.nowak@bank.example.com");
+  await add.getByRole("textbox", { name: "Imię i nazwisko" }).fill("Ewa Nowak — PO");
   await add.getByLabel("Rola").selectOption("contributor");
   await add.getByRole("button", { name: "Dodaj do zespołu" }).click();
   const row = page.locator(".team-row[data-email='ewa.nowak@bank.example.com']");
@@ -113,8 +115,21 @@ test("lider konfiguruje zespół, analityk widzi skład bez edycji (uwaga 45)", 
   await row.getByLabel("Rola: Ewa Nowak — PO").selectOption("analyst");
   await expect(row.getByLabel("Rola: Ewa Nowak — PO")).toHaveValue("analyst");
   await shot(page, "06-zespol");
+  // potwierdzenie we własnym oknie, nie przeglądarkowym (uwaga 56): „Anuluj” nic nie zmienia, „Usuń z zespołu” usuwa
+  let nativeDialogs = 0;
+  page.on("dialog", (d) => {
+    nativeDialogs++;
+    void d.dismiss();
+  });
   await row.getByRole("button", { name: "Usuń z zespołu: Ewa Nowak — PO" }).click();
+  const confirm = page.getByRole("alertdialog");
+  await expect(confirm).toContainText("Usunąć Ewa Nowak — PO z zespołu");
+  await confirm.getByRole("button", { name: "Anuluj" }).click();
+  await expect(row).toHaveCount(1);
+  await row.getByRole("button", { name: "Usuń z zespołu: Ewa Nowak — PO" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Usuń z zespołu" }).click();
   await expect(row).toHaveCount(0);
+  expect(nativeDialogs).toBe(0);
 
   const other = await context.newPage();
   await other.addInitScript(() => localStorage.setItem("awb.userEmail", "analityk.a@bank.example.com"));
@@ -147,6 +162,10 @@ test("odrzucanie sugestii: jedna karta na storkę i regułę, ponowne odrzucenie
   await expect(r03.getByRole("listitem")).toHaveCount(2);
   const r01 = page.getByRole("article", { name: "Podobne do R-01" });
   await expect(r01).toContainText("Powiązanie z R-01 już istnieje");
+  // uwaga 57: przy różnych wartościach przycisk otwiera storkę z podświetlonym kryterium, nic nie zmienia automatycznie
+  await r01.getByRole("button", { name: /^Popraw wartość w storce/ }).first().click();
+  await expect(page.getByRole("dialog", { name: "Szczegóły artefaktu" }).locator(".ac-hit")).toHaveCount(1);
+  await page.getByRole("dialog", { name: "Szczegóły artefaktu" }).getByRole("button", { name: "Zamknij" }).click();
   const client = page.getByRole("article", { name: "Brakujące powiązanie z T-KLIENT-BANKU" });
   await shot(page, "07-jedna-karta-na-regule");
 
@@ -209,8 +228,8 @@ test("zakładka „Historia zmian” w artefakcie: długi wpis ma „rozwiń” 
   const row = drawer.locator(".h-row", { hasText: "Pytanie #1 do A-01 (adresat" });
   await expect(row.locator(".sum")).toContainText("…");
   await row.getByRole("button", { name: "rozwiń" }).click();
-  await expect(row.locator(".full-text")).toContainText("także dla");
+  await expect(drawer.locator(".h-row.open .sum")).toContainText("także dla");
   await shot(page, "10-historia-zakladka-rozwin");
-  await row.getByRole("button", { name: "zwiń" }).click();
-  await expect(row.locator(".full-text")).toHaveCount(0);
+  await drawer.locator(".h-row.open").getByRole("button", { name: "zwiń" }).click();
+  await expect(row.locator(".sum")).toContainText("…");
 });

@@ -1,7 +1,7 @@
 """Integracje (ADR-21): powiązania z systemami zewnętrznymi i magazyn symulacji (Jira, Confluence, Teams).
 
 Revision ID: 09545e5d962f
-Revises: a41c7d09e3b2
+Revises: c59fe667a60a
 Create Date: 2026-12-14 23:39:34.753324
 """
 
@@ -12,7 +12,7 @@ from sqlalchemy.dialects import postgresql
 from alembic import op
 
 revision: str = "09545e5d962f"
-down_revision: str | None = "a41c7d09e3b2"
+down_revision: str | None = "c59fe667a60a"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

@@ -1,6 +1,6 @@
 """Odczyt transkryptów spotkań (WebVTT, SRT, eksport TXT z Teams) do listy wypowiedzi — skrypt, bez AI (ADR-15).
 
-Wspólny format wyniku przyda się skillowi „transkrypt → storki i pytania” (iteracja 7): wypowiedź ma znacznik czasu
+Wspólny format wyniku przyda się skillowi „transkrypt → storki i pytania” (iteracja 8): wypowiedź ma znacznik czasu
 i mówcę, więc propozycje mogą wskazywać fragment źródła.
 """
 

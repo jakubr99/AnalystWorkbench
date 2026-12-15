@@ -4,6 +4,7 @@
 
 - **Prawdziwy PostgreSQL** (`awb_test`), bez mockowania bazy. `conftest.py` na starcie sesji robi `alembic downgrade base` → `upgrade head`, po każdym teście czyści tabele (`TRUNCATE … CASCADE`).
 - Testy przez API (`TestClient`), w imieniu konkretnego użytkownika: fikstura `owner`, `as_user("email")` → obiekt `Api` z metodami `get/post/patch/put/delete(path, expected_status, json=…)`.
+- Fikstury `workspace`/`project` zakładają też zespół przypisany do projektu (ADR-18) — użytkownik w teście jest jego liderem; dostęp do przestrzeni wynika z zespołu. Scenariusze zespołów i wycofywania: `test_iteration7.py`.
 - Gotowe fikstury danych: `workspace`, `project`, `process` (kroki S1–S3), `make_artifact(key, type=…)`.
 - Nowy endpoint testuj także pod kątem uprawnień (rola za niska → 403, obca przestrzeń → 404) i wpisu w historii, jeśli zmiana ma być w niej widoczna.
 - Pliki: tematyczne (`test_requirements_model.py`, `test_organization.py`, `test_seed.py`…) i per iteracja (`test_iterationN.py`). Nowe testy funkcji dopisuj do pliku tematycznego, jeśli taki istnieje; `test_iterationN.py` tylko dla przekrojowych scenariuszy iteracji.
@@ -15,6 +16,7 @@
 - Playwright startuje prawdziwy backend na porcie 8765: migracje od zera, dane przykładowe (`AWB_SEED_ON_START`), zbudowany front. Wymaga `npm run build` przed uruchomieniem.
 - Jeden plik na iterację: `iteracja-N.spec.ts`, nazwy testów po polsku z numerami uwag z `docs/iteracje.md`.
 - Logowanie: `loginAs(page, email)` ustawia `localStorage["awb.userEmail"]`. Użytkownicy demo: `admin@bank.example.com` (administrator systemu, poza zespołem), `lider@bank.example.com` (lider zespołu), `analityk.a|b|c@bank.example.com` (analitycy).
+- Scenariusz iteracji 7: `iteracja-7.spec.ts` (zespoły, wycofywanie, usuwanie kroku, użytkownik bez dostępu).
 - Lokatory po rolach i polskich nazwach (`getByRole("button", { name: "…" })`) — zmiana tekstu w interfejsie wymaga zmiany testu.
 - Testy działają kolejno na jednej bazie (`workers: 1`) — test nie może zakładać czystego stanu po poprzednich testach w pliku; korzysta z danych przykładowych albo tworzy własne z unikalnym kluczem.
 - **Zrzuty ekranu:** `AWB_SCREENSHOTS=<repo>/docs/zrzuty/iteracja-N npx playwright test e2e/iteracja-N.spec.ts --trace off` — funkcja `shot()` zapisuje tylko, gdy katalog kończy się na `iteracja-N`. Skala 2×.
@@ -29,6 +31,8 @@
 | Frontend | aktualność `schema.ts`, `eslint src e2e`, `npm run build` (typy + budowa) |
 | E2E | Playwright na Chromium; zrzuty jako artefakt `zrzuty-ekranu` |
 | Docker | `docker build` całego obrazu |
+
+**Zmiany tylko w dokumentacji.** Zadanie „Rodzaj zmian” sprawdza, co zmienia pull request. Jeśli wszystkie zmienione pliki to `*.md` lub `docs/**`, zadania Backend, Frontend, E2E i Docker są pomijane (w GitHubie widać je jako „skipped”, co nie blokuje merge, także gdy są wymaganymi kontrolami). Wyjątek: `CHANGELOG.md` — test backendu porównuje jego wersję z kodem, więc taka zmiana uruchamia pełne CI. Push na `main` zawsze uruchamia wszystko.
 
 Zmiany w CI, `Dockerfile`, `docker-compose.yml`, `render.yaml` — tylko po zgodzie użytkownika.
 

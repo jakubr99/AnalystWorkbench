@@ -15,6 +15,8 @@ from app.models.entities import (
     ReuseDismissal,
     StoredFile,
     StoryQuestion,
+    Team,
+    TeamMember,
     User,
     Workspace,
 )
@@ -62,6 +64,8 @@ __all__ = [
     "MockSystemState",
     "SyncStatus",
     "Membership",
+    "Team",
+    "TeamMember",
     "Origin",
     "Process",
     "ProcessStep",
