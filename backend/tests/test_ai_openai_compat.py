@@ -132,7 +132,7 @@ def test_zbyt_dlugie_czekanie_nie_blokuje_watku():
         (404, {"error": {"message": "model not found"}}, "AWB_AI_MODEL"),
         (413, {"error": {"message": "Request too large"}}, "limit tokenów"),
         (400, {"error": {"message": "Invalid JSON schema"}}, "Invalid JSON schema"),
-        (503, {"error": {"message": "overloaded"}}, "chwilowo niedostępny"),
+        (503, {"error": {"message": "overloaded"}}, "przeciążony"),
     ],
 )
 def test_bledy_po_polsku(code, body, fragment):
@@ -206,3 +206,23 @@ def test_glebokosc_rozumowania_tylko_gdy_ustawiona():
     _provider(handler).complete(_request())
     _provider(handler, ai_reasoning_effort="low").complete(_request())
     assert "reasoning_effort" not in bodies[0] and bodies[1]["reasoning_effort"] == "low"
+
+
+def test_przeciazenie_dluzszy_odstep_i_model_zapasowy():
+    models, waits = [], []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        model = json.loads(request.content)["model"]
+        models.append(model)
+        if model == "gemini-flash":
+            return httpx.Response(503, json={"error": {"message": "The model is overloaded."}})
+        return httpx.Response(200, json=_ok() | {"model": model})
+
+    response = _provider(handler, waits, ai_fallback_model="gemini-flash-lite").complete(_request())
+    assert models == ["gemini-flash"] * 3 + ["gemini-flash-lite"]
+    assert waits == [15.0, 30.0] and response.model == "gemini-flash-lite"
+
+
+def test_bez_modelu_zapasowego_blad_przeciazenia():
+    with pytest.raises(AiError, match="AWB_AI_FALLBACK_MODEL"):
+        _provider(lambda r: httpx.Response(503, json={"error": {"message": "x"}}), ai_retries=0).complete(_request())
