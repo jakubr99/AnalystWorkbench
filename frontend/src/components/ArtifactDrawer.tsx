@@ -35,6 +35,7 @@ import {
 import { Avatar, TypePill } from "./Avatar";
 import { HISTORY_FILTERS, PAGE } from "../lib/history";
 import { HistoryList } from "./HistoryList";
+import { ArtifactIntegrations } from "./Integrations";
 import { LazyGraph } from "./LazyGraph";
 import { QuestionsPanel } from "./Questions";
 import { RichContent, RichEditor } from "./RichText";
@@ -149,6 +150,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
       </div>
 
       <WorkflowBar a={a} onChanged={setToast} />
+      <ArtifactIntegrations a={a} editable={editable} onDone={setToast} />
 
       {a.review_required && relations.data && (
         <ReviewBanner a={a} relations={relations.data} editable={editable} onDone={() => setToast(`${a.key}: potwierdzono aktualność.`)} />

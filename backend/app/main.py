@@ -13,7 +13,7 @@ from sqlalchemy import select, text
 
 from app import __version__
 from app.api.errors import add_validation_handler
-from app.api.routes import artifacts, audit, graph, projects, teams, workflow, workspaces
+from app.api.routes import artifacts, audit, graph, integrations, projects, teams, workflow, workspaces
 from app.config import get_settings
 from app.db import SessionLocal, engine, utcnow
 from app.models import Membership, User, Workspace
@@ -94,7 +94,7 @@ def create_app() -> FastAPI:
                 for u in users
             ]
 
-    for module in (workspaces, teams, projects, artifacts, workflow, graph, audit):
+    for module in (workspaces, teams, projects, artifacts, workflow, graph, audit, integrations):
         app.include_router(module.router, prefix=API_PREFIX)
 
     _mount_frontend(app, Path(settings.frontend_dist))

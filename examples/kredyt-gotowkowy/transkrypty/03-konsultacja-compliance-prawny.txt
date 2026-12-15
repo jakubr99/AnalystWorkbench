@@ -1,0 +1,103 @@
+Konsultacja: zgody, oświadczenia i dokumenty przed umową
+Data: 2026-12-05, Microsoft Teams
+Uczestnicy: Marta Zielińska (analityk, kanał cyfrowy), Joanna Wójcik (analityk, core banking), Agnieszka Dąbrowska (Compliance), Piotr Kaczmarek (Departament Prawny), Tomasz Wrona (Operacje kredytowe, dołączył później)
+Transkrypcja wygenerowana automatycznie. Mogą występować błędy.
+
+Marta Zielińska   0:05
+Dzień dobry. Dziękuję, że znaleźliście czas. Mamy trzy tematy: zgody w kroku S2, oświadczenia klienta i dokumenty przed zawarciem umowy.
+
+Agnieszka Dąbrowska   0:14
+Dzień dobry. Zacznijmy od zgód, bo widziałam storkę A-03.
+
+Marta Zielińska   0:19
+Tak. Mamy trzy zgody: przetwarzanie danych, zapytanie do BIK i marketingowa. Pytanie było, które są obowiązkowe.
+
+Piotr Kaczmarek   0:27
+Obowiązkowe do rozpatrzenia wniosku są dwie: przetwarzanie danych w celu rozpatrzenia wniosku i zgoda związana z zapytaniem do BIK. Marketingowa jest dobrowolna i nie może blokować wniosku. To już wam przekazywaliśmy.
+
+Marta Zielińska   0:41
+Tak, to mamy zapisane jako odpowiedź. Dopytam o coś nowego: czy jest potrzebna osobna zgoda na przetwarzanie danych w BIK po spłacie kredytu?
+
+Piotr Kaczmarek   0:50
+Nie przesądzam tego na spotkaniu. Wrócę na piśmie, bo to zależy od tego, jak produkt zostanie ostatecznie zdefiniowany. Zapiszcie jako pytanie do Prawnego.
+
+Agnieszka Dąbrowska   1:02
+Z mojej strony ważne jest, żeby każda zgoda była zapisana: treść zgody, jej wersja, data i godzina, kanał i odpowiedź klienta. Jeśli klient wycofa zgodę, też chcemy to mieć z datą.
+
+Marta Zielińska   1:14
+To mamy w wymaganiu niefunkcjonalnym NFR-02. Brakuje nam okresu przechowywania. Ile to ma być?
+
+Joanna Wójcik   1:20
+Słyszałam, że RODO wymaga pięciu lat, więc może wpiszmy pięć?
+
+Piotr Kaczmarek   1:24
+Proszę nie wpisywać żadnej liczby na podstawie „słyszałam”. Okres przechowywania potwierdzimy razem z inspektorem ochrony danych. Do tego czasu to jest pytanie otwarte.
+
+Joanna Wójcik   1:33
+Jasne, przepraszam.
+
+Agnieszka Dąbrowska   1:36
+Druga rzecz to oświadczenia. Słyszałam od Pawła, że Ryzyko chce oświadczenia o dochodach. My dodatkowo potrzebujemy oświadczenia o statusie osoby zajmującej eksponowane stanowisko polityczne i o źródle pochodzenia środków na spłatę. Bez tego nie możemy przepuścić wniosku.
+
+Marta Zielińska   1:52
+Czyli jedno oświadczenie dla Ryzyka i jedno dla Compliance, czy jeden ekran?
+
+Agnieszka Dąbrowska   1:57
+Dla klienta najlepiej jeden ekran. Ale pola muszą być rozróżnione, bo trafiają do innych systemów.
+
+Marta Zielińska   2:05
+Zapisuję jako jedną storkę „Oświadczenia klienta” z dwoma grupami pól. Co, jeśli klient zaznaczy, że jest osobą eksponowaną politycznie?
+
+Agnieszka Dąbrowska   2:13
+Wtedy wniosek nie idzie automatem. Zatrzymujemy go do weryfikacji przez Compliance. Klient widzi, że wniosek jest w weryfikacji.
+
+Marta Zielińska   2:21
+A lista sankcyjna z B-01? Paweł zostawił pytanie o trafienie częściowe.
+
+Agnieszka Dąbrowska   2:27
+Trafienie, także częściowe, zatrzymuje wniosek. Weryfikuje je Compliance ręcznie. Klient nie może zobaczyć, że powodem jest lista sankcyjna. Widzi tylko ogólny komunikat, że wniosek jest w weryfikacji.
+
+Marta Zielińska   2:40
+Dziękuję, to zamyka pytanie Pawła. Przekażę mu.
+
+Joanna Wójcik   2:44
+Teraz moja część. C-01, zawarcie umowy. Jakie dokumenty musimy przekazać klientowi przed zawarciem umowy?
+
+Piotr Kaczmarek   2:52
+Przygotujemy listę dokumentów przedumownych. Roboczo to formularz informacyjny, projekt umowy i tabela opłat i prowizji, ale listę potwierdzimy na piśmie, nie traktujcie tego jako ostatecznej. Jedno mogę powiedzieć już teraz: klient musi mieć możliwość zapoznania się z dokumentami i ich pobrania przed akceptacją oferty, a nie dopiero po podpisaniu.
+
+Joanna Wójcik   3:15
+Czyli to wpływa na ekran oferty, A-04, a nie tylko na umowę.
+
+Marta Zielińska   3:19
+Tak, dopiszę kryterium w A-04, że dokumenty są dostępne do pobrania przed przyciskiem „Akceptuję”.
+
+Piotr Kaczmarek   3:26
+I druga sprawa: odstąpienie od umowy. Nie widziałem tego w żadnej storce. Klient musi mieć możliwość odstąpienia. Terminy i sposób rozliczenia potwierdzimy, ale proces trzeba zaprojektować.
+
+Joanna Wójcik   3:39
+To brakująca storka po S7. Kto obsługuje odstąpienie, Operacje?
+
+Tomasz Wrona   3:44
+Dzień dobry, przepraszam za spóźnienie. Tak, odstąpienie obsługujemy my. Dzisiaj przychodzi mailem albo przez oddział. W kanale online chcielibyśmy formularz w aplikacji.
+
+Joanna Wójcik   3:55
+Zapisuję: nowa storka „Odstąpienie od umowy”, adresaci Prawny i Operacje, terminy do potwierdzenia przez Prawny.
+
+Tomasz Wrona   4:03
+I jeszcze pytanie od nas: czy konsultant infolinii zobaczy status wniosku online? Dzisiaj klienci dzwonią, a my nic nie widzimy.
+
+Marta Zielińska   4:11
+To jest pytanie, które mamy w analizie luk. Zapiszę, że Operacje potrzebują podglądu statusu wniosku dla konsultanta.
+
+Agnieszka Dąbrowska   4:19
+I jedno ode mnie na koniec: push z przypomnieniem o niedokończonym wniosku. Marta pytała mailem. Jeśli przypomnienie dotyczy wniosku rozpoczętego przez klienta, nie jest marketingiem, ale treść nie może zawierać zachęt do innych produktów. Proszę, żebyśmy zobaczyli treść komunikatu przed wdrożeniem.
+
+Marta Zielińska   4:38
+Dziękuję, to dopiszę jako warunek do storki o wznowieniu wniosku.
+
+Marta Zielińska   4:43
+Podsumowanie: zgody bez zmian; nowa storka „Oświadczenia klienta” z polami dla Ryzyka i Compliance; trafienie na liście sankcyjnej i status PEP zatrzymują wniosek do weryfikacji Compliance; dokumenty przedumowne do pobrania przed akceptacją oferty, lista do potwierdzenia; nowa storka „Odstąpienie od umowy”; podgląd statusu dla infolinii. Otwarte: okres przechowywania zgód, zgoda BIK po spłacie, lista dokumentów, terminy odstąpienia.
+
+Piotr Kaczmarek   5:08
+Zgadza się. Odpowiedzi pisemne prześlę do końca przyszłego tygodnia.

@@ -85,7 +85,7 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 62 | 2026-12-14 | Plan iteracji 8+ (`docs/plan/iteracje-8-plus.md`) i projekt techniczny iteracji 8 (`docs/plan/iteracja-8-projekt.md`) z proponowanymi ADR-19 i ADR-20; przygotowane przez koordynatora w nocy, propozycja do przeglądu | koordynator | nowa (do przeglądu PR) |
 | 63 | 2026-12-14 | Kierunek: narzędzie ma jak najmocniej wspierać analityka w tworzeniu storek — szablony storek, storki z transkryptów, podpowiedzi (obecna forma to „zwykły panel do pisania storki”) | rozmowa | zaplanowana (iteracje 8–10) |
 | 64 | 2026-12-14 | Kreator storki za mały („na tym małym okienku tworzenie storki to będzie udręka”) → pełnoekranowy kreator jako osobna strona | rozmowa | zaplanowana (iteracja 9) |
-| 65 | 2026-12-14 | Baza transkryptów i materiały imitujące integracje z Jirą i Confluence, żeby w środowisku testowym pokazać integrację w obie strony (pobieranie i przesyłanie) | rozmowa | w toku (osobny PR „Symulowane integracje i baza transkryptów”) |
+| 65 | 2026-12-14 | Baza transkryptów i materiały imitujące integracje z Jirą i Confluence, żeby w środowisku testowym pokazać integrację w obie strony (pobieranie i przesyłanie) → symulowane integracje (ADR-21) i sześć fikcyjnych transkryptów z oczekiwanymi wynikami; materiały demo bez numeru iteracji (0.8.1), prawdziwe integracje w planie jako iteracje 12–13 | rozmowa | zrobiona (0.8.1, PR 15) |
 
 ## Iteracja 1 — jak sprawdzić
 
@@ -130,3 +130,14 @@ Zrzuty ekranu: `docs/zrzuty/iteracja-7/` (`01-administracja-zespoly`, `02-projek
 4. Wycofanie: „Wycofaj proces”, potem „Wycofaj projekt” (możliwe dopiero bez aktywnych procesów); „pokaż wycofane” → „Przywróć”.
 5. Zaloguj się jako „Lider zespołu analityków” → Zespół → przy swoim procesie „Kroki procesu” → „Usuń” przy kroku → okno potwierdzenia. Krok z przypiętymi artefaktami nie da się usunąć (komunikat).
 6. Test błędu przełączania: jako lider usuń osobę z zespołu, potem w menu użytkownika przełącz się na nią — jest oznaczona „(bez dostępu)”, widać komunikat o braku dostępu, a przełączenie na innego użytkownika działa.
+
+## Integracje (symulacja) — jak sprawdzić
+
+Wersja 0.8.1: materiały demo bez numeru iteracji (ADR-21); prawdziwe integracje w planie jako iteracja 12. Zrzuty: `docs/zrzuty/integracje/`.
+
+1. Zaloguj się jako analityk (`analityk.a@bank.example.com`), wejdź w projekt KRED → **Integracje**. Na górze znacznik „symulacja”.
+2. Otwórz zatwierdzoną storkę → sekcja „Powiązania i synchronizacja” → „Przekaż do Jiry”. Storka dostaje numer zgłoszenia, a w zakładce Jira widać je w liście; w historii wpis z dopiskiem „(symulacja)”.
+3. W zakładce Jira użyj „Symuluj zmianę w Jirze” → powiązanie pokazuje „zmiany w Jirze”; „Przyjmij zmiany z Jiry” tworzy nową wersję storki. Zmień też storkę w AWB, by wywołać konflikt — wysłanie wymaga świadomej zgody.
+4. Zakładka Jira: zaimportuj zgłoszenie jako storkę albo powiąż je z istniejącą (widać różnice). Zakładka Confluence: opublikuj rejestr pytań lub specyfikację procesu, zaimportuj stronę do biblioteki.
+5. Zakładka Teams: sześć fikcyjnych spotkań, podgląd wypowiedzi i pobranie transkryptu.
+6. Włącz „Symuluj awarię” (wyłączenie: „Zakończ awarię”) → operacje kończą się komunikatem o niedostępności, powiązania pokazują „system niedostępny”; po wyłączeniu wszystko wraca. „Przywróć dane symulacji” ładuje dane startowe.

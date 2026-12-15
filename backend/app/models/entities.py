@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     Enum,
     ForeignKey,
@@ -25,6 +26,8 @@ from app.db import Base, utcnow
 from app.models.enums import (
     ArtifactStatus,
     ArtifactType,
+    IntegrationSystem,
+    LinkDirection,
     Origin,
     QuestionEntryKind,
     QuestionStatus,
@@ -374,3 +377,95 @@ class ReuseDismissal(Base):
     reason: Mapped[str | None] = mapped_column(Text)
     dismissed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = _created()
+
+
+# ---------------------------------------------------------------- integracje (ADR-21)
+
+
+class ExternalLink(Base):
+    """Powiązanie elementu AWB z elementem systemu zewnętrznego (zgłoszenie w Jirze, strona w Confluence).
+
+    Przedmiot powiązania: artefakt (`artifact_id`) albo dokument generowany z projektu — rejestr pytań
+    (`subject_type = question_register`) lub specyfikacja procesu (`process_spec`, `process_id`).
+    Stan synchronizacji liczony jest przy odczycie: odcisk treści w AWB i w systemie porównany z `synced_hash`.
+    """
+
+    __tablename__ = "external_links"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "system", "external_id"),
+        Index(
+            "uq_external_links_artifact_system",
+            "artifact_id",
+            "system",
+            unique=True,
+            postgresql_where=text("artifact_id IS NOT NULL"),
+        ),
+        CheckConstraint(
+            "(subject_type = 'artifact' AND artifact_id IS NOT NULL)"
+            " OR (subject_type = 'question_register' AND artifact_id IS NULL)"
+            " OR (subject_type = 'process_spec' AND process_id IS NOT NULL)",
+            name="subject",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    system: Mapped[IntegrationSystem] = mapped_column(_enum(IntegrationSystem, "integration_system"), nullable=False)
+    external_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    external_url: Mapped[str | None] = mapped_column(String(500))
+    # Rodzaj elementu w systemie: issue, page.
+    external_kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    subject_type: Mapped[str] = mapped_column(String(30), nullable=False)  # artifact | question_register | process_spec
+    artifact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("artifacts.id", ondelete="CASCADE"), index=True)
+    process_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("processes.id", ondelete="CASCADE"))
+    direction: Mapped[LinkDirection] = mapped_column(_enum(LinkDirection, "link_direction"), nullable=False)
+    # Odcisk wspólnej treści z chwili ostatniej synchronizacji (sha256 znormalizowanych pól).
+    synced_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    synced_remote_revision: Mapped[int | None] = mapped_column(Integer)
+    last_synced_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+
+
+class MockExternalRecord(Base):
+    """Symulacja: element „systemu zewnętrznego” (zgłoszenie, strona, nagranie) przechowywany lokalnie.
+
+    Używane tylko przez adaptery w trybie `AWB_INTEGRATIONS_MODE=mock`. Dane w kształcie odpowiedzi REST API
+    danego systemu (`data`). Przechowywane w bazie, bo hosting demo nie ma trwałego dysku.
+    """
+
+    __tablename__ = "mock_external_records"
+    __table_args__ = (UniqueConstraint("workspace_id", "system", "external_id"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    # Każda przestrzeń ma własną kopię symulowanych systemów — treść nie przecieka między przestrzeniami.
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    system: Mapped[IntegrationSystem] = mapped_column(_enum(IntegrationSystem, "integration_system"), nullable=False)
+    external_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    project_key: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class MockSystemState(Base):
+    """Symulacja: stan „systemu zewnętrznego” w przestrzeni — awaria na żądanie i licznik numerów nowych elementów."""
+
+    __tablename__ = "mock_system_state"
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True)
+    system: Mapped[IntegrationSystem] = mapped_column(_enum(IntegrationSystem, "integration_system"), primary_key=True)
+    outage: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    next_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    loaded_at: Mapped[datetime] = _created()

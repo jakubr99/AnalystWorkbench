@@ -3,6 +3,7 @@ import { Layout } from "./components/Layout";
 import { Admin } from "./pages/Admin";
 import { Board } from "./pages/Board";
 import { History } from "./pages/History";
+import { Integrations } from "./pages/Integrations";
 import { Graph } from "./pages/Graph";
 import { Library } from "./pages/Library";
 import { Home, ProjectHome, WorkspaceHome } from "./pages/Home";
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="w/:workspaceId/p/:projectId/pytania" element={<Questions />} />
         <Route path="w/:workspaceId/p/:projectId/biblioteka" element={<Library />} />
         <Route path="w/:workspaceId/p/:projectId/mapa" element={<Graph />} />
+        <Route path="w/:workspaceId/p/:projectId/integracje" element={<Integrations />} />
         <Route path="w/:workspaceId/p/:projectId/proc/:processId" element={<Board />} />
         <Route path="*" element={<NotFound />} />
       </Route>
