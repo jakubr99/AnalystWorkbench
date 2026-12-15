@@ -128,6 +128,7 @@ test("B7, QoL 7: nieistniejąca storka w linku pokazuje komunikat w panelu; „K
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await loginAs(page, ANALYST);
   await page.goto("/?a=00000000-0000-0000-0000-000000000000"); // przekierowanie z / zachowuje parametr
+  await settle(page);
   const drawer = drawerOf(page);
   await expect(drawer.getByText("Nie można otworzyć artefaktu")).toBeVisible();
   await shot(page, "07-brak-storki-w-linku");
