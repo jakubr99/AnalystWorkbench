@@ -2,6 +2,13 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.8.3 — poprawki nawigacji i Integracji po uwagach do 0.8.2 (2026-12-15)
+
+- **Mapa powiązań:** zamiast listy procesów jest pole „tylko proces „…”” — proces bierze się z menu u góry (uwaga 2).
+- **Integracje:** publikacja w Confluence dotyczy procesu wybranego u góry, bez własnej listy (3); przy każdym systemie krótki opis, czym jest (Teams: transkrypty udostępnia system, nie dodaje się ich ręcznie) (4); objaśnienie „Wymagają uwagi” (6); potwierdzenia „Odłącz”, „Nadpisz”, „Przywróć dane symulacji” w oknie aplikacji zamiast okna przeglądarki (5); wstęp na całą szerokość (7).
+- **Układ:** strony Zespół i Administracja mają ograniczoną szerokość (1100 px), tablice i listy zostają na pełną (8).
+- **Zakładki:** Zespół przed Historią (9); „Edytuj kroki” prowadzi na adres projektu, więc zakładka Zespół jest zaznaczona (10).
+
 ## 0.8.2 — poprawki po teście eksploracyjnym dema (2026-12-15)
 
 Błędy: storka „bez kroku” ma sekcję na tablicy i licznik (B1); klucz artefaktu jest przycinany i walidowany (B2); komunikat 403 używa nazw ról z interfejsu (B3); administrator na adresie przestrzeni widzi wyjaśnienie i link do Administracji (B4); paski zakładek mają cień na krawędzi (B5); Zespół, Historia i strony poza przestrzenią zachowują wybrany projekt (B6); link do nieistniejącej storki pokazuje komunikat w panelu, a parametr `?a=` przechodzi przez przekierowania (B7); uprawnienia są sprawdzane przed walidacją treści (B8); mapa pokazuje też pojęcia przestrzeni bez powiązań, bez ostrzeżenia biblioteki grafu (B9); przełącznik użytkowników (tryb dev) — konta bez dostępu oznacza „(bez dostępu)” (B10, rozwiązane zmianą zespołów z 0.8.0).

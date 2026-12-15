@@ -1,3 +1,4 @@
+import { confirmDialog } from "./ConfirmDialog";
 import { useState } from "react";
 import type { Artifact, ExternalLink } from "../api/client";
 import { useArtifactIntegrations, useIntegrations, usePushToJira, useSyncLink } from "../api/hooks";
@@ -78,7 +79,10 @@ export function SyncActions({ link, editable, onDone }: { link: ExternalLink; ed
         <button
           className="btn sm"
           disabled={sync.isPending}
-          onClick={() => window.confirm(`Nadpisać zmiany wprowadzone w ${loc} wersją z AWB?`) && run("push", true)}
+          onClick={async () => {
+            if (await confirmDialog({ title: "Nadpisać zmiany?", message: `Zmiany wprowadzone w ${loc} zostaną nadpisane wersją z AWB.`, confirmLabel: "Nadpisz", danger: true }))
+              run("push", true);
+          }}
         >
           Nadpisz wersją z AWB
         </button>
@@ -87,7 +91,10 @@ export function SyncActions({ link, editable, onDone }: { link: ExternalLink; ed
         <button
           className="btn sm"
           disabled={sync.isPending}
-          onClick={() => window.confirm(`Nadpisać zmiany w AWB wersją z ${gen}? Powstanie nowa wersja artefaktu.`) && run("pull", true)}
+          onClick={async () => {
+            if (await confirmDialog({ title: "Nadpisać zmiany w AWB?", message: `Zmiany w AWB zostaną nadpisane wersją z ${gen}. Powstanie nowa wersja artefaktu.`, confirmLabel: "Nadpisz", danger: true }))
+              run("pull", true);
+          }}
         >
           Przyjmij wersję z {gen}
         </button>

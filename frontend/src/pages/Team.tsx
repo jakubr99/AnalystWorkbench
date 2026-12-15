@@ -26,7 +26,7 @@ export function Team() {
   const here = (teams.data ?? []).filter((t) => t.projects.some((p) => p.workspace_id === workspaceId));
 
   return (
-    <>
+    <div className="page-narrow">
       <h1>Zespół{workspace ? ` — ${workspace.name}` : ""}</h1>
       <p className="lead">
         Dostęp do tej przestrzeni mają członkowie zespołów przypisanych do jej projektów. Zespoły zakłada administrator, a ich skład
@@ -46,7 +46,7 @@ export function Team() {
         <TeamCard key={t.id} team={t} canManage={isAdmin || t.role === "owner"} meId={me.data?.user.id} />
       ))}
       <ProcessLeads workspaceId={workspaceId!} teams={teams.data ?? []} myId={me.data?.user.id} isAdmin={isAdmin} />
-    </>
+    </div>
   );
 }
 

@@ -147,3 +147,18 @@ Wersja 0.8.1: materiały demo bez numeru iteracji (ADR-21); prawdziwe integracje
 Źródło: raport `przeglady/2026-12-15-test-demo` (PR 13) — wszystkie 10 błędów (B1–B10) i 13 usprawnień (QoL 1–13) wdrożone w jednym PR; komunikaty walidacji 422 po polsku obsługuje PR z poprawkami 0.7.2. Wersja 0.8.2. Zrzuty: `docs/zrzuty/poprawki-testu-dema/`. Scenariusze: `frontend/e2e/poprawki-testu-dema.spec.ts`, `backend/tests/test_demo_review.py`.
 
 Przyczyna „marginesów na Renderze”: `.wrap` miał `max-width: 1480px` i `margin: 0 auto`; zrzuty robiono w oknie 1360–1440 px (poniżej limitu), więc były pełnej szerokości, a na szerszym monitorze powstawały pasy po bokach. Limit usunięty.
+
+## Poprawki 0.8.3 po uwagach do 0.8.2 (2026-12-15)
+
+Uwagi 2–10 z przeglądu 0.8.2 (zakres: nawigacja, Integracje, układ) w jednym PR, wersja 0.8.3. Zrzuty: `docs/zrzuty/poprawki-0.8.3/`, scenariusze: `frontend/e2e/poprawki-0-8-3.spec.ts`.
+
+- 2 — mapa powiązań: filtr procesu to pole wyboru bieżącego procesu (z menu u góry).
+- 3 — Integracje → Confluence: publikacja specyfikacji dotyczy bieżącego procesu.
+- 4 — Teams: opis na ekranie; w symulacji transkrypty to 6 spotkań z bazy transkryptów, nie są dodawane ręcznie; docelowo pobieranie przez API (iteracja 12), ekstrakcja storek w iteracji 8.
+- 5 — „Odłącz” i pozostałe potwierdzenia przez `confirmDialog`.
+- 6 — „Wymagają uwagi” = powiązania w stanie innym niż „zsynchronizowane”; dodano objaśnienie.
+- 7 — wstęp w Integracjach na całą szerokość.
+- 8 — Zespół i Administracja: max 1100 px; tablice, listy i mapa na pełną szerokość.
+- 9, 10 — kolejność zakładek; „Edytuj kroki” zaznacza zakładkę Zespół.
+
+Poza zakresem (backlog): 1 — pełnoekranowy kreator storki (iteracja 9), 11 — interaktywna dokumentacja biznesowa.
