@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { settle } from "./helpers";
 
 /** Iteracja 2 — odpowiedź na przegląd iteracji 1 (uwagi 6–13 w docs/iteracje.md). */
 
@@ -15,6 +16,7 @@ async function loginAs(page: Page, email: string) {
 test("wersja systemu w stopce i przełącznik motywu (uwagi 6, 7)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await expect(page.locator("footer")).toContainText(/Analyst Workbench v\d+\.\d+\.\d+/);
   await shot(page, "01-tablica-kroki-jasny");
 
@@ -32,6 +34,7 @@ test("wersja systemu w stopce i przełącznik motywu (uwagi 6, 7)", async ({ pag
 test("widoki tablicy: kroki, sprinty, linia procesu (uwaga 10)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await expect(page.locator("[data-step] .code").first()).toHaveText("Krok S1");
   await page.getByRole("button", { name: "Sprinty" }).click();
   await expect(page.locator('[data-sprint="4"] .item')).toHaveCount(3);
@@ -48,6 +51,7 @@ test("widoki tablicy: kroki, sprinty, linia procesu (uwaga 10)", async ({ page }
 test("historia zmian (automatyczna) i notatki (ręczne) — uwaga 8", async ({ page }) => {
   await loginAs(page, "analityk.b@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.locator(".item[data-key='B-01']").click();
   const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
   await drawer.getByRole("button", { name: "Edytuj" }).click();
@@ -73,6 +77,7 @@ test("historia zmian (automatyczna) i notatki (ręczne) — uwaga 8", async ({ p
 test("dodawanie i usuwanie powiązań z wyjaśnieniem (uwaga 9)", async ({ page }) => {
   await loginAs(page, "analityk.a@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.locator(".item[data-key='A-02']").click();
   const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
   await drawer.getByText("Czym są powiązania?").click();
@@ -95,6 +100,7 @@ test("dodawanie i usuwanie powiązań z wyjaśnieniem (uwaga 9)", async ({ page 
 test("biblioteka projektu: kategorie, filtry, nowy element (uwagi 12, 13)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.getByRole("link", { name: /Biblioteka/ }).click();
   await expect(page.getByRole("heading", { name: "Biblioteka projektu" })).toBeVisible();
   await expect(page.locator('[data-category="Słownik"] .lib-row[data-key]')).toHaveCount(4);
@@ -125,6 +131,7 @@ test("biblioteka projektu: kategorie, filtry, nowy element (uwagi 12, 13)", asyn
 test("wyodrębnienie reguły z kryteriów akceptacji (uwaga 11)", async ({ page }) => {
   await loginAs(page, "analityk.a@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.locator(".item[data-key='A-04']").click();
   const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
   const criterion = drawer.locator("ol.ac li").nth(1);

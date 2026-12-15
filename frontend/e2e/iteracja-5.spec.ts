@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { settle } from "./helpers";
 
 /** Iteracja 5 — odpowiedź na przegląd iteracji 4 (uwagi 40–45 w docs/iteracje.md) i rola administratora (ADR-16). */
 
@@ -17,6 +18,7 @@ const drawerOf = (page: Page) => page.getByRole("dialog", { name: "Szczegóły a
 test("brakujące powiązanie z komponentem, odrzucenie i przywrócenie sugestii (uwagi 40–41)", async ({ page }) => {
   await loginAs(page, "analityk.b@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.locator(".item[data-key='B-02']").click();
   const drawer = drawerOf(page);
   await drawer.getByRole("button", { name: "Edytuj" }).click();
@@ -53,6 +55,7 @@ test("brakujące powiązanie z komponentem, odrzucenie i przywrócenie sugestii 
 test("edycja storki: przyciski przepływu po prawej, okno zamyka tylko „Anuluj” (uwagi 42, 44)", async ({ page }) => {
   await loginAs(page, "analityk.b@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.locator(".item[data-key='B-01']").click();
   const drawer = drawerOf(page);
   await drawer.getByRole("button", { name: "Edytuj" }).click();
@@ -88,6 +91,7 @@ test("edycja storki: przyciski przepływu po prawej, okno zamyka tylko „Anuluj
 test("historia: „rozwiń” pokazuje pełną treść skróconego wpisu (uwaga 43)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await nav(page).getByRole("link", { name: "Historia" }).click();
   const filter = page.getByRole("group", { name: "Filtr historii" }).getByRole("button", { name: "Pytania" });
   await filter.click();
@@ -108,6 +112,7 @@ test("historia: „rozwiń” pokazuje pełną treść skróconego wpisu (uwaga 
 test("lider konfiguruje zespół, analityk widzi skład bez edycji (uwaga 45)", async ({ page, context }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await nav(page).getByRole("link", { name: "Zespół" }).click();
   await expect(page.getByRole("heading", { name: /Zespół/ })).toBeVisible();
   const add = page.getByRole("form", { name: "Dodaj osobę do zespołu" });
@@ -140,6 +145,7 @@ test("lider konfiguruje zespół, analityk widzi skład bez edycji (uwaga 45)", 
   const other = await context.newPage();
   await other.addInitScript(() => localStorage.setItem("awb.userEmail", "analityk.a@bank.example.com"));
   await other.goto("/");
+  await settle(other);
   await nav(other).getByRole("link", { name: "Zespół" }).click();
   await expect(other.locator(".team-row[data-email='lider@bank.example.com']")).toContainText("lider zespołu");
   await expect(other.getByRole("form", { name: "Dodaj osobę do zespołu" })).toHaveCount(0);
@@ -152,6 +158,7 @@ test("odrzucanie sugestii: jedna karta na storkę i regułę, ponowne odrzucenie
   });
   await loginAs(page, "analityk.b@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.locator(".item[data-key='B-01']").click();
   const drawer = drawerOf(page);
   await drawer.getByRole("button", { name: "Edytuj" }).click();
@@ -203,6 +210,7 @@ test("odrzucanie sugestii: jedna karta na storkę i regułę, ponowne odrzucenie
 test("edytor tekstu: kolumny tabeli można dodawać i usuwać (uwaga 48)", async ({ page }) => {
   await loginAs(page, "analityk.b@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.locator(".item[data-key='B-03']").click();
   const drawer = drawerOf(page);
   await drawer.getByRole("button", { name: "Edytuj" }).click();
@@ -228,6 +236,7 @@ test("edytor tekstu: kolumny tabeli można dodawać i usuwać (uwaga 48)", async
 test("zakładka „Historia zmian” w artefakcie: długi wpis ma „rozwiń” i „zwiń” (uwaga 52)", async ({ page }) => {
   await loginAs(page, "analityk.a@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.locator(".item[data-key='A-01']").click();
   const drawer = drawerOf(page);
   await drawer.getByRole("tab", { name: "Historia zmian" }).click();

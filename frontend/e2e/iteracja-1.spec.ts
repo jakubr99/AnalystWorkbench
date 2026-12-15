@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { settle } from "./helpers";
 
 /** Iteracja 1 — scenariusz z dokumentu (sekcja 10): zmiana reguły R-01 → storki do przeglądu → przegląd → historia. */
 
@@ -9,6 +10,7 @@ async function loginAs(page: Page, email: string) {
 test("lider widzi proces kredytowy na tablicy", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await expect(page.getByRole("heading", { name: "Wniosek kredytowy online" })).toBeVisible();
   await expect(page.locator("[data-step]")).toHaveCount(7);
   await expect(page.locator('[data-step="S1"] .item')).toHaveCount(2);
@@ -18,6 +20,7 @@ test("lider widzi proces kredytowy na tablicy", async ({ page }) => {
 test("zmiana reguły R-01 oznacza storki do przeglądu, przegląd zdejmuje flagę", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.getByRole("link", { name: /Biblioteka/ }).click();
   await page.locator(".lib-row[data-key='R-01']").click();
   const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
@@ -56,6 +59,7 @@ test("zmiana reguły R-01 oznacza storki do przeglądu, przegląd zdejmuje flag�
 test("nowa storka dodana w kroku procesu", async ({ page }) => {
   await loginAs(page, "analityk.a@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.getByRole("button", { name: "Dodaj user story w kroku S2" }).click();
   const dialog = page.getByRole("dialog", { name: "Nowy artefakt" });
   await expect(dialog.getByLabel("Klucz")).toHaveValue("A-05"); // podpowiedź: następny klucz analityka A
@@ -74,6 +78,7 @@ test("czytelnik nie może edytować", async ({ page, request }) => {
   });
   await loginAs(page, "audytor@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.getByRole("button", { name: "Menu użytkownika" }).click();
   await expect(page.getByRole("dialog", { name: "Ustawienia użytkownika" })).toContainText("czytelnik");
   await page.keyboard.press("Escape");

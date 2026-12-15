@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { settle } from "./helpers";
 
 /** Iteracja 6 — panel administracji jako hierarchia Przestrzeń → Projekt → Proces, liderzy przy procesach (ADR-17), zespół w projekcie (ADR-18). */
 
@@ -73,6 +74,7 @@ test("administrator: przestrzeń, projekt i proces w drzewie, lider przy procesi
   const lead = await context.newPage();
   await lead.addInitScript(() => localStorage.setItem("awb.userEmail", "lider.kart@bank.example.com"));
   await lead.goto("/");
+  await settle(lead);
   await lead.getByRole("navigation", { name: "Sekcje" }).getByRole("link", { name: "Zespół" }).click();
   await expect(lead.locator(".team-row[data-email='lider.kart@bank.example.com']")).toBeVisible();
   const mine = lead.getByRole("group", { name: "Proces Wniosek o kartę" });

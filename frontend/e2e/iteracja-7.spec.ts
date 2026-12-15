@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { settle } from "./helpers";
 
 /**
  * Iteracja 7 — zespoły przypisywane do projektów (ADR-18), lider procesu z zespołu projektu, wycofywanie projektów
@@ -102,6 +103,7 @@ test("administrator zakłada zespół z liderem analityków i wybiera go w proje
 test("lider procesu usuwa krok bez storek; krok ze storkami jest chroniony", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.getByRole("combobox", { name: "Przestrzeń" }).selectOption({ label: "Departament Kredytów Detalicznych" });
   await page.getByRole("navigation", { name: "Sekcje" }).getByRole("link", { name: "Zespół" }).click();
   const mine = page.getByRole("group", { name: "Proces Wniosek kredytowy online" });
@@ -121,6 +123,7 @@ test("lider procesu usuwa krok bez storek; krok ze storkami jest chroniony", asy
 test("osoba usunięta z zespołu: przełącznik pokazuje „bez dostępu”, powrót na innego użytkownika działa", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.getByRole("combobox", { name: "Przestrzeń" }).selectOption({ label: "Departament Kredytów Detalicznych" });
   await page.getByRole("navigation", { name: "Sekcje" }).getByRole("link", { name: "Zespół" }).click();
   const team = page.getByRole("region", { name: "Zespół Zespół analityków kredytowych" });

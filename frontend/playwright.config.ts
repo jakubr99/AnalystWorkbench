@@ -12,11 +12,14 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  // CI jest 2–3 razy wolniejsze od laptopa: 5 s (domyślnie) bywało za mało na pierwsze pobranie danych po przekierowaniach.
+  expect: { timeout: 10_000 },
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${port}`,
     locale: "pl-PL",
     viewport: { width: 1360, height: 900 },
+    screenshot: "only-on-failure", // zrzut przy porażce trafia do test-results (artefakt w CI), żeby było widać, co było na ekranie
     deviceScaleFactor: process.env.AWB_SCREENSHOTS ? 2 : 1,
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },

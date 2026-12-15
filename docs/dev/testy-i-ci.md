@@ -21,6 +21,8 @@
 - Testy działają kolejno na jednej bazie (`workers: 1`) — test nie może zakładać czystego stanu po poprzednich testach w pliku; korzysta z danych przykładowych albo tworzy własne z unikalnym kluczem.
 - **Zrzuty ekranu:** `AWB_SCREENSHOTS=<repo>/docs/zrzuty/iteracja-N npx playwright test e2e/iteracja-N.spec.ts --trace off` — funkcja `shot()` zapisuje tylko, gdy katalog kończy się na `iteracja-N`. Skala 2×.
 - Integracje (ADR-21): `zz-integracje.spec.ts` (nie jest numerowany iteracją; prefiks `zz-`, bo uruchamia się jako ostatni — dodaje storki do danych przykładowych, na których liczą wcześniejsze scenariusze); zrzuty: `AWB_SCREENSHOTS=<repo>/docs/zrzuty/integracje` — `shot()` zapisuje, gdy katalog kończy się na `integracje`. W e2e działa symulacja z domyślnym opóźnieniem (300 ms).
+- **Stabilność:** po `page.goto("/")` zawsze `await settle(page)` (`e2e/helpers.ts`) — aplikacja przekierowuje „/” → przestrzeń → projekt → proces i pobiera dane; kliknięcie w trakcie przekierowania bywało nadpisywane (losowe porażki w CI). Limit `expect` to 10 s. Nie naprawiaj niestabilnego testu podnoszeniem limitu — znajdź, na co test nie czeka (przekierowanie, odpowiedź sieci, stan z poprzedniego testu).
+- **Podział na części w CI:** pliki `e2e/*.spec.ts` dzielą się na 3 części, więc plik nie może zależeć od danych z innego pliku (poza kolejnością w obrębie części); sprawdź lokalnie `npx playwright test --trace off --shard=N/3` dla N = 1, 2, 3.
 - Lokalnie w sesji Claude: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium`.
 
 ## CI (`.github/workflows/ci.yml`)
@@ -29,7 +31,7 @@
 |---|---|
 | Backend | `ruff check`, `ruff format --check`, `pytest` na `pgvector/pgvector:pg16`, aktualność `openapi.json` |
 | Frontend | aktualność `schema.ts`, `eslint src e2e`, `npm run build` (typy + budowa) |
-| E2E | Playwright na Chromium; zrzuty jako artefakt `zrzuty-ekranu` |
+| E2E | Playwright na Chromium, 3 równoległe części (`--shard=N/3`, każda z własną bazą i serwerem); zrzuty jako artefakty `zrzuty-ekranu-N`, a przy porażce `e2e-porazki-N` (zrzut ekranu z miejsca błędu) |
 | Docker | `docker build` całego obrazu |
 
 **Zmiany tylko w dokumentacji.** Zadanie „Rodzaj zmian” sprawdza, co zmienia pull request. Jeśli wszystkie zmienione pliki to `*.md` lub `docs/**`, zadania Backend, Frontend, E2E i Docker są pomijane (w GitHubie widać je jako „skipped”, co nie blokuje merge, także gdy są wymaganymi kontrolami). Wyjątek: `CHANGELOG.md` — test backendu porównuje jego wersję z kodem, więc taka zmiana uruchamia pełne CI. Push na `main` zawsze uruchamia wszystko.
