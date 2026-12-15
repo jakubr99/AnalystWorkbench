@@ -15,7 +15,8 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
-    AWB_FRONTEND_DIST=/app/frontend_dist
+    AWB_FRONTEND_DIST=/app/frontend_dist \
+    AWB_SKILLS_DIR=/app/skills
 WORKDIR /app
 
 COPY backend/pyproject.toml backend/uv.lock ./
@@ -24,6 +25,8 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY backend/alembic.ini ./
 COPY backend/alembic ./alembic
 COPY backend/app ./app
+# Skille operacji AI (prompt systemowy i schemat wyniku, ADR-19); transkrypty przykładowe są w app/integrations/mock_data.
+COPY skills ./skills
 COPY --from=frontend /frontend/dist ./frontend_dist
 
 RUN useradd --create-home --uid 10001 awb && chown -R awb /app

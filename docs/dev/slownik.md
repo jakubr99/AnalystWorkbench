@@ -72,6 +72,23 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Rejestr pytań | `subject_type = question_register` | strona „rejestr pytań do biznesu” publikowana w Confluence |
 | Transkrypt | `integrations/transcripts.py` (`Segment`), `mock_data/teams/`, `examples/…/transkrypty/` | nagranie w zakładce Teams, wypowiedzi z mówcą i czasem |
 
+## Źródła, propozycje i AI (iteracja 8, ADR-19, ADR-20)
+
+| Pojęcie | W kodzie | W interfejsie |
+|---|---|---|
+| Źródło | `Source`, `SourceKind` (transcript, document, note), trasa `zrodla` | Źródła; transkrypt, dokument, notatka |
+| Fragment źródła | `SourceFragment` (`speaker`, `start_ms`, `text`) | fragment, wypowiedź z mówcą i czasem |
+| Maskowanie danych osobowych | `services/masking.py`, znaczniki `[OSOBA-n]`, `[PESEL-n]`, `[TELEFON-n]`, `[EMAIL-n]`, `[NRB-n]`, `[DOWOD-n]` | „Jak widzi model” (podgląd), „Oryginał” |
+| Operacja AI | `AiOperation`, `AiOperationStatus`, `/ai-operations` | ekstrakcja ze źródła: w kolejce / w toku / zakończona / błąd; tokeny i koszt |
+| Dostawca AI | `AiProvider`, `AWB_AI_PROVIDER` (simulated, anthropic) | stopka „AI: tryb symulacji” |
+| Tryb symulacji AI | `providers/simulated.py`, `ai/recordings/` | „AI: tryb symulacji” (nagrania i heurystyka, bez klucza) |
+| Skill w aplikacji | `ai/skills.py`, `skills/ba-transcript-extract/` | — (wersja skilla zapisana w operacji: `ai_operations.skill_version`) |
+| Propozycja | `Proposal`, `ProposalKind` (new_artifact, update_artifact, new_question), `ref` N-01… | nowy element, możliwa aktualizacja, pytanie do biznesu |
+| Skrzynka propozycji | `/projects/{id}/proposals`, trasa `propozycje` | Propozycje (z licznikiem „do decyzji”) |
+| Decyzja o propozycji | `ProposalStatus`, `proposal.accepted/edited/rejected/superseded` | zaakceptowana, zaakceptowana z poprawką („Popraw i akceptuj”), odrzucona (z powodem), nieaktualna |
+| Pochodzenie | `artifact_versions.proposal_id`, `GET /artifacts/{id}/provenance`, `Origin.ai` | sekcja „Pochodzenie” w panelu artefaktu, znacznik AI w historii |
+| Podobny element | `payload.similar_to` | podpowiedź „podobny element” na karcie propozycji |
+
 ## Pojęcia planowane (jeszcze nie w kodzie)
 
-Skrzynka propozycji (ADR-02), pakiet wiedzy (ADR-06), operacja AI, źródło i pochodzenie (M1), uwagi analiz (FINDING) — zob. dokument główny. Gdy powstaną, dopisz je tutaj.
+Pakiet wiedzy w aplikacji (ADR-06), uwagi analiz (FINDING), panel „Zużycie AI” — zob. dokument główny. Gdy powstaną, dopisz je tutaj.

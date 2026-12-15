@@ -20,8 +20,12 @@ analyst-workbench/
 │   │   └── references/               ← pakiety wiedzy: ogólny, bankowość
 │   ├── ba-story-quality/             ← ocena jakości user stories
 │   │   └── SKILL.md
-│   └── ba-consistency-check/         ← spójność między analitykami
-│       └── SKILL.md
+│   ├── ba-consistency-check/         ← spójność między analitykami
+│   │   └── SKILL.md
+│   └── ba-transcript-extract/        ← propozycje storek, reguł i pytań z transkryptu (używany w aplikacji)
+│       ├── SKILL.md
+│       ├── schema.json
+│       └── references/
 ├── prototype/index.html            ← klikalny prototyp (jeden plik HTML, dane przykładowe)
 ├── CLAUDE.md                         ← instrukcje dla Claude w kolejnych sesjach
 └── examples/kredyt-gotowkowy/
@@ -36,7 +40,7 @@ analyst-workbench/
 docker compose up --build
 ```
 
-Aplikacja: http://localhost:8000 (dane przykładowe ładują się przy pierwszym starcie; w polu „Zalogowany jako” wybierz np. „Lider zespołu analityków”). Zakładka **Integracje** (symulacja Jiry, Confluence i Teams w obie strony: przekazanie storki do Jiry, publikacja rejestru pytań w Confluence, import zgłoszeń i stron, transkrypty spotkań) działa bez dostępu do prawdziwych systemów — zob. ADR-21; wyłączenie: `AWB_INTEGRATIONS_MODE=off`. Dokumentacja API: http://localhost:8000/docs. Szczegóły: `backend/README.md`, `frontend/README.md`. Przebieg iteracji i backlog uwag: `docs/iteracje.md`.
+Aplikacja: http://localhost:8000 (dane przykładowe ładują się przy pierwszym starcie; w polu „Zalogowany jako” wybierz np. „Lider zespołu analityków”). Zakładka **Integracje** (symulacja Jiry, Confluence i Teams w obie strony: przekazanie storki do Jiry, publikacja rejestru pytań w Confluence, import zgłoszeń i stron, transkrypty spotkań) działa bez dostępu do prawdziwych systemów — zob. ADR-21; wyłączenie: `AWB_INTEGRATIONS_MODE=off`. Zakładki **Źródła** i **Propozycje** (od 0.9.0): transkrypt lub tekst → propozycje storek, reguł i pytań z cytatami → decyzja analityka. Domyślnie działa **tryb symulacji AI** bez klucza (`AWB_AI_PROVIDER=simulated`; wyniki z nagrań dla przykładowych transkryptów); prawdziwy model: `AWB_AI_PROVIDER=anthropic` i `AWB_AI_API_KEY` — zob. `backend/README.md`. Dokumentacja API: http://localhost:8000/docs. Szczegóły: `backend/README.md`, `frontend/README.md`. Przebieg iteracji i backlog uwag: `docs/iteracje.md`.
 
 ## Wersja demonstracyjna (Render)
 
@@ -52,7 +56,7 @@ Link: https://claude.ai/artifact/4f3xK7WFusoxrJCAw31jGy — lub otwórz `prototy
 
 **claude.ai:** jeśli Twój plan obsługuje skille, spakuj folder wybranego skilla do ZIP i dodaj go w ustawieniach claude.ai (sekcja dotycząca skilli).
 
-**Aplikacja (docelowo):** skille publikowane przez Skills API i wywoływane przez orkiestrator AI — zob. `docs/analyst-workbench.md`, sekcja 7.5 i ADR-07.
+**Aplikacja:** skill `ba-transcript-extract` jest czytany z katalogu `skills/` i uruchamiany przez wymienną warstwę dostawcy AI (ADR-19); kolejne skille — iteracje 10 i 14 (`docs/analyst-workbench.md`, sekcja 7.5).
 
 ## Przykładowe wyniki
 

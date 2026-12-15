@@ -1,5 +1,6 @@
 """Logika modelu wymagań: artefakty, wersje, relacje, aktualność (podejrzane powiązania) i analiza wpływu."""
 
+import re
 import uuid
 from dataclasses import dataclass
 from enum import Enum
@@ -41,6 +42,40 @@ ATTRIBUTE_LABELS = {"acceptance_criteria": "kryteria akceptacji", "sprint": "spr
 _MAX_VALUE = 2000
 
 
+# Prefiks klucza nowego artefaktu (zgodny z podpowiedzią w interfejsie: frontend/src/lib/labels.ts KEY_PREFIX).
+KEY_PREFIX = {
+    ArtifactType.story: "S-",
+    ArtifactType.rule: "R-",
+    ArtifactType.term: "T-",
+    ArtifactType.question: "Q-",
+    ArtifactType.nfr: "NFR-",
+    ArtifactType.component: "C-",
+    ArtifactType.decision: "D-",
+    ArtifactType.data_object: "DO-",
+}
+
+
+def _owner_letter(user: User | None) -> str | None:
+    """Inicjał do klucza storki — jak w interfejsie (frontend/src/lib/context.ts, person)."""
+    if user is None:
+        return None
+    m = re.search(r"Analityk ([A-Z])\b", user.display_name)
+    first = user.display_name.strip()[:1].upper()
+    return m.group(1) if m else (first or None)
+
+
+def next_key(session: Session, workspace_id: uuid.UUID, type_: ArtifactType, owner: User | None = None) -> str:
+    """Następny wolny klucz, np. R-03 → R-04 (numeracja co najmniej dwucyfrowa).
+
+    Storka dostaje inicjał właściciela (A-05), jeśli przestrzeń już go używa — tak samo podpowiada interfejs.
+    """
+    keys = session.scalars(select(Artifact.key).where(Artifact.workspace_id == workspace_id)).all()
+    letter = _owner_letter(owner) if type_ == ArtifactType.story else None
+    prefix = f"{letter}-" if letter and any(k.startswith(f"{letter}-") for k in keys) else KEY_PREFIX[type_]
+    nums = [int(k[len(prefix) :]) for k in keys if k.startswith(prefix) and k[len(prefix) :].isdigit()]
+    return f"{prefix}{(max(nums) if nums else 0) + 1:02d}"
+
+
 def current_version(session: Session, artifact: Artifact) -> ArtifactVersion:
     return session.scalars(
         select(ArtifactVersion).where(
@@ -79,6 +114,7 @@ def create_artifact(
     origin: Origin = Origin.human,
     change_note: str | None = None,
     category: str | None = None,
+    proposal_id: uuid.UUID | None = None,
 ) -> Artifact:
     if session.scalar(select(Artifact.id).where(Artifact.workspace_id == workspace_id, Artifact.key == key)):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Artefakt o kluczu „{key}” już istnieje w tej przestrzeni.")
@@ -115,6 +151,7 @@ def create_artifact(
             origin=origin,
             change_note=change_note,
             created_by=actor.id if actor else None,
+            proposal_id=proposal_id,
         )
     )
     session.flush()
@@ -182,6 +219,7 @@ def update_artifact(
     actor: User | None,
     origin: Origin = Origin.human,
     propagate: bool = True,
+    proposal_id: uuid.UUID | None = None,
 ) -> UpdateResult:
     """Zmiana treści → nowa wersja + oznaczenie zależnych artefaktów do przeglądu. Metadane → bez wersji.
 
@@ -244,6 +282,7 @@ def update_artifact(
             origin=origin,
             change_note=note,
             created_by=actor.id if actor else None,
+            proposal_id=proposal_id,
         )
         artifact.title = new_version.title
         session.add(new_version)

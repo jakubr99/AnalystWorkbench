@@ -50,6 +50,13 @@ Zmienne środowiskowe z prefiksem `AWB_` (lub plik `.env`):
 | `AWB_FRONTEND_DIST` | `../frontend/dist` | Katalog zbudowanego interfejsu; jeśli istnieje, backend serwuje go pod `/` |
 | `AWB_SEED_ON_START` | `false` | Załaduj dane przykładowe przy starcie, jeśli ich nie ma |
 | `AWB_DEMO_PASSWORD` | — | Hasło do publicznej wersji demonstracyjnej (HTTP Basic); puste = brak blokady |
+| `AWB_AI_PROVIDER` | `simulated` | Dostawca AI (ADR-19): `simulated` — bez klucza (nagrania i heurystyka, demo, testy); `anthropic` — Messages API, wymaga `AWB_AI_API_KEY` |
+| `AWB_AI_API_KEY`, `AWB_AI_BASE_URL` | — / adres API dostawcy | Klucz i opcjonalnie adres (np. brama korporacyjna) |
+| `AWB_AI_MODEL_SMALL` / `_MEDIUM` / `_LARGE` | `claude-haiku-5-5` / `claude-sonnet-5-5` / `claude-opus-5-5` | Modele per poziom operacji; `AWB_AI_EFFORT` — głębokość rozumowania |
+| `AWB_AI_MAX_INPUT_TOKENS`, `AWB_AI_CONFIRM_ABOVE_TOKENS` | `60000`, `20000` | Limit wejścia jednej ekstrakcji (powyżej: 422) i próg, od którego prawdziwy dostawca wymaga potwierdzenia kosztu |
+| `AWB_AI_WORKER` | `true` | Wątek roboczy operacji AI w tle (ADR-20); w testach `false` |
+| `AWB_SKILLS_DIR` | `skills/` w repozytorium | Katalog skilli; w obrazie Docker `/app/skills` |
+| `AWB_DEMO_MATERIALS` | `true` | „Wczytaj przykładowy transkrypt” (baza materiałów demo); w produkcji wyłącz |
 
 Adres bazy w formacie `postgres://…` (typowy dla hostingów) jest akceptowany.
 

@@ -206,3 +206,66 @@ SYNC_STATUS_LABEL_PL = {
     "unavailable": "system niedostępny",
     "missing": "usunięte w systemie",
 }
+
+
+# ---------------------------------------------------------------- źródła, operacje AI, propozycje (ADR-19, ADR-20)
+
+
+class SourceKind(StrEnum):
+    """Rodzaj źródła wiedzy, z którego AI wyciąga propozycje."""
+
+    transcript = "transcript"  # transkrypt spotkania (VTT, SRT, eksport TXT z Teams)
+    document = "document"  # dokument tekstowy (TXT, Markdown)
+    note = "note"  # wklejony tekst, np. notatka ze spotkania
+
+
+SOURCE_KIND_LABEL_PL = {"transcript": "transkrypt", "document": "dokument", "note": "notatka"}
+
+
+class AiOperationKind(StrEnum):
+    extract_from_source = "extract_from_source"  # ekstrakcja propozycji ze źródła (skill ba-transcript-extract)
+
+
+AI_OPERATION_KIND_LABEL_PL = {"extract_from_source": "ekstrakcja ze źródła"}
+
+
+class AiOperationStatus(StrEnum):
+    queued = "queued"
+    running = "running"
+    succeeded = "succeeded"
+    failed = "failed"
+
+
+AI_OPERATION_STATUS_LABEL_PL = {"queued": "w kolejce", "running": "w toku", "succeeded": "zakończona", "failed": "błąd"}
+
+
+class ProposalKind(StrEnum):
+    new_artifact = "new_artifact"  # nowa storka, reguła, pojęcie…
+    update_artifact = "update_artifact"  # nowa wersja istniejącego artefaktu
+    new_question = "new_question"  # pytanie do biznesu w storce
+
+
+PROPOSAL_KIND_LABEL_PL = {
+    "new_artifact": "nowy element",
+    "update_artifact": "możliwa aktualizacja",
+    "new_question": "pytanie do biznesu",
+}
+
+
+class ProposalStatus(StrEnum):
+    pending = "pending"  # czeka na decyzję analityka
+    accepted = "accepted"
+    edited = "edited"  # zaakceptowana z poprawką
+    rejected = "rejected"
+    superseded = "superseded"  # cel aktualizacji zmienił się po powstaniu propozycji
+
+
+PROPOSAL_STATUS_LABEL_PL = {
+    "pending": "do decyzji",
+    "accepted": "zaakceptowana",
+    "edited": "zaakceptowana z poprawką",
+    "rejected": "odrzucona",
+    "superseded": "nieaktualna",
+}
+# Powody odrzucenia podpowiadane w interfejsie (analityk może wpisać własny).
+PROPOSAL_REJECT_REASONS = ["poza zakresem", "duplikat", "błędna interpretacja", "już zadane"]

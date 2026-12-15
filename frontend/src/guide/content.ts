@@ -143,6 +143,13 @@ export const MODULES: Module[] = [
     tip: "AWB jest warsztatem analitycznym i źródłem prawdy o treści; Jira to system realizacji.",
   },
   {
+    id: "zrodla",
+    name: "Źródła i Propozycje",
+    purpose: "Transkrypty spotkań jako źródła (z maskowaniem danych osobowych) i skrzynka propozycji do zaakceptowania przez człowieka.",
+    when: "Po spotkaniu z biznesem: wczytaj transkrypt, wyodrębnij propozycje, zaakceptuj tylko te, które mają sens.",
+    tip: "Zaakceptowana propozycja tworzy storkę lub nową wersję zwykłą drogą, więc aktualność zależnych elementów liczy się jak zawsze.",
+  },
+  {
     id: "zespol",
     name: "Zespół",
     purpose: "Skład zespołu projektu, role i liderzy procesów.",
@@ -207,15 +214,18 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     id: "transkrypt",
-    title: "Od transkryptu do storki (symulacja)",
-    goal: "Pokazać zasilanie modelu wymagań ze spotkania.",
+    title: "Od transkryptu do propozycji i storki",
+    goal: "Pokazać zasilanie modelu wymagań ze spotkania z człowiekiem decydującym o każdej zmianie.",
     role: "analityk.a@bank.example.com",
     steps: [
-      "Wejdź w Integracje → Teams i wybierz transkrypt spotkania.",
-      "Zaimportuj go — powstają propozycje elementów wymagań.",
-      "Przejrzyj je i przyjmij tylko te, które mają sens.",
+      "Wejdź w Źródła → „Przykładowe transkrypty” i wczytaj transkrypt 01. Ponowne wczytanie tego samego pliku daje komunikat o duplikacie.",
+      "Otwórz źródło: fragmenty z mówcą i czasem. „Jak widzi model” pokazuje tekst po zamaskowaniu danych osobowych, „Oryginał” wraca do pełnego tekstu.",
+      "Uruchom wyodrębnianie (widać szacunek kosztu) i poczekaj, aż operacja w tle się skończy.",
+      "Przejdź do Propozycji: nowe elementy, możliwe aktualizacje (z różnicami) i pytania do biznesu. Zaakceptuj, popraw albo odrzuć z powodem.",
+      "Otwórz zaakceptowaną storkę: sekcja Pochodzenie pokazuje źródło, cytaty i kto zdecydował.",
+      "Wczytaj transkrypt 05 (komitet): propozycja zmiany R-01 do 60 000 zł; po akceptacji zależne storki trafiają do „Do aktualizacji”.",
     ],
-    result: "Na demo to symulacja; docelowo transkrypty trafią przez skrzynkę propozycji (planowane iteracje 8 i 12).",
+    result: "AI proponuje, człowiek decyduje, a wszystko ma ślad pochodzenia. Na demo działa tryb symulacji AI (bez klucza).",
   },
   {
     id: "zespol-i-lider",
@@ -302,7 +312,7 @@ export const STATUS_ROWS: [string, string][] = [
   ["Biblioteka, mapa powiązań, pytania do biznesu, Do aktualizacji", "działa"],
   ["Role, administrator, zespoły, liderzy procesów", "działa"],
   ["Integracje Jira / Confluence / Teams", "symulacja na demo"],
-  ["Storki z transkryptów i skrzynka propozycji (iteracja 8)", "planowane"],
+  ["Źródła, maskowanie danych osobowych, skrzynka propozycji, storki z transkryptów (iteracja 8)", "działa (AI w trybie symulacji na demo)"],
   ["Asystent tworzenia storki, pomoc AI w edytorze (iteracje 9–10)", "planowane"],
   ["Prawdziwe adaptery Jira/Confluence, tryb MCP", "planowane (jeśli czas)"],
 ];

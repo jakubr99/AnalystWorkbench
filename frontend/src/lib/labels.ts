@@ -193,3 +193,63 @@ export const SYNC_TONE: Record<Schemas["SyncStatus"], string> = {
   unavailable: "danger",
   missing: "danger",
 };
+
+/* ------------------------------------------------ źródła, operacje AI i propozycje (iteracja 8, ADR-19) */
+
+export const SOURCE_KIND_LABEL: Record<Schemas["SourceKind"], string> = {
+  transcript: "transkrypt",
+  document: "dokument",
+  note: "notatka",
+};
+
+export const AI_OPERATION_KIND_LABEL: Record<Schemas["AiOperationKind"], string> = {
+  extract_from_source: "ekstrakcja ze źródła",
+};
+
+export const AI_OPERATION_STATUS_LABEL: Record<Schemas["AiOperationStatus"], string> = {
+  queued: "w kolejce",
+  running: "w toku",
+  succeeded: "zakończona",
+  failed: "błąd",
+};
+
+export const PROPOSAL_KIND_LABEL: Record<Schemas["ProposalKind"], string> = {
+  new_artifact: "nowy element",
+  update_artifact: "możliwa aktualizacja",
+  new_question: "pytanie do biznesu",
+};
+
+export const PROPOSAL_STATUS_LABEL: Record<Schemas["ProposalStatus"], string> = {
+  pending: "do decyzji",
+  accepted: "zaakceptowana",
+  edited: "zaakceptowana z poprawką",
+  rejected: "odrzucona",
+  superseded: "nieaktualna",
+};
+
+export const PROPOSAL_STATUS_TONE: Record<Schemas["ProposalStatus"], string> = {
+  pending: "brand",
+  accepted: "ok",
+  edited: "ok",
+  rejected: "",
+  superseded: "warn",
+};
+
+/** Powody odrzucenia podpowiadane w skrzynce (zgodne z PROPOSAL_REJECT_REASONS w backend/app/models/enums.py). */
+export const REJECT_REASONS = ["poza zakresem", "duplikat", "błędna interpretacja", "już zadane"];
+
+/** Czas fragmentu nagrania: 00:02:32. */
+export function formatClock(ms?: number | null): string {
+  if (ms == null) return "";
+  const s = Math.floor(ms / 1000);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+}
+
+export const formatTokens = (n?: number | null) => (n == null ? "—" : new Intl.NumberFormat("pl-PL").format(n));
+
+export function formatCost(cost?: number | null): string {
+  if (cost == null) return "koszt nieznany";
+  if (cost === 0) return "0 USD";
+  return `${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(2)} USD`;
+}
