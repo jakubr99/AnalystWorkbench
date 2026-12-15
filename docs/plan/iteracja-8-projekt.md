@@ -230,7 +230,7 @@ Zasady skilla: tylko to, co wynika z cytatu (bez dopowiadania); pytania tam, gdz
 - Etykiety: `*_LABEL_PL` i `labels.ts`; kolory statusów propozycji w `styles.css`.
 - Kontrakt: `openapi.json` + `schema.ts`; hooki z unieważnieniem.
 - Ekrany: `Sources.tsx`, `SourceDetail.tsx`, `Proposals.tsx`, `Provenance`, trasy w `App.tsx`, nawigacja w `Layout.tsx`.
-- Zależności backendu: `python-docx` (DOCX), `httpx` (adapter; jeśli nie ma). Obraz Docker kopiuje `skills/` i bazę transkryptów (zmiana `Dockerfile` — **wymaga zgody Jakuba**, Z8-8).
+- Zależności backendu: `python-docx` (DOCX), `httpx` (adapter; jeśli nie ma). Obraz Docker kopiuje `skills/` i bazę transkryptów (zmiana `Dockerfile` — **zgoda Jakuba 2026-12-15**, Z8-8).
 - Dane przykładowe: bez zmian w `seed/kredyt.py` (źródła wczytuje się z bazy transkryptów przyciskiem) — klucze A-01, R-01… nietknięte.
 - Dokumenty: `docs/dev/*` (architektura: pakiet `ai/` i wątek roboczy; model danych; konwencje API: 202 i odpytywanie; słownik), `CHANGELOG.md`, `docs/iteracje.md`, sekcja 11, ADR-19 i ADR-20 z „proponowana” na „przyjęta”.
 - Wersja w 3 miejscach (+ `uv lock`, `npm install --package-lock-only`).
@@ -261,5 +261,5 @@ Zasady skilla: tylko to, co wynika z cytatu (bez dopowiadania); pytania tam, gdz
 | Z8-5 | Podział na okna dla długich źródeł wchodzi do 8 tylko, jeśli transkrypty z bazy przekraczają limit; inaczej backlog |
 | Z8-6 | Treść źródeł widzi kontrybutor i wyżej, czytelnik tylko propozycje i cytaty w pochodzeniu |
 | Z8-7 | Bazę transkryptów udostępnia przełącznik `AWB_DEMO_MATERIALS` (w produkcji wyłączony) |
-| Z8-8 | Obraz Docker musi zawierać `skills/` i bazę transkryptów — to zmiana `Dockerfile`, o którą trzeba zapytać Jakuba przed implementacją |
+| Z8-8 | ✅ **Potwierdzone (Jakub, 2026-12-15):** obraz Docker zawiera `skills/` i bazę transkryptów, żeby wdrożona aplikacja (Render) miała je u siebie — bez tego transkrypty i AI działałyby tylko lokalnie. Zmiana `Dockerfile` zaakceptowana; nie wpływa na kod ani bezpieczeństwo, obraz jest nieco większy |
 | Z8-9 | Iteracja 8 startuje po scaleniu iteracji zespołów (ADR-18); uprawnienia liczone jak dziś przez członkostwo w przestrzeni, więc zmiana modelu zespołów ich nie dotyczy |
