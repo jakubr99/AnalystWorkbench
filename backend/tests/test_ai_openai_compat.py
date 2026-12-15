@@ -194,3 +194,15 @@ def test_status_i_szacunek_przy_darmowym_planie(as_user, monkeypatch):
     status = analyst.get("/ai/status", 200).json()
     assert status["mode_label"] == "AI: API zgodne z OpenAI · gemini-flash (darmowy plan)"
     assert status["models"] == {"small": "gemini-flash", "medium": "gemini-flash", "large": "gemini-flash"}
+
+
+def test_glebokosc_rozumowania_tylko_gdy_ustawiona():
+    bodies = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json=_ok())
+
+    _provider(handler).complete(_request())
+    _provider(handler, ai_reasoning_effort="low").complete(_request())
+    assert "reasoning_effort" not in bodies[0] and bodies[1]["reasoning_effort"] == "low"

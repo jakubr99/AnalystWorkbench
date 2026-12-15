@@ -13,6 +13,7 @@ OpenAI, Azure OpenAI i lokalne serwery modeli (Ollama, vLLM). Dostawcę wybiera 
 """
 
 import json
+import logging
 import re
 import time
 from collections.abc import Callable
@@ -22,6 +23,7 @@ import httpx
 from app.ai.provider import AiError, AiRequest, AiResponse, AiUsage, Tier, tier_model
 from app.config import Settings
 
+log = logging.getLogger(__name__)
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 _FENCE = re.compile(r"^\s*```(?:json)?\s*(.*?)\s*```\s*$", re.DOTALL)
@@ -62,12 +64,15 @@ class OpenAiCompatProvider:
                 "\n\n# Format odpowiedzi\n\nZwróć wyłącznie jeden obiekt JSON zgodny z tym schematem "
                 "(bez komentarzy i bez bloku kodu):\n\n" + json.dumps(request.output_schema, ensure_ascii=False)
             )
-        return {
+        body = {
             "model": self.model_for(request.tier),
             "max_tokens": request.max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": request.user}],
             "response_format": response_format,
         }
+        if self.settings.ai_reasoning_effort:
+            body["reasoning_effort"] = self.settings.ai_reasoning_effort
+        return body
 
     def headers(self) -> dict[str, str]:
         return {"authorization": f"Bearer {self.settings.ai_api_key}", "content-type": "application/json"}
@@ -87,6 +92,7 @@ class OpenAiCompatProvider:
             raise AiError("Brak połączenia z dostawcą AI — sprawdź sieć lub adres AWB_AI_BASE_URL.") from exc
         latency = int((time.monotonic() - started) * 1000)
         if resp.status_code >= 400:
+            log.warning("Dostawca AI: HTTP %s po %s ms: %s", resp.status_code, latency, resp.text[:500])
             raise AiError(_http_error(resp))
         try:
             data = resp.json()
@@ -103,6 +109,14 @@ class OpenAiCompatProvider:
         if isinstance(text, list):  # część dostawców zwraca treść jako listę bloków
             text = "".join(b.get("text", "") for b in text if isinstance(b, dict))
         u = data.get("usage") or {}
+        log.info(
+            "Dostawca AI: odpowiedź %s po %s ms, finish_reason=%s, tokeny=%s, znaków treści=%s",
+            data.get("model") or body["model"],
+            latency,
+            finish,
+            {k: v for k, v in u.items() if isinstance(v, int)},
+            len(text) if isinstance(text, str) else "?",
+        )
         cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
         usage = AiUsage(
             input_tokens=max(0, (u.get("prompt_tokens") or 0) - cached),
@@ -120,12 +134,14 @@ class OpenAiCompatProvider:
     def _post_with_retries(self, client: httpx.Client, body: dict) -> httpx.Response:
         attempt = 0
         while True:
+            log.info("Dostawca AI: zapytanie do modelu %s (próba %s)", body["model"], attempt + 1)
             resp = client.post("chat/completions", headers=self.headers(), json=body)
             if resp.status_code not in RETRY_STATUSES or attempt >= self.settings.ai_retries:
                 return resp
             wait = _retry_after(resp, attempt)
             if wait > self.settings.ai_retry_max_wait_s or (resp.status_code == 429 and _daily_quota(resp)):
                 return resp  # dzienny limit albo zbyt długie czekanie — nie blokujemy wątku roboczego
+            log.warning("Dostawca AI: HTTP %s — ponowienie za %.0f s", resp.status_code, wait)
             self.sleep(wait)
             attempt += 1
 

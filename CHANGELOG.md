@@ -6,6 +6,7 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 
 - Można uruchomić **prawdziwe AI za darmo**: `AWB_AI_PROVIDER=openai` obsługuje dowolne API zgodne z OpenAI (Chat Completions), m.in. darmowy plan Google Gemini (klucz z AI Studio, bez karty). Przepis „Darmowe AI: Gemini” jest w `backend/README.md`; powody wyboru dostawcy — w ADR-19 i w przewodniku.
 - Nowe ustawienia: `AWB_AI_MODEL` (jeden model dla wszystkich poziomów), `AWB_AI_JSON_MODE` (`json_schema` albo `json_object`), `AWB_AI_FREE_PLAN` (koszt 0, bez potwierdzania kosztu), `AWB_AI_RETRIES` i `AWB_AI_RETRY_MAX_WAIT_S`; `AWB_AI_BASE_URL` jest teraz opcjonalny. Przy chwilowym limicie (429/5xx) aplikacja czeka i ponawia; przy limicie dziennym od razu pokazuje komunikat po polsku.
+- `AWB_AI_REASONING_EFFORT` (np. `low` dla Gemini Flash) skraca czas ekstrakcji; przebieg operacji AI (start, czas odpowiedzi, tokeny, błędy) jest w logach aplikacji. Operacja „w toku” jest uznawana za porzuconą dopiero po czasie uwzględniającym ponowienia.
 - Stopka pokazuje „AI: API zgodne z OpenAI · <model> (darmowy plan)”. Symulacja zostaje domyślna w demo, testach i CI; maskowanie danych osobowych działa bez zmian. Darmowy plan tylko dla danych fikcyjnych.
 
 ## Niewydane — przewodnik jako dokumentacja rozwiązania (uwaga 11 do 0.8.2)
