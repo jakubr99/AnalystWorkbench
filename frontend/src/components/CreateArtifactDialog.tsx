@@ -71,6 +71,8 @@ export function CreateArtifactDialog({
   const steps = (processes ?? []).flatMap((p) => p.steps.map((s) => ({ ...s, process: p.name })));
   const isStory = type === "story";
   const taken = keys.includes(key.trim());
+  // Klucz trafia do adresów, historii i tekstów powiązań — litery, cyfry, „-”, „_”, „.” (jak walidacja na serwerze).
+  const keyValid = /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(key.trim());
   const mutation = shared && !isStory ? createInWorkspace : createInProject;
 
   // Okno zamyka się wyłącznie przyciskiem „Anuluj” (albo Esc) — kliknięcie obok nic nie robi; przy wpisanych danych pytamy.
@@ -150,6 +152,12 @@ export function CreateArtifactDialog({
             </label>
           </div>
           {taken && <span className="error">Klucz „{key}” jest już zajęty.</span>}
+          {key.trim() !== "" && !keyValid && (
+            <span className="error">Klucz może zawierać tylko litery, cyfry oraz znaki „-”, „_” i „.” (bez spacji i ukośników).</span>
+          )}
+          <span className="small muted">
+            Klucz jest podpowiadany automatycznie: {isStory ? "litera to inicjał właściciela (np. A-05), potem kolejny numer" : "przedrostek typu i kolejny numer"}. Możesz go zmienić; spacje na brzegach są pomijane.
+          </span>
           <label>
             Tytuł
             <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />
@@ -164,7 +172,7 @@ export function CreateArtifactDialog({
                 <label style={{ flex: 1 }}>
                   Krok procesu
                   <select value={stepId} onChange={(e) => setStepId(e.target.value)}>
-                    <option value="">— bez kroku —</option>
+                    <option value="">— bez kroku (trafi do sekcji „Bez kroku” na tablicy) —</option>
                     {steps.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.code} · {s.name}
@@ -210,7 +218,7 @@ export function CreateArtifactDialog({
           )}
           {mutation.isError && <p className="error">{mutation.error.message}</p>}
           <div className="row">
-            <button className="btn pri" disabled={!key.trim() || !title.trim() || taken || mutation.isPending}>
+            <button className="btn pri" disabled={!key.trim() || !keyValid || !title.trim() || taken || mutation.isPending}>
               Utwórz
             </button>
             <button type="button" className="btn" onClick={cancel}>

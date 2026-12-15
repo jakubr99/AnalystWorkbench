@@ -2,10 +2,19 @@
 
 import uuid
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 
-from app.api.deps import SessionDep, UserDep, _get_or_404, require_admin, require_role, require_team_manager
+from app.api.deps import (
+    SessionDep,
+    UserDep,
+    _get_or_404,
+    admin_only,
+    require_admin,
+    require_role,
+    require_team_manager,
+    team_manager_in_workspace,
+)
 from app.models import Membership, Process, Project, Role, User, Workspace
 from app.models.enums import ROLE_LABEL_PL
 from app.schemas import (
@@ -43,6 +52,7 @@ def me(session: SessionDep, user: UserDep):
     response_model=WorkspaceOut,
     status_code=status.HTTP_201_CREATED,
     summary="Utwórz przestrzeń (administrator) i wskaż jej lidera",
+    dependencies=[Depends(admin_only)],
 )
 def create_workspace(body: WorkspaceCreate, session: SessionDep, user: UserDep):
     require_admin(user)
@@ -73,6 +83,7 @@ def create_workspace(body: WorkspaceCreate, session: SessionDep, user: UserDep):
     response_model=WorkspaceOut,
     tags=["Administracja"],
     summary="Zmień nazwę przestrzeni albo ją wycofaj (administrator)",
+    dependencies=[Depends(admin_only)],
 )
 def update_workspace(workspace_id: uuid.UUID, body: WorkspaceUpdate, session: SessionDep, user: UserDep):
     require_admin(user)
@@ -162,7 +173,12 @@ def list_members(workspace_id: uuid.UUID, session: SessionDep, user: UserDep):
     return session.scalars(select(Membership).where(Membership.workspace_id == workspace_id)).all()
 
 
-@router.put("/workspaces/{workspace_id}/members", response_model=MemberOut, summary="Dodaj członka lub zmień rolę")
+@router.put(
+    "/workspaces/{workspace_id}/members",
+    response_model=MemberOut,
+    summary="Dodaj członka lub zmień rolę",
+    dependencies=[Depends(team_manager_in_workspace)],
+)
 def upsert_member(workspace_id: uuid.UUID, body: MemberAdd, session: SessionDep, user: UserDep):
     require_team_manager(session, user, workspace_id)
     member = team.user_by_email(session, body.email, body.display_name)

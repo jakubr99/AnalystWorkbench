@@ -77,6 +77,11 @@ export function Library() {
         </ul>
       </details>
 
+      <p className="muted small" style={{ margin: "0 0 8px" }}>
+        {role === "owner"
+          ? "Sugestie kandydatów do biblioteki: jako lider zespołu widzisz sugestie dotyczące wszystkich storek projektu."
+          : "Sugestie kandydatów do biblioteki: widzisz sugestie dotyczące swoich storek (tych, których jesteś właścicielem). Lider zespołu widzi wszystkie."}
+      </p>
       <ReuseCandidates
         projectId={projectId}
         canCreate={canEdit(role)}

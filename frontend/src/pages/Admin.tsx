@@ -232,13 +232,18 @@ function DetailHead({ kind, title, children }: { kind: keyof typeof KIND_LABEL; 
 function NewWorkspace({ onDone }: { onDone: (id?: string) => void }) {
   const create = useAdminCreateWorkspace();
   const [name, setName] = useState("");
+  const [leader, setLeader] = useState("");
+  const [leaderName, setLeaderName] = useState("");
   return (
     <form
       className="admin-form"
       aria-label="Nowa przestrzeń"
       onSubmit={(e) => {
         e.preventDefault();
-        create.mutateAsync({ name: name.trim(), slug: slugify(name) }).then((ws) => onDone(ws.id), () => undefined);
+        const owner = leader.trim()
+          ? { owner_email: leader.trim(), owner_name: leaderName.trim() || null }
+          : {};
+        create.mutateAsync({ name: name.trim(), slug: slugify(name), ...owner }).then((ws) => onDone(ws.id), () => undefined);
       }}
     >
       <DetailHead kind="workspace" title="Nowa przestrzeń" />
@@ -249,6 +254,19 @@ function NewWorkspace({ onDone }: { onDone: (id?: string) => void }) {
         Nazwa przestrzeni
         <input type="text" value={name} onChange={(e) => setName(e.target.value)} required placeholder="np. Departament Kart" autoFocus />
       </label>
+      <label className="field" style={{ flex: "1 1 240px" }}>
+        Lider zespołu — e-mail (opcjonalnie)
+        <input type="email" value={leader} onChange={(e) => setLeader(e.target.value)} placeholder="lider@bank.pl" />
+      </label>
+      {leader.trim() && (
+        <label className="field" style={{ flex: "1 1 200px" }}>
+          Imię i nazwisko lidera
+          <input type="text" value={leaderName} onChange={(e) => setLeaderName(e.target.value)} />
+        </label>
+      )}
+      <p className="small muted" style={{ flex: "1 1 100%", margin: 0 }}>
+        Lidera możesz wskazać od razu albo później przy procesach — wtedy zostaje liderem zespołu przestrzeni.
+      </p>
       {create.isError && <p className="error">{create.error.message}</p>}
       <div className="row">
         <button className="btn pri" disabled={slugify(name).length < 2 || create.isPending}>
@@ -511,6 +529,8 @@ function NewProject({ workspaceId, onDone }: { workspaceId: string; onDone: (id?
   const create = useAdminCreateProject();
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
+  // Klucz projektu: 2–20 znaków, wielkie litery i cyfry, zaczyna się od litery (jak walidacja na serwerze).
+  const keyOk = /^[A-Z][A-Z0-9]{1,19}$/.test(key.trim());
   return (
     <form
       className="inline-form admin-form"
@@ -520,9 +540,12 @@ function NewProject({ workspaceId, onDone }: { workspaceId: string; onDone: (id?
         create.mutateAsync({ workspaceId, key: key.trim(), name: name.trim() }).then((p) => onDone(p.id), () => undefined);
       }}
     >
-      <label className="field" style={{ width: 130 }}>
+      <label className="field" style={{ width: 210 }}>
         Klucz
-        <input type="text" value={key} onChange={(e) => setKey(e.target.value.toUpperCase())} required placeholder="np. KART" autoFocus />
+        <input type="text" value={key} onChange={(e) => setKey(e.target.value.toUpperCase())} required placeholder="np. KART" maxLength={20} autoFocus />
+        <span className={`small${key.trim() && !keyOk ? " error" : " muted"}`} style={{ fontWeight: 400 }}>
+          2–20 znaków: wielkie litery i cyfry, pierwsza litera.
+        </span>
       </label>
       <label className="field" style={{ flex: "1 1 240px" }}>
         Nazwa projektu
@@ -530,7 +553,7 @@ function NewProject({ workspaceId, onDone }: { workspaceId: string; onDone: (id?
       </label>
       {create.isError && <p className="error">{create.error.message}</p>}
       <div className="row">
-        <button className="btn pri" disabled={!key.trim() || !name.trim() || create.isPending}>
+        <button className="btn pri" disabled={!keyOk || !name.trim() || create.isPending}>
           Utwórz projekt
         </button>
         <button type="button" className="btn" onClick={() => onDone()}>

@@ -2,7 +2,7 @@
 
 import uuid
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 
 from app.api.deps import (
@@ -15,6 +15,8 @@ from app.api.deps import (
     require_role,
     require_structure_admin,
     require_team_manager,
+    structure_admin_in_project,
+    structure_admin_in_workspace,
 )
 from app.models import Process, ProcessStep, Project, Role, Workspace
 from app.models.enums import ROLE_LABEL_PL
@@ -44,7 +46,12 @@ def list_projects(workspace_id: uuid.UUID, session: SessionDep, user: UserDep, i
     return session.scalars(q.order_by(Project.name)).all()
 
 
-@router.post("/workspaces/{workspace_id}/projects", response_model=ProjectOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/workspaces/{workspace_id}/projects",
+    response_model=ProjectOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(structure_admin_in_workspace)],
+)
 def create_project(workspace_id: uuid.UUID, body: ProjectCreate, session: SessionDep, user: UserDep):
     ws = _get_or_404(session, Workspace, workspace_id)
     require_structure_admin(session, user, workspace_id)
@@ -72,7 +79,7 @@ def get_project(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     return load_project(session, user, project_id, Role.viewer)
 
 
-@router.patch("/projects/{project_id}", response_model=ProjectOut)
+@router.patch("/projects/{project_id}", response_model=ProjectOut, dependencies=[Depends(structure_admin_in_project)])
 def update_project(project_id: uuid.UUID, body: ProjectUpdate, session: SessionDep, user: UserDep):
     project = _get_or_404(session, Project, project_id)
     require_structure_admin(session, user, project.workspace_id)
@@ -98,7 +105,12 @@ def list_processes(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     return session.scalars(select(Process).where(Process.project_id == project_id).order_by(Process.name)).all()
 
 
-@router.post("/projects/{project_id}/processes", response_model=ProcessOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/projects/{project_id}/processes",
+    response_model=ProcessOut,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(structure_admin_in_project)],
+)
 def create_process(project_id: uuid.UUID, body: ProcessCreate, session: SessionDep, user: UserDep):
     project = _get_or_404(session, Project, project_id)
     require_structure_admin(session, user, project.workspace_id)

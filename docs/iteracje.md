@@ -106,3 +106,9 @@ Pełna instrukcja w opisie pull requesta: każda uwaga z przeglądu (49–51) ma
 4. Zaloguj się jako ten lider → w „Zespole” sekcja „Procesy i ich liderzy”: przy swoim procesie znacznik „prowadzisz” i „Kroki procesu” (dodaj krok). Przy cudzym procesie kroków zmienić nie można.
 5. Jako lider zespołu spróbuj usunąć lidera procesu z zespołu albo zmienić mu rolę → komunikat, że najpierw trzeba wskazać procesowi innego lidera.
 6. Administrator: pustą przestrzeń „Wycofaj przestrzeń”, „pokaż wycofane” → „Przywróć”; przestrzeń z aktywnymi projektami nie da się wycofać (przycisk nieaktywny).
+
+## Poprawki po teście eksploracyjnym dema (2026-12-15)
+
+Źródło: raport `przeglady/2026-12-15-test-demo` (PR 13) — wszystkie 10 błędów (B1–B10) i 13 usprawnień (QoL 1–13) wdrożone w jednym PR; komunikaty walidacji 422 po polsku obsługuje PR z poprawkami 0.7.2. Wersja nie została podbita (robi to scalanie z PR 0.7.2). Zrzuty: `docs/zrzuty/poprawki-testu-dema/`. Scenariusze: `frontend/e2e/poprawki-testu-dema.spec.ts`, `backend/tests/test_demo_review.py`.
+
+Przyczyna „marginesów na Renderze”: `.wrap` miał `max-width: 1480px` i `margin: 0 auto`; zrzuty robiono w oknie 1360–1440 px (poniżej limitu), więc były pełnej szerokości, a na szerszym monitorze powstawały pasy po bokach. Limit usunięty.

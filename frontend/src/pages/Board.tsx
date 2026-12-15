@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { Artifact, Member, Process } from "../api/client";
-import { useArtifacts, useMembers, useProcesses } from "../api/hooks";
+import { useArtifacts, useMe, useMembers, useProcesses } from "../api/hooks";
 import { CreateArtifactDialog } from "../components/CreateArtifactDialog";
 import { ArtifactCard, ItemRow } from "../components/ItemRow";
 import { useOpenArtifact } from "../lib/navigation";
@@ -24,6 +24,7 @@ export function Board() {
   const artifacts = useArtifacts(projectId);
   const members = useMembers(workspaceId);
   const role = useMyRole(workspaceId);
+  const me = useMe();
   const open = useOpenArtifact();
   const [creating, setCreating] = useState<{ stepId?: string } | null>(null);
   const process = processes.data?.find((p) => p.id === processId);
@@ -47,6 +48,10 @@ export function Board() {
   const allStories = allInProcess.filter((a) => a.type === "story");
   const inProcess = statusFilter ? allInProcess.filter((a) => a.status === statusFilter) : allInProcess;
   const stories = inProcess.filter((a) => a.type === "story");
+  // Storki projektu bez kroku (opcja „— bez kroku —” w formularzu) — pokazujemy je, żeby nie ginęły z widoku.
+  const unassignedAll = all.filter((a) => a.type === "story" && !a.step_id && a.status !== "archived");
+  const unassigned = statusFilter ? unassignedAll.filter((a) => a.status === statusFilter) : unassignedAll;
+  const canEditSteps = !!me.data && (me.data.user.is_admin || process.lead?.id === me.data.user.id);
   const openQuestions = allStories.reduce((n, a) => n + a.open_questions, 0);
   const review = all.filter((a) => a.review_required);
   const library = all.filter((a) => LIBRARY_TYPES.includes(a.type));
@@ -67,11 +72,18 @@ export function Board() {
             do kroków procesu; reguły, pojęcia i inne wspólne elementy są w <Link to={`/w/${workspaceId}/p/${projectId}/biblioteka`}>bibliotece projektu</Link>.
           </p>
         </div>
-        {editable && (
-          <button className="btn pri" onClick={() => setCreating({})}>
-            + Dodaj user story
-          </button>
-        )}
+        <div className="row">
+          {canEditSteps && (
+            <Link className="btn" to={`/w/${workspaceId}/zespol?kroki=${process.id}`}>
+              Edytuj kroki
+            </Link>
+          )}
+          {editable && (
+            <button className="btn pri" onClick={() => setCreating({})}>
+              + Dodaj user story
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="kpis">
@@ -87,6 +99,12 @@ export function Board() {
           <span>Zatwierdzone</span>
           <strong>{allStories.filter((a) => a.status === "approved").length}</strong>
         </button>
+        {unassignedAll.length > 0 && (
+          <a className="kpi warn" href="#bez-kroku">
+            <span>Storki bez kroku</span>
+            <strong>{unassignedAll.length}</strong>
+          </a>
+        )}
         <Link className={`kpi${openQuestions ? " warn" : ""}`} to={`/w/${workspaceId}/p/${projectId}/pytania`}>
           <span>Otwarte pytania do biznesu</span>
           <strong>{openQuestions}</strong>
@@ -146,8 +164,17 @@ export function Board() {
       {view === "kroki" && (
         <StepsView process={process} items={inProcess} members={members.data} editable={editable} onAdd={(stepId) => setCreating({ stepId })} />
       )}
-      {view === "sprinty" && <SprintsView process={process} items={stories} members={members.data} />}
+      {view === "sprinty" && <SprintsView process={process} items={[...stories, ...unassigned]} members={members.data} />}
       {view === "linia" && <LineView process={process} items={inProcess} members={members.data} />}
+      {view !== "sprinty" && unassigned.length > 0 && (
+        <div id="bez-kroku" data-step="bez-kroku">
+          <Group count={unassigned.length} head={<span className="name">Bez kroku — przypisz storkę do kroku w jej szczegółach</span>}>
+            {unassigned.map((a) => (
+              <ItemRow key={a.id} a={a} members={members.data} />
+            ))}
+          </Group>
+        </div>
+      )}
 
       {creating && (
         <CreateArtifactDialog
@@ -245,7 +272,7 @@ function SprintsView({ process, items, members }: { process: Process; items: Art
               head={sprint === null ? <span className="name">Bez sprintu</span> : <><span className="code">Sprint {sprint}</span></>}
             >
               {here.map((a) => (
-                <ItemRow key={a.id} a={a} members={members} extra={<span className="chip brand">krok {stepCode(a)}</span>} />
+                <ItemRow key={a.id} a={a} members={members} extra={<span className={`chip${a.step_id ? " brand" : ""}`}>{a.step_id ? `krok ${stepCode(a)}` : "bez kroku"}</span>} />
               ))}
             </Group>
           </div>

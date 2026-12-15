@@ -36,7 +36,7 @@ Serwisy:
 | `services/artifacts.py` | Tworzenie i zmiana artefaktu (wersje, historia „było → jest”), propagacja aktualności, przegląd, relacje, analiza wpływu (rekurencyjne CTE), wyodrębnianie reguły, notatki |
 | `services/workflow.py` | Tabele przejść statusów (storka / biblioteka), Definition of Ready, zmiana statusu |
 | `services/questions.py` | Pytania do biznesu w storkach, wpisy w wątku, słownik adresatów |
-| `services/graph.py` | Otoczenie artefaktu, graf projektu, kandydaci do biblioteki (skrypt, bez AI — ADR-15), w tym brakujące powiązania i odciski odrzuconych sugestii |
+| `services/graph.py` | Otoczenie artefaktu, graf projektu (artefakty projektu oraz wszystkie elementy przestrzeni, także bez powiązań — jak w bibliotece), kandydaci do biblioteki (skrypt, bez AI — ADR-15), w tym brakujące powiązania i odciski odrzuconych sugestii |
 | `services/content.py` | Oczyszczanie HTML treści (`sanitize_html`) |
 | `services/team.py` | Zespół i liderzy procesów (ADR-17): `user_by_email`, `ensure_leader` (rola lidera po wskazaniu lidera procesu), `keep_process_leads` (nie usuwaj / nie degraduj lidera procesu), `keep_an_owner` |
 | `services/audit.py` | `record()` — jedyny sposób zapisu do dziennika; `to_out()` — odczyt historii (uzupełnia `full_text` starych wpisów) |

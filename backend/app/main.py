@@ -9,13 +9,13 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import select, text
+from sqlalchemy import or_, select, text
 
 from app import __version__
 from app.api.routes import artifacts, audit, graph, projects, workflow, workspaces
 from app.config import get_settings
 from app.db import SessionLocal, engine, utcnow
-from app.models import User
+from app.models import Membership, User
 from app.schemas import AuthInfo, SystemInfo, UserOut
 
 API_PREFIX = "/api/v1"
@@ -77,7 +77,11 @@ def create_app() -> FastAPI:
         if settings.auth_mode != "dev":
             raise HTTPException(404)
         with SessionLocal() as session:
-            return session.scalars(select(User).where(User.is_active).order_by(User.display_name)).all()
+            # Konta utworzone „w locie” nagłówkiem X-User-Email (bez członkostwa i uprawnień) nie trafiają na listę.
+            has_membership = select(Membership.user_id).where(Membership.user_id == User.id).exists()
+            return session.scalars(
+                select(User).where(User.is_active, or_(User.is_admin, has_membership)).order_by(User.display_name)
+            ).all()
 
     for module in (workspaces, projects, artifacts, workflow, graph, audit):
         app.include_router(module.router, prefix=API_PREFIX)

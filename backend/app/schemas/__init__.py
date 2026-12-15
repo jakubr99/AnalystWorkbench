@@ -2,9 +2,9 @@
 
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 from app.models import (
     ArtifactStatus,
@@ -165,9 +165,15 @@ class AdminWorkspaceOut(BaseModel):
 # ---------------------------------------------------------------- artefakty
 
 
+# Klucz trafia do adresów, historii i tekstów powiązań: litery, cyfry, „-”, „_”, „.”; spacje na brzegach są obcinane.
+ArtifactKey = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+]
+
+
 class ArtifactCreate(BaseModel):
     type: ArtifactType
-    key: str = Field(min_length=1, max_length=40)
+    key: ArtifactKey
     title: str = Field(min_length=1, max_length=500)
     body: str | None = None
     attributes: dict[str, Any] = {}
@@ -257,7 +263,7 @@ class ExtractRuleIn(BaseModel):
     """Wyodrębnienie punktu kryteriów akceptacji jako osobnej, współdzielonej reguły."""
 
     criterion_index: int = Field(ge=0)
-    key: str = Field(min_length=1, max_length=40)
+    key: ArtifactKey
     title: str | None = Field(default=None, max_length=500)
     category: str | None = Field(default=None, max_length=80)
     workspace_level: bool = False

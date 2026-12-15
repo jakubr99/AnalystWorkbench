@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
-import { useProjectGraph } from "../api/hooks";
+import { useProcesses, useProjectGraph } from "../api/hooks";
 import { ChipSelect } from "../components/ChipSelect";
 import { LazyGraph } from "../components/LazyGraph";
 import { TYPE_LABEL_PLURAL } from "../lib/labels";
@@ -13,6 +13,9 @@ const ORDER: Schemas["ArtifactType"][] = ["story", "rule", "term", "nfr", "compo
 export function Graph() {
   const { projectId } = useParams();
   const graph = useProjectGraph(projectId);
+  const processes = useProcesses(projectId);
+  const [processId, setProcessId] = useState("");
+  const [query, setQuery] = useState("");
   const open = useOpenArtifact();
   const [types, setTypes] = useState<string[]>([]);
   const [onlyFlagged, setOnlyFlagged] = useState(false);
@@ -35,6 +38,23 @@ export function Graph() {
       }
       nodes = nodes.filter((n) => keep.has(n.id));
     }
+    // „Tylko ten proces”: storki z kroków procesu oraz elementy biblioteki, z którymi są powiązane.
+    // Szukanie: węzły pasujące do klucza lub tytułu oraz ich sąsiedzi.
+    const around = (seed: Set<string>) => {
+      const keep = new Set(seed);
+      for (const e of data.edges) {
+        if (seed.has(e.source_id)) keep.add(e.target_id);
+        if (seed.has(e.target_id)) keep.add(e.source_id);
+      }
+      nodes = nodes.filter((n) => keep.has(n.id));
+    };
+    const process = processes.data?.find((p) => p.id === processId);
+    if (process) {
+      const stepIds = new Set(process.steps.map((s) => s.id));
+      around(new Set(nodes.filter((n) => n.step_id && stepIds.has(n.step_id)).map((n) => n.id)));
+    }
+    const q = query.trim().toLowerCase();
+    if (q) around(new Set(nodes.filter((n) => n.key.toLowerCase().includes(q) || n.title.toLowerCase().includes(q)).map((n) => n.id)));
     const ids = new Set(nodes.map((n) => n.id));
     view = { ...data, nodes, edges: data.edges.filter((e) => ids.has(e.source_id) && ids.has(e.target_id)) };
   }
@@ -49,6 +69,23 @@ export function Graph() {
       <div className="filters">
         <span className="small muted">Pokaż:</span>
         <ChipSelect label="Typy na mapie" options={labels} value={types} onChange={setTypes} />
+        {processes.data && processes.data.length > 0 && (
+          <label className="field">
+            Proces
+            <select value={processId} onChange={(e) => setProcessId(e.target.value)}>
+              <option value="">Wszystkie</option>
+              {processes.data.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label className="field">
+          Szukaj węzła
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="klucz lub tytuł" />
+        </label>
         <label className="row small">
           <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> tylko „do aktualizacji” i ich
           powiązania

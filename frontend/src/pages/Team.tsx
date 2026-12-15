@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
 import { useMe, useMembers, useProcesses, useProjects, useRemoveMember, useSetMember } from "../api/hooks";
 import { Avatar } from "../components/Avatar";
@@ -115,7 +115,9 @@ function ProcessLeads(props: { workspaceId: string; canManage: boolean; myId?: s
 
 function ProjectProcesses(props: { projectId: string; label: string; workspaceId: string; canManage: boolean; myId?: string; isAdmin: boolean }) {
   const processes = useProcesses(props.projectId);
-  const [open, setOpen] = useState<string | null>(null);
+  // ?kroki=<id procesu> — skrót „Edytuj kroki” z tablicy procesu otwiera od razu edycję kroków.
+  const [params] = useSearchParams();
+  const [open, setOpen] = useState<string | null>(params.get("kroki"));
   return (
     <div className="team-processes">
       <div className="small muted">{props.label}</div>

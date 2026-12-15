@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { getUserEmail, setUserEmail } from "../api/client";
 import {
+  useArtifact,
   useArtifacts,
   useAuthInfo,
   useDevUsers,
@@ -151,11 +152,80 @@ function Footer() {
   );
 }
 
+const lastKey = (workspaceId: string) => `awb.lastProject.${workspaceId}`;
+const read = (key: string) => {
+  try {
+    return localStorage.getItem(key) ?? undefined;
+  } catch {
+    return undefined;
+  }
+};
+const write = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* tryb prywatny — kontekst po prostu nie jest zapamiętywany */
+  }
+};
+
+/** Strona dla kogoś, kto nie jest członkiem przestrzeni z adresu (administrator nie widzi treści — ADR-16). */
+function NoAccess({ admin }: { admin: boolean }) {
+  return (
+    <div className="empty" role="alert">
+      {admin ? (
+        <>
+          <p>
+            <b>Administrator systemu nie ma dostępu do treści przestrzeni.</b>
+          </p>
+          <p>Strukturę przestrzeni, projektów i procesów zmieniasz w Administracji.</p>
+          <Link className="btn pri" to="/ustawienia">
+            Przejdź do Administracji
+          </Link>
+        </>
+      ) : (
+        <>
+          <p>Nie znaleziono zasobu albo nie masz do niego dostępu.</p>
+          <Link className="btn" to="/">
+            Wróć na start
+          </Link>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Tytuł karty przeglądarki: „A-01 · Rozpoczęcie wniosku — Analyst Workbench” albo „Do aktualizacji (3) — …”. */
+function useDocumentTitle(parts: (string | undefined)[]) {
+  const title = [...parts.filter(Boolean), "Analyst Workbench"].join(" — ");
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+}
+
 export function Layout() {
-  const { workspaceId, projectId, processId } = useCtx();
+  const { workspaceId: urlWorkspaceId, projectId: urlProjectId, processId } = useCtx();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
   const me = useMe();
+  const isAdmin = me.data?.user.is_admin ?? false;
+  const memberOfUrl = me.data?.workspaces.some((w) => w.id === urlWorkspaceId) ?? false;
+  const noAccess =
+    !!urlWorkspaceId && !!me.data && !memberOfUrl && !(isAdmin && /\/zespol$/.test(pathname));
+  // Poza adresem (np. /ustawienia, nieznana strona) pamiętamy ostatnią przestrzeń i projekt, żeby nie gubić kontekstu.
+  const rememberedWorkspace = read("awb.lastWorkspace");
+  const workspaceId = noAccess
+    ? undefined
+    : (urlWorkspaceId ??
+      (me.data?.workspaces.some((w) => w.id === rememberedWorkspace) ? rememberedWorkspace : undefined));
   const projects = useProjects(workspaceId);
+  const rememberedProject = workspaceId ? read(lastKey(workspaceId)) : undefined;
+  const projectId =
+    urlProjectId ?? (projects.data?.some((p) => p.id === rememberedProject) ? rememberedProject : undefined);
+  useEffect(() => {
+    if (urlWorkspaceId && memberOfUrl) write("awb.lastWorkspace", urlWorkspaceId);
+    if (urlWorkspaceId && urlProjectId && memberOfUrl) write(lastKey(urlWorkspaceId), urlProjectId);
+  }, [urlWorkspaceId, urlProjectId, memberOfUrl]);
   const processes = useProcesses(projectId);
   const review = useArtifacts(projectId, { review_required: true });
   const library = useArtifacts(projectId, { type: LIBRARY_TYPES });
@@ -170,6 +240,30 @@ export function Layout() {
   }, [processId]);
   const currentProcess =
     processId ?? (processes.data?.some((p) => p.id === lastProcess) ? lastProcess : processes.data?.[0]?.id);
+
+  const openArtifactId = searchParams.get("a") ?? undefined;
+  const openArtifact = useArtifact(openArtifactId);
+  const section = (() => {
+    const last = pathname.split("/").filter(Boolean).pop();
+    if (pathname === "/ustawienia") return "Administracja";
+    if (processId) return processes.data?.find((p) => p.id === processId)?.name;
+    switch (last) {
+      case "biblioteka":
+        return "Biblioteka";
+      case "mapa":
+        return "Mapa powiązań";
+      case "pytania":
+        return openQuestions > 0 ? `Pytania do biznesu (${openQuestions})` : "Pytania do biznesu";
+      case "aktualizacja":
+      case "przeglad":
+        return review.data?.length ? `Do aktualizacji (${review.data.length})` : "Do aktualizacji";
+      case "historia":
+        return "Historia";
+      case "zespol":
+        return "Zespół";
+    }
+  })();
+  useDocumentTitle([openArtifact.data ? `${openArtifact.data.key} · ${openArtifact.data.title}` : undefined, section]);
 
   return (
     <>
@@ -248,9 +342,7 @@ export function Layout() {
           )}
         </div>
       </header>
-      <main className="wrap">
-        <Outlet />
-      </main>
+      <main className="wrap">{noAccess ? <NoAccess admin={isAdmin} /> : <Outlet />}</main>
       <Footer />
       <ArtifactDrawer />
     </>

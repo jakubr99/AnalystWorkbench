@@ -45,7 +45,7 @@ export function QuestionsPanel({ storyId, members, canEdit, canWrite }: { storyI
   );
 }
 
-function NewQuestion({ storyId, onDone }: { storyId: string; onDone: () => void }) {
+export function NewQuestion({ storyId, onDone }: { storyId: string; onDone: () => void }) {
   const create = useCreateQuestion(storyId);
   const dictionary = useAddressees();
   const [text, setText] = useState("");
