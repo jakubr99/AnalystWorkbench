@@ -1,0 +1,93 @@
+{
+  "source_file": "05-komitet-produktowy-decyzje.txt",
+  "content_sha256": "b0305c93db2559f6cb98ce64c0ad6f69a97b806d1da59bb08f1bac48b4a1f432",
+  "skill": "ba-transcript-extract",
+  "note": "Wynik skilla przygotowany poza aplikacją (Claude), cytaty dosłowne z zamaskowanego źródła.",
+  "output": {
+    "proposals": [
+      {
+        "ref": "N-01",
+        "kind": "update_artifact",
+        "artifact_type": "rule",
+        "target_key": "R-01",
+        "story_ref": null,
+        "step": null,
+        "title": "Maksymalna kwota kredytu w kanale online wynosi 60 000 zł.",
+        "body": "Limit jednakowy dla wszystkich klientów — decyzja komitetu produktowego z 2026-12-11. Limit zależny od segmentu klienta wraca na komitet w drugim etapie.",
+        "acceptance_criteria": [],
+        "question": null,
+        "rationale": "Decyzja komitetu produktowego (2026-12-11) zastępuje wcześniejsze wartości 50 000 i 80 000 zł.",
+        "citations": [
+          {
+            "fragment": "F-006",
+            "quote": "Decyzja: maksymalna kwota kredytu w kanale online sześćdziesiąt tysięcy złotych, jednakowo dla wszystkich klientów."
+          },
+          {
+            "fragment": "F-007",
+            "quote": "Zmieniamy regułę R-01."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-02",
+        "kind": "new_artifact",
+        "artifact_type": "decision",
+        "target_key": null,
+        "story_ref": null,
+        "step": null,
+        "title": "MVP tylko dla obecnych klientów banku",
+        "body": "MVP kredytu online obejmuje tylko obecnych klientów banku z dostępem do aplikacji mobilnej. Nowi klienci w drugim etapie — osobny projekt identyfikacji.",
+        "acceptance_criteria": [],
+        "question": null,
+        "rationale": "Decyzja komitetu zamyka pytanie o nowych klientów z warsztatu 2026-12-02.",
+        "citations": [
+          {
+            "fragment": "F-010",
+            "quote": "Decyzja: MVP tylko dla obecnych klientów banku z dostępem do aplikacji mobilnej."
+          },
+          {
+            "fragment": "F-011",
+            "quote": "To zamyka pytanie z warsztatu z drugiego grudnia."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-03",
+        "kind": "update_artifact",
+        "artifact_type": "story",
+        "target_key": "A-01",
+        "story_ref": null,
+        "step": "S1",
+        "title": "Rozpoczęcie wniosku online",
+        "body": "Jako Wnioskodawca chcę rozpocząć wniosek o kredyt w aplikacji mobilnej, aby szybko otrzymać kredyt.",
+        "acceptance_criteria": [
+          "Wnioskodawca jest obecnym klientem banku zalogowanym do aplikacji mobilnej.",
+          "Formularz wniosku ładuje się szybko.",
+          "Wnioskodawca wybiera kwotę od 1 000 do 60 000 zł (R-01).",
+          "Wnioskodawca wybiera okres od 6 do 60 miesięcy."
+        ],
+        "question": null,
+        "rationale": "Kryteria A-01 zgodne z decyzjami komitetu (limit i grupa klientów).",
+        "citations": [
+          {
+            "fragment": "F-006",
+            "quote": "maksymalna kwota kredytu w kanale online sześćdziesiąt tysięcy złotych"
+          },
+          {
+            "fragment": "F-010",
+            "quote": "MVP tylko dla obecnych klientów banku z dostępem do aplikacji mobilnej"
+          }
+        ],
+        "confidence": 0.85
+      }
+    ],
+    "not_extracted": [
+      "Termin pilotażu (F-015) — informacja organizacyjna, nie wymaganie.",
+      "Dwa progi scoringu (F-013) — parametr Ryzyka bez decyzji komitetu; zmiana R-02 wynika z warsztatu z Ryzykiem.",
+      "Limit zależny od segmentu (F-003, F-006) — drugi etap, ponownie na komitecie."
+    ],
+    "assumptions": []
+  }
+}

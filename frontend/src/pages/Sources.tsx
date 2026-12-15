@@ -1,0 +1,222 @@
+import { useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import type { Source } from "../api/client";
+import { useAddTextSource, useAiStatus, useExampleSources, useLoadExample, useSources, useUploadSource } from "../api/hooks";
+import { AI_OPERATION_STATUS_LABEL, canEdit, formatDate, pluralPl, SOURCE_KIND_LABEL } from "../lib/labels";
+import { useMyRole } from "../lib/context";
+
+const OP_TONE = { queued: "brand", running: "brand", succeeded: "ok", failed: "danger" } as const;
+
+/** Wskaźnik stanu źródła: ostatnia ekstrakcja i propozycje czekające na decyzję. */
+export function SourceState({ s }: { s: Source }) {
+  const op = s.last_operation;
+  return (
+    <>
+      {op ? (
+        <span className={`chip ${OP_TONE[op.status]}`}>ekstrakcja: {AI_OPERATION_STATUS_LABEL[op.status]}</span>
+      ) : (
+        <span className="chip">bez ekstrakcji</span>
+      )}
+      {s.pending_proposals > 0 && (
+        <span className="chip brand">
+          {s.pending_proposals} {pluralPl(s.pending_proposals, "propozycja", "propozycje", "propozycji")} do decyzji
+        </span>
+      )}
+    </>
+  );
+}
+
+/** Źródła projektu: transkrypty spotkań, dokumenty i notatki, z których AI proponuje elementy modelu wymagań. */
+export function Sources() {
+  const { workspaceId, projectId } = useParams();
+  const editable = canEdit(useMyRole(workspaceId));
+  const [archived, setArchived] = useState(false);
+  const list = useSources(projectId, archived);
+  const base = `/w/${workspaceId}/p/${projectId}`;
+  return (
+    <>
+      <h1>Źródła</h1>
+      <p className="lead">
+        Materiały ze spotkań i dokumenty, z których AI wyodrębnia propozycje storek, reguł, pojęć, decyzji i pytań. Przed
+        wysłaniem do modelu dane osobowe są maskowane, a każda propozycja trafia do{" "}
+        <Link to={`${base}/propozycje`}>skrzynki propozycji</Link> — z cytatem, na którym się opiera.
+      </p>
+      {editable && <AddSource projectId={projectId!} />}
+      <div className="filters">
+        <h2 style={{ margin: 0, flex: 1 }}>Lista źródeł</h2>
+        <label className="row small">
+          <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> pokaż wycofane
+        </label>
+      </div>
+      {list.isPending && <p className="muted">Ładowanie…</p>}
+      {list.isError && <p className="error">{list.error.message}</p>}
+      {list.data && list.data.length === 0 && (
+        <div className="empty">
+          {archived ? "Brak wycofanych źródeł." : "Brak źródeł. Dodaj plik, wklej tekst albo wczytaj przykładowy transkrypt."}
+        </div>
+      )}
+      <section className="group source-list">
+        {list.data?.map((s) => (
+          <Link key={s.id} to={`${base}/zrodla/${s.id}`} className="source-row">
+            <span className="chip">{SOURCE_KIND_LABEL[s.kind]}</span>
+            <b className="t">{s.title}</b>
+            <span className="small muted">
+              {s.fragment_count} {pluralPl(s.fragment_count, "fragment", "fragmenty", "fragmentów")}
+              {s.created_by_name && ` · ${s.created_by_name}`} · {formatDate(s.created_at)}
+            </span>
+            <span className="row" style={{ gap: 4 }}>
+              <SourceState s={s} />
+              {s.archived && <span className="chip warn">wycofane</span>}
+            </span>
+          </Link>
+        ))}
+      </section>
+    </>
+  );
+}
+
+type Mode = "file" | "text" | "examples";
+
+function AddSource({ projectId }: { projectId: string }) {
+  const ai = useAiStatus();
+  const demo = ai.data?.demo_materials ?? false;
+  const [mode, setMode] = useState<Mode>("examples");
+  const current = !demo && mode === "examples" ? "file" : mode;
+  const tabs: [Mode, string][] = [
+    ["file", "Plik"],
+    ["text", "Wklej tekst"],
+    ...(demo ? ([["examples", "Przykładowe transkrypty"]] as [Mode, string][]) : []),
+  ];
+  return (
+    <section className="panel add-source" aria-label="Dodaj źródło">
+      <div className="subtabs" role="tablist" aria-label="Sposób dodania źródła" style={{ marginTop: 0 }}>
+        {tabs.map(([m, label]) => (
+          <button key={m} role="tab" aria-selected={current === m} className={current === m ? "on" : ""} onClick={() => setMode(m)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {current === "file" && <FileForm projectId={projectId} />}
+      {current === "text" && <TextForm projectId={projectId} />}
+      {current === "examples" && <Examples projectId={projectId} />}
+    </section>
+  );
+}
+
+function useGoToSource() {
+  const { workspaceId, projectId } = useParams();
+  const navigate = useNavigate();
+  return (s: Source) => navigate(`/w/${workspaceId}/p/${projectId}/zrodla/${s.id}`);
+}
+
+function FileForm({ projectId }: { projectId: string }) {
+  const upload = useUploadSource(projectId);
+  const go = useGoToSource();
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [title, setTitle] = useState("");
+  return (
+    <form
+      className="form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (file) upload.mutate({ file, title: title.trim() || undefined }, { onSuccess: go });
+      }}
+    >
+      <p className="small muted" style={{ margin: 0 }}>
+        Obsługiwane formaty: VTT i SRT (napisy z nagrań), TXT (np. eksport transkryptu z Teams), MD. Maksymalnie 2 MB. Word i PDF
+        — w kolejnych wersjach.
+      </p>
+      <div className="row">
+        <label style={{ flex: 1 }}>
+          Plik
+          <input ref={input} type="file" accept=".vtt,.srt,.txt,.md" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        </label>
+        <label style={{ flex: 1 }}>
+          Tytuł (opcjonalnie)
+          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="domyślnie z nazwy pliku" />
+        </label>
+      </div>
+      {upload.isError && <p className="error">{upload.error.message}</p>}
+      <div className="row">
+        <button className="btn pri" disabled={!file || upload.isPending}>
+          {upload.isPending ? "Wczytywanie…" : "Dodaj źródło"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function TextForm({ projectId }: { projectId: string }) {
+  const add = useAddTextSource(projectId);
+  const go = useGoToSource();
+  const [text, setText] = useState("");
+  const [title, setTitle] = useState("");
+  return (
+    <form
+      className="form"
+      data-dirty={text.trim() !== ""}
+      onSubmit={(e) => {
+        e.preventDefault();
+        add.mutate({ text, title: title.trim() || null }, { onSuccess: go });
+      }}
+    >
+      <label>
+        Tytuł (opcjonalnie)
+        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="np. Notatka z rozmowy z Compliance" />
+      </label>
+      <label>
+        Tekst
+        <textarea
+          rows={8}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={"Wklej notatkę, fragment maila albo transkrypt.\nLinie w formacie „Osoba: wypowiedź” zostaną rozpoznane jako wypowiedzi uczestników."}
+        />
+      </label>
+      {add.isError && <p className="error">{add.error.message}</p>}
+      <div className="row">
+        <button className="btn pri" disabled={!text.trim() || add.isPending}>
+          Dodaj źródło
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Examples({ projectId }: { projectId: string }) {
+  const examples = useExampleSources(projectId, true);
+  const load = useLoadExample(projectId);
+  const go = useGoToSource();
+  const { workspaceId } = useParams();
+  if (examples.isPending) return <p className="muted">Ładowanie…</p>;
+  if (examples.isError) return <p className="error">{examples.error.message}</p>;
+  return (
+    <>
+      <p className="small muted" style={{ marginTop: 0 }}>
+        Sześć fikcyjnych spotkań projektu „Kredyt gotówkowy online” (warsztaty, przegląd ryzyka, komitet). Dobre do
+        wypróbowania ekstrakcji bez własnych materiałów.
+      </p>
+      {load.isError && <p className="error">{load.error.message}</p>}
+      <ul className="example-list">
+        {examples.data.map((e) => (
+          <li key={e.name}>
+            <div>
+              <b>{e.title}</b>
+              <span className="small muted">{e.description}</span>
+            </div>
+            {e.loaded_source_id ? (
+              <Link className="btn sm" to={`/w/${workspaceId}/p/${projectId}/zrodla/${e.loaded_source_id}`}>
+                Otwórz
+              </Link>
+            ) : (
+              <button className="btn sm pri" disabled={load.isPending} onClick={() => load.mutate({ name: e.name }, { onSuccess: go })}>
+                Wczytaj
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}

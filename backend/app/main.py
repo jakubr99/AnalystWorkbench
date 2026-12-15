@@ -13,7 +13,19 @@ from sqlalchemy import select, text
 
 from app import __version__
 from app.api.errors import add_validation_handler
-from app.api.routes import artifacts, audit, graph, integrations, projects, teams, workflow, workspaces
+from app.api.routes import (
+    ai,
+    artifacts,
+    audit,
+    graph,
+    integrations,
+    projects,
+    proposals,
+    sources,
+    teams,
+    workflow,
+    workspaces,
+)
 from app.config import get_settings
 from app.db import SessionLocal, engine, utcnow
 from app.models import Membership, User, Workspace
@@ -24,12 +36,21 @@ API_PREFIX = "/api/v1"
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if get_settings().seed_on_start:
+    settings = get_settings()
+    if settings.seed_on_start:
         from app.seed.kredyt import seed
 
         with SessionLocal.begin() as session:
             seed(session)
+    worker = None
+    if settings.ai_worker:
+        from app.ai.worker import Worker
+
+        worker = Worker()
+        worker.start()
     yield
+    if worker:
+        worker.stop()
 
 
 def create_app() -> FastAPI:
@@ -94,7 +115,19 @@ def create_app() -> FastAPI:
                 for u in users
             ]
 
-    for module in (workspaces, teams, projects, artifacts, workflow, graph, audit, integrations):
+    for module in (
+        workspaces,
+        teams,
+        projects,
+        artifacts,
+        workflow,
+        graph,
+        audit,
+        integrations,
+        sources,
+        proposals,
+        ai,
+    ):
         app.include_router(module.router, prefix=API_PREFIX)
 
     _mount_frontend(app, Path(settings.frontend_dist))

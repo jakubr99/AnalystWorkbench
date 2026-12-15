@@ -1,6 +1,6 @@
 # Model danych i migracje — stan kodu
 
-Faktyczny schemat bazy (źródło prawdy: `backend/app/models/entities.py` i `alembic/versions/`). Diagram w sekcji 7.3 dokumentu głównego pokazuje model **docelowy** (m.in. `SOURCE`, `FINDING`, `AI_OPERATION`, których jeszcze nie ma). Zmieniasz schemat → zaktualizuj ten plik w tym samym PR.
+Faktyczny schemat bazy (źródło prawdy: `backend/app/models/entities.py` i `alembic/versions/`). Diagram w sekcji 7.3 dokumentu głównego pokazuje model **docelowy** (m.in. `FINDING`, którego jeszcze nie ma; `SOURCE`, `AI_OPERATION` i skrzynka propozycji powstały w iteracji 8). Zmieniasz schemat → zaktualizuj ten plik w tym samym PR.
 
 ## Tabele
 
@@ -19,6 +19,9 @@ workspaces ─┬─ projects ─── processes ─── process_steps
 projects ─── reuse_dismissals
 projects ─── external_links (→ artifacts / processes)
 mock_external_records, mock_system_state   (symulacja systemów zewnętrznych)
+projects ─── sources ─── source_fragments
+projects ─── ai_operations (source_id → sources) ─── proposals (→ artifacts: cel i wynik)
+artifact_versions.proposal_id → proposals   (pochodzenie wersji z propozycji AI)
 ```
 
 | Tabela | Klucz naturalny / ograniczenia | Uwagi |
@@ -31,7 +34,7 @@ mock_external_records, mock_system_state   (symulacja systemów zewnętrznych)
 | `projects` | (`workspace_id`, `key`) | `key` np. `KRED`; `archived` — wycofany; `team_id` → `teams` (`SET NULL`) — zespół projektu (ADR-18) |
 | `processes`, `process_steps` | krok: (`process_id`, `code`) | Kroki uporządkowane `position`; `processes.lead_id` → `users` (`SET NULL`) — lider procesu (ADR-17), w zespole projektu ma rolę `owner`; `processes.archived` — proces wycofany (ADR-18) |
 | `artifacts` | (`workspace_id`, `key`); (`workspace_id`, `source_system`, `external_id`) unikalny, gdy `external_id` niepusty | Stan bieżący węzła grafu: `type`, `status`, `owner_id`, `step_id`, `category`, `current_version`, `review_required` |
-| `artifact_versions` | (`artifact_id`, `version`) | Treść: `title`, `body` (HTML), `attributes` (JSONB, np. `acceptance_criteria`, `sprint`), `origin`, `change_note` |
+| `artifact_versions` | (`artifact_id`, `version`) | Treść: `title`, `body` (HTML), `attributes` (JSONB, np. `acceptance_criteria`, `sprint`), `origin`, `change_note`, `proposal_id` → `proposals` (wersja powstała z zaakceptowanej propozycji — pochodzenie) |
 | `artifact_notes` | — | Ręczne notatki, niezależne od wersji |
 | `story_questions` | `number` kolejny w storce | Pytanie do biznesu: `addressees` (ARRAY ze słownika), `priority` (tekst: krytyczny/wysoki/sredni/niski), `status` |
 | `question_entries` | — | Wątek pytania: `kind` answer / clarification / note |
@@ -41,13 +44,17 @@ mock_external_records, mock_system_state   (symulacja systemów zewnętrznych)
 | `external_links` | (`workspace_id`, `system`, `external_id`) unikalny; (`artifact_id`, `system`) unikalny, gdy `artifact_id` niepusty | Powiązanie elementu AWB z elementem systemu zewnętrznego (ADR-21): `system`, `external_id`, `external_url`, `external_kind` (issue / page), `subject_type` (artifact / question_register / process_spec), `artifact_id` albo `process_id`, `direction`, `synced_hash`, `synced_remote_revision`, `last_synced_at`; usunięcie artefaktu lub procesu usuwa powiązanie |
 | `mock_external_records` | (`workspace_id`, `system`, `external_id`) unikalny | **Tylko symulacja**, osobna kopia dla każdej przestrzeni (izolacja treści): „zasób systemu zewnętrznego” w kształcie jego API (`data` JSONB, `revision`, `project_key`, `kind`); w bazie, bo hosting demo nie ma trwałego dysku |
 | `mock_system_state` | PK (`workspace_id`, `system`) | **Tylko symulacja**, per przestrzeń: `outage` (awaria na żądanie), `next_number` (kolejny numer nowych elementów), `loaded_at` |
+| `sources` | unikalne (`project_id`, `content_sha256`) — duplikat → 409 | Źródło wiedzy (iteracja 8): `kind`, `title`, `filename`, `media_type`, `meta` (JSONB), `fragment_count`, `process_id` (opcjonalnie), `archived`. Oryginał nie jest przechowywany — tylko fragmenty (Z8-2) |
+| `source_fragments` | (`source_id`, `seq`) | Fragment źródła: `speaker`, `start_ms`, `end_ms`, `text`; może zawierać dane osobowe — treść widzi kontrybutor i wyżej |
+| `ai_operations` | — | Rejestr operacji AI **i kolejka zadań** (ADR-20): `kind`, `status`, `skill`, `skill_version`, `provider`, `model`, tokeny (wejście, wyjście, odczyt i zapis cache, szacunek), `cost`, `latency_ms`, `error`, `result_summary` (JSONB: liczby propozycji, odrzucone przez walidację), `started_at`, `finished_at` |
+| `proposals` | — | Propozycja AI: `operation_id`, `source_id`, `ref` (N-01…), `kind`, `artifact_type`, `target_artifact_id` + `target_version` (stan celu w chwili ekstrakcji), `story_ref` (storka, której dotyczy pytanie), `step_id`, `payload` (JSONB: treść), `citations` (JSONB: fragment + dosłowny cytat), `confidence`, `status`, `decided_by`, `decided_at`, `decision_note`, `result_artifact_id` |
 | `audit_events` | PK `bigint` rosnący | **Tylko dopisywanie** — wyzwalacz `audit_events_no_change` blokuje UPDATE/DELETE |
 
 Wspólne: klucze `UUID` (`uuid4`), znaczniki czasu `timestamptz` w UTC (`db.utcnow`), usunięcie przestrzeni/projektu kaskadowo usuwa zawartość, usunięcie użytkownika ustawia `NULL` w polach autora.
 
 ## Słowniki (enumy)
 
-Zdefiniowane w `models/enums.py` jako `StrEnum`; w bazie to **natywne typy enum PostgreSQL** (`role`, `artifact_type`, `artifact_status`, `question_status`, `question_entry_kind`, `relation_type`, `relation_status`, `origin`, `integration_system`, `link_direction`), zapisywane wartościami (`values_callable`).
+Zdefiniowane w `models/enums.py` jako `StrEnum`; w bazie to **natywne typy enum PostgreSQL** (`role`, `artifact_type`, `artifact_status`, `question_status`, `question_entry_kind`, `relation_type`, `relation_status`, `origin`, `integration_system`, `link_direction`, `source_kind`, `ai_operation_kind`, `ai_operation_status`, `proposal_kind`, `proposal_status`), zapisywane wartościami (`values_callable`).
 
 | Słownik | Wartości | Gdzie jeszcze |
 |---|---|---|
@@ -59,6 +66,11 @@ Zdefiniowane w `models/enums.py` jako `StrEnum`; w bazie to **natywne typy enum 
 | `Origin` | human, ai, import, system | `labels.ts` `ORIGIN_LABEL` |
 | `IntegrationSystem` | jira, confluence, teams | `INTEGRATION_SYSTEM_LABEL_PL`, `labels.ts` `SYSTEM_LABEL` |
 | `LinkDirection` | outbound (wysłane z AWB), inbound (pobrane do AWB) | `labels.ts` |
+| `SourceKind` | transcript, document, note | `SOURCE_KIND_LABEL_PL`, `labels.ts` |
+| `AiOperationKind` | extract_from_source | `AI_OPERATION_KIND_LABEL_PL`, `labels.ts` |
+| `AiOperationStatus` | queued → running → succeeded / failed | `AI_OPERATION_STATUS_LABEL_PL`, `labels.ts` |
+| `ProposalKind` | new_artifact, update_artifact („możliwa aktualizacja”), new_question | `PROPOSAL_KIND_LABEL_PL`, `labels.ts` |
+| `ProposalStatus` | pending → accepted / edited (z poprawką) / rejected / superseded (nieaktualna) | `PROPOSAL_STATUS_LABEL_PL`, `labels.ts`; powody odrzucenia: `PROPOSAL_REJECT_REASONS` (lista w kodzie, nie enum) |
 | `SyncStatus` (**nie w bazie** — wyliczany przy odczycie) | synced, local_changes, remote_changes, conflict, unavailable, missing | `SYNC_STATUS_LABEL_PL`, `labels.ts` `SYNC_STATUS_LABEL`, `SYNC_TONE` |
 
 Słownik adresatów pytań (`QUESTION_ADDRESSEES`) to lista w kodzie, nie enum w bazie — zmiana nie wymaga migracji, ale stare wartości w bazie trzeba przemapować (zob. migracja `adresaci_pytan`).
@@ -74,6 +86,8 @@ Słownik adresatów pytań (`QUESTION_ADDRESSEES`) to lista w kodzie, nie enum w
 - **`external_links.subject_type`:** `artifact` (wymaga `artifact_id`), `question_register`, `process_spec` (wymaga `process_id`) — ograniczenie CHECK `ck_external_links_subject`; częściowy indeks unikalny `uq_external_links_artifact_system` (jedno powiązanie artefaktu z danym systemem).
 - **Stan synchronizacji (ADR-21):** nie jest kolumną. Przy odczycie `services/integrations` liczy odcisk wspólnej treści (sha256 znormalizowanych pól: tytuł, opis, kryteria akceptacji, treść strony) w AWB i w systemie i porównuje z `synced_hash` z ostatniej synchronizacji: różny tylko AWB → `local_changes`, tylko system → `remote_changes`, oba → `conflict`; system nie odpowiada → `unavailable`; element usunięty → `missing`. Wysłanie i przyjęcie zmian odświeżają `synced_hash`; nadpisanie zmian drugiej strony tylko z jawnym `force` (inaczej 409). Przyjęcie zmian z systemu = nowa wersja artefaktu (niezmiennik 1). Status realizacji z Jiry jest tylko do podglądu i nie zmienia statusu storki.
 - **Symulacja:** tabele `mock_*` są używane tylko w trybie `AWB_INTEGRATIONS_MODE=mock`; dane startowe ładują się przy pierwszym użyciu systemu, „przywróć dane” kasuje je i ładuje od nowa. Symulacja działa w transakcji żądania AWB (wycofanie zmian wycofuje też „zapis w systemie”).
+- **Propozycje AI (iteracja 8):** akceptacja tworzy lub zmienia artefakt wyłącznie przez `services/artifacts` (`origin=ai`, nowa wersja ma `proposal_id`), więc niezmienniki 1–3 działają jak przy edycji ręcznej. Klucz nowej storki: inicjał właściciela + kolejny numer (A-05), jak w formularzu. Aktualizacja, której cel zmienił się po ekstrakcji (`target_version` ≠ bieżąca wersja) → `superseded`, nic nie jest nadpisywane. Pytanie do proponowanej storki (`story_ref`) wymaga wcześniejszej akceptacji tej storki (409). Decyzje zbiorcze — jedna transakcja. Podobny istniejący element to tylko podpowiedź `similar_to` w `payload`.
+- **Operacje AI:** operacje `running` porzucone (np. po restarcie; starsze niż 2 × `AWB_AI_TIMEOUT_S`) przechodzą w `failed` z komunikatem po polsku, a `queued` czekają dalej; koszt liczy kod z `AWB_AI_PRICES`, nie model. Mapa maskowania danych osobowych nie jest zapisywana — w propozycjach i artefaktach są wartości już odmaskowane, a model nie widzi oryginału.
 - **Status domyślny:** storka `draft`, pozostałe typy `active`.
 - **Definition of Ready:** storki z niezamkniętymi pytaniami (`OPEN_QUESTION_STATUSES`) lub `review_required` nie można zatwierdzić.
 

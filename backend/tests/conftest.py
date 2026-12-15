@@ -8,6 +8,9 @@ os.environ["AWB_AUTH_MODE"] = "dev"
 # Symulacja integracji bez opóźnień i losowych awarii — testy mają być szybkie i powtarzalne.
 os.environ["AWB_INTEGRATIONS_MOCK_LATENCY_MS"] = "0"
 os.environ["AWB_INTEGRATIONS_MOCK_FAILURE_RATE"] = "0"
+# Operacje AI w testach wykonuje test (run_next_operation), nie wątek w tle; dostawca: symulacja.
+os.environ["AWB_AI_WORKER"] = "false"
+os.environ["AWB_AI_PROVIDER"] = "simulated"
 # Właściciel w testach jest też administratorem systemu (tworzy przestrzeń, projekt i proces w fixture'ach).
 os.environ["AWB_ADMIN_EMAILS"] = '["wlasciciel@bank.example.com"]'
 

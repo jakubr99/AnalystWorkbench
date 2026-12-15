@@ -10,10 +10,12 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     Enum,
+    Float,
     ForeignKey,
     Index,
     Integer,
     LargeBinary,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -24,16 +26,21 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base, utcnow
 from app.models.enums import (
+    AiOperationKind,
+    AiOperationStatus,
     ArtifactStatus,
     ArtifactType,
     IntegrationSystem,
     LinkDirection,
     Origin,
+    ProposalKind,
+    ProposalStatus,
     QuestionEntryKind,
     QuestionStatus,
     RelationStatus,
     RelationType,
     Role,
+    SourceKind,
 )
 
 
@@ -237,6 +244,10 @@ class ArtifactVersion(Base):
     change_note: Mapped[str | None] = mapped_column(String(500))
     created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = _created()
+    # Pochodzenie wersji utworzonej z propozycji AI (źródło, cytat, operacja) — ADR-19.
+    proposal_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("proposals.id", ondelete="SET NULL", use_alter=True), index=True
+    )
 
 
 class ArtifactNote(Base):
@@ -469,3 +480,137 @@ class MockSystemState(Base):
     outage: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     next_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     loaded_at: Mapped[datetime] = _created()
+
+
+# ---------------------------------------------------------------- źródła, operacje AI, propozycje (ADR-19, ADR-20)
+
+
+class Source(Base):
+    """Źródło wiedzy (transkrypt, dokument, notatka) podzielone na fragmenty. Oryginalny plik nie jest
+    przechowywany (Z8-2) — treść składa się z fragmentów, co wystarcza do cytatów."""
+
+    __tablename__ = "sources"
+    __table_args__ = (UniqueConstraint("project_id", "content_sha256"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # NULL = źródło całego projektu (bez wskazanego procesu).
+    process_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("processes.id", ondelete="SET NULL"))
+    kind: Mapped[SourceKind] = mapped_column(_enum(SourceKind, "source_kind"), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    filename: Mapped[str | None] = mapped_column(String(255))
+    media_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    content_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    # Data spotkania, uczestnicy, origin_ref (np. plik z bazy transkryptów).
+    meta: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+    fragment_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+    archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
+
+    fragments: Mapped[list["SourceFragment"]] = relationship(
+        order_by="SourceFragment.seq", cascade="all, delete-orphan", lazy="select"
+    )
+
+
+class SourceFragment(Base):
+    """Fragment źródła: wypowiedź (mówca, czas) albo akapit. Cytaty propozycji wskazują fragmenty."""
+
+    __tablename__ = "source_fragments"
+    __table_args__ = (UniqueConstraint("source_id", "seq"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    source_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("sources.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    seq: Mapped[int] = mapped_column(Integer, nullable=False)
+    speaker: Mapped[str | None] = mapped_column(String(200))
+    start_ms: Mapped[int | None] = mapped_column(Integer)
+    end_ms: Mapped[int | None] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class AiOperation(Base):
+    """Operacja AI — jednocześnie zadanie w kolejce (ADR-20) i rejestr zużycia: tokeny, koszt, czas, wynik.
+
+    Liczniki akceptacji i odrzuceń wylicza się z propozycji (jedno źródło prawdy)."""
+
+    __tablename__ = "ai_operations"
+    __table_args__ = (Index("ix_ai_operations_status_created", "status", "created_at"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    kind: Mapped[AiOperationKind] = mapped_column(_enum(AiOperationKind, "ai_operation_kind"), nullable=False)
+    status: Mapped[AiOperationStatus] = mapped_column(
+        _enum(AiOperationStatus, "ai_operation_status"), default=AiOperationStatus.queued, nullable=False
+    )
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    source_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"), index=True)
+    skill: Mapped[str] = mapped_column(String(80), nullable=False)
+    skill_version: Mapped[str | None] = mapped_column(String(64))
+    provider: Mapped[str | None] = mapped_column(String(40))
+    model: Mapped[str | None] = mapped_column(String(80))
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    cache_read_tokens: Mapped[int | None] = mapped_column(Integer)
+    cache_write_tokens: Mapped[int | None] = mapped_column(Integer)
+    estimated_input_tokens: Mapped[int | None] = mapped_column(Integer)
+    cost: Mapped[float | None] = mapped_column(Numeric(12, 6, asdecimal=False))
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    error: Mapped[str | None] = mapped_column(Text)
+    # proposed, dropped (odrzucone przez walidację), retries, not_extracted, assumptions
+    result_summary: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+    created_at: Mapped[datetime] = _created()
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Proposal(Base):
+    """Propozycja AI w skrzynce: nowy element, aktualizacja istniejącego albo pytanie do biznesu.
+
+    Niezmienna poza decyzją analityka; „popraw i akceptuj” zapisuje poprawioną treść w wersji artefaktu."""
+
+    __tablename__ = "proposals"
+    __table_args__ = (Index("ix_proposals_project_status", "project_id", "status"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    operation_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("ai_operations.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    source_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"), index=True)
+    # Identyfikator nadany przez model w obrębie operacji (N-01), do odwołań między propozycjami.
+    ref: Mapped[str] = mapped_column(String(20), nullable=False)
+    kind: Mapped[ProposalKind] = mapped_column(_enum(ProposalKind, "proposal_kind"), nullable=False)
+    artifact_type: Mapped[ArtifactType | None] = mapped_column(_enum(ArtifactType, "artifact_type"))
+    target_artifact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("artifacts.id", ondelete="SET NULL"))
+    # Wersja celu w chwili propozycji — inna wersja przy decyzji = propozycja nieaktualna.
+    target_version: Mapped[int | None] = mapped_column(Integer)
+    # Pytanie: klucz istniejącej storki (A-01) albo ref propozycji storki z tej samej operacji (N-01).
+    story_ref: Mapped[str | None] = mapped_column(String(40))
+    step_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("process_steps.id", ondelete="SET NULL"))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+    # [{fragment_id, seq, quote}]
+    citations: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, nullable=False)
+    confidence: Mapped[float | None] = mapped_column(Float)
+    status: Mapped[ProposalStatus] = mapped_column(
+        _enum(ProposalStatus, "proposal_status"), default=ProposalStatus.pending, nullable=False
+    )
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decision_note: Mapped[str | None] = mapped_column(String(500))
+    result_artifact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("artifacts.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
