@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     # Adapter zgodny z OpenAI: sposób wymuszenia JSON — "json_schema" (schemat skilla, structured outputs)
     # albo "json_object" (sam JSON, schemat w prompcie — dla dostawców bez obsługi schematu).
     ai_json_mode: Literal["json_schema", "json_object"] = "json_schema"
+    # Adapter zgodny z OpenAI: głębokość rozumowania modelu (`reasoning_effort`). Puste = domyślna dostawcy.
+    # Dla Gemini z rodziny Flash zalecane "low" — krótszy czas odpowiedzi i mniej tokenów „myślenia”.
+    ai_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] | None = None
     # Darmowy plan dostawcy: koszt operacji 0 i bez potwierdzania kosztu przed uruchomieniem.
     ai_free_plan: bool = False
     # Limit zapytań (429) i chwilowa niedostępność (5xx): ile ponowień i najdłuższe czekanie na jedno (sekundy).

@@ -2,6 +2,7 @@
 
 import base64
 import binascii
+import logging
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -32,6 +33,20 @@ from app.models import Membership, User, Workspace
 from app.schemas import AuthInfo, DevUserOut, SystemInfo
 
 API_PREFIX = "/api/v1"
+
+
+def _configure_logging() -> None:
+    """Komunikaty aplikacji (np. wątku AI) na stderr — widoczne w logach hostingu (Render) obok logów uvicorna."""
+    app_log = logging.getLogger("app")
+    if not app_log.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(levelname)s:     %(name)s: %(message)s"))
+        app_log.addHandler(handler)
+        app_log.setLevel(logging.INFO)
+        app_log.propagate = False
+
+
+_configure_logging()
 
 
 @asynccontextmanager

@@ -210,6 +210,13 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
         op.model = provider.model_for(prepared.request.tier)
         op.estimated_input_tokens = prepared.estimated_tokens
         session.flush()
+        log.info(
+            "Operacja AI %s: start (%s, model %s, ok. %s tokenów wejścia)",
+            op.id,
+            provider.name,
+            op.model,
+            prepared.estimated_tokens,
+        )
         with session.begin_nested():
             response = provider.complete(prepared.request)
             _add(usage, response.usage)
@@ -230,6 +237,7 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
             result = check(out, prepared.masked, ctx)
             saved = save_proposals(session, op, source, ctx, result, masker)
     except AiError as exc:
+        log.warning("Operacja AI %s zakończona błędem: %s", op.id, exc)
         _fill_usage(op, usage, latency, settings)
         _fail(session, op, str(exc))
         return op
@@ -240,6 +248,7 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
         return op
 
     _fill_usage(op, usage, latency, settings)
+    log.info("Operacja AI %s: gotowe, %s propozycji, %s ms", op.id, len(saved), latency)
     op.status = AiOperationStatus.succeeded
     op.finished_at = utcnow()
     op.result_summary = {
@@ -296,7 +305,11 @@ def run_next_operation(session: Session) -> AiOperation | None:
 
 def fail_stale(session: Session) -> int:
     """Operacje „w toku” porzucone przez restart aplikacji (np. uśpienie usługi na Renderze) → „błąd”."""
-    limit = utcnow() - timedelta(seconds=get_settings().ai_timeout_s * 2)
+    s = get_settings()
+    # Najdłuższy uczciwy czas operacji: dwa wywołania modelu (z ponowieniem po złym JSON), każde z ponowieniami
+    # przy limicie zapytań; dłużej „w toku” = operacja porzucona (restart aplikacji).
+    per_call = (s.ai_retries + 1) * s.ai_timeout_s + s.ai_retries * s.ai_retry_max_wait_s
+    limit = utcnow() - timedelta(seconds=2 * per_call)
     stale = session.scalars(
         select(AiOperation).where(AiOperation.status == AiOperationStatus.running, AiOperation.started_at < limit)
     ).all()
