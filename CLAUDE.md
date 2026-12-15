@@ -29,6 +29,8 @@ Ten plik jest krótki celowo: zasady, których nie wolno złamać, i mapa, gdzie
   3. pull request z sekcją „Jak sprawdzić” (co kliknąć, czego się spodziewać) i zrzutami ekranu,
   4. użytkownik sprawdza i zgłasza uwagi (rozmowa lub komentarze w PR) — każdą zapisz w `docs/iteracje.md` jako poprawkę bieżącej iteracji albo wpis do backlogu,
   5. merge wykonuje użytkownik; dopiero potem kolejna iteracja.
+  Wersję (3 miejsca) i `CHANGELOG.md` podbijamy **raz, przy zamknięciu iteracji** — nie w każdym PR (każdy podbity numer powoduje konflikty z równoległymi PR).
+  Lokalnie uruchamiaj **tylko testy e2e dotknięte zmianą** (`npx playwright test <plik>`); pełny zestaw zostaw CI, które i tak sprawdza wszystko przed scaleniem. Pełne e2e lokalnie tylko przed zgłoszeniem PR iteracji do przeglądu.
   Użytkownik jest analitykiem i dopiero uczy się gita — wyjaśniaj kroki prosto.
 - **Decyzje architektoniczne zapisuj jako kolejne ADR** w dokumencie; zaktualizuj sekcję 11 po każdym etapie.
 - **Interfejs:** żadnych okien przeglądarkowych (`window.confirm`/`alert`/`prompt`) — potwierdzenia przez `confirmDialog` z `frontend/src/components/ConfirmDialog.tsx`. Komunikaty błędów dla użytkownika po polsku i w języku biznesu (nie komunikaty Pydantic ani wyrażenia regularne).

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { settle } from "./helpers";
 
 /** 0.8.4: porównanie „Wymagają uwagi” renderuje tabele i inne elementy, a różnice są podświetlone. Biegnie po zz-integracje. */
 
@@ -10,6 +11,7 @@ const shot = async (page: Page, name: string) => {
 test("porównanie strony z Confluence zachowuje tabelę i koloruje różnice", async ({ page }) => {
   await page.addInitScript((e) => localStorage.setItem("awb.userEmail", e), "analityk.a@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.getByRole("navigation", { name: "Sekcje" }).getByRole("link", { name: "Integracje" }).click();
   await page.getByRole("tab", { name: "Confluence" }).click();
   await page.getByRole("listitem").filter({ hasText: "Słownik pojęć" }).click();

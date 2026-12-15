@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { settle } from "./helpers";
 
 /** Iteracja 4 — odpowiedź na przegląd iteracji 3 (uwagi 27–34 w docs/iteracje.md). */
 
@@ -16,6 +17,7 @@ const nav = (page: Page) => page.getByRole("navigation", { name: "Sekcje" });
 test("rozdzielone dodawanie: storka na procesie, element biblioteki z powiązaniem ze storkami (uwagi 27–28)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.getByRole("button", { name: "+ Dodaj user story" }).click();
   const storyDialog = page.getByRole("dialog", { name: "Nowy artefakt" });
   await expect(storyDialog.getByRole("heading", { name: "Nowa user story" })).toBeVisible();
@@ -46,6 +48,7 @@ test("rozdzielone dodawanie: storka na procesie, element biblioteki z powiązani
 test("kandydaci do biblioteki: powtórzony warunek i rozbieżna wartość reguły (uwaga 34)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await nav(page).getByRole("link", { name: /Biblioteka/ }).click();
   const repeated = page.getByRole("article", { name: "Powtarzający się warunek" });
   await expect(repeated).toContainText("Numer PESEL jest walidowany");
@@ -70,6 +73,7 @@ test("kandydaci do biblioteki: powtórzony warunek i rozbieżna wartość reguł
 test("pytania: filtr statusu bez podwójnego podświetlenia, adresaci z listy (uwagi 30–31)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await nav(page).getByRole("link", { name: /Pytania do biznesu/ }).click();
   const statusFilter = page.getByRole("group", { name: "Status pytania" });
   await statusFilter.getByRole("button", { name: /^otwarte/ }).click();
@@ -101,6 +105,7 @@ test("pytania: filtr statusu bez podwójnego podświetlenia, adresaci z listy (u
 test("mapa powiązań: w storce i dla całego projektu (uwaga 33)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.locator(".item[data-key='B-03']").click();
   const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
   await drawer.getByRole("tab", { name: "Mapa" }).click();
@@ -133,6 +138,7 @@ test("mapa powiązań: w storce i dla całego projektu (uwaga 33)", async ({ pag
 test("historia: „rozwiń” pokazuje pełny wpis i różnicę treści (uwaga 29)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await nav(page).getByRole("link", { name: "Historia" }).click();
   await page.getByRole("group", { name: "Filtr historii" }).getByRole("button", { name: "Treść" }).click();
   const row = page.locator(".h-row", { hasText: "C-02" }).first();

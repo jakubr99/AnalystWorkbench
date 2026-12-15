@@ -81,10 +81,14 @@ jobs:
       - run: npm run build
 
   e2e:
-    name: Testy end-to-end (przeglądarka)
+    name: Testy end-to-end (przeglądarka, część ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     needs: [zmiany, backend, frontend]
     if: needs.zmiany.outputs.kod == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]  # każda część ma własną bazę i serwer; pliki testów nie zależą od siebie między częściami
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -102,13 +106,16 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: npm ci && npm run build && npx playwright install --with-deps chromium
         working-directory: frontend
-      - run: npx playwright test --trace off
+      - run: npx playwright test --trace off --shard=${{ matrix.shard }}/3
         working-directory: frontend
         env:
           AWB_SCREENSHOTS: ${{ github.workspace }}/screenshots
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: zrzuty-ekranu, path: screenshots, if-no-files-found: ignore }
+        with: { name: "zrzuty-ekranu-${{ matrix.shard }}", path: screenshots, if-no-files-found: ignore }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: "e2e-porazki-${{ matrix.shard }}", path: frontend/test-results, if-no-files-found: ignore }
 
   docker:
     name: Obraz Docker

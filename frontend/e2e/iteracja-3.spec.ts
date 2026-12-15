@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { settle } from "./helpers";
 
 /** Iteracja 3 — odpowiedź na przegląd iteracji 2 (uwagi 16–23 w docs/iteracje.md). */
 
@@ -20,6 +21,7 @@ const PNG = Buffer.from(
 test("menu użytkownika: rola, przełącznik i motyw w jednym miejscu (uwaga 16)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.getByRole("button", { name: "Menu użytkownika" }).click();
   const menu = page.getByRole("dialog", { name: "Ustawienia użytkownika" });
   await expect(menu).toContainText("lider zespołu");
@@ -32,6 +34,7 @@ test("menu użytkownika: rola, przełącznik i motyw w jednym miejscu (uwaga 16)
 test("statusy na tablicy i filtr statusu (uwagi 19, 20, 22)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await expect(page.locator(".item[data-key='A-02'] .status")).toHaveText("zatwierdzona");
   await expect(page.locator(".item[data-key='C-01'] .status")).toHaveText("do poprawy");
   await expect(page.locator(".item[data-key='B-02']")).toContainText("2 pytania");
@@ -44,6 +47,7 @@ test("statusy na tablicy i filtr statusu (uwagi 19, 20, 22)", async ({ page }) =
 test("przepływ: weryfikacja i zatwierdzenie blokowane przez otwarte pytanie (uwagi 19, 21)", async ({ page }) => {
   await loginAs(page, "analityk.b@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.locator(".item[data-key='B-03']").click();
   const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
   await drawer.getByRole("button", { name: "Przekaż do weryfikacji" }).click();
@@ -79,6 +83,7 @@ test("przepływ: weryfikacja i zatwierdzenie blokowane przez otwarte pytanie (uw
 test("nowe pytanie i widok zbiorczy pytań do biznesu (uwaga 21)", async ({ page }) => {
   await loginAs(page, "analityk.a@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.locator(".item[data-key='A-02']").click();
   const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
   await drawer.getByRole("tab", { name: /Pytania do biznesu/ }).click();
@@ -106,6 +111,7 @@ test("nowe pytanie i widok zbiorczy pytań do biznesu (uwaga 21)", async ({ page
 test("treść z formatowaniem, tabelą i grafiką (uwaga 17)", async ({ page }) => {
   await loginAs(page, "analityk.c@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.locator(".item[data-key='C-02']").click();
   const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
   await drawer.getByRole("button", { name: "Edytuj" }).click();
@@ -135,6 +141,7 @@ test("treść z formatowaniem, tabelą i grafiką (uwaga 17)", async ({ page }) 
 test("zwarta historia: grupy dni, filtry, stronicowanie (uwaga 23)", async ({ page }) => {
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
+  await settle(page);
   await page.getByRole("link", { name: "Historia" }).click();
   await expect(page.locator(".history-day").first()).toBeVisible();
   await expect(page.locator(".h-row")).toHaveCount(40);
