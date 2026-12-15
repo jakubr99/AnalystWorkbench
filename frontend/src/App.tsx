@@ -1,3 +1,4 @@
+import { Guide } from "./pages/Guide";
 import { Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { Admin } from "./pages/Admin";
@@ -19,6 +20,7 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="w/:workspaceId" element={<WorkspaceHome />} />
+        <Route path="przewodnik" element={<Guide />} />
         <Route path="ustawienia" element={<Admin />} />
         <Route path="w/:workspaceId/zespol" element={<Team />} />
         <Route path="w/:workspaceId/p/:projectId/zespol" element={<Team />} />

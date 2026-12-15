@@ -147,7 +147,7 @@ function Footer() {
           <a href="https://github.com/jakubr99/AnalystWorkbench/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">
             Co nowego
           </a>{" "}
-          · <a href="/docs">Dokumentacja API</a>
+          · <Link to="/przewodnik">Przewodnik</Link> · <a href="/docs">Dokumentacja API</a>
         </span>
       </div>
     </footer>
@@ -248,6 +248,7 @@ export function Layout() {
   const section = (() => {
     const last = pathname.split("/").filter(Boolean).pop();
     if (pathname === "/ustawienia") return "Administracja";
+    if (pathname === "/przewodnik") return "Przewodnik";
     if (processId) return processes.data?.find((p) => p.id === processId)?.name;
     switch (last) {
       case "biblioteka":

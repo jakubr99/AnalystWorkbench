@@ -2,6 +2,10 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — przewodnik biznesowy (uwaga 11 do 0.8.2)
+
+- **Przewodnik** (`/przewodnik`, link „Przewodnik” w stopce obok Dokumentacji API): interaktywna dokumentacja biznesowa — po co AWB, role i uprawnienia z przełącznikiem roli, moduły krok po kroku, scenariusze do przeklikania z odhaczaniem kroków i przejściem do demo jako dana rola, przewodnik prowadzącego (tryb prowadzącego), słownik i status prac. Treść w `frontend/src/guide/content.ts`. Bez zmian w backendzie; wersja zostanie podniesiona przy scaleniu.
+
 ## 0.8.3 — poprawki nawigacji i Integracji po uwagach do 0.8.2 (2026-12-15)
 
 - **Mapa powiązań:** zamiast listy procesów jest pole „tylko proces „…”” — proces bierze się z menu u góry (uwaga 2).
