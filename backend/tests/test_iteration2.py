@@ -34,11 +34,10 @@ def test_history_includes_relations_flags_reviews_and_notes(owner, make_artifact
     assert "artifact.reviewed" not in rule_actions and "note.added" not in rule_actions
 
 
-def test_notes_by_role(owner, as_user, workspace, make_artifact):
+def test_notes_by_role(add_member, owner, as_user, workspace, make_artifact):
     a = make_artifact("A-01")
-    ws = workspace["id"]
-    owner.put(f"/workspaces/{ws}/members", 200, json={"email": "po@bank.example.com", "role": "contributor"})
-    owner.put(f"/workspaces/{ws}/members", 200, json={"email": "czytelnik@bank.example.com", "role": "viewer"})
+    add_member("po@bank.example.com", "contributor")
+    add_member("czytelnik@bank.example.com", "viewer")
     as_user("po@bank.example.com").post(f"/artifacts/{a['id']}/notes", 201, json={"text": "Pytanie od PO"})
     as_user("czytelnik@bank.example.com").post(f"/artifacts/{a['id']}/notes", 403, json={"text": "x"})
     owner.post(f"/artifacts/{a['id']}/notes", 422, json={"text": ""})

@@ -17,10 +17,8 @@ def test_status_change_only_through_workflow(owner, make_artifact):
     owner.patch(f"/artifacts/{a['id']}", 422, json={"status": "approved"})
 
 
-def test_story_workflow_and_roles(owner, as_user, workspace, make_artifact):
-    owner.put(
-        f"/workspaces/{workspace['id']}/members", 200, json={"email": "po@bank.example.com", "role": "contributor"}
-    )
+def test_story_workflow_and_roles(add_member, owner, as_user, workspace, make_artifact):
+    add_member("po@bank.example.com", "contributor")
     po = as_user("po@bank.example.com")
     a = make_artifact("A-01")
 
@@ -67,10 +65,8 @@ def test_library_lifecycle(owner, make_artifact):
     _status(owner, r, "active")
 
 
-def test_questions_thread_and_statuses(owner, as_user, workspace, project, make_artifact):
-    owner.put(
-        f"/workspaces/{workspace['id']}/members", 200, json={"email": "po@bank.example.com", "role": "contributor"}
-    )
+def test_questions_thread_and_statuses(add_member, owner, as_user, workspace, project, make_artifact):
+    add_member("po@bank.example.com", "contributor")
     a = make_artifact("B-02")
     q1 = owner.post(
         f"/artifacts/{a['id']}/questions", 201,
@@ -139,7 +135,7 @@ PNG = (
 )
 
 
-def test_image_upload_and_download(owner, as_user, client, workspace):
+def test_image_upload_and_download(owner, as_user, client, workspace, project):
     ws = workspace["id"]
     f = owner.post(f"/workspaces/{ws}/files", 201, files={"file": ("schemat.png", PNG, "image/png")}).json()
     assert f["url"] == f"/api/v1/files/{f['id']}" and f["size"] == len(PNG)

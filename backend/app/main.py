@@ -13,11 +13,11 @@ from sqlalchemy import select, text
 
 from app import __version__
 from app.api.errors import add_validation_handler
-from app.api.routes import artifacts, audit, graph, projects, workflow, workspaces
+from app.api.routes import artifacts, audit, graph, projects, teams, workflow, workspaces
 from app.config import get_settings
 from app.db import SessionLocal, engine, utcnow
-from app.models import User
-from app.schemas import AuthInfo, SystemInfo, UserOut
+from app.models import Membership, User, Workspace
+from app.schemas import AuthInfo, DevUserOut, SystemInfo
 
 API_PREFIX = "/api/v1"
 
@@ -72,7 +72,7 @@ def create_app() -> FastAPI:
 
     @app.get(
         f"{API_PREFIX}/auth/dev-users",
-        response_model=list[UserOut],
+        response_model=list[DevUserOut],
         tags=["System"],
         summary="Użytkownicy do przełącznika w trybie deweloperskim",
     )
@@ -80,9 +80,21 @@ def create_app() -> FastAPI:
         if settings.auth_mode != "dev":
             raise HTTPException(404)
         with SessionLocal() as session:
-            return session.scalars(select(User).where(User.is_active).order_by(User.display_name)).all()
+            # Dostęp: członkostwo w aktywnej przestrzeni (z zespołów jej projektów) albo rola administratora.
+            with_access = set(
+                session.scalars(
+                    select(Membership.user_id)
+                    .join(Workspace, Workspace.id == Membership.workspace_id)
+                    .where(Workspace.archived.is_(False))
+                )
+            )
+            users = session.scalars(select(User).where(User.is_active).order_by(User.display_name)).all()
+            return [
+                DevUserOut.model_validate(u).model_copy(update={"has_access": u.is_admin or u.id in with_access})
+                for u in users
+            ]
 
-    for module in (workspaces, projects, artifacts, workflow, graph, audit):
+    for module in (workspaces, teams, projects, artifacts, workflow, graph, audit):
         app.include_router(module.router, prefix=API_PREFIX)
 
     _mount_frontend(app, Path(settings.frontend_dist))

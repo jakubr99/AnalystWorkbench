@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/** Iteracja 6 — panel administracji jako hierarchia Przestrzeń → Projekt → Proces, liderzy przy procesach (ADR-17). */
+/** Iteracja 6 — panel administracji jako hierarchia Przestrzeń → Projekt → Proces, liderzy przy procesach (ADR-17), zespół w projekcie (ADR-18). */
 
 const SHOTS = process.env.AWB_SCREENSHOTS?.endsWith("iteracja-6") ? process.env.AWB_SCREENSHOTS : undefined;
 const shot = async (page: Page, name: string, fullPage = true) => {
@@ -15,7 +15,12 @@ const tree = (page: Page) => page.getByRole("navigation", { name: "Struktura" })
 const detail = (page: Page) => page.getByRole("region", { name: "Szczegóły" });
 const node = (page: Page, name: string | RegExp) => tree(page).getByRole("button", { name });
 
-test("administrator: przestrzeń, projekt i proces w drzewie, lider przy procesie", async ({ page, context }) => {
+test("administrator: przestrzeń, projekt i proces w drzewie, lider przy procesie", async ({ page, context, request }) => {
+  // zespół (ADR-18) zakładany przez API — ekran zespołów sprawdza iteracja-7.spec.ts
+  await request.post("/api/v1/teams", {
+    headers: { "X-User-Email": "admin@bank.example.com" },
+    data: { name: "Zespół kart", leader: { email: "lider.kart@bank.example.com", display_name: "Lider zespołu kart" } },
+  });
   await loginAs(page, "admin@bank.example.com");
   await page.goto("/ustawienia");
 
@@ -31,11 +36,12 @@ test("administrator: przestrzeń, projekt i proces w drzewie, lider przy procesi
   await wsForm.getByLabel("Nazwa przestrzeni").fill("Departament Kart");
   await wsForm.getByRole("button", { name: "Utwórz przestrzeń" }).click();
   const ws = page.getByRole("region", { name: "Przestrzeń Departament Kart" });
-  await expect(ws).toContainText("brak — wskaż liderów przy procesach");
+  await expect(ws).toContainText("brak — przypisz zespoły w projektach");
 
   await ws.getByRole("button", { name: "+ Nowy projekt" }).click();
   await ws.getByLabel("Klucz").fill("KART");
   await ws.getByLabel("Nazwa projektu").fill("Karta kredytowa online");
+  await ws.getByRole("combobox", { name: "Zespół", exact: true }).selectOption({ label: "Zespół kart" });
   await ws.getByRole("button", { name: "Utwórz projekt" }).click();
   const project = page.getByRole("region", { name: "Projekt KART" });
   await project.getByRole("button", { name: "+ Nowy proces" }).click();
@@ -53,9 +59,7 @@ test("administrator: przestrzeń, projekt i proces w drzewie, lider przy procesi
 
   await proc.getByRole("button", { name: "Wskaż lidera" }).click();
   const leadForm = proc.getByRole("form", { name: "Wskaż lidera procesu" });
-  await leadForm.getByLabel("Osoba").selectOption("__other__");
-  await leadForm.getByLabel("E-mail lidera").fill("lider.kart@bank.example.com");
-  await leadForm.getByLabel("Imię i nazwisko").fill("Lider zespołu kart");
+  await leadForm.getByLabel("Osoba z zespołu").selectOption({ label: "Lider zespołu kart (lider.kart@bank.example.com)" });
   await leadForm.getByRole("button", { name: "Zapisz lidera" }).click();
   await expect(proc.getByRole("group", { name: "Lider procesu" })).toContainText("Lider zespołu kart");
   await expect(node(page, /Wniosek o kartę.*lider: Lider zespołu kart/)).toBeVisible();

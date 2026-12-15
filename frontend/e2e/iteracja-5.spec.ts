@@ -105,8 +105,9 @@ test("lider konfiguruje zespół, analityk widzi skład bez edycji (uwaga 45)", 
   await nav(page).getByRole("link", { name: "Zespół" }).click();
   await expect(page.getByRole("heading", { name: /Zespół/ })).toBeVisible();
   const add = page.getByRole("form", { name: "Dodaj osobę do zespołu" });
-  await add.getByLabel("E-mail").fill("ewa.nowak@bank.example.com");
-  await add.getByLabel("Imię i nazwisko").fill("Ewa Nowak — PO");
+  await add.getByLabel("Osoba").selectOption({ label: "Osoba spoza listy (podaj e-mail)…" });
+  await add.getByRole("textbox", { name: "E-mail" }).fill("ewa.nowak@bank.example.com");
+  await add.getByRole("textbox", { name: "Imię i nazwisko" }).fill("Ewa Nowak — PO");
   await add.getByLabel("Rola").selectOption("contributor");
   await add.getByRole("button", { name: "Dodaj do zespołu" }).click();
   const row = page.locator(".team-row[data-email='ewa.nowak@bank.example.com']");
@@ -122,7 +123,7 @@ test("lider konfiguruje zespół, analityk widzi skład bez edycji (uwaga 45)", 
   });
   await row.getByRole("button", { name: "Usuń z zespołu: Ewa Nowak — PO" }).click();
   const confirm = page.getByRole("alertdialog");
-  await expect(confirm).toContainText("Usunąć Ewa Nowak — PO z zespołu?");
+  await expect(confirm).toContainText("Usunąć Ewa Nowak — PO z zespołu");
   await confirm.getByRole("button", { name: "Anuluj" }).click();
   await expect(row).toHaveCount(1);
   await row.getByRole("button", { name: "Usuń z zespołu: Ewa Nowak — PO" }).click();

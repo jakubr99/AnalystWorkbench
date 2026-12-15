@@ -98,7 +98,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Utwórz przestrzeń (administrator) i wskaż jej lidera */
+        /** Utwórz przestrzeń (administrator) */
         post: operations["create_workspace_api_v1_workspaces_post"];
         delete?: never;
         options?: never;
@@ -148,10 +148,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Members */
+        /** Osoby z dostępem do przestrzeni (wynika z zespołów jej projektów) */
         get: operations["list_members_api_v1_workspaces__workspace_id__members_get"];
-        /** Dodaj członka lub zmień rolę */
-        put: operations["upsert_member_api_v1_workspaces__workspace_id__members_put"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -159,7 +158,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/workspaces/{workspace_id}/members/{user_id}": {
+    "/api/v1/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Katalog użytkowników do wyboru liderów i członków (administrator i liderzy zespołów) */
+        get: operations["list_users_api_v1_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zespoły: administrator — wszystkie, pozostali — swoje */
+        get: operations["list_teams_api_v1_teams_get"];
+        put?: never;
+        /** Załóż zespół (administrator) */
+        post: operations["create_team_api_v1_teams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Team */
+        get: operations["get_team_api_v1_teams__team_id__get"];
+        put?: never;
+        post?: never;
+        /** Usuń zespół bez projektów (administrator) */
+        delete: operations["delete_team_api_v1_teams__team_id__delete"];
+        options?: never;
+        head?: never;
+        /** Zmień nazwę zespołu (administrator) */
+        patch: operations["update_team_api_v1_teams__team_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Dodaj osobę do zespołu lub zmień jej rolę */
+        put: operations["upsert_member_api_v1_teams__team_id__members_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team_id}/members/{user_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -169,8 +239,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Usuń osobę z zespołu przestrzeni */
-        delete: operations["remove_member_api_v1_workspaces__workspace_id__members__user_id__delete"];
+        /** Usuń osobę z zespołu */
+        delete: operations["remove_member_api_v1_teams__team_id__members__user_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -208,7 +278,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update Project */
+        /** Zmień projekt, jego zespół albo go wycofaj (administrator) */
         patch: operations["update_project_api_v1_projects__project_id__patch"];
         trace?: never;
     };
@@ -244,7 +314,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Zmień nazwę lub opis procesu */
+        /** Zmień nazwę, opis procesu albo go wycofaj (administrator) */
         patch: operations["update_process_api_v1_processes__process_id__patch"];
         trace?: never;
     };
@@ -256,7 +326,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Wskaż lidera procesu (administrator lub lider zespołu) */
+        /** Wskaż lidera procesu spośród zespołu projektu (administrator lub lider zespołu) */
         put: operations["set_process_lead_api_v1_processes__process_id__lead_put"];
         post?: never;
         delete?: never;
@@ -292,7 +362,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** Usuń krok procesu (administrator lub lider procesu); tylko krok bez storek */
+        delete: operations["delete_step_api_v1_steps__step_id__delete"];
         options?: never;
         head?: never;
         /** Update Step */
@@ -803,6 +874,7 @@ export interface components {
             description: string | null;
             /** Archived */
             archived: boolean;
+            team?: components["schemas"]["TeamRef"] | null;
             /**
              * Created At
              * Format: date-time
@@ -1038,6 +1110,31 @@ export interface components {
             file: string;
         };
         /**
+         * DevUserOut
+         * @description Użytkownik w przełączniku trybu dev; `has_access` = należy do zespołu z aktywną przestrzenią lub jest adminem.
+         */
+        DevUserOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Is Admin
+             * @default false
+             */
+            is_admin: boolean;
+            /**
+             * Has Access
+             * @default true
+             */
+            has_access: boolean;
+        };
+        /**
          * ExtractRuleIn
          * @description Wyodrębnienie punktu kryteriów akceptacji jako osobnej, współdzielonej reguły.
          */
@@ -1150,11 +1247,10 @@ export interface components {
         };
         /** MemberAdd */
         MemberAdd: {
-            /**
-             * Email
-             * Format: email
-             */
-            email: string;
+            /** User Id */
+            user_id?: string | null;
+            /** Email */
+            email?: string | null;
             /** Display Name */
             display_name?: string | null;
             role: components["schemas"]["Role"];
@@ -1193,6 +1289,18 @@ export interface components {
          * @enum {string}
          */
         Origin: "human" | "ai" | "import" | "system";
+        /**
+         * PersonRef
+         * @description Osoba z katalogu (`user_id`) albo spoza niego (`email`, opcjonalnie imię i nazwisko).
+         */
+        PersonRef: {
+            /** User Id */
+            user_id?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Display Name */
+            display_name?: string | null;
+        };
         /** ProcessCreate */
         ProcessCreate: {
             /** Name */
@@ -1207,13 +1315,11 @@ export interface components {
         };
         /**
          * ProcessLeadSet
-         * @description Lider procesu; `email` puste = proces bez lidera.
+         * @description Lider procesu — członek zespołu projektu; `user_id` puste = proces bez lidera.
          */
         ProcessLeadSet: {
-            /** Email */
-            email?: string | null;
-            /** Display Name */
-            display_name?: string | null;
+            /** User Id */
+            user_id?: string | null;
         };
         /** ProcessOut */
         ProcessOut: {
@@ -1233,6 +1339,11 @@ export interface components {
             description: string | null;
             lead: components["schemas"]["UserOut"] | null;
             /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -1246,6 +1357,11 @@ export interface components {
             name?: string | null;
             /** Description */
             description?: string | null;
+            /**
+             * Archived
+             * @description Wycofanie procesu (administrator); treść zostaje
+             */
+            archived?: boolean | null;
         };
         /** ProjectCreate */
         ProjectCreate: {
@@ -1255,6 +1371,8 @@ export interface components {
             name: string;
             /** Description */
             description?: string | null;
+            /** Team Id */
+            team_id?: string | null;
         };
         /** ProjectOut */
         ProjectOut: {
@@ -1276,6 +1394,7 @@ export interface components {
             description: string | null;
             /** Archived */
             archived: boolean;
+            team?: components["schemas"]["TeamRef"] | null;
             /**
              * Created At
              * Format: date-time
@@ -1331,8 +1450,16 @@ export interface components {
             name?: string | null;
             /** Description */
             description?: string | null;
-            /** Archived */
+            /**
+             * Archived
+             * @description Wycofanie projektu — tylko bez aktywnych procesów
+             */
             archived?: boolean | null;
+            /**
+             * Team Id
+             * @description Zespół projektu; null = bez zespołu
+             */
+            team_id?: string | null;
         };
         /** QuestionCreate */
         QuestionCreate: {
@@ -1673,6 +1800,70 @@ export interface components {
              */
             started_at: string;
         };
+        /** TeamCreate */
+        TeamCreate: {
+            /** Name */
+            name: string;
+            /** @description Lider zespołu — ustala jego skład */
+            leader: components["schemas"]["PersonRef"];
+        };
+        /** TeamOut */
+        TeamOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Members */
+            members: components["schemas"]["MemberOut"][];
+            /** Projects */
+            projects: components["schemas"]["TeamProjectOut"][];
+            /** @description Rola bieżącego użytkownika w zespole */
+            role?: components["schemas"]["Role"] | null;
+        };
+        /** TeamProjectOut */
+        TeamProjectOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Archived */
+            archived: boolean;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+            /** Workspace Name */
+            workspace_name: string;
+        };
+        /** TeamRef */
+        TeamRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** TeamUpdate */
+        TeamUpdate: {
+            /** Name */
+            name: string;
+        };
         /** UserOut */
         UserOut: {
             /**
@@ -1732,13 +1923,6 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
-            /**
-             * Owner Email
-             * @description Lider zespołu (właściciel). Bez niego przestrzeń nie ma zespołu (liderzy przy procesach)
-             */
-            owner_email?: string | null;
-            /** Owner Name */
-            owner_name?: string | null;
         };
         /** WorkspaceOut */
         WorkspaceOut: {
@@ -1852,7 +2036,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"][];
+                    "application/json": components["schemas"]["DevUserOut"][];
                 };
             };
         };
@@ -2065,7 +2249,107 @@ export interface operations {
             };
         };
     };
-    upsert_member_api_v1_workspaces__workspace_id__members_put: {
+    list_users_api_v1_users_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_teams_api_v1_teams_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_team_api_v1_teams_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_team_api_v1_teams__team_id__get: {
         parameters: {
             query?: never;
             header?: {
@@ -2073,7 +2357,111 @@ export interface operations {
                 "x-user-name"?: string | null;
             };
             path: {
-                workspace_id: string;
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_team_api_v1_teams__team_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_team_api_v1_teams__team_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                team_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upsert_member_api_v1_teams__team_id__members_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                team_id: string;
             };
             cookie?: never;
         };
@@ -2103,7 +2491,7 @@ export interface operations {
             };
         };
     };
-    remove_member_api_v1_workspaces__workspace_id__members__user_id__delete: {
+    remove_member_api_v1_teams__team_id__members__user_id__delete: {
         parameters: {
             query?: never;
             header?: {
@@ -2111,7 +2499,7 @@ export interface operations {
                 "x-user-name"?: string | null;
             };
             path: {
-                workspace_id: string;
+                team_id: string;
                 user_id: string;
             };
             cookie?: never;
@@ -2284,7 +2672,9 @@ export interface operations {
     };
     list_processes_api_v1_projects__project_id__processes_get: {
         parameters: {
-            query?: never;
+            query?: {
+                include_archived?: boolean;
+            };
             header?: {
                 "x-user-email"?: string | null;
                 "x-user-name"?: string | null;
@@ -2490,6 +2880,38 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StepOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_step_api_v1_steps__step_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                step_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
