@@ -567,6 +567,7 @@ input[type="date"] { background: var(--surface); border: 1px solid var(--rule-st
 mark.diff-add, .diff-add { background: light-dark(#bbf7d0, #14532d); color: inherit; border-radius: 3px; padding: 0 2px; }
 mark.diff-del, .diff-del { background: light-dark(#fecaca, #7f1d1d); color: inherit; border-radius: 3px; padding: 0 2px; }
 .sync-diff-row .diff-text { max-height: 320px; overflow: auto; }
+.sync-diff-row .diff-text.rich { max-height: none; overflow: visible; }
 
 /* Przewodnik biznesowy (/przewodnik) */
 .guide { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; padding-block: 20px; }

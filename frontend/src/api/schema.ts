@@ -3055,6 +3055,10 @@ export interface components {
             awb: unknown;
             /** Remote */
             remote: unknown;
+            /** Awb Html */
+            awb_html?: string | null;
+            /** Remote Html */
+            remote_html?: string | null;
         };
         /**
          * SyncStatus
