@@ -1,0 +1,221 @@
+"""Skrzynka propozycji AI i pochodzenie artefaktów (ADR-19). Nic nie trafia do modelu bez decyzji analityka."""
+
+import uuid
+
+from fastapi import APIRouter, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.api.deps import SessionDep, UserDep, load_artifact, load_project, require_role
+from app.api.routes.sources import operation_out
+from app.models import (
+    AiOperation,
+    Artifact,
+    ArtifactType,
+    ArtifactVersion,
+    Proposal,
+    ProposalStatus,
+    Role,
+    Source,
+    SourceFragment,
+    User,
+)
+from app.schemas import (
+    CitationOut,
+    ProposalAcceptIn,
+    ProposalDecisionsIn,
+    ProposalOut,
+    ProposalRejectIn,
+    ProposalTarget,
+    ProvenanceVersionOut,
+)
+from app.services import proposals as svc
+
+router = APIRouter(tags=["Propozycje"])
+
+
+def _citations(session: Session, proposals: list[Proposal]) -> dict[uuid.UUID, list[CitationOut]]:
+    ids = {
+        uuid.UUID(c["fragment_id"])
+        for p in proposals
+        for c in p.citations
+        if c.get("fragment_id") not in (None, "None")
+    }
+    frags = {f.id: f for f in session.scalars(select(SourceFragment).where(SourceFragment.id.in_(ids)))} if ids else {}
+    out: dict[uuid.UUID, list[CitationOut]] = {}
+    for p in proposals:
+        items = []
+        for c in p.citations:
+            fid = uuid.UUID(c["fragment_id"]) if c.get("fragment_id") not in (None, "None") else None
+            f = frags.get(fid)
+            items.append(
+                CitationOut(
+                    fragment_id=fid,
+                    seq=c["seq"],
+                    quote=c["quote"],
+                    speaker=f.speaker if f else None,
+                    start_ms=f.start_ms if f else None,
+                )
+            )
+        out[p.id] = items
+    return out
+
+
+def proposals_out(session: Session, proposals: list[Proposal]) -> list[ProposalOut]:
+    citations = _citations(session, proposals)
+    titles = dict(
+        session.execute(select(Source.id, Source.title).where(Source.id.in_({p.source_id for p in proposals}))).all()
+    )
+    names = dict(
+        session.execute(
+            select(User.id, User.display_name).where(User.id.in_({p.decided_by for p in proposals if p.decided_by}))
+        ).all()
+    )
+    keys = dict(
+        session.execute(
+            select(Artifact.id, Artifact.key).where(
+                Artifact.id.in_({p.result_artifact_id for p in proposals if p.result_artifact_id})
+            )
+        ).all()
+    )
+    result = []
+    for p in proposals:
+        target = svc.target_snapshot(session, p)
+        result.append(
+            ProposalOut.model_validate(p).model_copy(
+                update={
+                    "citations": citations[p.id],
+                    "source_title": titles.get(p.source_id),
+                    "decided_by_name": names.get(p.decided_by),
+                    "result_artifact_key": keys.get(p.result_artifact_id),
+                    "target": ProposalTarget(**target) if target else None,
+                }
+            )
+        )
+    return result
+
+
+def load_proposal(session: Session, user: User, proposal_id: uuid.UUID, minimum: Role) -> Proposal:
+    proposal = session.get(Proposal, proposal_id)
+    if proposal is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
+    require_role(session, user, proposal.workspace_id, minimum)
+    return proposal
+
+
+@router.get("/projects/{project_id}/proposals", response_model=list[ProposalOut], summary="Skrzynka propozycji")
+def list_proposals(
+    project_id: uuid.UUID,
+    session: SessionDep,
+    user: UserDep,
+    status_: ProposalStatus | None = Query(default=ProposalStatus.pending, alias="status"),
+    all_statuses: bool = False,
+    source_id: uuid.UUID | None = None,
+    operation_id: uuid.UUID | None = None,
+    type: ArtifactType | None = None,
+):
+    project = load_project(session, user, project_id, Role.viewer)
+    q = select(Proposal).where(Proposal.project_id == project.id)
+    if status_ is not None and not all_statuses:
+        q = q.where(Proposal.status == status_)
+    if source_id:
+        q = q.where(Proposal.source_id == source_id)
+    if operation_id:
+        q = q.where(Proposal.operation_id == operation_id)
+    if type:
+        q = q.where(Proposal.artifact_type == type)
+    q = q.order_by(Proposal.created_at, Proposal.ref)
+    return proposals_out(session, list(session.scalars(q)))
+
+
+@router.get("/projects/{project_id}/proposals/count", response_model=int, summary="Liczba propozycji do decyzji")
+def count_pending(project_id: uuid.UUID, session: SessionDep, user: UserDep):
+    project = load_project(session, user, project_id, Role.viewer)
+    return len(
+        session.scalars(
+            select(Proposal.id).where(Proposal.project_id == project.id, Proposal.status == ProposalStatus.pending)
+        ).all()
+    )
+
+
+@router.post("/proposals/{proposal_id}/accept", response_model=ProposalOut, summary="Akceptuj (lub popraw i akceptuj)")
+def accept_proposal(proposal_id: uuid.UUID, session: SessionDep, user: UserDep, body: ProposalAcceptIn | None = None):
+    proposal = load_proposal(session, user, proposal_id, Role.analyst)
+    body = body or ProposalAcceptIn()
+    payload = body.payload.model_dump(exclude_none=True) if body.payload else None
+    svc.accept(
+        session,
+        proposal,
+        actor=user,
+        payload=payload or None,
+        step_id=body.step_id,
+        story_id=body.story_id,
+        key=body.key,
+    )
+    return proposals_out(session, [proposal])[0]
+
+
+@router.post("/proposals/{proposal_id}/reject", response_model=ProposalOut, summary="Odrzuć propozycję z powodem")
+def reject_proposal(proposal_id: uuid.UUID, session: SessionDep, user: UserDep, body: ProposalRejectIn | None = None):
+    proposal = load_proposal(session, user, proposal_id, Role.analyst)
+    svc.reject(session, proposal, actor=user, reason=body.reason if body else None)
+    return proposals_out(session, [proposal])[0]
+
+
+@router.post(
+    "/projects/{project_id}/proposals/decisions",
+    response_model=list[ProposalOut],
+    summary="Decyzje zbiorcze (jedna transakcja)",
+)
+def decide_many(project_id: uuid.UUID, body: ProposalDecisionsIn, session: SessionDep, user: UserDep):
+    project = load_project(session, user, project_id, Role.analyst)
+    done = []
+    for item in body.items:
+        proposal = session.get(Proposal, item.id)
+        if proposal is None or proposal.project_id != project.id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono propozycji w tym projekcie.")
+        if item.action == "accept":
+            svc.accept(session, proposal, actor=user)
+        else:
+            svc.reject(session, proposal, actor=user, reason=item.reason)
+        done.append(proposal)
+    return proposals_out(session, done)
+
+
+@router.get(
+    "/artifacts/{artifact_id}/provenance",
+    response_model=list[ProvenanceVersionOut],
+    summary="Pochodzenie wersji z propozycji AI",
+)
+def provenance(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
+    artifact = load_artifact(session, user, artifact_id, Role.viewer)
+    rows = session.execute(
+        select(ArtifactVersion.version, Proposal)
+        .join(Proposal, Proposal.id == ArtifactVersion.proposal_id)
+        .where(ArtifactVersion.artifact_id == artifact.id)
+        .order_by(ArtifactVersion.version.desc())
+    ).all()
+    proposals = [p for _, p in rows]
+    citations = _citations(session, proposals)
+    out = []
+    for version, p in rows:
+        source = session.get(Source, p.source_id) if p.source_id else None
+        decider = session.get(User, p.decided_by) if p.decided_by else None
+        out.append(
+            ProvenanceVersionOut(
+                version=version,
+                proposal_id=p.id,
+                proposal_kind=p.kind,
+                proposal_status=p.status,
+                confidence=p.confidence,
+                rationale=p.payload.get("rationale"),
+                decided_by_name=decider.display_name if decider else None,
+                decided_at=p.decided_at,
+                source_id=source.id if source else None,
+                source_title=source.title if source else None,
+                source_kind=source.kind if source else None,
+                citations=citations[p.id],
+                operation=operation_out(session, session.get(AiOperation, p.operation_id)),
+            )
+        )
+    return out

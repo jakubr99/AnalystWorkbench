@@ -41,6 +41,29 @@ ATTRIBUTE_LABELS = {"acceptance_criteria": "kryteria akceptacji", "sprint": "spr
 _MAX_VALUE = 2000
 
 
+# Prefiks klucza nowego artefaktu (zgodny z podpowiedzią w interfejsie: frontend/src/lib/labels.ts KEY_PREFIX).
+KEY_PREFIX = {
+    ArtifactType.story: "S-",
+    ArtifactType.rule: "R-",
+    ArtifactType.term: "T-",
+    ArtifactType.question: "Q-",
+    ArtifactType.nfr: "NFR-",
+    ArtifactType.component: "C-",
+    ArtifactType.decision: "D-",
+    ArtifactType.data_object: "DO-",
+}
+
+
+def next_key(session: Session, workspace_id: uuid.UUID, type_: ArtifactType) -> str:
+    """Następny wolny klucz z prefiksem typu, np. R-03 → R-04 (numeracja co najmniej dwucyfrowa)."""
+    prefix = KEY_PREFIX[type_]
+    keys = session.scalars(
+        select(Artifact.key).where(Artifact.workspace_id == workspace_id, Artifact.key.like(f"{prefix}%"))
+    ).all()
+    nums = [int(k[len(prefix) :]) for k in keys if k[len(prefix) :].isdigit()]
+    return f"{prefix}{(max(nums) if nums else 0) + 1:02d}"
+
+
 def current_version(session: Session, artifact: Artifact) -> ArtifactVersion:
     return session.scalars(
         select(ArtifactVersion).where(
@@ -79,6 +102,7 @@ def create_artifact(
     origin: Origin = Origin.human,
     change_note: str | None = None,
     category: str | None = None,
+    proposal_id: uuid.UUID | None = None,
 ) -> Artifact:
     if session.scalar(select(Artifact.id).where(Artifact.workspace_id == workspace_id, Artifact.key == key)):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Artefakt o kluczu „{key}” już istnieje w tej przestrzeni.")
@@ -115,6 +139,7 @@ def create_artifact(
             origin=origin,
             change_note=change_note,
             created_by=actor.id if actor else None,
+            proposal_id=proposal_id,
         )
     )
     session.flush()
@@ -182,6 +207,7 @@ def update_artifact(
     actor: User | None,
     origin: Origin = Origin.human,
     propagate: bool = True,
+    proposal_id: uuid.UUID | None = None,
 ) -> UpdateResult:
     """Zmiana treści → nowa wersja + oznaczenie zależnych artefaktów do przeglądu. Metadane → bez wersji.
 
@@ -244,6 +270,7 @@ def update_artifact(
             origin=origin,
             change_note=note,
             created_by=actor.id if actor else None,
+            proposal_id=proposal_id,
         )
         artifact.title = new_version.title
         session.add(new_version)

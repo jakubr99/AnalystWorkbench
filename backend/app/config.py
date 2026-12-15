@@ -1,6 +1,7 @@
 """Konfiguracja aplikacji — wartości z zmiennych środowiskowych z prefiksem AWB_ lub z pliku .env."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import AliasChoices, Field, field_validator
@@ -32,6 +33,39 @@ class Settings(BaseSettings):
     # Symulacja: średnie opóźnienie odpowiedzi (ms, losowo ±50%) i odsetek losowych awarii (0.0–1.0).
     integrations_mock_latency_ms: int = 300
     integrations_mock_failure_rate: float = 0.0
+
+    # Warstwa dostawcy AI (ADR-19): "simulated" — bez klucza, nagrania i heurystyka (demo, testy, CI);
+    # "anthropic" — Messages API (wymaga AWB_AI_API_KEY).
+    ai_provider: Literal["simulated", "anthropic"] = "simulated"
+    ai_api_key: str | None = None
+    # Adres API (np. brama korporacyjna); domyślnie publiczne API dostawcy.
+    ai_base_url: str = "https://api.anthropic.com"
+    ai_api_version: str = "2026-10-21"
+    # Modele per poziom operacji: small (proste klasyfikacje), medium, large (ekstrakcja ze źródeł).
+    ai_model_small: str = "claude-haiku-5-5"
+    ai_model_medium: str = "claude-sonnet-5-5"
+    ai_model_large: str = "claude-opus-5-5"
+    # Głębokość rozumowania modelu (output_config.effort) i serwerowy model zapasowy przy odmowie.
+    ai_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    ai_refusal_fallback: bool = True
+    # Ceny za 1 mln tokenów (USD): wejście, wyjście, odczyt i zapis cache. Koszt liczy kod, nie model.
+    ai_prices: dict[str, dict[str, float]] = {
+        "claude-opus-5-5": {"input": 4.0, "output": 20.0, "cache_read": 0.20, "cache_write": 5.0},
+        "claude-sonnet-5-5": {"input": 2.0, "output": 10.0, "cache_read": 0.10, "cache_write": 2.5},
+        "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125},
+    }
+    # Limit tokenów wejścia jednego wywołania i próg, powyżej którego uruchomienie wymaga potwierdzenia kosztu.
+    ai_max_input_tokens: int = 60000
+    ai_confirm_above_tokens: int = 20000
+    ai_max_output_tokens: int = 16000
+    ai_timeout_s: int = 180
+    # Wątek roboczy wykonujący operacje AI w tle (ADR-20). W testach wyłączony — test woła run_next_operation.
+    ai_worker: bool = True
+    ai_worker_interval_s: float = 1.0
+    # Katalog skilli (SKILL.md, references/, schema.json) — w obrazie Docker /app/skills.
+    skills_dir: str = str(Path(__file__).resolve().parents[2] / "skills")
+    # Baza przykładowych transkryptów do „Wczytaj przykładowy transkrypt” (Z8-7). W produkcji wyłączona.
+    demo_materials: bool = True
 
     @field_validator("database_url")
     @classmethod
