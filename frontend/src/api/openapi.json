@@ -6643,6 +6643,261 @@
         }
       }
     },
+    "/api/v1/projects/{project_id}/sources/analyze": {
+      "post": {
+        "tags": [
+          "Źródła"
+        ],
+        "summary": "Podgląd pliku przed importem: format, fragmenty, mówcy, maskowanie (bez zapisu)",
+        "operationId": "analyze_file_api_v1_projects__project_id__sources_analyze_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_analyze_file_api_v1_projects__project_id__sources_analyze_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceAnalysisOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/sources/analyze-text": {
+      "post": {
+        "tags": [
+          "Źródła"
+        ],
+        "summary": "Podgląd wklejonego tekstu przed importem (bez zapisu)",
+        "operationId": "analyze_text_api_v1_projects__project_id__sources_analyze_text_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceTextIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceAnalysisOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sources/{source_id}/mask-people": {
+      "put": {
+        "tags": [
+          "Źródła"
+        ],
+        "summary": "Osoby dopisane ręcznie do maskowania przed ekstrakcją",
+        "operationId": "set_mask_people_api_v1_sources__source_id__mask_people_put",
+        "parameters": [
+          {
+            "name": "source_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Source Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaskPeopleIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{project_id}/sources/examples": {
       "get": {
         "tags": [
@@ -9446,6 +9701,21 @@
         ],
         "title": "AuthInfo"
       },
+      "Body_analyze_file_api_v1_projects__project_id__sources_analyze_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_analyze_file_api_v1_projects__project_id__sources_analyze_post"
+      },
       "Body_upload_file_api_v1_workspaces__workspace_id__files_post": {
         "properties": {
           "file": {
@@ -10053,6 +10323,56 @@
             "type": "integer",
             "title": "Estimated Input Tokens"
           },
+          "input_tokens_range": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Input Tokens Range"
+          },
+          "estimated_output_tokens": {
+            "type": "integer",
+            "title": "Estimated Output Tokens"
+          },
+          "output_tokens_range": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Output Tokens Range"
+          },
+          "requests_range": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Requests Range"
+          },
+          "calibrated_from": {
+            "type": "integer",
+            "title": "Calibrated From"
+          },
           "estimated_cost": {
             "anyOf": [
               {
@@ -10095,6 +10415,11 @@
         "type": "object",
         "required": [
           "estimated_input_tokens",
+          "input_tokens_range",
+          "estimated_output_tokens",
+          "output_tokens_range",
+          "requests_range",
+          "calibrated_from",
           "estimated_cost",
           "provider",
           "model",
@@ -10102,7 +10427,8 @@
           "needs_confirmation",
           "max_input_tokens"
         ],
-        "title": "ExtractionEstimateOut"
+        "title": "ExtractionEstimateOut",
+        "description": "Szacunek przed uruchomieniem: cały prompt (skill, schemat, kontekst, zamaskowany tekst), wyjście z rozumowaniem,\nzakresy skalibrowane na historii operacji tego modelu i liczba zapytań do dostawcy."
       },
       "FileOut": {
         "properties": {
@@ -10669,6 +10995,26 @@
           "reason"
         ],
         "title": "LinkSuggestionOut"
+      },
+      "MaskPeopleIn": {
+        "properties": {
+          "people": {
+            "items": {
+              "type": "string",
+              "maxLength": 120,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "People"
+          }
+        },
+        "type": "object",
+        "required": [
+          "people"
+        ],
+        "title": "MaskPeopleIn",
+        "description": "Osoby dopisane ręcznie do maskowania (imię i nazwisko), gdy skrypt ich nie rozpoznał."
       },
       "MaskedPreviewOut": {
         "properties": {
@@ -12657,6 +13003,75 @@
         ],
         "title": "SimulationRemoteChange"
       },
+      "SourceAnalysisOut": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "title": "Format"
+          },
+          "format_label": {
+            "type": "string",
+            "title": "Format Label"
+          },
+          "is_transcript": {
+            "type": "boolean",
+            "title": "Is Transcript"
+          },
+          "fragment_count": {
+            "type": "integer",
+            "title": "Fragment Count"
+          },
+          "speakers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Speakers"
+          },
+          "people_to_mask": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "People To Mask"
+          },
+          "replacements": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Replacements"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "sample": {
+            "items": {
+              "$ref": "#/components/schemas/SourceSampleOut"
+            },
+            "type": "array",
+            "title": "Sample"
+          }
+        },
+        "type": "object",
+        "required": [
+          "format",
+          "format_label",
+          "is_transcript",
+          "fragment_count",
+          "speakers",
+          "people_to_mask",
+          "replacements",
+          "warnings",
+          "sample"
+        ],
+        "title": "SourceAnalysisOut",
+        "description": "Podgląd przed importem: co skrypt rozpoznał i co zamaskuje przed wysłaniem do modelu (ADR-22)."
+      },
       "SourceDetailOut": {
         "properties": {
           "id": {
@@ -12904,6 +13319,48 @@
           "archived"
         ],
         "title": "SourceOut"
+      },
+      "SourceSampleOut": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "speaker": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speaker"
+          },
+          "start_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Ms"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "speaker",
+          "start_ms",
+          "text"
+        ],
+        "title": "SourceSampleOut"
       },
       "SourceTextIn": {
         "properties": {

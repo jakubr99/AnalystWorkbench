@@ -809,6 +809,45 @@ export function useAddTextSource(projectId: string) {
   });
 }
 
+/** Podgląd przed importem (bez zapisu): format, fragmenty, mówcy, co zostanie zamaskowane, ostrzeżenia. */
+export function useAnalyzeSource(projectId: string) {
+  return useMutation({
+    mutationFn: (input: { file: File } | { text: string }) => {
+      if ("file" in input) {
+        const form = new FormData();
+        form.append("file", input.file);
+        return unwrap(
+          api.POST("/api/v1/projects/{project_id}/sources/analyze", {
+            params: { path: { project_id: projectId } },
+            body: form as unknown as { file: string },
+            bodySerializer: (b) => b as unknown as FormData,
+          }),
+        );
+      }
+      return unwrap(
+        api.POST("/api/v1/projects/{project_id}/sources/analyze-text", {
+          params: { path: { project_id: projectId } },
+          body: { text: input.text },
+        }),
+      );
+    },
+  });
+}
+
+export function useSetMaskPeople(sourceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (people: string[]) =>
+      unwrap(api.PUT("/api/v1/sources/{source_id}/mask-people", { params: { path: { source_id: sourceId } }, body: { people } })),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["source", sourceId] }),
+        qc.invalidateQueries({ queryKey: ["sources"] }),
+        qc.invalidateQueries({ queryKey: ["audit"] }),
+      ]),
+  });
+}
+
 export function useArchiveSource() {
   const qc = useQueryClient();
   return useMutation({

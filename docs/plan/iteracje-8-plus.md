@@ -61,7 +61,7 @@
 
 ### Iteracja 9 — Asystent storki I: pełnoekranowy kreator, szablony i podpowiedzi na żywo (bez AI)
 
-> **Stan (2026-12-15):** zrealizowana w pull requeście, do przeglądu. Zakres zaakceptowany w całości; założenia Z-7 (szablony na poziomie przestrzeni, zarządza lider, sześć szablonów startowych) i Z-10 (kreator jako osobna strona z adresem) zrealizowane. Dodatkowa decyzja: szablony są wymuszane przed weryfikacją (ADR-22). Szczegóły: `docs/iteracje.md`.
+> **Stan (2026-12-15):** zrealizowana w pull requeście, do przeglądu. Zakres zaakceptowany w całości; założenia Z-7 (szablony na poziomie przestrzeni, zarządza lider, sześć szablonów startowych) i Z-10 (kreator jako osobna strona z adresem) zrealizowane. Dodatkowa decyzja: szablony są wymuszane przed weryfikacją (ADR-23). Szczegóły: `docs/iteracje.md`.
 
 - **Cel:** pisanie storki przestaje być pustym polem tekstowym — analityk startuje z szablonu, a edytor na bieżąco pokazuje, czego brakuje, zanim ktokolwiek zajrzy do storki. Wszystko liczy skrypt (ADR-15), więc działa od razu na demo i bez kosztu.
 - **Zakres:**

@@ -1157,6 +1157,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/sources/analyze": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Podgląd pliku przed importem: format, fragmenty, mówcy, maskowanie (bez zapisu) */
+        post: operations["analyze_file_api_v1_projects__project_id__sources_analyze_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/sources/analyze-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Podgląd wklejonego tekstu przed importem (bez zapisu) */
+        post: operations["analyze_text_api_v1_projects__project_id__sources_analyze_text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/mask-people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Osoby dopisane ręcznie do maskowania przed ekstrakcją */
+        put: operations["set_mask_people_api_v1_sources__source_id__mask_people_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/sources/examples": {
         parameters: {
             query?: never;
@@ -1821,6 +1872,14 @@ export interface components {
             /** Dev User Email */
             dev_user_email?: string | null;
         };
+        /** Body_analyze_file_api_v1_projects__project_id__sources_analyze_post */
+        Body_analyze_file_api_v1_projects__project_id__sources_analyze_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+        };
         /** Body_upload_file_api_v1_workspaces__workspace_id__files_post */
         Body_upload_file_api_v1_workspaces__workspace_id__files_post: {
             /**
@@ -2052,10 +2111,33 @@ export interface components {
              */
             workspace_level: boolean;
         };
-        /** ExtractionEstimateOut */
+        /**
+         * ExtractionEstimateOut
+         * @description Szacunek przed uruchomieniem: cały prompt (skill, schemat, kontekst, zamaskowany tekst), wyjście z rozumowaniem,
+         *     zakresy skalibrowane na historii operacji tego modelu i liczba zapytań do dostawcy.
+         */
         ExtractionEstimateOut: {
             /** Estimated Input Tokens */
             estimated_input_tokens: number;
+            /** Input Tokens Range */
+            input_tokens_range: [
+                number,
+                number
+            ];
+            /** Estimated Output Tokens */
+            estimated_output_tokens: number;
+            /** Output Tokens Range */
+            output_tokens_range: [
+                number,
+                number
+            ];
+            /** Requests Range */
+            requests_range: [
+                number,
+                number
+            ];
+            /** Calibrated From */
+            calibrated_from: number;
             /** Estimated Cost */
             estimated_cost: number | null;
             /** Provider */
@@ -2283,6 +2365,14 @@ export interface components {
              * @default []
              */
             value_conflict: string[];
+        };
+        /**
+         * MaskPeopleIn
+         * @description Osoby dopisane ręcznie do maskowania (imię i nazwisko), gdy skrypt ich nie rozpoznał.
+         */
+        MaskPeopleIn: {
+            /** People */
+            people: string[];
         };
         /**
          * MaskedPreviewOut
@@ -2985,6 +3075,32 @@ export interface components {
             /** External Id */
             external_id: string;
         };
+        /**
+         * SourceAnalysisOut
+         * @description Podgląd przed importem: co skrypt rozpoznał i co zamaskuje przed wysłaniem do modelu (ADR-22).
+         */
+        SourceAnalysisOut: {
+            /** Format */
+            format: string;
+            /** Format Label */
+            format_label: string;
+            /** Is Transcript */
+            is_transcript: boolean;
+            /** Fragment Count */
+            fragment_count: number;
+            /** Speakers */
+            speakers: string[];
+            /** People To Mask */
+            people_to_mask: string[];
+            /** Replacements */
+            replacements: {
+                [key: string]: number;
+            };
+            /** Warnings */
+            warnings: string[];
+            /** Sample */
+            sample: components["schemas"]["SourceSampleOut"][];
+        };
         /** SourceDetailOut */
         SourceDetailOut: {
             /**
@@ -3081,6 +3197,17 @@ export interface components {
              */
             pending_proposals: number;
             last_operation?: components["schemas"]["AiOperationOut"] | null;
+        };
+        /** SourceSampleOut */
+        SourceSampleOut: {
+            /** Seq */
+            seq: number;
+            /** Speaker */
+            speaker: string | null;
+            /** Start Ms */
+            start_ms: number | null;
+            /** Text */
+            text: string;
         };
         /**
          * SourceTextIn
@@ -6367,6 +6494,120 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyze_file_api_v1_projects__project_id__sources_analyze_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_analyze_file_api_v1_projects__project_id__sources_analyze_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceAnalysisOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    analyze_text_api_v1_projects__project_id__sources_analyze_text_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceAnalysisOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_mask_people_api_v1_sources__source_id__mask_people_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaskPeopleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

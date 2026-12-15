@@ -1,8 +1,10 @@
 """Parsowanie źródeł na fragmenty (mówca, czas, tekst) — skrypt, bez AI (ADR-15).
 
 Obsługiwane: WebVTT (`<v Mówca>`), SRT („Mówca: tekst”), eksport TXT z Teams („Mówca   m:ss”, tekst w kolejnym
-wierszu), tekst z wierszami „Mówca: tekst”, zwykły tekst i Markdown (akapity). Nagłówek pliku (tytuł, data,
-„Uczestnicy: …”) trafia do metadanych — lista uczestników zasila maskowanie danych osobowych.
+wierszu), wiersze z czasem „[10:00:04] Mówca (rola): tekst” (także Markdown z Worda/pandoc:
+`**\\[10:00:04\\] Mówca:** tekst`, wypowiedzi łamane na wiele wierszy, sekcje czatu i notatek), tekst
+z wierszami „Mówca: tekst”, zwykły tekst i Markdown (akapity). Nagłówek pliku (tytuł, data, „Uczestnicy: …”,
+„Organizator: …”) trafia do metadanych — uczestnicy i mówcy zasilają maskowanie danych osobowych.
 """
 
 import re
@@ -16,9 +18,30 @@ _CUE = re.compile(rf"^({_TIME})\s+-->\s+({_TIME})")
 _VOICE = re.compile(r"^<v\s+([^>]+)>(.*?)(?:</v>)?$")
 _SPEAKER_LINE = re.compile(r"^([A-ZĄĆĘŁŃÓŚŹŻ][^:\n]{1,58}):\s+(.+)$")
 _TEAMS_HEADER = re.compile(r"^(.{2,80}?)\s{2,}(\d{1,2}:\d{2}(?::\d{2})?)\s*$")
-_PARTICIPANTS = re.compile(r"^(?:Uczestnicy|Obecni|Participants)\s*:\s*(.+)$", re.IGNORECASE)
+_PARTICIPANTS = re.compile(
+    r"^(?:Uczestnicy|Obecni|Participants|Organizator|Organizatorka|Prowadzący|Prowadząca|Organizer)\s*:\s*(.+)$",
+    re.IGNORECASE,
+)
+# „[10:00:04] Imię Nazwisko (rola): tekst” — po zdjęciu znaczników Markdown.
+_TS_SPEAKER = re.compile(rf"^\[?({_TIME})\]?\s+([^:\[\]]{{1,80}}?)\s*:\s*(.*)$")
+_ROLE = re.compile(r"^(.*?)\s*\(([^)]{1,60})\)\s*$")
+_HEADER_KEY = re.compile(r"^[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż ]{2,30}:")
+_HEADING = re.compile(r"^#{1,6}\s+(.*)$")
+_RULE = re.compile(r"^(?:-{3,}|\*{3,}|_{3,})$")
+_BULLET = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
+_MD_ESCAPE = re.compile(r"\\([\\`*_{}\[\]()#+\-.!|\"'<>~])")
 _DATE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 _MAX_FRAGMENT = 4000
+# Formaty rozpoznawane wypowiedziami (mówca i zwykle czas) — pozostałe to tekst dzielony na akapity.
+TRANSCRIPT_FORMATS = ("vtt", "srt", "teams", "timestamped", "speaker_lines")
+FORMAT_LABEL_PL = {
+    "vtt": "Napisy WebVTT",
+    "srt": "Napisy SRT",
+    "teams": "Eksport transkryptu z Teams",
+    "timestamped": "Wypowiedzi z czasem („[10:00:04] Osoba: tekst”)",
+    "speaker_lines": "Wypowiedzi „Osoba: tekst”",
+    "paragraphs": "Zwykły tekst (akapity)",
+}
 
 
 @dataclass
@@ -60,6 +83,18 @@ def clock(ms: int | None) -> str:
     return f"{s // 3600:02d}:{s % 3600 // 60:02d}:{s % 60:02d}"
 
 
+def unmarkdown(content: str) -> str:
+    """Zdejmuje znaczniki Markdown, które psują rozpoznanie wypowiedzi: ucieczki pandoc (`\\[`), twarde łamania
+    wiersza (`\\` na końcu), pogrubienie i kursywę (`**`, `__`). Treść słów zostaje bez zmian."""
+    out = []
+    for line in content.splitlines():
+        line = re.sub(r"\\\s*$", "", line)
+        line = _MD_ESCAPE.sub(r"\1", line)
+        line = line.replace("**", "").replace("__", "")
+        out.append(line)
+    return "\n".join(out)
+
+
 def detect_format(filename: str | None, content: str) -> str:
     name = (filename or "").lower()
     if name.endswith(".vtt") or content.lstrip().startswith("WEBVTT"):
@@ -67,6 +102,8 @@ def detect_format(filename: str | None, content: str) -> str:
     if name.endswith(".srt") or re.search(r"^\d+\s*\n" + _TIME + r"\s+-->", content, re.MULTILINE):
         return "srt"
     lines = [ln.rstrip() for ln in content.splitlines() if ln.strip()]
+    if sum(1 for ln in lines if _TS_SPEAKER.match(ln.strip())) >= 2:
+        return "timestamped"
     if sum(1 for ln in lines if _TEAMS_HEADER.match(ln)) >= 2:
         return "teams"
     if lines and sum(1 for ln in lines if _SPEAKER_LINE.match(ln.strip())) >= max(2, len(lines) // 3):
@@ -76,11 +113,19 @@ def detect_format(filename: str | None, content: str) -> str:
 
 def _header_meta(lines: list[str]) -> dict:
     meta: dict = {}
-    for line in lines:
-        line = line.strip()
+    # Wpis „Klucz: wartość” bywa złamany na kilka wierszy (eksport z Worda) — sklejamy go przed rozpoznaniem.
+    entries: list[str] = []
+    for raw in lines:
+        line = unmarkdown(raw).strip().lstrip("#").strip()
+        if entries and line and not _HEADER_KEY.match(line):
+            entries[-1] = f"{entries[-1]} {line}"
+        elif line:
+            entries.append(line)
+    for line in entries:
         if m := _PARTICIPANTS.match(line):
             names = [p.strip() for p in re.split(r",|;", re.sub(r"\([^)]*\)", "", m.group(1)))]
-            meta["participants"] = [n for n in names if n]
+            known = meta.setdefault("participants", [])
+            known.extend(n for n in names if n and n not in known)
         if "date" not in meta and (d := _DATE.search(line)):
             meta["date"] = d.group(1)
     return meta
@@ -154,6 +199,50 @@ def _speaker_lines(content: str) -> tuple[list[Fragment], list[str]]:
     return fragments, header
 
 
+def _timestamped(content: str) -> tuple[list[Fragment], list[str], dict[str, str]]:
+    """Wypowiedzi z czasem; wiersz bez czasu dokleja się do bieżącej wypowiedzi. Nagłówki sekcji (`## Czat`,
+    `# Notatki`) i linie poziome kończą wypowiedź; tekst sekcji bez mówcy to osobny fragment z nazwą sekcji."""
+    fragments: list[Fragment] = []
+    header: list[str] = []
+    roles: dict[str, str] = {}
+    current: Fragment | None = None
+    section: str | None = None
+    for raw in content.splitlines():
+        line = raw.strip()
+        if not line:
+            if current is not None and current.speaker is None:
+                current = None  # akapit sekcji kończy pusty wiersz; wypowiedź trwa do następnego mówcy
+            continue
+        if h := _HEADING.match(line):
+            section, current = h.group(1).strip(), None
+            if not fragments:
+                header.append(line)
+            continue
+        if _RULE.match(line):
+            current = None
+            continue
+        if m := _TS_SPEAKER.match(line):
+            speaker, role = m.group(2).strip(), None
+            if r := _ROLE.match(speaker):
+                speaker, role = r.group(1).strip(), r.group(2).strip()
+                roles.setdefault(speaker, role)
+            prefix = "[czat] " if section and re.search(r"czat|chat", section, re.IGNORECASE) else ""
+            current = Fragment(len(fragments) + 1, prefix + m.group(3).strip(), speaker, to_ms(m.group(1)))
+            fragments.append(current)
+        elif current is not None:
+            sep = "\n" if _BULLET.match(line) else " "
+            current.text = f"{current.text}{sep}{line}".strip()
+        elif not fragments:
+            header.append(line)
+        else:
+            current = Fragment(len(fragments) + 1, (f"[{section}] " if section else "") + line)
+            fragments.append(current)
+    kept = [f for f in fragments if f.text.strip()]
+    for i, f in enumerate(kept, 1):
+        f.seq = i
+    return kept, header, roles
+
+
 def _paragraphs(content: str) -> list[Fragment]:
     blocks = [b.strip() for b in re.split(r"\n\s*\n", content) if b.strip()]
     fragments = []
@@ -169,9 +258,22 @@ def parse(filename: str | None, content: str) -> Parsed:
     content = content.replace("\r\n", "\n").replace("﻿", "")
     if not content.strip():
         raise ParseError("Plik jest pusty — nie ma czego podzielić na fragmenty.")
+    if re.search(r"\*\*|\\\[|\\$", content, re.MULTILINE) and not content.lstrip().startswith("WEBVTT"):
+        plain = unmarkdown(content)
+        if detect_format(None, plain) == "timestamped":
+            content = plain
     fmt = detect_format(filename, content)
     header: list[str] = []
-    if fmt in ("vtt", "srt"):
+    roles: dict[str, str] = {}
+    if fmt == "timestamped":
+        fragments, header, roles = _timestamped(content)
+        # Metryczka (data, temat, uczestnicy) przydaje się modelowi — pierwszy fragment bez mówcy.
+        head_text = "\n".join(ln.lstrip("#").strip() for ln in header if ln.strip())
+        if head_text and fragments:
+            fragments.insert(0, Fragment(0, head_text))
+            for i, f in enumerate(fragments, 1):
+                f.seq = i
+    elif fmt in ("vtt", "srt"):
         fragments = _cues(content, fmt)
         head = content.split("-->", 1)[0].splitlines()[:-1]
         header = [ln for ln in head if ln.strip() and ln.strip() != "WEBVTT"]
@@ -190,4 +292,6 @@ def parse(filename: str | None, content: str) -> Parsed:
     speakers = sorted({f.speaker for f in fragments if f.speaker})
     if speakers:
         meta["speakers"] = speakers
+    if roles:
+        meta["roles"] = roles
     return Parsed(fmt, fragments, meta)

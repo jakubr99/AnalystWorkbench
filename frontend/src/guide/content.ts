@@ -49,7 +49,7 @@ export interface Module {
 }
 
 export const MODULES: Module[] = [
-  { id: "tablica", name: "Proces (tablica)", state: "działa", img: "tablica", text: "Storki ułożone wg kroków procesu, sprintów lub osi czasu, ze statusem, właścicielem i sygnałami jakości. Przepływ statusów storki ma kontrolę Definition of Ready — zatwierdzenie jest zablokowane, dopóki storka nie spełnia warunków, a przekazanie do weryfikacji wymaga zgodności z szablonem (ADR-22). „Dodaj user story” i „Edytuj” prowadzą do kreatora." },
+  { id: "tablica", name: "Proces (tablica)", state: "działa", img: "tablica", text: "Storki ułożone wg kroków procesu, sprintów lub osi czasu, ze statusem, właścicielem i sygnałami jakości. Przepływ statusów storki ma kontrolę Definition of Ready — zatwierdzenie jest zablokowane, dopóki storka nie spełnia warunków, a przekazanie do weryfikacji wymaga zgodności z szablonem (ADR-23). „Dodaj user story” i „Edytuj” prowadzą do kreatora." },
   { id: "kreator", name: "Kreator storki", state: "działa", text: "Osobna strona do tworzenia i edycji storki: duży edytor treści i kryteriów akceptacji, wybór szablonu, kroku i właściciela. Szkic zapisuje się w przeglądarce, więc odświeżenie strony nie gubi pracy. Wpisanie „#” wstawia odwołanie do reguły, pojęcia lub storki. Z odpowiedzi na pytanie do biznesu można utworzyć storkę albo dopisać kryterium." },
   { id: "szablony", name: "Szablony storek", state: "działa", text: "Szablony przestrzeni (np. formularz, integracja, raport): szkielet treści z polami do uzupełnienia, wymagane sekcje, minimalna liczba kryteriów, scenariusz negatywny, minimalna długość treści. Zarządza nimi lider zespołu. Storki z brakami nie da się przekazać do weryfikacji ani zatwierdzić." },
   { id: "podpowiedzi", name: "Podpowiedzi i gotowość storki", state: "działa (bez AI)", text: "Panel obok edytora liczony skryptem na bieżąco: lista gotowości (ta sama, która blokuje przepływ), słowa niejednoznaczne, brak scenariusza negatywnego, „ten warunek wygląda jak R-01 — powiąż” z ostrzeżeniem o różnych wartościach, pojęcia ze słownika, podobne storki i otwarte pytania z kroku." },
@@ -57,7 +57,7 @@ export const MODULES: Module[] = [
   { id: "mapa", name: "Mapa powiązań", state: "działa", img: "mapa", text: "Graf zależności w storce i w projekcie. Relacja jest skierowana: źródło zależy od celu. Służy do analizy wpływu zmiany." },
   { id: "aktualnosc", name: "Do aktualizacji", state: "działa", text: "Gdy zmienia się treść celu relacji, relacja staje się podejrzana, a storka-źródło trafia na listę „Do aktualizacji”, z widokiem „było → jest”. Człowiek potwierdza aktualność albo poprawia storkę." },
   { id: "pytania", name: "Pytania do biznesu", state: "działa", img: "pytania", text: "Pytania przy storce: adresaci ze słownika, statusy, wątek odpowiedzi, widok zbiorczy. Otwarte pytania blokują gotowość storki." },
-  { id: "zrodla", name: "Źródła", state: "działa (AI w trybie symulacji)", img: "zrodla", text: "Transkrypty spotkań (VTT, SRT, TXT, MD) jako źródła: fragmenty z mówcą i czasem, wykrywanie duplikatów, maskowanie danych osobowych przed modelem z podglądem „Jak widzi model”." },
+  { id: "zrodla", name: "Źródła", state: "działa (AI w trybie symulacji)", img: "zrodla", text: "Transkrypty spotkań (VTT, SRT, TXT, MD) jako źródła: fragmenty z mówcą i czasem, wykrywanie duplikatów, maskowanie danych osobowych przed modelem z podglądem „Jak widzi model”. Przed importem (plik i wklejony tekst) aplikacja pokazuje podgląd: rozpoznany format, mówców, osoby do zamaskowania i ostrzeżenia — import jest możliwy mimo ostrzeżeń. Rozpoznaje też transkrypty z Worda w Markdown („[10:00:04] Imię Nazwisko (rola): tekst”, czat, notatki), a osoby, których skrypt nie wykrył, analityk dopisuje do maskowania ręcznie (ADR-22)." },
   { id: "propozycje", name: "Propozycje", state: "działa (AI w trybie symulacji)", img: "propozycje", text: "Skrzynka propozycji z ekstrakcji: nowe elementy, możliwe aktualizacje (z różnicami) i pytania do biznesu. Akceptacja, poprawa lub odrzucenie z powodem; decyzje zbiorcze. Akceptacja tworzy storkę lub nową wersję zwykłym modelem, więc aktualność liczy się jak zawsze." },
   { id: "pochodzenie", name: "Pochodzenie w storce", state: "działa", img: "pochodzenie", text: "W panelu storki: źródło, cytaty, kto i kiedy zdecydował. W historii znacznik zmian zrobionych z propozycji AI." },
   { id: "integracje", name: "Integracje", state: "symulacja", img: "integracje", text: "Przekazanie storek do Jiry i specyfikacji do Confluence oraz odczyt (podgląd, import, „przyjmij zmiany”), a w Teams — transkrypty spotkań udostępniane przez system. Na demo to symulacja za wymiennym adapterem (ADR-21); prawdziwe API to kolejna klasa adaptera." },
@@ -90,12 +90,12 @@ export const INVARIANTS: string[] = [
   "Treść żyje w wersjach: zmiana tytułu, treści lub atrybutów tworzy nową wersję i propaguje aktualność. Zmiana statusu, kroku, właściciela, kategorii — nie.",
   "Relacja jest skierowana: źródło zależy od celu. Zmiana celu oznacza relację jako podejrzaną, a źródło trafia do „Do aktualizacji”.",
   "Każda zmiana stanu zostawia wpis w dzienniku audytu z podsumowaniem po polsku.",
-  "Statusy i przejścia są zdefiniowane w jednym miejscu; zatwierdzenie storki wymaga Definition of Ready, a przekazanie do weryfikacji i zatwierdzenie — zgodności z szablonem (ADR-22).",
+  "Statusy i przejścia są zdefiniowane w jednym miejscu; zatwierdzenie storki wymaga Definition of Ready, a przekazanie do weryfikacji i zatwierdzenie — zgodności z szablonem (ADR-23).",
   "Jedna transakcja na żądanie: serwisy robią flush, commit wykonuje warstwa sesji.",
 ];
 
 export const SECURITY: [string, string][] = [
-  ["Dane osobowe przed modelem", "Imiona i nazwiska, PESEL, telefon, e-mail, numer rachunku i dowodu są maskowane, zanim tekst trafi do dostawcy AI. Mapa zamian żyje tylko w pamięci operacji; analityk widzi dokładnie to, co zobaczy model."],
+  ["Dane osobowe przed modelem", "Imiona i nazwiska, PESEL, telefon, e-mail, numer rachunku i dowodu są maskowane, zanim tekst trafi do dostawcy AI. Mapa zamian żyje tylko w pamięci operacji; analityk widzi dokładnie to, co zobaczy model. Osoby pominięte przez skrypt (np. odmienione imiona) można dopisać ręcznie przed ekstrakcją (ADR-22)."],
   ["Człowiek w pętli", "AI nie zapisuje do modelu. Wszystko przechodzi przez skrzynkę propozycji z wymaganym cytatem; skrypt odrzuca propozycje bez prawdziwego cytatu, duplikaty i odwołania do nieistniejących elementów."],
   ["Kontrola kosztu", "Szacunek tokenów i kosztu przed uruchomieniem, potwierdzenie powyżej progu, koszt liczy kod z cennika, nie model."],
   ["Wymienny dostawca", "Interfejs AiProvider z adapterami: symulacja (domyślna, bez klucza), Anthropic API i adapter zgodny z OpenAI (np. darmowy plan Google Gemini — tylko dane fikcyjne). Demo i CI nie zależą od zewnętrznej usługi."],
@@ -127,7 +127,8 @@ export const ADRS: [string, string, string][] = [
   ["19", "Wymienny dostawca AI", "Interfejs AiProvider z adapterami (symulacja, Anthropic, zgodny z OpenAI); skille czytane z repozytorium; koszt liczy kod. Na demo Gemini Flash z darmowego planu."],
   ["20", "Operacje AI w tle", "Tabela ai_operations jako kolejka, wątek roboczy z SKIP LOCKED, bez nowej infrastruktury."],
   ["21", "Integracje przez adaptery, symulacja na demo", "Reszta aplikacji zna tylko interfejs adaptera; symulacja Jiry, Confluence i Teams pokazuje przepływ w obie strony."],
-  ["22", "Szablony storek wymuszane przed weryfikacją", "Ta sama funkcja skryptu liczy braki względem szablonu w kreatorze i blokuje przekazanie do weryfikacji oraz zatwierdzenie; szkic zapisać można zawsze."],
+  ["22", "Mówcy i maskowanie skryptem, podgląd przed importem", "Skrypt rozpoznaje typowe formaty transkryptów i maskuje dane osobowe przed modelem; analityk widzi podgląd i może dopisać osoby; brak twardej blokady."],
+  ["23", "Szablony storek wymuszane przed weryfikacją", "Ta sama funkcja skryptu liczy braki względem szablonu w kreatorze i blokuje przekazanie do weryfikacji oraz zatwierdzenie; szkic zapisać można zawsze."],
 ];
 
 export const ITERATIONS: [string, string, string][] = [
