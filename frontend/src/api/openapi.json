@@ -10487,6 +10487,22 @@
             },
             "type": "object",
             "title": "Replacements"
+          },
+          "people": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "People",
+            "default": []
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suggestions",
+            "default": []
           }
         },
         "type": "object",

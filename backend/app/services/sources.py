@@ -10,7 +10,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Process, Project, Source, SourceFragment, SourceKind, User
+from app.models import Process, Project, Proposal, Source, SourceFragment, SourceKind, User
 from app.models.enums import SOURCE_KIND_LABEL_PL
 from app.services import audit
 from app.services.masking import Masker
@@ -194,12 +194,16 @@ def create_source(
     _check_process(session, project, process_id)
     sha = hashlib.sha256(data).hexdigest()
     existing = session.scalar(select(Source).where(Source.project_id == project.id, Source.content_sha256 == sha))
-    if existing is not None:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            f"To źródło jest już w projekcie: „{existing.title}”. Otwórz je na liście źródeł.",
-        )
     parsed = _parse_or_422(filename, text)
+    if existing is not None:
+        has_proposals = session.scalar(select(Proposal.id).where(Proposal.source_id == existing.id).limit(1))
+        if has_proposals or existing.archived:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"To źródło jest już w projekcie: „{existing.title}”. Otwórz je na liście źródeł.",
+            )
+        # Ta sama treść bez propozycji: dzielimy ją ponownie aktualnym parserem (np. po dodaniu obsługi formatu).
+        return _reparse(session, existing, parsed, actor=actor)
     if kind is None:
         kind = (
             SourceKind.transcript
@@ -243,6 +247,33 @@ def create_source(
         summary=f"Dodano źródło „{source.title}” ({SOURCE_KIND_LABEL_PL[kind.value]}, "
         f"{len(parsed.fragments)} fragmentów)",
         data={"project_id": str(project.id), "kind": kind.value, "fragments": len(parsed.fragments)},
+    )
+    return source
+
+
+def _reparse(session: Session, source: Source, parsed: Parsed, *, actor: User) -> Source:
+    before = source.fragment_count
+    source.fragments.clear()
+    session.flush()
+    for f in parsed.fragments:
+        source.fragments.append(
+            SourceFragment(seq=f.seq, speaker=f.speaker, start_ms=f.start_ms, end_ms=f.end_ms, text=f.text)
+        )
+    keep = {k: v for k, v in source.meta.items() if k in ("origin_ref", "extra_people")}
+    source.meta = {**parsed.meta, "format": parsed.format, **keep}
+    source.fragment_count = len(parsed.fragments)
+    if parsed.format in TRANSCRIPT_FORMATS:
+        source.kind = SourceKind.transcript
+    session.flush()
+    audit.record(
+        session,
+        workspace_id=source.workspace_id,
+        actor=actor,
+        action="source.reparsed",
+        entity_type="source",
+        entity_id=source.id,
+        summary=f"Ponownie podzielono źródło „{source.title}” na fragmenty ({before} → {len(parsed.fragments)})",
+        data={"project_id": str(source.project_id), "format": parsed.format},
     )
     return source
 

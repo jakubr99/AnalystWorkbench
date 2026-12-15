@@ -662,6 +662,9 @@ class MaskedPreviewOut(BaseModel):
 
     fragments: list[FragmentOut]
     replacements: dict[str, int]
+    # Osoby maskowane w tym źródle i podpowiedzi: pary słów z wielkiej litery w treści, których lista nie obejmuje.
+    people: list[str] = []
+    suggestions: list[str] = []
 
 
 class SourceSampleOut(BaseModel):

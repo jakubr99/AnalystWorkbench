@@ -23,6 +23,24 @@ _HONORIFIC = re.compile(rf"\b(?:[Pp]an|[Pp]ani|[Pp]anu|[Pp]anem|[Pp]anią|[Pp]an
 _TOKEN = re.compile(r"\[(?:PESEL|NRB|DOWOD|EMAIL|TELEFON|OSOBA)-\d+\]")
 
 
+_CANDIDATE = re.compile(rf"(?<![\w\[])({_NAME_WORD}\s+{_NAME_WORD})(?![\w\]])")
+# Pary słów z wielkiej litery, które zwykle nie są osobami (początki zdań, nazwy działów i dokumentów).
+_NOT_PEOPLE = {"Dzień", "Dobry", "Dobra", "Tak", "Nie", "Jasne", "Czyli", "Data", "Godzina", "Temat", "Typ"}
+
+
+def name_suggestions(texts: list[str], known: list[str], limit: int = 12) -> list[str]:
+    """Podpowiedzi do ręcznego maskowania: „Imię Nazwisko” w treści, którego nie ma na liście osób (skrypt, bez AI)."""
+    known_words = {w for name in known for w in name.split()}
+    counts: dict[str, int] = {}
+    for text in texts:
+        for m in _CANDIDATE.finditer(text or ""):
+            words = m.group(1).split()
+            if words[0] in _NOT_PEOPLE or words[1] in _NOT_PEOPLE or set(words) <= known_words:
+                continue
+            counts[m.group(1)] = counts.get(m.group(1), 0) + 1
+    return [n for n, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))][:limit]
+
+
 def pesel_checksum_ok(value: str) -> bool:
     weights = (1, 3, 7, 9, 1, 3, 7, 9, 1, 3)
     digits = [int(c) for c in value]
