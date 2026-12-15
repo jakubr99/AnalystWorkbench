@@ -55,6 +55,7 @@ Zmienne środowiskowe z prefiksem `AWB_` (lub plik `.env`):
 | `AWB_AI_MODEL` | — | Jeden model dla wszystkich poziomów (nadpisuje `AWB_AI_MODEL_*`) |
 | `AWB_AI_JSON_MODE` | `json_schema` | Adapter `openai`: `json_schema` (structured outputs) albo `json_object` (schemat w prompcie — dla dostawców bez obsługi schematu) |
 | `AWB_AI_REASONING_EFFORT` | puste | Adapter `openai`: głębokość rozumowania (`none`, `minimal`, `low`, `medium`, `high`); dla Gemini Flash zalecane `low` — krótsza odpowiedź |
+| `AWB_AI_FALLBACK_MODEL` | puste | Adapter `openai`: model zapasowy, gdy główny jest przeciążony (500/503) lub ma wyczerpany limit (429) także po ponowieniach |
 | `AWB_AI_FREE_PLAN` | `false` | Darmowy plan: koszt 0 i brak potwierdzania kosztu przed uruchomieniem |
 | `AWB_AI_RETRIES`, `AWB_AI_RETRY_MAX_WAIT_S` | `2`, `60` | Ponowienia przy 429/5xx (czekanie wg `Retry-After`/`retryDelay`, nie dłużej niż limit); dzienny limit dostawcy → od razu błąd po polsku |
 | `AWB_AI_MODEL_SMALL` / `_MEDIUM` / `_LARGE` | `claude-haiku-5-5` / `claude-sonnet-5-5` / `claude-opus-5-5` | Modele per poziom operacji; `AWB_AI_EFFORT` — głębokość rozumowania |
@@ -68,8 +69,9 @@ Zmienne środowiskowe z prefiksem `AWB_` (lub plik `.env`):
 1. W Google AI Studio utwórz klucz API (bez karty płatniczej).
 2. Ustaw: `AWB_AI_PROVIDER=openai`, `AWB_AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/`, `AWB_AI_API_KEY=<klucz>`, `AWB_AI_MODEL=<aktualny model z rodziny Flash>`, `AWB_AI_FREE_PLAN=true`.
 3. Zalecane: `AWB_AI_REASONING_EFFORT=low` (bez tego model długo „myśli” i ekstrakcja trwa kilka minut).
-4. Gdy dostawca odrzuca schemat: `AWB_AI_JSON_MODE=json_object`.
-5. Przebieg operacji widać w logach aplikacji (Render → Logs): `Operacja AI … start`, `Dostawca AI: odpowiedź … po … ms`, a przy błędzie — komunikat i kod HTTP.
+4. Zalecane: `AWB_AI_FALLBACK_MODEL=<lżejszy model, np. z rodziny Flash-Lite>` — najnowsze modele w darmowym planie bywają przeciążone (503); wtedy po ponowieniach (15 s, 30 s) aplikacja próbuje modelu zapasowego. Limity dzienne Gemini są liczone osobno dla każdego modelu.
+5. Gdy dostawca odrzuca schemat: `AWB_AI_JSON_MODE=json_object`.
+6. Przebieg operacji widać w logach aplikacji (Render → Logs): `Operacja AI … start`, `Dostawca AI: odpowiedź … po … ms`, a przy błędzie — komunikat i kod HTTP.
 4. Stopka pokaże „AI: API zgodne z OpenAI · <model> (darmowy plan)”.
 
 Uwaga: w darmowym planie Google może wykorzystywać treści do ulepszania produktów — **tylko dane fikcyjne**; w banku wyłącznie płatny endpoint w UE z umową wykluczającą trenowanie. Limity i nazwy modeli zmieniają się bez zapowiedzi (dlatego model jest w konfiguracji). Uzasadnienie wyboru: ADR-19 w `docs/analyst-workbench.md`.

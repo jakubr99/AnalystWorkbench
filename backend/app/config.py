@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     # Adapter zgodny z OpenAI: głębokość rozumowania modelu (`reasoning_effort`). Puste = domyślna dostawcy.
     # Dla Gemini z rodziny Flash zalecane "low" — krótszy czas odpowiedzi i mniej tokenów „myślenia”.
     ai_reasoning_effort: Literal["none", "minimal", "low", "medium", "high"] | None = None
+    # Adapter zgodny z OpenAI: model zapasowy, gdy główny jest przeciążony (503/500) albo ma wyczerpany limit
+    # minutowy (429) także po ponowieniach — np. lżejszy model z tej samej rodziny. Puste = bez zapasowego.
+    ai_fallback_model: str | None = None
     # Darmowy plan dostawcy: koszt operacji 0 i bez potwierdzania kosztu przed uruchomieniem.
     ai_free_plan: bool = False
     # Limit zapytań (429) i chwilowa niedostępność (5xx): ile ponowień i najdłuższe czekanie na jedno (sekundy).

@@ -27,6 +27,8 @@ from app.schemas import (
     ExtractionEstimateOut,
     FragmentOut,
     MaskedPreviewOut,
+    MaskPeopleIn,
+    SourceAnalysisOut,
     SourceDetailOut,
     SourceOut,
     SourceTextIn,
@@ -132,6 +134,39 @@ def add_text_source(project_id: uuid.UUID, body: SourceTextIn, session: SessionD
         kind=body.kind,
         process_id=body.process_id,
     )
+    return _out(session, [source])[0]
+
+
+@router.post(
+    "/projects/{project_id}/sources/analyze",
+    response_model=SourceAnalysisOut,
+    summary="Podgląd pliku przed importem: format, fragmenty, mówcy, maskowanie (bez zapisu)",
+)
+def analyze_file(project_id: uuid.UUID, session: SessionDep, user: UserDep, file: Annotated[UploadFile, File()]):
+    load_project(session, user, project_id, Role.analyst)
+    return svc.analyze(file.file.read(svc.MAX_BYTES + 1), file.filename)
+
+
+@router.post(
+    "/projects/{project_id}/sources/analyze-text",
+    response_model=SourceAnalysisOut,
+    summary="Podgląd wklejonego tekstu przed importem (bez zapisu)",
+)
+def analyze_text(project_id: uuid.UUID, body: SourceTextIn, session: SessionDep, user: UserDep):
+    load_project(session, user, project_id, Role.analyst)
+    return svc.analyze(body.text.encode("utf-8"), None)
+
+
+@router.put(
+    "/sources/{source_id}/mask-people",
+    response_model=SourceOut,
+    summary="Osoby dopisane ręcznie do maskowania przed ekstrakcją",
+)
+def set_mask_people(source_id: uuid.UUID, body: MaskPeopleIn, session: SessionDep, user: UserDep):
+    source = load_source(session, user, source_id, Role.analyst)
+    if source.archived:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Źródło jest wycofane — nie można go zmieniać.")
+    svc.set_extra_people(session, source, body.people, actor=user)
     return _out(session, [source])[0]
 
 

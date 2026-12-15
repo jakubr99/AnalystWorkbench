@@ -86,6 +86,16 @@ class OpenAiCompatProvider:
                 base_url=base_url, timeout=self.settings.ai_timeout_s, transport=self.transport
             ) as client:
                 resp = self._post_with_retries(client, body)
+                fallback = self.settings.ai_fallback_model
+                if _worth_fallback(resp) and fallback and fallback != body["model"]:
+                    log.warning(
+                        "Dostawca AI: model %s niedostępny (HTTP %s) — próba z modelem zapasowym %s",
+                        body["model"],
+                        resp.status_code,
+                        fallback,
+                    )
+                    body = {**body, "model": fallback}
+                    resp = self._post_with_retries(client, body)
         except httpx.TimeoutException as exc:
             raise AiError("Model nie odpowiedział w wyznaczonym czasie — spróbuj ponownie później.") from exc
         except httpx.HTTPError as exc:
@@ -120,7 +130,11 @@ class OpenAiCompatProvider:
         cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
         usage = AiUsage(
             input_tokens=max(0, (u.get("prompt_tokens") or 0) - cached),
-            output_tokens=u.get("completion_tokens") or 0,
+            # Tokeny rozumowania: OpenAI wlicza je do completion_tokens, Gemini tylko do total_tokens — bierzemy większą
+            # wartość, żeby zużycie zgadzało się z panelem dostawcy.
+            output_tokens=max(
+                u.get("completion_tokens") or 0, (u.get("total_tokens") or 0) - (u.get("prompt_tokens") or 0)
+            ),
             cache_read_tokens=cached,
         )
         return AiResponse(
@@ -167,8 +181,14 @@ def _parse_json(text: str) -> dict | None:
     return content if isinstance(content, dict) else None
 
 
+def _worth_fallback(resp: httpx.Response) -> bool:
+    """Przeciążenie albo limit modelu (nie błąd klucza czy zapytania) — inny model może odpowiedzieć."""
+    return resp.status_code in RETRY_STATUSES
+
+
 def _retry_after(resp: httpx.Response, attempt: int) -> float:
-    """Czas czekania: nagłówek `Retry-After` albo `retryDelay` w treści błędu Gemini, inaczej 5 s, 10 s, 20 s…"""
+    """Czas czekania: nagłówek `Retry-After` albo `retryDelay` w treści błędu Gemini, inaczej przy limicie
+    zapytań 5 s, 10 s, 20 s…, a przy przeciążeniu (5xx) dłużej: 15 s, 30 s, 60 s…"""
     header = resp.headers.get("retry-after")
     if header:
         try:
@@ -178,7 +198,7 @@ def _retry_after(resp: httpx.Response, attempt: int) -> float:
     match = re.search(r'"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"', resp.text)
     if match:
         return float(match.group(1))
-    return 5.0 * 2**attempt
+    return (15.0 if resp.status_code >= 500 else 5.0) * 2**attempt
 
 
 def _daily_quota(resp: httpx.Response) -> bool:
@@ -224,5 +244,8 @@ def _http_error(resp: httpx.Response) -> str:
     if code == 400:
         return "Dostawca AI odrzucił zapytanie (400)" + (f": {detail[:300]}" if detail else ".")
     if code >= 500:
-        return f"Dostawca AI jest chwilowo niedostępny ({code}) — spróbuj ponownie później."
+        return (
+            f"Model u dostawcy AI jest chwilowo przeciążony ({code}) — spróbuj ponownie za kilka minut "
+            "albo wybierz inny model (AWB_AI_MODEL lub zapasowy AWB_AI_FALLBACK_MODEL)."
+        )
     return f"Nieoczekiwana odpowiedź dostawcy AI ({code})."

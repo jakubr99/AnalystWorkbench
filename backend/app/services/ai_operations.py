@@ -6,7 +6,9 @@ Wykonuje go wątek roboczy (`app/ai/worker.py`) we własnej sesji — to nie jes
 transakcja na żądanie” go nie dotyczy. Testy wołają `run_next_operation(session)` bezpośrednio.
 """
 
+import json
 import logging
+import statistics
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -58,25 +60,70 @@ def prepare_extraction(session: Session, source: Source) -> tuple[Prepared, obje
         max_tokens=settings.ai_max_output_tokens,
         meta={"content_sha256": source.content_sha256, "fragments": {seq: text for seq, _, _, text in rows}},
     )
-    prepared = Prepared(
-        request, {seq: text for seq, _, _, text in rows}, estimate_tokens(request.system + request.user)
-    )
+    # Szacunek liczy cały prompt: instrukcje skilla, schemat wyniku (dostawca też go liczy) i treść z kontekstem.
+    prompt = request.system + request.user + json.dumps(request.output_schema, ensure_ascii=False)
+    prepared = Prepared(request, {seq: text for seq, _, _, text in rows}, estimate_tokens(prompt))
     return prepared, masker, ctx
 
 
+CALIBRATION_WINDOW = 20
+
+
+def _calibration(session: Session, model: str | None) -> tuple[list[float], list[int]]:
+    """Historia zakończonych operacji modelu: stosunek rzeczywistych tokenów wejścia do szacunku i tokeny wyjścia."""
+    if not model:
+        return [], []
+    ops = session.scalars(
+        select(AiOperation)
+        .where(
+            AiOperation.model == model,
+            AiOperation.status == AiOperationStatus.succeeded,
+            AiOperation.input_tokens > 0,
+            AiOperation.estimated_input_tokens > 0,
+        )
+        .order_by(AiOperation.finished_at.desc())
+        .limit(CALIBRATION_WINDOW)
+    ).all()
+    ratios = [(op.input_tokens + (op.cache_read_tokens or 0)) / op.estimated_input_tokens for op in ops]
+    return ratios, [op.output_tokens or 0 for op in ops]
+
+
 def estimate(session: Session, source: Source) -> dict:
+    """Szacunek przed uruchomieniem. Bez historii: znaki ÷ 4 i typowe wyjście; z historią tego modelu — korekta
+    o medianę stosunku rzeczywistość/szacunek i zakres wyjścia z poprzednich operacji (z rozumowaniem)."""
     settings = get_settings()
     provider = get_provider_safe()
     prepared, _, _ = prepare_extraction(session, source)
-    tokens = prepared.estimated_tokens
+    base = prepared.estimated_tokens
     model = provider.model_for("large") if provider else None
+    simulated = settings.ai_provider == "simulated"
+    ratios, outputs = ([], []) if simulated else _calibration(session, model)
+    if ratios:
+        ratio = statistics.median(ratios)
+        tokens = round(base * ratio)
+        input_range = (round(base * min(ratios)), round(base * max(ratios)))
+        out = round(statistics.median(outputs))
+        output_range = (min(outputs), max(outputs))
+    else:
+        tokens = base
+        input_range = (round(base * 0.8), round(base * 1.5))  # polski tekst bywa „droższy” niż 4 znaki na token
+        out = EXPECTED_OUTPUT_TOKENS
+        output_range = (EXPECTED_OUTPUT_TOKENS // 2, settings.ai_max_output_tokens)
     cost = None
-    if settings.ai_provider == "simulated":
+    if simulated:
         cost = 0.0
     elif model:
-        cost = cost_of(model, AiUsage(input_tokens=tokens, output_tokens=EXPECTED_OUTPUT_TOKENS))
+        cost = cost_of(model, AiUsage(input_tokens=tokens, output_tokens=out))
+    # Jedno zapytanie; drugie, gdy wynik nie przejdzie walidacji schematu (jedno ponowienie w potoku).
+    requests = (0, 0) if simulated else (1, 2)
     return {
         "estimated_input_tokens": tokens,
+        "input_tokens_range": input_range,
+        "estimated_output_tokens": out,
+        "output_tokens_range": output_range,
+        "requests_range": requests,
+        "calibrated_from": len(ratios),
+        "base_input_tokens": base,
         "estimated_cost": cost,
         "provider": settings.ai_provider,
         "model": model,
@@ -128,7 +175,7 @@ def enqueue_extraction(session: Session, source: Source, *, actor: User, confirm
         requested_by=actor.id,
         source_id=source.id,
         skill=EXTRACT_SKILL,
-        estimated_input_tokens=info["estimated_input_tokens"],
+        estimated_input_tokens=info["base_input_tokens"],  # szacunek bez korekty — podstawa kalibracji
         provider=info["provider"],
         model=info["model"],
     )
@@ -304,14 +351,17 @@ def run_next_operation(session: Session) -> AiOperation | None:
 
 
 def fail_stale(session: Session) -> int:
-    """Operacje „w toku” porzucone przez restart aplikacji (np. uśpienie usługi na Renderze) → „błąd”."""
-    s = get_settings()
-    # Najdłuższy uczciwy czas operacji: dwa wywołania modelu (z ponowieniem po złym JSON), każde z ponowieniami
-    # przy limicie zapytań; dłużej „w toku” = operacja porzucona (restart aplikacji).
-    per_call = (s.ai_retries + 1) * s.ai_timeout_s + s.ai_retries * s.ai_retry_max_wait_s
-    limit = utcnow() - timedelta(seconds=2 * per_call)
+    """Operacje „w toku” porzucone przez restart aplikacji (np. nowe wdrożenie na Renderze) → „błąd”.
+
+    Żywa operacja trzyma blokadę swojego wiersza przez cały potok (transakcja wątku roboczego), więc `SKIP LOCKED`
+    pomija ją bez względu na to, jak długo czeka na model. Wiersz bez blokady w stanie „w toku” nie ma już
+    wykonawcy — oznaczamy go od razu. Krótki margines chroni chwilę między pobraniem zadania a startem potoku.
+    """
+    limit = utcnow() - timedelta(seconds=30)
     stale = session.scalars(
-        select(AiOperation).where(AiOperation.status == AiOperationStatus.running, AiOperation.started_at < limit)
+        select(AiOperation)
+        .where(AiOperation.status == AiOperationStatus.running, AiOperation.started_at < limit)
+        .with_for_update(skip_locked=True)
     ).all()
     for op in stale:
         _fail(session, op, "Operacja została przerwana (np. restart aplikacji) — uruchom ekstrakcję ponownie.")

@@ -79,6 +79,8 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Źródło | `Source`, `SourceKind` (transcript, document, note), trasa `zrodla` | Źródła; transkrypt, dokument, notatka |
 | Fragment źródła | `SourceFragment` (`speaker`, `start_ms`, `text`) | fragment, wypowiedź z mówcą i czasem |
 | Maskowanie danych osobowych | `services/masking.py`, znaczniki `[OSOBA-n]`, `[PESEL-n]`, `[TELEFON-n]`, `[EMAIL-n]`, `[NRB-n]`, `[DOWOD-n]` | „Jak widzi model” (podgląd), „Oryginał” |
+| Podgląd przed importem | `services/sources.analyze`, `POST …/sources/analyze` (ADR-22) | w „Dodaj źródło”: rozpoznany format, mówcy, osoby do zamaskowania, ostrzeżenia |
+| Dodatkowe osoby do zamaskowania | `Source.meta.extra_people`, `PUT /sources/{id}/mask-people` | pole w „Jak widzi model” |
 | Operacja AI | `AiOperation`, `AiOperationStatus`, `/ai-operations` | ekstrakcja ze źródła: w kolejce / w toku / zakończona / błąd; tokeny i koszt |
 | Dostawca AI | `AiProvider`, `AWB_AI_PROVIDER` (simulated, anthropic, openai) | stopka „AI: tryb symulacji”, „AI: API zgodne z OpenAI · <model> (darmowy plan)” |
 | Tryb symulacji AI | `providers/simulated.py`, `ai/recordings/` | „AI: tryb symulacji” (nagrania i heurystyka, bez klucza) |
