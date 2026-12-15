@@ -4,6 +4,7 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 
 ## Niewydane
 
+- **Przewodnik** (`/przewodnik`, link „Przewodnik” w stopce obok Dokumentacji API): interaktywna dokumentacja biznesowa — po co AWB, role i uprawnienia z przełącznikiem roli, moduły krok po kroku, scenariusze do przeklikania z odhaczaniem kroków i przejściem do demo jako dana rola, przewodnik prowadzącego (tryb prowadzącego), słownik i status prac. Treść w `frontend/src/guide/content.ts`. Bez zmian w backendzie; scenariusz „Od transkryptu do propozycji” odpowiada zakładkom Źródła i Propozycje z 0.9.0. Wersję i wpis podniesiemy przy zamknięciu iteracji.
 - **Porównanie „Wymagają uwagi”:** treść stron z Confluence jest pokazywana jako formatowany dokument (tabele, nagłówki, listy, pogrubienia, linki), a zmienione słowa są podświetlone wewnątrz tej struktury. Serwer zwraca w `diff` dodatkowo oczyszczony HTML (`awb_html`, `remote_html`).
 
 ## 0.9.0 — iteracja 8 (storki z transkryptów)
