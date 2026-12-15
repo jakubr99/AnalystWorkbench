@@ -1429,6 +1429,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workspaces/{workspace_id}/story-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_v1_workspaces__workspace_id__story_templates_get"];
+        put?: never;
+        /** Nowy szablon storki (lider zespołu) */
+        post: operations["create_template_api_v1_workspaces__workspace_id__story_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/story-templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Template */
+        get: operations["get_template_api_v1_story_templates__template_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Zmiana lub wycofanie szablonu storki (lider zespołu) */
+        patch: operations["update_template_api_v1_story_templates__template_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/story-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sprawdzenie szkicu storki na żywo: szablon, jakość, podpowiedzi z biblioteki (bez zapisu) */
+        post: operations["check_story_api_v1_projects__project_id__story_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1789,6 +1842,22 @@ export interface components {
             process_id?: string | null;
             kind?: components["schemas"]["SourceKind"] | null;
         };
+        /** CheckItemOut */
+        CheckItemOut: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Ok */
+            ok: boolean;
+            /** Problem */
+            problem: string;
+            /**
+             * Gate
+             * @enum {string}
+             */
+            gate: "review" | "approval";
+        };
         /** CitationOut */
         CitationOut: {
             /** Fragment Id */
@@ -2090,6 +2159,17 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HintOut */
+        HintOut: {
+            /** Code */
+            code: string;
+            /** Severity */
+            severity: string;
+            /** Message */
+            message: string;
+            /** Quote */
+            quote?: string | null;
+        };
         /** ImpactItem */
         ImpactItem: {
             artifact: components["schemas"]["ArtifactSummary"];
@@ -2185,6 +2265,25 @@ export interface components {
          * @enum {string}
          */
         LinkDirection: "outbound" | "inbound";
+        /** LinkSuggestionOut */
+        LinkSuggestionOut: {
+            artifact: components["schemas"]["ArtifactSummary"];
+            relation_type: components["schemas"]["RelationType"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "library_match" | "mention" | "reference" | "template";
+            /** Reason */
+            reason: string;
+            /** Quote */
+            quote?: string | null;
+            /**
+             * Value Conflict
+             * @default []
+             */
+            value_conflict: string[];
+        };
         /**
          * MaskedPreviewOut
          * @description Fragmenty tak, jak zobaczy je model (po maskowaniu danych osobowych), i liczba zamian wg rodzaju.
@@ -2870,6 +2969,12 @@ export interface components {
          * @enum {string}
          */
         Role: "viewer" | "contributor" | "analyst" | "owner";
+        /** SimilarStoryOut */
+        SimilarStoryOut: {
+            artifact: components["schemas"]["ArtifactSummary"];
+            /** Score */
+            score: number;
+        };
         /** SimulationOutage */
         SimulationOutage: {
             /** Enabled */
@@ -3036,6 +3141,20 @@ export interface components {
             /** Position */
             position: number;
         };
+        /** StepQuestionOut */
+        StepQuestionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Text */
+            text: string;
+            status: components["schemas"]["QuestionStatus"];
+            story: components["schemas"]["ArtifactSummary"];
+        };
         /** StepUpdate */
         StepUpdate: {
             /** Code */
@@ -3044,6 +3163,168 @@ export interface components {
             name?: string | null;
             /** Position */
             position?: number | null;
+        };
+        /**
+         * StoryCheckIn
+         * @description Szkic storki do sprawdzenia na żywo — nic nie jest zapisywane.
+         */
+        StoryCheckIn: {
+            /** Artifact Id */
+            artifact_id?: string | null;
+            /** Template Id */
+            template_id?: string | null;
+            /** Step Id */
+            step_id?: string | null;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Body */
+            body?: string | null;
+            /**
+             * Acceptance Criteria
+             * @default []
+             */
+            acceptance_criteria: string[];
+        };
+        /** StoryCheckOut */
+        StoryCheckOut: {
+            /** Template Id */
+            template_id: string | null;
+            /** Template Name */
+            template_name: string | null;
+            /** Ready For Review */
+            ready_for_review: boolean;
+            /** Checklist */
+            checklist: components["schemas"]["CheckItemOut"][];
+            /** Hints */
+            hints: components["schemas"]["HintOut"][];
+            /** Links */
+            links: components["schemas"]["LinkSuggestionOut"][];
+            /** Similar */
+            similar: components["schemas"]["SimilarStoryOut"][];
+            /** Questions */
+            questions: components["schemas"]["StepQuestionOut"][];
+        };
+        /** StoryTemplateCreate */
+        StoryTemplateCreate: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
+            /** Body */
+            body?: string | null;
+            /**
+             * Required Sections
+             * @default []
+             */
+            required_sections: string[];
+            /**
+             * Criteria
+             * @default []
+             */
+            criteria: string[];
+            /**
+             * Min Criteria
+             * @default 1
+             */
+            min_criteria: number;
+            /**
+             * Require Negative
+             * @default true
+             */
+            require_negative: boolean;
+            /**
+             * Require Story Form
+             * @default true
+             */
+            require_story_form: boolean;
+            /**
+             * Min Body Words
+             * @default 0
+             */
+            min_body_words: number;
+            /**
+             * Suggested Links
+             * @default []
+             */
+            suggested_links: string[];
+        };
+        /** StoryTemplateOut */
+        StoryTemplateOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Workspace Id
+             * Format: uuid
+             */
+            workspace_id: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string | null;
+            /** Body */
+            body: string | null;
+            /** Required Sections */
+            required_sections: string[];
+            /** Criteria */
+            criteria: string[];
+            /** Min Criteria */
+            min_criteria: number;
+            /** Require Negative */
+            require_negative: boolean;
+            /** Require Story Form */
+            require_story_form: boolean;
+            /** Min Body Words */
+            min_body_words: number;
+            /** Suggested Links */
+            suggested_links: string[];
+            /** Archived */
+            archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Used By
+             * @default 0
+             */
+            used_by: number;
+        };
+        /** StoryTemplateUpdate */
+        StoryTemplateUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Body */
+            body?: string | null;
+            /** Required Sections */
+            required_sections?: string[] | null;
+            /** Criteria */
+            criteria?: string[] | null;
+            /** Min Criteria */
+            min_criteria?: number | null;
+            /** Require Negative */
+            require_negative?: boolean | null;
+            /** Require Story Form */
+            require_story_form?: boolean | null;
+            /** Min Body Words */
+            min_body_words?: number | null;
+            /** Suggested Links */
+            suggested_links?: string[] | null;
+            /** Archived */
+            archived?: boolean | null;
         };
         /** SyncDiffOut */
         SyncDiffOut: {
@@ -6663,6 +6944,190 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiOperationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_workspaces__workspace_id__story_templates_get: {
+        parameters: {
+            query?: {
+                include_archived?: boolean;
+            };
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryTemplateOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_template_api_v1_workspaces__workspace_id__story_templates_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryTemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_template_api_v1_story_templates__template_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_template_api_v1_story_templates__template_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryTemplateUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryTemplateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_story_api_v1_projects__project_id__story_check_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryCheckOut"];
                 };
             };
             /** @description Validation Error */
