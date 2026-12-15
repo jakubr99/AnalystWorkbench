@@ -297,7 +297,11 @@ def _diff(local: OutboundItem, item: ExternalItem) -> list[dict[str, Any]]:
                 if isinstance(da[key], list)
                 else (lambda v: v)
             )
-            result.append({"field": key, "label": DIFF_LABELS[key], "awb": show(da[key]), "remote": show(db[key])})
+            entry = {"field": key, "label": DIFF_LABELS[key], "awb": show(da[key]), "remote": show(db[key])}
+            if key == "body":
+                entry["awb_html"] = sanitize_html(local.body_html or "")
+                entry["remote_html"] = sanitize_html(item.body_html or "")
+            result.append(entry)
     return result
 
 

@@ -2,9 +2,10 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
-## Niewydane — przewodnik biznesowy (uwaga 11 do 0.8.2)
+## Niewydane
 
 - **Przewodnik** (`/przewodnik`, link „Przewodnik” w stopce obok Dokumentacji API): interaktywna dokumentacja biznesowa — po co AWB, role i uprawnienia z przełącznikiem roli, moduły krok po kroku, scenariusze do przeklikania z odhaczaniem kroków i przejściem do demo jako dana rola, przewodnik prowadzącego (tryb prowadzącego), słownik i status prac. Treść w `frontend/src/guide/content.ts`. Bez zmian w backendzie; scenariusz „Od transkryptu do propozycji” odpowiada zakładkom Źródła i Propozycje z 0.9.0. Wersję i wpis podniesiemy przy zamknięciu iteracji.
+- **Porównanie „Wymagają uwagi”:** treść stron z Confluence jest pokazywana jako formatowany dokument (tabele, nagłówki, listy, pogrubienia, linki), a zmienione słowa są podświetlone wewnątrz tej struktury. Serwer zwraca w `diff` dodatkowo oczyszczony HTML (`awb_html`, `remote_html`).
 
 ## 0.9.0 — iteracja 8 (storki z transkryptów)
 

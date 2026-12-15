@@ -12595,6 +12595,28 @@
           },
           "remote": {
             "title": "Remote"
+          },
+          "awb_html": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awb Html"
+          },
+          "remote_html": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote Html"
           }
         },
         "type": "object",
