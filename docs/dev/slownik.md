@@ -72,6 +72,17 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Rejestr pytań | `subject_type = question_register` | strona „rejestr pytań do biznesu” publikowana w Confluence |
 | Transkrypt | `integrations/transcripts.py` (`Segment`), `mock_data/teams/`, `examples/…/transkrypty/` | nagranie w zakładce Teams, wypowiedzi z mówcą i czasem |
 
+## Asystent storki (iteracja 9, ADR-22)
+
+| Pojęcie | W kodzie | W interfejsie |
+|---|---|---|
+| Szablon storki | `StoryTemplate`, `story_templates`, `attributes.template_id`, `services/story_templates.py`, trasa `szablony` | szablon, „Szablony storek”, „Zapisz jako szablon” |
+| Kreator storki | `pages/StoryEditor.tsx`, trasy `storka/nowa`, `storka/:id/edycja` | „Dodaj user story”, „Edytuj” (pełnoekranowo); baner „Przywrócono niezapisany szkic” |
+| Szkic storki | `localStorage` `awb.draft.story.*` | szkic, „Odrzuć szkic” |
+| Gotowość storki | `story_assist.checklist()`, `workflow.gate_reason()`, `GATED` | lista „Gotowość”; „Nie można przekazać do weryfikacji: uzupełnij storkę: …” |
+| Podpowiedzi | `story_assist.assess()`, `POST /projects/{id}/story-check` | panel podpowiedzi obok kreatora; „Powiąż: <relacja> <klucz>” |
+| Odwołanie „#” | `components/RichText.tsx` (odnośnik `?a=<id>`) | wpisanie „#” w treści |
+
 ## Źródła, propozycje i AI (iteracja 8, ADR-19, ADR-20)
 
 | Pojęcie | W kodzie | W interfejsie |

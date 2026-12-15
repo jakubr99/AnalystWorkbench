@@ -19,7 +19,7 @@ test("rozdzielone dodawanie: storka na procesie, element biblioteki z powiązani
   await page.goto("/");
   await settle(page);
   await page.getByRole("button", { name: "+ Dodaj user story" }).click();
-  const storyDialog = page.getByRole("dialog", { name: "Nowy artefakt" });
+  const storyDialog = page.locator(".story-editor"); // kreator storki — osobna strona (iteracja 9)
   await expect(storyDialog.getByRole("heading", { name: "Nowa user story" })).toBeVisible();
   await expect(storyDialog.getByLabel("Typ")).toHaveCount(0); // z procesu tworzy się tylko storkę
   await storyDialog.getByRole("button", { name: "Anuluj" }).click();

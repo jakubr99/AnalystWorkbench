@@ -2,6 +2,17 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — iteracja 9: asystent storki bez AI (do przeglądu)
+
+- **Pełnoekranowy kreator storki:** „Dodaj user story” i „Edytuj” otwierają osobną stronę zamiast małego okna. Po lewej tytuł, treść w edytorze i kryteria akceptacji, u góry szablon, klucz, krok, właściciel i sprint, po prawej panel podpowiedzi. Szkic zapisuje się na bieżąco w przeglądarce i wraca po odświeżeniu („Przywrócono niezapisany szkic”, „Odrzuć szkic”); wyjście z niezapisanymi zmianami pyta o potwierdzenie. Po zapisie wracasz tam, skąd przyszedłeś, z komunikatem.
+- **Szablony storek:** wspólne dla przestrzeni; sześć na start (Formularz / ekran, Integracja z systemem, Zmiana parametru biznesowego, Raport, Powiadomienie, Obsługa błędu). Lider zespołu tworzy, zmienia i wycofuje szablony na ekranie „Szablony storek” (także „Zapisz jako szablon” z kreatora); analityk ich używa.
+- **Szablony są wymuszane:** storki nie da się przekazać do weryfikacji ani zatwierdzić, dopóki nie spełnia wymagań szablonu (forma „Jako… chcę… aby…”, liczba kryteriów, scenariusz negatywny, wymagane sekcje, brak nieuzupełnionych pól {…}); bez szablonu obowiązuje minimum — forma „Jako… chcę… aby…” i jedno kryterium. Zapis szkicu jest zawsze możliwy (ADR-22).
+- **Podpowiedzi na żywo bez AI:** lista gotowości, niejednoznaczne słowa („szybko”, „intuicyjnie”…), kryteria czasu bez liczby, brak scenariusza negatywnego, zbyt wiele kryteriów, odwołania do elementów biblioteki (z ostrzeżeniem, gdy wartości się różnią), spójność nazw pojęć, podobne storki i otwarte pytania kroku; przycisk „Powiąż” tworzy powiązanie.
+- **Odwołania „#” w edytorze:** wpisz „#”, by wstawić odnośnik do elementu projektu lub przestrzeni.
+- **Storka z odpowiedzi na pytanie:** przy pytaniu z odpowiedzią „Dopisz kryterium z odpowiedzi” i „Utwórz storkę z odpowiedzi”.
+- **Poprawka układu:** ekran Zespół na pełną szerokość w dwóch kolumnach (poniżej 1200 px jedna).
+- Zmiany techniczne: tabela `story_templates`, `attributes.template_id` w wersji storki, endpointy szablonów i `POST /projects/{id}/story-check`. Wersję podniesiemy przy zamknięciu iteracji.
+
 ## Niewydane — drugi dostawca AI: API zgodne z OpenAI (zmiana między iteracjami 8 i 9)
 
 - Można uruchomić **prawdziwe AI za darmo**: `AWB_AI_PROVIDER=openai` obsługuje dowolne API zgodne z OpenAI (Chat Completions), m.in. darmowy plan Google Gemini (klucz z AI Studio, bez karty). Przepis „Darmowe AI: Gemini” jest w `backend/README.md`; powody wyboru dostawcy — w ADR-19 i w przewodniku.

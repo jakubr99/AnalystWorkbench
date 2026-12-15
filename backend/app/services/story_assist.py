@@ -310,7 +310,8 @@ def assess(
         if key in by_key:
             suggest(by_key[key], "reference", f"Treść odwołuje się do {key}, ale storka nie jest z nim powiązana.")
     # 2) zdanie podobne do reguły lub wymagania niefunkcjonalnego (ten sam skrypt co kandydaci do biblioteki)
-    analyzed = [(s, *_analyze(s)) for s in _sentences(text_, crit)]
+    sentences = _sentences(text_, crit)
+    analyzed = [(s, *_analyze(s)) for s in sentences]
     rules = []
     for a in library:
         if a.type in (ArtifactType.rule, ArtifactType.nfr):
@@ -334,7 +335,7 @@ def assess(
         if a.type not in NAMED_TYPES:
             continue
         stems = _name_stems(a.title)
-        if stems and _mentions(stems, full):
+        if stems and any(_mentions(stems, s) for s in [title, *sentences]):
             suggest(a, "mention", f"Treść wymienia „{a.title}” — powiąż, żeby zmiana tego elementu oznaczyła storkę.")
         elif a.type == ArtifactType.term and len(stems) > 1:
             first = sorted(stems, key=lambda s: a.title.lower().find(s))[0]

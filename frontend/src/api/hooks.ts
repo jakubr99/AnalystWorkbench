@@ -219,7 +219,7 @@ function useRefresh() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation"].map((k) =>
+      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check"].map((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       ),
     );
@@ -925,4 +925,48 @@ export const useProvenance = (artifactId: string | undefined, enabled: boolean) 
     enabled: on(artifactId) && enabled,
     queryFn: () =>
       unwrap(api.GET("/api/v1/artifacts/{artifact_id}/provenance", { params: { path: { artifact_id: artifactId! } } })),
+  });
+
+/* ------------------------------------------------------------ szablony storek i asystent (iteracja 9) */
+
+export const useStoryTemplates = (workspaceId?: string, includeArchived = false) =>
+  useQuery({
+    queryKey: ["story-templates", workspaceId, includeArchived],
+    enabled: on(workspaceId),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/workspaces/{workspace_id}/story-templates", {
+          params: { path: { workspace_id: workspaceId! }, query: { include_archived: includeArchived } },
+        }),
+      ),
+  });
+
+export function useCreateStoryTemplate(workspaceId: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["StoryTemplateCreate"]) =>
+      unwrap(
+        api.POST("/api/v1/workspaces/{workspace_id}/story-templates", { params: { path: { workspace_id: workspaceId } }, body }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useUpdateStoryTemplate() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: Schemas["StoryTemplateUpdate"] }) =>
+      unwrap(api.PATCH("/api/v1/story-templates/{template_id}", { params: { path: { template_id: id } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+/** Sprawdzenie szkicu storki na żywo (bez zapisu). `draft` = null wyłącza zapytanie. */
+export const useStoryCheck = (projectId: string | undefined, draft: Schemas["StoryCheckIn"] | null) =>
+  useQuery({
+    queryKey: ["story-check", projectId, draft],
+    enabled: on(projectId) && draft !== null,
+    placeholderData: (prev) => prev,
+    queryFn: () =>
+      unwrap(api.POST("/api/v1/projects/{project_id}/story-check", { params: { path: { project_id: projectId! } }, body: draft! })),
   });

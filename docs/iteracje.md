@@ -15,6 +15,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 6 | Odpowiedź na przegląd iteracji 5: panel administracji jako drzewo Przestrzeń → Projekt → Proces, lider przy procesie (ADR-17), liderzy procesów i edycja kroków w „Zespole”, wycofywanie pustych przestrzeni | [PR 9](https://github.com/jakubr99/AnalystWorkbench/pull/9) | ✅ połączona 2026-12-14 |
 | 7 | Odpowiedź na przegląd iteracji 6 (punkty 2, 3, 5 i błąd przełączania użytkownika): zespoły jako osobny byt przypisany do projektów (ADR-18), lider procesu z zespołu projektu, wycofywanie projektów i procesów, usuwanie kroków, okno potwierdzenia | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja 0.8.0) |
 | 8 | Storki z transkryptów: źródła (plik, wklejony tekst, przykładowy transkrypt), maskowanie danych osobowych przed modelem, warstwa dostawcy AI z symulacją i Anthropic API (ADR-19), operacje AI w tle (ADR-20), skill `ba-transcript-extract`, skrzynka propozycji (akceptuj / popraw / odrzuć), pochodzenie w artefakcie | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja 0.9.0) |
+| 9 | Asystent storki I (bez AI): pełnoekranowy kreator storki jako osobna strona z zapisem szkicu, szablony storek przestrzeni (sześć startowych) z wymuszaniem przed weryfikacją (ADR-22), podpowiedzi na żywo, odwołania „#” w edytorze, storka z odpowiedzi na pytanie, szeroki ekran Zespół | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja do podbicia przy zamknięciu) |
 
 ## Backlog uwag
 
@@ -96,6 +97,24 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 72 | 2026-12-15 | Skrypt oceny jakości ekstrakcji względem `examples/…/transkrypty/oczekiwane-wyniki.md`; nagrania dostawcy symulowanego pokrywają dziś 2 z 6 transkryptów (01 i 05), pozostałe obsługuje heurystyka | plan iteracji 8 | zaplanowana (iteracja 11) |
 | 73 | 2026-12-15 | Odpowiedzi na istniejące pytania do biznesu jako czwarty rodzaj propozycji (dziś są trzy: nowy element, możliwa aktualizacja, pytanie do biznesu) | plan iteracji 8 | nowa (backlog) |
 | 74 | 2026-12-15 | Prośba Jakuba: uruchomić prawdziwe AI bez opłat — adapter API zgodnego z OpenAI przesunięty z iteracji 11 przed iterację 9; wybór: Google Gemini (Flash, darmowy plan AI Studio); w dokumentacji dla prowadzących mają być powody wyboru (ADR-19, przewodnik); w iteracji 11 zostają routing modeli, zestaw referencyjny i panel zużycia | Jakub | zrobiona (zmiana między iteracjami 8 i 9, niewydane) |
+| 75 | 2026-12-15 | Zakres iteracji 9 zaakceptowany w pełnym wymiarze z planu (`docs/plan/iteracje-8-plus.md`): kreator, szablony, podpowiedzi na żywo, odwołania „#”, storka z odpowiedzi na pytanie (bez AI); założenia Z-7 (szablony na poziomie przestrzeni, zarządza lider) i Z-10 (kreator jako osobna strona z adresem) zrealizowane | Jakub | zrobiona (iteracja 9) |
+| 76 | 2026-12-15 | Tworzenie i edycja storki w małym oknie to udręka (powtórzenie uwagi 64) → pełnoekranowa strona `/storka/nowa` i `/storka/:id/edycja`, szkic w przeglądarce, ostrzeżenie przy wyjściu | Jakub | zrobiona (iteracja 9) |
+| 77 | 2026-12-15 | Decyzja: szablony mają być wymuszane — braki względem szablonu (a bez szablonu minimum: forma „Jako… chcę… aby…” i kryterium) blokują „do weryfikacji” i zatwierdzenie; szkic zapisuje się zawsze → ADR-22 | Jakub (20:24) | zrobiona (iteracja 9) |
+| 78 | 2026-12-15 | „Zespół wygląda źle na tym zwężeniu” (ekran ograniczony do 1100 px) → Zespół na pełną szerokość, dwie kolumny (składy zespołów, role i liderzy procesów), poniżej 1200 px jedna kolumna; cofa część uwagi 8 do 0.8.3 | Jakub (21:25) | zrobiona (iteracja 9) |
+| 79 | 2026-12-15 | Pomoc AI w edytorze (uzupełnij kryteria, oceń storkę, zredaguj ze szkicu) — przycisk w kreatorze i panel podpowiedzi są na to przygotowane | plan iteracji 9 | zaplanowana (iteracja 10) |
+
+## Iteracja 9 — jak sprawdzić
+
+Zrzuty ekranu: `docs/zrzuty/iteracja-9/` (`01-kreator-podpowiedzi`, `02-kreator-szablon`, `03-blokada-weryfikacji`, `04-odwolanie-hash`, `05-storka-z-odpowiedzi`, `06-zespol-szeroki`, `07-zespol-1100`, `08-szablony`). Scenariusz e2e: `frontend/e2e/iteracja-9.spec.ts`, testy backendu: `backend/tests/test_iteration9.py`. Wersja nie jest jeszcze podbita (podbijamy przy zamknięciu iteracji). Bez AI — wszystko liczy skrypt (ADR-15).
+
+1. Jako analityk (`analityk.a@bank.example.com`) na tablicy kliknij „Dodaj user story” → otwiera się pełnoekranowy kreator. Wybierz szablon (np. „Formularz / ekran”): treść i kryteria dostają szkielet z polami w {nawiasach}. Po prawej panel podpowiedzi: lista „Gotowość”, uwagi (np. „szybko” w kryterium), powiązania z biblioteką.
+2. Wpisz „#” w treści → lista elementów projektu i przestrzeni (strzałki, Enter); wstawiony odnośnik ma klucz, a panel proponuje „Powiąż: …”.
+3. Odśwież stronę w trakcie pisania → baner „Przywrócono niezapisany szkic” z „Odrzuć szkic”. Kliknij link nawigacji przy niezapisanych zmianach → pytanie o potwierdzenie (szkic zostaje).
+4. „Zapisz” → powrót na tablicę z komunikatem „Utworzono storkę …”. Przekaż storkę do weryfikacji z brakami (bez kryterium albo z nieuzupełnionym polem {…}) → 409 z komunikatem „Nie można przekazać do weryfikacji: uzupełnij storkę: …”; po uzupełnieniu przejście działa. „Edytuj” w panelu istniejącej storki prowadzi do tego samego kreatora.
+5. Pytania → pytanie z odpowiedzią → „Dopisz kryterium z odpowiedzi” (kreator edycji z dopisanym kryterium) oraz „Utwórz storkę z odpowiedzi” (kreator nowej storki z powiązaniem „wywodzi się z” po zapisie).
+6. Jako lider (`lider@bank.example.com`): „Szablony storek” (ekran Zespół lub panel podpowiedzi) → lista z liczbą użyć; nowy szablon, zmiana, wycofanie i przywrócenie; w kreatorze „Zapisz jako szablon”. Analityk widzi szablony, ale ich nie zmienia.
+7. Zespół: ekran na pełną szerokość w dwóch kolumnach; zawężenie okna poniżej 1200 px daje jedną kolumnę.
+8. Poza zakresem (backlog): pomoc AI w edytorze (iteracja 10).
 
 ## Iteracja 1 — jak sprawdzić
 

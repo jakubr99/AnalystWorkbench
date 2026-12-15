@@ -61,10 +61,10 @@ test("nowa storka dodana w kroku procesu", async ({ page }) => {
   await page.goto("/");
   await settle(page);
   await page.getByRole("button", { name: "Dodaj user story w kroku S2" }).click();
-  const dialog = page.getByRole("dialog", { name: "Nowy artefakt" });
+  const dialog = page.locator(".story-editor"); // pełnoekranowy kreator (iteracja 9)
   await expect(dialog.getByLabel("Klucz")).toHaveValue("A-05"); // podpowiedź: następny klucz analityka A
   await dialog.getByLabel("Tytuł").fill("Oświadczenie o dochodach i zobowiązaniach");
-  await dialog.getByRole("button", { name: "Utwórz" }).click();
+  await dialog.getByRole("button", { name: "Zapisz" }).click();
   await expect(page.getByRole("dialog", { name: "Szczegóły artefaktu" }).getByRole("heading", { name: /A-05/ })).toBeVisible();
   await expect(page.locator('[data-step="S2"] .item[data-key="A-05"]')).toBeVisible();
 });

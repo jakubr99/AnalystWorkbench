@@ -21,6 +21,8 @@ export type SourceDetail = Schemas["SourceDetailOut"];
 export type Fragment = Schemas["FragmentOut"];
 export type Proposal = Schemas["ProposalOut"];
 export type AiOperation = Schemas["AiOperationOut"];
+export type StoryTemplate = Schemas["StoryTemplateOut"];
+export type StoryCheck = Schemas["StoryCheckOut"];
 
 const USER_KEY = "awb.userEmail";
 

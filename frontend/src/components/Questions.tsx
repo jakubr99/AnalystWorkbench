@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useCtx } from "../lib/context";
 import type { Member, Schemas } from "../api/client";
 import { useAddQuestionEntry, useAddressees, useCreateQuestion, useQuestions, useUpdateQuestion } from "../api/hooks";
 import { ChipSelect } from "./ChipSelect";
@@ -101,6 +103,13 @@ function QuestionCard({ q, members, canEdit, canWrite }: { q: Question; members?
   const [text, setText] = useState("");
   const [editingAddressees, setEditingAddressees] = useState(false);
   const dictionary = useAddressees();
+  const { workspaceId, projectId } = useCtx();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const answered = q.entries.some((e) => e.kind === "answer");
+  // US-2.3 bez AI: z odpowiedzi biznesu nowa storka albo nowe kryterium tej storki — w kreatorze, do sprawdzenia przed zapisem.
+  const toEditor = (path: string) =>
+    navigate(`/w/${workspaceId}/p/${projectId}/${path}`, { state: { from: location.pathname + location.search } });
   const addresseeText = q.addressees.length ? `adresat: ${q.addressees.join(", ")}` : "bez adresata";
   return (
     <article className={`question q-${q.status}`} data-question={q.number} aria-label={`Pytanie ${q.number}`}>
@@ -161,6 +170,16 @@ function QuestionCard({ q, members, canEdit, canWrite }: { q: Question; members?
         </ul>
       )}
       {update.isError && <p className="error">{update.error.message}</p>}
+      {canEdit && answered && workspaceId && projectId && (
+        <div className="row" style={{ marginTop: 6 }}>
+          <button type="button" className="btn sm" onClick={() => toEditor(`storka/${q.artifact_id}/edycja?pytanie=${q.id}`)}>
+            Dopisz kryterium z odpowiedzi
+          </button>
+          <button type="button" className="btn sm" onClick={() => toEditor(`storka/nowa?z=${q.artifact_id}&pytanie=${q.id}`)}>
+            Utwórz storkę z odpowiedzi
+          </button>
+        </div>
+      )}
       {canWrite &&
         (writing ? (
           <form

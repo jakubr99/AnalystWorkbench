@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
 import { useMe, useProcesses, useProjects, useTeams } from "../api/hooks";
 import { ROLES, TeamCard } from "../components/TeamCard";
@@ -25,28 +25,46 @@ export function Team() {
   const workspace = me.data?.workspaces.find((w) => w.id === workspaceId);
   const here = (teams.data ?? []).filter((t) => t.projects.some((p) => p.workspace_id === workspaceId));
 
+  // Układ na pełną szerokość (uwaga z iteracji 9): po lewej składy zespołów, po prawej role i procesy z liderami;
+  // na węższym ekranie jedna kolumna.
   return (
-    <div className="page-narrow">
-      <h1>Zespół{workspace ? ` — ${workspace.name}` : ""}</h1>
-      <p className="lead">
-        Dostęp do tej przestrzeni mają członkowie zespołów przypisanych do jej projektów. Zespoły zakłada administrator, a ich skład
-        ustala lider zespołu.
-      </p>
-      <ul className="role-help small muted">
-        {ROLES.map((r) => (
-          <li key={r}>
-            <b>{ROLE_LABEL[r]}</b> — {ROLE_HELP[r]}
-          </li>
-        ))}
-      </ul>
-      {teams.isPending && <p className="muted">Ładowanie…</p>}
-      {teams.isError && <p className="error">{teams.error.message}</p>}
-      {teams.data && here.length === 0 && <div className="empty">Nie należysz do żadnego zespołu tej przestrzeni.</div>}
-      {here.map((t) => (
-        <TeamCard key={t.id} team={t} canManage={isAdmin || t.role === "owner"} meId={me.data?.user.id} />
-      ))}
-      <ProcessLeads workspaceId={workspaceId!} teams={teams.data ?? []} myId={me.data?.user.id} isAdmin={isAdmin} />
-    </div>
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Zespół{workspace ? ` — ${workspace.name}` : ""}</h1>
+          <p className="lead wide">
+            Dostęp do tej przestrzeni mają członkowie zespołów przypisanych do jej projektów. Zespoły zakłada administrator, a ich skład
+            ustala lider zespołu.
+          </p>
+        </div>
+        <Link className="btn" to={`/w/${workspaceId}/szablony`}>
+          Szablony storek
+        </Link>
+      </div>
+      <div className="team-layout">
+        <div className="team-main">
+          {teams.isPending && <p className="muted">Ładowanie…</p>}
+          {teams.isError && <p className="error">{teams.error.message}</p>}
+          {teams.data && here.length === 0 && <div className="empty">Nie należysz do żadnego zespołu tej przestrzeni.</div>}
+          {here.map((t) => (
+            <TeamCard key={t.id} team={t} canManage={isAdmin || t.role === "owner"} meId={me.data?.user.id} />
+          ))}
+        </div>
+        <div className="team-side">
+          <section className="group role-legend" aria-label="Role w zespole">
+            <h2>Role w zespole</h2>
+            <ul className="role-help small">
+              {ROLES.map((r) => (
+                <li key={r}>
+                  <b>{ROLE_LABEL[r]}</b> — {ROLE_HELP[r]}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <ProcessLeads workspaceId={workspaceId!} teams={teams.data ?? []} myId={me.data?.user.id} isAdmin={isAdmin} />
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -56,7 +74,7 @@ function ProcessLeads(props: { workspaceId: string; teams: Schemas["TeamOut"][];
   if (!projects.data?.length) return null;
   return (
     <section className="group team-leads" aria-label="Procesy i ich liderzy">
-      <h2 style={{ fontSize: 18, margin: "18px 0 6px" }}>Procesy i ich liderzy</h2>
+      <h2>Procesy i ich liderzy</h2>
       <p className="small muted" style={{ marginTop: 0 }}>
         Lider procesu jest liderem zespołu projektu i zmienia kroki swojego procesu. Wskazuje go lider zespołu.
       </p>
