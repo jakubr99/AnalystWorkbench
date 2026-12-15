@@ -6,6 +6,9 @@ import type { Page } from "@playwright/test";
  * — na wolniejszej maszynie (CI) kończyło się losowym niepowodzeniem innego testu za każdym razem.
  */
 export async function settle(page: Page) {
-  await page.waitForURL((url) => url.pathname !== "/");
+  // „/”, „/w/<id>” i „/w/<id>/p/<id>” to tylko przystanki przekierowania (Home → WorkspaceHome → ProjectHome → proces).
+  // Przekierowanie przenosi parametry adresu z chwili renderu, więc kliknięcie przed jego końcem (np. „Zamknij” panel
+  // otwarty linkiem ?a=…) było nadpisywane i panel otwierał się ponownie.
+  await page.waitForURL((url) => !/^\/(w\/[^/]+(\/p\/[^/]+)?)?$/.test(url.pathname));
   await page.waitForLoadState("networkidle");
 }
