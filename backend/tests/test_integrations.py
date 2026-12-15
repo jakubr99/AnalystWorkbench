@@ -378,3 +378,10 @@ def test_odlaczenie_przy_wylaczonych_integracjach(owner, project, story, setting
     link = owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={}).json()
     settings.integrations_mode = "off"
     owner.delete(f"/integrations/links/{link['id']}", 204)
+
+
+def test_porownanie_zachowuje_naglowki_i_listy():
+    from app.services.integrations import html_to_structured_text
+
+    out = html_to_structured_text("<h3>A-01 Tytuł</h3><p>Akapit</p><ol><li>Pierwszy</li><li>Drugi</li></ol>")
+    assert out.splitlines() == ["## A-01 Tytuł", "Akapit", "• Pierwszy", "• Drugi"]

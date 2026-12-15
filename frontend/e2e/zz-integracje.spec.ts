@@ -75,6 +75,7 @@ test("storka zatwierdzona → Jira, zmiana w Jirze → przyjęcie do AWB", async
   await expect(row.locator("[data-sync]")).toHaveText("zmiany w Jirze");
   await expect(row).toContainText("status: W toku · Sprint 8");
   await expect(row.locator(".sync-diff")).toContainText("Dokument tożsamości klienta musi być ważny.");
+  await expect(row.locator(".sync-diff mark.diff-add").first()).toBeVisible(); // różnice podświetlone kolorem (0.8.3)
   await shot(page, "02-zmiany-w-jirze");
 
   await row.getByRole("button", { name: "Przyjmij zmiany z Jiry" }).click();

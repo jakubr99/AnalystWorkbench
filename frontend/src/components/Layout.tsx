@@ -360,14 +360,13 @@ export function Layout() {
                 </NavLink>
               )}
               {base && <NavLink to={`${base}/integracje`}>Integracje</NavLink>}
-              <NavLink to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</NavLink>
               <NavLink to={`${base ?? `/w/${workspaceId}`}/zespol`}>Zespół</NavLink>
-
+              <NavLink to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</NavLink>
             </nav>
           )}
         </div>
       </header>
-      <main className="wrap">{noAccess ? <NoAccess admin={isAdmin} /> : <Outlet />}</main>
+      <main className="wrap">{noAccess ? <NoAccess admin={isAdmin} /> : <Outlet context={{ currentProcess }} />}</main>
       <Footer />
       <ArtifactDrawer />
     </>

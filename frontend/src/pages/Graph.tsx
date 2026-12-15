@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useOutletContext, useParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
 import { useProcesses, useProjectGraph } from "../api/hooks";
 import { ChipSelect } from "../components/ChipSelect";
@@ -15,6 +15,8 @@ export function Graph() {
   const graph = useProjectGraph(projectId);
   const processes = useProcesses(projectId);
   const [processId, setProcessId] = useState("");
+  const { currentProcess } = useOutletContext<{ currentProcess?: string }>();
+  const currentName = processes.data?.find((p) => p.id === currentProcess)?.name;
   const [query, setQuery] = useState("");
   const open = useOpenArtifact();
   const [types, setTypes] = useState<string[]>([]);
@@ -69,17 +71,10 @@ export function Graph() {
       <div className="filters">
         <span className="small muted">Pokaż:</span>
         <ChipSelect label="Typy na mapie" options={labels} value={types} onChange={setTypes} />
-        {processes.data && processes.data.length > 0 && (
-          <label className="field">
-            Proces
-            <select value={processId} onChange={(e) => setProcessId(e.target.value)}>
-              <option value="">Wszystkie</option>
-              {processes.data.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+        {currentName && (
+          <label className="row small">
+            <input type="checkbox" checked={processId !== ""} onChange={(e) => setProcessId(e.target.checked ? currentProcess! : "")} /> tylko
+            proces „{currentName}”
           </label>
         )}
         <label className="field">

@@ -74,7 +74,7 @@ export function Board() {
         </div>
         <div className="row">
           {canEditSteps && (
-            <Link className="btn" to={`/w/${workspaceId}/zespol?kroki=${process.id}`}>
+            <Link className="btn" to={`/w/${workspaceId}/p/${projectId}/zespol?kroki=${process.id}`}>
               Edytuj kroki
             </Link>
           )}
