@@ -1,4 +1,4 @@
-"""Synchronizacja AWB ↔ systemy zewnętrzne (ADR-18): przekazanie storek do Jiry, publikacja stron w Confluence,
+"""Synchronizacja AWB ↔ systemy zewnętrzne (ADR-21): przekazanie storek do Jiry, publikacja stron w Confluence,
 import i przyjmowanie zmian — przez adaptery z `app/integrations/` (symulacja albo prawdziwe API).
 
 Stan synchronizacji liczymy przy odczycie, porównując odciski wspólnej treści (tytuł, opis, kryteria akceptacji

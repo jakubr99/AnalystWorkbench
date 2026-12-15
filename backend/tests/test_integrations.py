@@ -1,4 +1,4 @@
-"""Integracje (ADR-18): symulacja Jiry, Confluence i Teams, przekazywanie, import i stan synchronizacji."""
+"""Integracje (ADR-21): symulacja Jiry, Confluence i Teams, przekazywanie, import i stan synchronizacji."""
 
 from pathlib import Path
 

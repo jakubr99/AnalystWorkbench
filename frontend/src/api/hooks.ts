@@ -493,7 +493,7 @@ export function useRemoveMember(workspaceId: string) {
   });
 }
 
-// ---------------------------------------------------------------- integracje (ADR-18, symulacja)
+// ---------------------------------------------------------------- integracje (ADR-21, symulacja)
 
 type System = Schemas["IntegrationSystem"];
 

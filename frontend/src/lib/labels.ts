@@ -158,7 +158,7 @@ export const RELATION_OPTIONS: RelationOption[] = [
 
 /** Podpowiedzi adresatów pytań do biznesu. */
 
-/** Integracje (ADR-18) — zsynchronizowane z backend/app/models/enums.py. */
+/** Integracje (ADR-21) — zsynchronizowane z backend/app/models/enums.py. */
 export const SYSTEM_LABEL: Record<Schemas["IntegrationSystem"], string> = {
   jira: "Jira",
   confluence: "Confluence",

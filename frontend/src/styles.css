@@ -458,7 +458,7 @@ span.tree-toggle { cursor: default; }
 .team-process { padding: 10px 0; border-top: 1px solid var(--rule); display: grid; gap: 6px; }
 .team-leads { padding: 4px 16px 10px; }
 
-/* Integracje (ADR-18) — symulacja wyraźnie oznaczona fioletem, żeby nie pomylić jej z prawdziwym systemem. */
+/* Integracje (ADR-21) — symulacja wyraźnie oznaczona fioletem, żeby nie pomylić jej z prawdziwym systemem. */
 .chip.sim { background: light-dark(#f3e8ff, #3b1f5c); color: light-dark(#7e22ce, #d8b4fe); border-color: transparent; text-transform: uppercase; letter-spacing: 0.04em; font-size: 11px; }
 .notice.sim-notice { background: light-dark(#faf5ff, #24163a); border-color: light-dark(#e9d5ff, #4c2a7a); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: var(--mut); }

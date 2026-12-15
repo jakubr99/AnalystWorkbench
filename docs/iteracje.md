@@ -73,7 +73,7 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 51 | 2026-12-14 | Pytanie: czym jest przestrzeń „As”? Odpowiedź: próbna przestrzeń założona ręcznie na demo; bez wskazania lidera system czynił liderem zakładającego (użytkownika trybu deweloperskiego). Teraz przestrzeń powstaje bez lidera, a pustą przestrzeń administrator wycofuje (i może przywrócić) zamiast usuwać — dziennik audytu jest tylko do dopisywania | pytanie z przeglądu iteracji 5 | zrobiona (iteracja 6) |
 | 52 | 2026-12-14 | Historia (zakładka Historia zmian w artefakcie): wpisy ucięte wielokropkiem dalej bez „rozwiń” — dotyczyło wpisów zapisanych przed iteracją 5 (bez pełnej treści); odczyt historii odtwarza ją teraz z pytań, wpisów wątku i notatek | rozmowa | zrobiona (0.7.1) |
 | 53 | 2026-12-14 | Lider zespołu widzi wszystkie propozycje do biblioteki w przestrzeni; analityk tylko te, które dotyczą jego storek (właściciel storki) → uzupełnienie ADR-16; odrzucone sugestie osobiste, lider widzi wszystkie (osoba + data) | rozmowa | zrobiona (0.7.1) |
-| 54 | 2026-12-14 | Prośba o bazę transkryptów oraz materiały imitujące pracę z integracjami (Jira, Confluence i inne): środowisko testowe nie ma tych systemów, a warto pokazać działanie w obie strony (pobieranie i przesyłanie danych) → symulowane integracje (ADR-18) i sześć fikcyjnych transkryptów z oczekiwanymi wynikami; przygotowanie pod iterację 7 (import transkryptów + AI) i 8 (Jira). Iteracja 7 i 8 zachowują zakres (uwagi 2 i 14 bez zmian: zewnętrzna baza jako źródło oraz import plików nadal planowane) | rozmowa | zrobiona (PR „Symulowane integracje i baza transkryptów”) |
+| 66 | 2026-12-14 | Prośba o bazę transkryptów oraz materiały imitujące pracę z integracjami (Jira, Confluence i inne): środowisko testowe nie ma tych systemów, a warto pokazać działanie w obie strony (pobieranie i przesyłanie danych) → symulowane integracje (ADR-21) i sześć fikcyjnych transkryptów z oczekiwanymi wynikami; materiały demo bez numeru iteracji; prawdziwe integracje w planie jako iteracja 12. Zakres iteracji bez zmian (uwagi 2 i 14 bez zmian: zewnętrzna baza jako źródło oraz import plików nadal planowane) | rozmowa | zrobiona (PR „Symulowane integracje i baza transkryptów”) |
 
 ## Iteracja 1 — jak sprawdzić
 
@@ -110,7 +110,7 @@ Pełna instrukcja w opisie pull requesta: każda uwaga z przeglądu (49–51) ma
 
 ## Integracje (symulacja) — jak sprawdzić
 
-Przygotowanie pod iteracje 7 i 8, bez własnego numeru iteracji (ADR-18). Zrzuty: `docs/zrzuty/integracje/`.
+Materiały demo bez numeru iteracji (ADR-21); prawdziwe integracje w planie jako iteracja 12. Zrzuty: `docs/zrzuty/integracje/`.
 
 1. Zaloguj się jako analityk (`analityk.a@bank.example.com`), wejdź w projekt KRED → **Integracje**. Na górze znacznik „symulacja”.
 2. Otwórz zatwierdzoną storkę → sekcja „Powiązania i synchronizacja” → „Przekaż do Jiry”. Storka dostaje numer zgłoszenia, a w zakładce Jira widać je w liście; w historii wpis z dopiskiem „(symulacja)”.

@@ -54,7 +54,7 @@ Komunikaty `HTTPException(..., "…")` są **po polsku i dla użytkownika** — 
 - Widoczność zależna od roli: propozycje do biblioteki (`reuse-candidates`) — lider zespołu widzi wszystkie, pozostali tylko te ze swoich storek (`owner_id`); zasada w `api/routes/graph.py::_visible_candidates` (ADR-16, uzupełnienie). Odrzucenia (`reuse-dismissals`) są osobiste: ukrywają sugestię tylko odrzucającemu; lista i przywracanie — własne, lider widzi i przywraca wszystkie.
 - Akcje systemowe (np. `freshness.flagged`) mają `actor=None`, `actor_type=Origin.system`.
 
-## Integracje (ADR-18)
+## Integracje (ADR-21)
 
 Router `integrations` (tag „Integracje”). Endpointy:
 

@@ -167,7 +167,7 @@ class Origin(StrEnum):
 
 
 class IntegrationSystem(StrEnum):
-    """Systemy zewnętrzne, z którymi AWB wymienia dane (ADR-18). Implementacja: symulacja albo prawdziwe API."""
+    """Systemy zewnętrzne, z którymi AWB wymienia dane (ADR-21). Implementacja: symulacja albo prawdziwe API."""
 
     jira = "jira"
     confluence = "confluence"

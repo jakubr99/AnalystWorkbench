@@ -345,7 +345,7 @@ class ReuseDismissal(Base):
     created_at: Mapped[datetime] = _created()
 
 
-# ---------------------------------------------------------------- integracje (ADR-18)
+# ---------------------------------------------------------------- integracje (ADR-21)
 
 
 class ExternalLink(Base):

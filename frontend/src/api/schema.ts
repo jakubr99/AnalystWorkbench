@@ -1572,7 +1572,7 @@ export interface components {
         };
         /**
          * IntegrationSystem
-         * @description Systemy zewnętrzne, z którymi AWB wymienia dane (ADR-18). Implementacja: symulacja albo prawdziwe API.
+         * @description Systemy zewnętrzne, z którymi AWB wymienia dane (ADR-21). Implementacja: symulacja albo prawdziwe API.
          * @enum {string}
          */
         IntegrationSystem: "jira" | "confluence" | "teams";

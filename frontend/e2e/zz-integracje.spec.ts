@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Symulowane integracje (ADR-18): Jira, Confluence i Teams w obie strony — przekazanie, zmiany, import, awaria.
+ * Symulowane integracje (ADR-21): Jira, Confluence i Teams w obie strony — przekazanie, zmiany, import, awaria.
  * Prefiks „zz-”: plik uruchamia się jako ostatni, bo dodaje storki do danych przykładowych, na których liczą
  * wcześniejsze scenariusze (np. liczba storek w kroku S1).
  */

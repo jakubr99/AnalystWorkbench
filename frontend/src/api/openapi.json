@@ -7250,7 +7250,7 @@
           "teams"
         ],
         "title": "IntegrationSystem",
-        "description": "Systemy zewnętrzne, z którymi AWB wymienia dane (ADR-18). Implementacja: symulacja albo prawdziwe API."
+        "description": "Systemy zewnętrzne, z którymi AWB wymienia dane (ADR-21). Implementacja: symulacja albo prawdziwe API."
       },
       "IntegrationSystemOut": {
         "properties": {

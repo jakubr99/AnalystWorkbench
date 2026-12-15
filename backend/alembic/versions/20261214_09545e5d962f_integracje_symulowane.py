@@ -1,4 +1,4 @@
-"""Integracje (ADR-18): powiązania z systemami zewnętrznymi i magazyn symulacji (Jira, Confluence, Teams).
+"""Integracje (ADR-21): powiązania z systemami zewnętrznymi i magazyn symulacji (Jira, Confluence, Teams).
 
 Revision ID: 09545e5d962f
 Revises: a41c7d09e3b2

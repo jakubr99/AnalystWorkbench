@@ -59,7 +59,7 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Definition of Ready | `workflow.readiness_problems` | warunki zatwierdzenia |
 | Pochodzenie zmiany | `Origin` | człowiek, AI, import, system |
 
-## Integracje i transkrypty (ADR-18)
+## Integracje i transkrypty (ADR-21)
 
 | Pojęcie | W kodzie | W interfejsie |
 |---|---|---|

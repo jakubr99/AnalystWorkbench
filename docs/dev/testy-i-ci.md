@@ -18,7 +18,7 @@
 - Lokatory po rolach i polskich nazwach (`getByRole("button", { name: "…" })`) — zmiana tekstu w interfejsie wymaga zmiany testu.
 - Testy działają kolejno na jednej bazie (`workers: 1`) — test nie może zakładać czystego stanu po poprzednich testach w pliku; korzysta z danych przykładowych albo tworzy własne z unikalnym kluczem.
 - **Zrzuty ekranu:** `AWB_SCREENSHOTS=<repo>/docs/zrzuty/iteracja-N npx playwright test e2e/iteracja-N.spec.ts --trace off` — funkcja `shot()` zapisuje tylko, gdy katalog kończy się na `iteracja-N`. Skala 2×.
-- Integracje (ADR-18): `zz-integracje.spec.ts` (nie jest numerowany iteracją; prefiks `zz-`, bo uruchamia się jako ostatni — dodaje storki do danych przykładowych, na których liczą wcześniejsze scenariusze); zrzuty: `AWB_SCREENSHOTS=<repo>/docs/zrzuty/integracje` — `shot()` zapisuje, gdy katalog kończy się na `integracje`. W e2e działa symulacja z domyślnym opóźnieniem (300 ms).
+- Integracje (ADR-21): `zz-integracje.spec.ts` (nie jest numerowany iteracją; prefiks `zz-`, bo uruchamia się jako ostatni — dodaje storki do danych przykładowych, na których liczą wcześniejsze scenariusze); zrzuty: `AWB_SCREENSHOTS=<repo>/docs/zrzuty/integracje` — `shot()` zapisuje, gdy katalog kończy się na `integracje`. W e2e działa symulacja z domyślnym opóźnieniem (300 ms).
 - Lokalnie w sesji Claude: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium`.
 
 ## CI (`.github/workflows/ci.yml`)

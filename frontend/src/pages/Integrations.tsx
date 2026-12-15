@@ -32,7 +32,7 @@ function useToast() {
   return [toast, show] as const;
 }
 
-/** Integracje z Jirą, Confluence i Teams — w tej wersji symulowane (ADR-18). */
+/** Integracje z Jirą, Confluence i Teams — w tej wersji symulowane (ADR-21). */
 export function Integrations() {
   const { workspaceId, projectId } = useParams();
   const overview = useIntegrations(projectId);

@@ -4,7 +4,7 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 
 ## Nieopublikowane — symulowane integracje i baza transkryptów
 
-- Nowa zakładka **Integracje** w projekcie: podgląd Jiry, Confluence i Microsoft Teams w obie strony. Systemy są **symulowane** (oznaczone na ekranie i w historii „(symulacja)”), więc demo działa bez dostępu do prawdziwych systemów; przejście na prawdziwe API nie zmieni ekranów (ADR-18).
+- Nowa zakładka **Integracje** w projekcie: podgląd Jiry, Confluence i Microsoft Teams w obie strony. Systemy są **symulowane** (oznaczone na ekranie i w historii „(symulacja)”), więc demo działa bez dostępu do prawdziwych systemów; przejście na prawdziwe API nie zmieni ekranów (ADR-21).
 - Z AWB do systemów: zatwierdzoną storkę można **przekazać do Jiry** jako zgłoszenie i potem wysyłać jej zmiany; **rejestr pytań do biznesu** i **specyfikację procesu** można opublikować jako strony w Confluence.
 - Z systemów do AWB: zgłoszenie z Jiry importuje się jako storkę, stronę z Confluence jako element biblioteki; zgłoszenie można też powiązać z istniejącą storką i zobaczyć różnice. Zmiany z Jiry wchodzą do AWB jako nowa wersja dopiero po „Przyjmij zmiany z …”; status realizacji z Jiry jest tylko podglądem.
 - Stan synchronizacji przy każdym powiązaniu: zsynchronizowane, zmiany w AWB, zmiany w systemie, konflikt, system niedostępny, usunięte w systemie. Nadpisanie zmian drugiej strony wymaga świadomej zgody.

@@ -1,4 +1,4 @@
-"""Integracje (ADR-18): Jira, Confluence i Teams — podgląd, import, przekazywanie, synchronizacja, symulacja."""
+"""Integracje (ADR-21): Jira, Confluence i Teams — podgląd, import, przekazywanie, synchronizacja, symulacja."""
 
 import uuid
 

@@ -458,7 +458,7 @@ class ReuseDismissalOut(ORM):
     created_at: datetime
 
 
-# ---------------------------------------------------------------- integracje (ADR-18)
+# ---------------------------------------------------------------- integracje (ADR-21)
 
 
 class IntegrationSystemOut(BaseModel):
