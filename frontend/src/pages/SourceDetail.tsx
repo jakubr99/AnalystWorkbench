@@ -4,7 +4,7 @@ import type { AiOperation, SourceDetail as SourceData } from "../api/client";
 import { useAiOperation, useAiStatus, useArchiveSource, useExtractionEstimate, useMaskedPreview, useMe, useSource, useStartExtraction } from "../api/hooks";
 import { confirmDialog } from "../components/ConfirmDialog";
 import { ProposalList } from "../components/Proposals";
-import { AI_OPERATION_STATUS_LABEL, canEdit, formatClock, formatCost, formatDate, formatTokens, pluralPl, SOURCE_KIND_LABEL } from "../lib/labels";
+import { AI_OPERATION_KIND_LABEL, AI_OPERATION_STATUS_LABEL, canEdit, formatClock, formatCost, formatDate, formatTokens, pluralPl, SOURCE_KIND_LABEL } from "../lib/labels";
 import { useMyRole } from "../lib/context";
 import { SourceState } from "./Sources";
 
@@ -147,7 +147,9 @@ function OperationResult({ op }: { op: AiOperation }) {
   return (
     <div className={`op-result ${op.status}`} role="status" aria-live="polite">
       <p style={{ margin: 0 }}>
-        <b>Ekstrakcja: {AI_OPERATION_STATUS_LABEL[op.status]}</b>
+        <b>
+          {AI_OPERATION_KIND_LABEL[op.kind][0].toUpperCase() + AI_OPERATION_KIND_LABEL[op.kind].slice(1)}: {AI_OPERATION_STATUS_LABEL[op.status]}
+        </b>
         {(op.status === "queued" || op.status === "running") && (
           <span className="muted"> — model czyta źródło; możesz w tym czasie pracować dalej, wynik pojawi się sam.</span>
         )}

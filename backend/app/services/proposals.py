@@ -173,7 +173,7 @@ def _resolve_story(session: Session, proposal: Proposal, story_id: uuid.UUID | N
         return session.get(Artifact, sibling.result_artifact_id)
     story = session.scalar(
         select(Artifact).where(
-            Artifact.workspace_id == proposal.workspace_id, Artifact.key == ref, Artifact.type == ArtifactType.story
+            Artifact.project_id == proposal.project_id, Artifact.key == ref, Artifact.type == ArtifactType.story
         )
     )
     if story is None:

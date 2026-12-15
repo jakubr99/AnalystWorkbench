@@ -54,7 +54,7 @@ test("transkrypt warsztatu → propozycje AI → decyzje analityka → storka z 
   // ekstrakcja w tle (symulacja: nagranie odpowiedzi modelu)
   await page.getByRole("button", { name: "Wyodrębnij propozycje" }).click();
   const result = page.locator(".op-result");
-  await expect(result).toContainText("zakończona", { timeout: 20_000 });
+  await expect(result).toContainText("Ekstrakcja ze źródła: zakończona", { timeout: 20_000 });
   await expect(result).toContainText("8 propozycji, 1 odrzucone przez walidację");
   await result.getByText("Odrzucone przez walidację (1)").click();
   await expect(result).toContainText("Wniosek wygasa po 30 dniach");

@@ -539,8 +539,8 @@ export function ProposalList({
 }
 
 /** Pochodzenie elementu w panelu: które wersje powstały z propozycji AI, z jakiego źródła i cytatu, jakim modelem i kosztem. */
-export function Provenance({ artifactId }: { artifactId: string }) {
-  const prov = useProvenance(artifactId);
+export function Provenance({ artifactId, canSee }: { artifactId: string; canSee: boolean }) {
+  const prov = useProvenance(artifactId, canSee);
   const { workspaceId, projectId } = useParams();
   if (!prov.data?.length) return null;
   return (

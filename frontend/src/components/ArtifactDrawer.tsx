@@ -207,7 +207,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
         <Content a={a} editable={editable} projectId={projectId ?? undefined} onExtracted={(key) => setToast(`Utworzono regułę ${key} i powiązano ją z ${a.key}.`)} onEdit={() => setEditing(true)} />
       )}
 
-      <Provenance artifactId={a.id} />
+      <Provenance artifactId={a.id} canSee={canNote} />
 
       <div className="subtabs" role="tablist">
         {tabs.map(([k, label, count]) => (

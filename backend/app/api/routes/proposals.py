@@ -3,7 +3,7 @@
 import uuid
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import SessionDep, UserDep, load_artifact, load_project, require_role
@@ -114,7 +114,8 @@ def list_proposals(
     operation_id: uuid.UUID | None = None,
     type: ArtifactType | None = None,
 ):
-    project = load_project(session, user, project_id, Role.viewer)
+    # Cytaty są dosłowne (po odmaskowaniu), więc propozycje widzi ta sama rola co treść źródła (Z8-6).
+    project = load_project(session, user, project_id, Role.contributor)
     q = select(Proposal).where(Proposal.project_id == project.id)
     if status_ is not None and not all_statuses:
         q = q.where(Proposal.status == status_)
@@ -131,10 +132,10 @@ def list_proposals(
 @router.get("/projects/{project_id}/proposals/count", response_model=int, summary="Liczba propozycji do decyzji")
 def count_pending(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.viewer)
-    return len(
-        session.scalars(
-            select(Proposal.id).where(Proposal.project_id == project.id, Proposal.status == ProposalStatus.pending)
-        ).all()
+    return session.scalar(
+        select(func.count())
+        .select_from(Proposal)
+        .where(Proposal.project_id == project.id, Proposal.status == ProposalStatus.pending)
     )
 
 
@@ -188,7 +189,8 @@ def decide_many(project_id: uuid.UUID, body: ProposalDecisionsIn, session: Sessi
     summary="Pochodzenie wersji z propozycji AI",
 )
 def provenance(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
-    artifact = load_artifact(session, user, artifact_id, Role.viewer)
+    # Pochodzenie zawiera cytaty ze źródła — jak treść źródła, od kontrybutora (Z8-6).
+    artifact = load_artifact(session, user, artifact_id, Role.contributor)
     rows = session.execute(
         select(ArtifactVersion.version, Proposal)
         .join(Proposal, Proposal.id == ArtifactVersion.proposal_id)

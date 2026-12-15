@@ -78,7 +78,7 @@ Kody specyficzne dla integracji (wyjątki `IntegrationError`, komunikat po polsk
 
 ## Źródła, operacje AI i propozycje (ADR-19, ADR-20)
 
-Routery `sources` (tag „Źródła”), `ai`, `proposals` (tag „Propozycje”).
+Routery `sources` (tag „Źródła”), `ai`, `proposals` (tag „Propozycje”). Wycofanie źródła (`POST /sources/{id}/archive`) sprawdza dodatkowo „autor albo lider zespołu” na podstawie członkostwa zwróconego przez `require_role` — wyjątek od samych progów ról. Operacje „w toku” porzucone przez restart lub wycofaną transakcję wątek roboczy co minutę oznacza jako błąd (`fail_stale`, próg 2 × `AWB_AI_TIMEOUT_S`).
 
 - **Operacja długa = 202 + odpytywanie:** `POST /sources/{id}/extract` zwraca **202** z `AiOperationOut` (`queued`); klient odpytuje `GET /ai-operations/{id}` (front co 2 s) do `succeeded` / `failed`. Błąd operacji jest w polu `error`, po polsku. Body: `confirm_estimate` — świadome potwierdzenie kosztu.
 - **Kody:** duplikat źródła (ten sam sha256 w projekcie), ekstrakcja już trwa, źródło wycofane, brak potwierdzenia kosztu powyżej `AWB_AI_CONFIRM_ABOVE_TOKENS` przy prawdziwym dostawcy → **409**; źródło ponad `AWB_AI_MAX_INPUT_TOKENS` i błędne dane propozycji (brak kroku, brak storki dla pytania) → **422**; dostawca AI nieskonfigurowany (np. brak klucza) → **503**; pytanie do proponowanej storki przed jej akceptacją i propozycja z już podjętą decyzją → **409**.
@@ -92,9 +92,10 @@ Routery `sources` (tag „Źródła”), `ai`, `proposals` (tag „Propozycje”
 | `GET /sources/{id}/estimate`, `POST /sources/{id}/extract` | analityk | szacunek tokenów i kosztu; uruchomienie (202) |
 | `POST /sources/{id}/archive` | analityk — autor źródła lub lider zespołu | wycofanie |
 | `GET /ai/status`, `GET /ai-operations/{id}`, `GET /projects/{id}/ai-operations` | czytelnik | tryb AI, stan i rejestr operacji |
-| `GET /projects/{id}/proposals` (domyślnie tylko `pending`; filtry `status`, `all_statuses`, `source_id`, `operation_id`, `type`), `/proposals/count` | czytelnik | skrzynka i licznik „do decyzji” |
+| `GET /projects/{id}/proposals` (domyślnie tylko `pending`; filtry `status`, `all_statuses`, `source_id`, `operation_id`, `type`; bez `PageDep` — skrzynka jednego projektu, decyzje zbiorcze do 200) | kontrybutor | skrzynka; cytaty są dosłowne, więc rola jak dla treści źródła (Z8-6) |
+| `GET /projects/{id}/proposals/count` | czytelnik | licznik „do decyzji” w nawigacji |
 | `POST /proposals/{id}/accept` (opcjonalnie z poprawką), `/reject` (powód), `POST /projects/{id}/proposals/decisions` | analityk | decyzje; zbiorcze w jednej transakcji |
-| `GET /artifacts/{id}/provenance` | czytelnik | pochodzenie: źródło, cytaty, decyzja |
+| `GET /artifacts/{id}/provenance` | kontrybutor | pochodzenie: źródło, cytaty, decyzja (czytelnik nie widzi cytatów, Z8-6) |
 
 Akcje audytu: `source.created`, `source.archived`, `ai_operation.queued`, `ai_operation.finished`, `ai_operation.failed`, `proposal.accepted`, `proposal.edited`, `proposal.rejected`, `proposal.superseded`. Zmiana artefaktu po akceptacji zapisuje też zwykły wpis `artifact.*` z `origin=ai`.
 

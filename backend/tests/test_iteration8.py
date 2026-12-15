@@ -297,7 +297,9 @@ def test_uprawnienia_zrodel_i_propozycji(owner, project, process, add_member, as
     assert op.status == AiOperationStatus.succeeded, op.error
     assert op.result_summary["proposed"] == 1, op.result_summary
     assert viewer.get(f"/projects/{project['id']}/sources", 200).json()[0]["pending_proposals"] == 1
-    proposal = viewer.get(f"/projects/{project['id']}/proposals", 200).json()[0]
+    viewer.get(f"/projects/{project['id']}/proposals", 403)  # cytaty dosłowne — jak treść źródła (Z8-6)
+    assert viewer.get(f"/projects/{project['id']}/proposals/count", 200).json() == 1
+    proposal = contributor.get(f"/projects/{project['id']}/proposals", 200).json()[0]
     viewer.get(f"/sources/{source['id']}", 403)  # treść źródła tylko od kontrybutora (Z8-6)
     contributor.get(f"/sources/{source['id']}", 200)
     viewer.post(f"/projects/{project['id']}/sources/text", 403, json={"text": "x"})

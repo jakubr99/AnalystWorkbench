@@ -918,10 +918,11 @@ export function useDecideProposals(projectId: string) {
   });
 }
 
-export const useProvenance = (artifactId?: string) =>
+/** Pochodzenie (cytaty ze źródła) — od roli kontrybutora, jak treść źródła; czytelnik nie odpytuje. */
+export const useProvenance = (artifactId: string | undefined, enabled: boolean) =>
   useQuery({
     queryKey: ["provenance", artifactId],
-    enabled: on(artifactId),
+    enabled: on(artifactId) && enabled,
     queryFn: () =>
       unwrap(api.GET("/api/v1/artifacts/{artifact_id}/provenance", { params: { path: { artifact_id: artifactId! } } })),
   });

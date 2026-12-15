@@ -202,6 +202,10 @@ export const SOURCE_KIND_LABEL: Record<Schemas["SourceKind"], string> = {
   note: "notatka",
 };
 
+export const AI_OPERATION_KIND_LABEL: Record<Schemas["AiOperationKind"], string> = {
+  extract_from_source: "ekstrakcja ze źródła",
+};
+
 export const AI_OPERATION_STATUS_LABEL: Record<Schemas["AiOperationStatus"], string> = {
   queued: "w kolejce",
   running: "w toku",

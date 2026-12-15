@@ -6,11 +6,14 @@ sesji: najpierw krótka transakcja „w toku” (widoczna dla interfejsu), potem
 
 import logging
 import threading
+import time
 
 from app.config import get_settings
 from app.db import SessionLocal
 
 log = logging.getLogger(__name__)
+
+STALE_SWEEP_S = 60
 
 
 class Worker:
@@ -18,13 +21,16 @@ class Worker:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
-    def start(self) -> None:
+    def _sweep(self) -> None:
         from app.services.ai_operations import fail_stale
 
         with SessionLocal.begin() as session:
             failed = fail_stale(session)
         if failed:
             log.warning("Przerwane operacje AI oznaczone jako błąd: %s", failed)
+
+    def start(self) -> None:
+        self._sweep()
         self._thread = threading.Thread(target=self._loop, name="awb-ai-worker", daemon=True)
         self._thread.start()
 
@@ -49,8 +55,13 @@ class Worker:
 
     def _loop(self) -> None:
         interval = get_settings().ai_worker_interval_s
+        last_sweep = time.monotonic()
         while not self._stop.is_set():
             try:
+                # Co minutę: operacje „w toku” porzucone przez restart innej instancji albo wycofaną transakcję.
+                if time.monotonic() - last_sweep > STALE_SWEEP_S:
+                    last_sweep = time.monotonic()
+                    self._sweep()
                 if self.tick():
                     continue
             except Exception:  # noqa: BLE001 — wątek nie może zginąć po błędzie jednego zadania

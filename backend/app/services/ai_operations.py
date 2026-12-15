@@ -200,12 +200,15 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
     latency = 0
     retries = 0
     try:
+        # Metadane operacji poza punktem zapisu — po błędzie modelu zostają w zapisie operacji.
+        prepared, masker, ctx = prepare_extraction(session, source)
+        provider = get_provider()
+        op.skill_version = prepared.request.skill_version
+        op.provider = provider.name
+        op.model = provider.model_for(prepared.request.tier)
+        op.estimated_input_tokens = prepared.estimated_tokens
+        session.flush()
         with session.begin_nested():
-            prepared, masker, ctx = prepare_extraction(session, source)
-            provider = get_provider()
-            op.skill_version = prepared.request.skill_version
-            op.provider = provider.name
-            op.estimated_input_tokens = prepared.estimated_tokens
             response = provider.complete(prepared.request)
             _add(usage, response.usage)
             latency += response.latency_ms
