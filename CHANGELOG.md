@@ -2,6 +2,17 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.9.0 — iteracja 8 (storki z transkryptów)
+
+- Nowa zakładka **Źródła**: dodaj transkrypt spotkania (plik VTT, SRT, TXT lub MD do 2 MB), wklej tekst albo użyj „Wczytaj przykładowy transkrypt” (sześć fikcyjnych spotkań). Ten sam plik nie wejdzie do projektu dwa razy. Źródło widać jako fragmenty z mówcą i czasem; wycofać je może autor albo lider zespołu.
+- **Dane osobowe są maskowane, zanim tekst trafi do modelu** (imiona i nazwiska, PESEL, telefon, e-mail, numer rachunku, numer dowodu). Podgląd „Jak widzi model” pokazuje, co dokładnie zobaczy AI; mapa zamian żyje tylko w pamięci operacji.
+- **Wyodrębnianie propozycji ze źródła** (skill `ba-transcript-extract`): operacja idzie w tle, ekran odświeża stan sam. Przed uruchomieniem widać szacunek tokenów i kosztu; przy prawdziwym dostawcy powyżej progu trzeba potwierdzić. Skrypt odrzuca propozycje bez prawdziwego cytatu, duplikaty i odwołania do nieistniejących elementów — lista „Odrzucone przez walidację” jest widoczna.
+- Nowa zakładka **Propozycje** (z licznikiem): nowy element, „możliwa aktualizacja” (z widokiem różnic) i pytanie do biznesu. Każdą propozycję można zaakceptować, poprawić i zaakceptować albo odrzucić z powodem; są też decyzje zbiorcze. Akceptacja tworzy storkę lub nową wersję przez zwykły model wymagań, więc aktualność zależnych elementów liczy się jak zawsze. Karta podpowiada podobny istniejący element. Jeśli cel aktualizacji zmienił się po ekstrakcji, propozycja staje się „nieaktualna” i nic nie jest nadpisywane.
+- W panelu artefaktu sekcja **Pochodzenie** (źródło, cytaty, kto i kiedy zdecydował), a w historii znacznik AI.
+- Warstwa dostawcy AI z wymiennymi adapterami (ADR-19): domyślnie **symulacja** bez klucza (nagrania dla dwóch przykładowych transkryptów, dla reszty heurystyka), opcjonalnie Anthropic API (`AWB_AI_PROVIDER=anthropic`, `AWB_AI_API_KEY`). Stopka pokazuje „AI: tryb symulacji”. Koszt liczy kod z cennika w konfiguracji. Operacje AI w tle (ADR-20) przerwane restartem kończą się błędem do ponowienia.
+- Zmiany techniczne: nowe tabele `sources`, `source_fragments`, `ai_operations`, `proposals` i kolumna `artifact_versions.proposal_id`; obraz Docker zawiera katalog `skills/`; `httpx` w głównych zależnościach.
+- Poza zakresem (backlog): DOCX/PDF, dzielenie długich transkryptów na okna, filtr historii człowiek/AI, skrypt oceny jakości ekstrakcji, odpowiedzi na istniejące pytania jako rodzaj propozycji.
+
 ## 0.8.2 — poprawki po teście eksploracyjnym dema (2026-12-15)
 
 Błędy: storka „bez kroku” ma sekcję na tablicy i licznik (B1); klucz artefaktu jest przycinany i walidowany (B2); komunikat 403 używa nazw ról z interfejsu (B3); administrator na adresie przestrzeni widzi wyjaśnienie i link do Administracji (B4); paski zakładek mają cień na krawędzi (B5); Zespół, Historia i strony poza przestrzenią zachowują wybrany projekt (B6); link do nieistniejącej storki pokazuje komunikat w panelu, a parametr `?a=` przechodzi przez przekierowania (B7); uprawnienia są sprawdzane przed walidacją treści (B8); mapa pokazuje też pojęcia przestrzeni bez powiązań, bez ostrzeżenia biblioteki grafu (B9); przełącznik użytkowników (tryb dev) — konta bez dostępu oznacza „(bez dostępu)” (B10, rozwiązane zmianą zespołów z 0.8.0).

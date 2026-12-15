@@ -76,6 +76,28 @@ Router `integrations` (tag „Integracje”). Endpointy:
 
 Kody specyficzne dla integracji (wyjątki `IntegrationError`, komunikat po polsku): **503** — system niedostępny (awaria, losowa awaria; warto ponowić), **422** — system odrzucił dane (walidacja po jego stronie, np. za długi tytuł), **409** — konflikt synchronizacji (zmiany po drugiej stronie; ponowienie z `force: true` tylko po świadomej decyzji), integracje wyłączone lub operacja nieobsługiwana (np. zapis do Teams), storka niezatwierdzona do przekazania do Jiry; 404 — element nie istnieje w systemie; **502** — inny błąd systemu zewnętrznego (domyślny kod `IntegrationError`). Akcje audytu: `integration.pushed`, `integration.updated`, `integration.pulled`, `integration.imported`, `integration.linked`, `integration.published`, `integration.unlinked`, `integration.simulation_reset` (przywrócenie danych symulacji); w trybie symulacji `summary` kończy się dopiskiem „(symulacja)”, a `data` ma `system`, `external_id`, `simulated`.
 
+## Źródła, operacje AI i propozycje (ADR-19, ADR-20)
+
+Routery `sources` (tag „Źródła”), `ai`, `proposals` (tag „Propozycje”).
+
+- **Operacja długa = 202 + odpytywanie:** `POST /sources/{id}/extract` zwraca **202** z `AiOperationOut` (`queued`); klient odpytuje `GET /ai-operations/{id}` (front co 2 s) do `succeeded` / `failed`. Błąd operacji jest w polu `error`, po polsku. Body: `confirm_estimate` — świadome potwierdzenie kosztu.
+- **Kody:** duplikat źródła (ten sam sha256 w projekcie), ekstrakcja już trwa, źródło wycofane, brak potwierdzenia kosztu powyżej `AWB_AI_CONFIRM_ABOVE_TOKENS` przy prawdziwym dostawcy → **409**; źródło ponad `AWB_AI_MAX_INPUT_TOKENS` i błędne dane propozycji (brak kroku, brak storki dla pytania) → **422**; dostawca AI nieskonfigurowany (np. brak klucza) → **503**; pytanie do proponowanej storki przed jej akceptacją i propozycja z już podjętą decyzją → **409**.
+- **`superseded` to 200, nie błąd:** akceptacja aktualizacji, której cel zmienił się po ekstrakcji, zwraca 200 z propozycją w statusie `superseded` — nic nie zostaje nadpisane (front pokazuje komunikat „nieaktualna”).
+
+| Ścieżka | Rola | Zakres |
+|---|---|---|
+| `GET /projects/{id}/sources`, `/sources/examples` | czytelnik | lista źródeł; przykładowe transkrypty (tylko `AWB_DEMO_MATERIALS=true`) |
+| `POST /projects/{id}/sources` (plik, max 2 MB), `/sources/text`, `/sources/examples/{name}` | analityk | dodanie źródła (201) |
+| `GET /sources/{id}`, `/sources/{id}/masked-preview` | kontrybutor | fragmenty (mogą zawierać dane osobowe); widok po maskowaniu |
+| `GET /sources/{id}/estimate`, `POST /sources/{id}/extract` | analityk | szacunek tokenów i kosztu; uruchomienie (202) |
+| `POST /sources/{id}/archive` | analityk — autor źródła lub lider zespołu | wycofanie |
+| `GET /ai/status`, `GET /ai-operations/{id}`, `GET /projects/{id}/ai-operations` | czytelnik | tryb AI, stan i rejestr operacji |
+| `GET /projects/{id}/proposals` (domyślnie tylko `pending`; filtry `status`, `all_statuses`, `source_id`, `operation_id`, `type`), `/proposals/count` | czytelnik | skrzynka i licznik „do decyzji” |
+| `POST /proposals/{id}/accept` (opcjonalnie z poprawką), `/reject` (powód), `POST /projects/{id}/proposals/decisions` | analityk | decyzje; zbiorcze w jednej transakcji |
+| `GET /artifacts/{id}/provenance` | czytelnik | pochodzenie: źródło, cytaty, decyzja |
+
+Akcje audytu: `source.created`, `source.archived`, `ai_operation.queued`, `ai_operation.finished`, `ai_operation.failed`, `proposal.accepted`, `proposal.edited`, `proposal.rejected`, `proposal.superseded`. Zmiana artefaktu po akceptacji zapisuje też zwykły wpis `artifact.*` z `origin=ai`.
+
 ## Po każdej zmianie API
 
 ```bash
