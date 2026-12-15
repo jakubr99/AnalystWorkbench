@@ -1,0 +1,107 @@
+1
+00:00:02,500 --> 00:00:11,900
+Paweł Krawczyk: Dzień dobry. Dzisiaj scoring i decyzja, kroki S3 i S4. Mam trzy pytania krytyczne, więc od nich zacznę.
+
+2
+00:00:12,400 --> 00:00:16,100
+Adam Mazur: Dobrze, mam pół godziny, potem komitet ryzyka.
+
+3
+00:00:16,800 --> 00:00:29,700
+Paweł Krawczyk: Pierwsze: skąd bierzemy dane o dochodach i zobowiązaniach do oceny zdolności? Storka B-02 mówi tylko, że scoring liczy się według modelu.
+
+4
+00:00:30,300 --> 00:00:58,200
+Adam Mazur: Model potrzebuje trzech rzeczy. Po pierwsze oświadczenie klienta: dochód netto, źródło dochodu, stałe zobowiązania i liczba osób w gospodarstwie domowym. Po drugie, jeśli klient ma u nas rachunek z wpływami, to bierzemy historię wpływów z ostatnich sześciu miesięcy. Po trzecie raport z BIK. Oświadczenie jest zawsze, historia rachunku tylko, jeśli jest.
+
+5
+00:00:58,800 --> 00:01:10,500
+Paweł Krawczyk: Czyli brakuje nam storki na oświadczenie. Nikt go teraz nie zbiera. To musi być przed scoringiem, pewnie w kroku zgód albo na początku S3.
+
+6
+00:01:11,000 --> 00:01:20,400
+Adam Mazur: Najlepiej zaraz po zgodach. I proszę, żeby kredytobiorca widział podpowiedź, co liczy się do dochodu, bo ludzie wpisują kwotę brutto.
+
+7
+00:01:21,000 --> 00:01:26,300
+Paweł Krawczyk: Kredytobiorca, czyli na tym etapie jeszcze wnioskodawca, tak?
+
+8
+00:01:26,900 --> 00:01:33,200
+Adam Mazur: Dla mnie to wszystko klient. Nazywajcie, jak chcecie, byle konsekwentnie.
+
+9
+00:01:33,800 --> 00:01:45,600
+Paweł Krawczyk: Drugie pytanie: co, jeśli BIK nie odpowie? Dzisiaj w B-02 nie ma żadnej obsługi błędu.
+
+10
+00:01:46,300 --> 00:02:12,900
+Adam Mazur: Czekamy dziesięć sekund, ponawiamy dwa razy. Jeśli dalej nic, wniosek nie dostaje decyzji negatywnej, tylko przechodzi w stan „w weryfikacji”. Klient widzi komunikat, że odpowiemy w ciągu jednego dnia roboczego, i dostaje powiadomienie, kiedy decyzja jest gotowa. Nie wolno odmówić kredytu tylko dlatego, że BIK nie działał.
+
+11
+00:02:13,500 --> 00:02:21,800
+Paweł Krawczyk: Dziesięć sekund i dwa ponowienia to wartości od Ryzyka, czy od IT?
+
+12
+00:02:22,400 --> 00:02:31,000
+Adam Mazur: Ode mnie to jest oczekiwanie. Czy integracja to wytrzyma, musi potwierdzić architekt. Zapisz jako do potwierdzenia.
+
+13
+00:02:31,700 --> 00:02:42,300
+Paweł Krawczyk: Trzecie: decyzja manualna. B-03 zna tylko pozytywną i negatywną. Czy jest ścieżka ręczna?
+
+14
+00:02:42,900 --> 00:03:09,800
+Adam Mazur: Jest. Model daje wynik w trzech strefach: powyżej górnego progu decyzja pozytywna, poniżej dolnego negatywna, a pomiędzy szara strefa, która idzie do analityka kredytowego w Operacjach. Do tego trafia tam każdy wniosek z ostrzeżeniem o możliwym wyłudzeniu. Ile czasu ma analityk kredytowy, to już musicie uzgodnić z Operacjami, ja nie obiecam.
+
+15
+00:03:10,400 --> 00:03:18,900
+Paweł Krawczyk: Czyli progi są dwa, nie jeden. W regule R-02 piszemy o jednym progu dla decyzji pozytywnej.
+
+16
+00:03:19,500 --> 00:03:33,000
+Adam Mazur: To trzeba poprawić. Dwa progi, oba parametry konfigurowane przez Departament Ryzyka. I każda zmiana progu musi być odnotowana: kto, kiedy, stara i nowa wartość. Audyt nas o to pyta co roku.
+
+17
+00:03:33,700 --> 00:03:45,200
+Paweł Krawczyk: Dobrze. Teraz limit. W B-03 mam osiemdziesiąt tysięcy jako maksymalną kwotę online, a Marta w R-01 ma pięćdziesiąt. Skąd te osiemdziesiąt?
+
+18
+00:03:45,900 --> 00:04:06,400
+Adam Mazur: Osiemdziesiąt to nasza propozycja dla klientów z co najmniej dwunastomiesięczną historią w banku. Dla pozostałych pięćdziesiąt. Czyli limit zależy od segmentu. Nie wiem, czy Produkt to przyjął, ale z punktu widzenia ryzyka tak to policzyliśmy.
+
+19
+00:04:07,000 --> 00:04:15,100
+Paweł Krawczyk: Produkt mówi, że zawsze było pięćdziesiąt. Więc mamy konflikt, który musi rozstrzygnąć komitet.
+
+20
+00:04:15,700 --> 00:04:20,300
+Adam Mazur: Zgadza się. Wniosę to na komitet produktowy jedenastego.
+
+21
+00:04:21,000 --> 00:04:34,600
+Paweł Krawczyk: Jeszcze B-01, lista sankcyjna. Co, jeśli jest trafienie częściowe, na przykład zgadza się imię i nazwisko, a data urodzenia nie?
+
+22
+00:04:35,200 --> 00:04:42,100
+Adam Mazur: To nie jest pytanie do Ryzyka. To Compliance. Ja bym wniosek wstrzymał, ale nie chcę tego przesądzać.
+
+23
+00:04:42,800 --> 00:04:48,300
+Paweł Krawczyk: Zostawiam pytanie otwarte, adresat Compliance.
+
+24
+00:04:49,000 --> 00:05:02,400
+Adam Mazur: I jeszcze jedno od nas. Decyzja kredytowa ma być ważna przez czternaście dni. Jeśli klient nie zaakceptuje oferty w tym czasie, wniosek wygasa i wraca do scoringu.
+
+25
+00:05:03,000 --> 00:05:10,800
+Paweł Krawczyk: Marta mówiła o trzydziestu dniach ważności przerwanego wniosku. To nie jest sprzeczne?
+
+26
+00:05:11,400 --> 00:05:22,000
+Adam Mazur: To dwie różne rzeczy. Trzydzieści dni na dokończenie wniosku przed decyzją, czternaście dni na akceptację oferty po decyzji. Ale dobrze, żebyście to opisali obok siebie, bo ktoś się pomyli.
+
+27
+00:05:22,600 --> 00:05:30,200
+Paweł Krawczyk: Dziękuję. Wyślę notatkę i założę pytania w AWB.

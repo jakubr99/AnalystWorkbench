@@ -34,7 +34,7 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 11 | 2026-12-08 | Sens osobnych reguł niejasny (warunek zwykle jest punktem AC) → reguła tylko dla rzeczy współdzielonych/parametrów; „Wyodrębnij jako regułę” z AC; wyjaśnienie w interfejsie | przegląd iteracji 1 | zrobiona (iteracja 2) |
 | 12 | 2026-12-08 | Tworzenie reguł, pojęć i innych artefaktów z poziomu aplikacji | przegląd iteracji 1 | zrobiona (iteracja 2) |
 | 13 | 2026-12-08 | Kafelki reguł/pojęć nie skalują się → osobna biblioteka projektu: lista z kategoriami, filtrami i wyszukiwaniem | przegląd iteracji 1 | zrobiona (iteracja 2) |
-| 14 | 2026-12-08 | Import danych (pliki, CSV/XLSX, BPMN, AWB-JSON) przesunięty za iterację 2 — najpierw wygodna praca z modelem | przegląd iteracji 1 | zaplanowana (iteracja 4, razem z AI) |
+| 14 | 2026-12-08 | Import danych (pliki, CSV/XLSX, BPMN, AWB-JSON) przesunięty za iterację 2 — najpierw wygodna praca z modelem | przegląd iteracji 1 | zaplanowana (iteracja 8: źródła i skrzynka propozycji; import z Jiry i Confluence — iteracja 12) |
 | 15 | 2026-12-08 | Podgląd zawartości tabel bazy + darmowa baza Rendera wygasa 7 stycznia → baza demo w Neon (darmowa, region Frankfurt, edytor tabel w przeglądarce); Render bez zmian poza adresem bazy | rozmowa | zrobiona (iteracja 2) |
 | 16 | 2026-12-08 | Etykieta roli za blisko przełącznika motywu → menu użytkownika (rola, przełącznik użytkownika, motyw) | przegląd iteracji 2 | zrobiona (iteracja 3) |
 | 17 | 2026-12-08 | Treść artefaktów z formatowaniem: pogrubienie, kursywa, podkreślenie, kolor, grafiki, tabele | przegląd iteracji 2 | zrobiona (iteracja 3) |
@@ -54,10 +54,10 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 31 | 2026-12-08 | Adresat pytania: pole „trochę lista, trochę tekst” działa dziwnie → stała lista adresatów z wielowyborem (klik/odklik) | przegląd iteracji 3 | zrobiona (iteracja 4) |
 | 32 | 2026-12-08 | Widok pytań: usunąć „Grupuj według adresata”; przy wielu adresatach grupowanie dublowałoby pytania → decyzja: bez grupowania, filtr adresatów z wielowyborem | przegląd iteracji 3 | zrobiona (iteracja 4) |
 | 33 | 2026-12-08 | Graf powiązań — wizualizacja zależności między storkami i elementami biblioteki | pytanie z przeglądu iteracji 3 | zrobiona (iteracja 4) |
-| 34 | 2026-12-08 | Podpowiedź „wynieś do biblioteki”: ta sama treść (warunek, parametr) w wielu storkach → propozycja elementu reużywalnego | pytanie z przeglądu iteracji 3 | zrobiona — część skryptowa (iteracja 4); propozycja treści przez AI — iteracja 5 |
+| 34 | 2026-12-08 | Podpowiedź „wynieś do biblioteki”: ta sama treść (warunek, parametr) w wielu storkach → propozycja elementu reużywalnego | pytanie z przeglądu iteracji 3 | zrobiona — część skryptowa (iteracja 4); propozycja treści przez AI — iteracja 11 |
 | 35 | 2026-12-08 | Zasada: skrypty deterministyczne wszędzie, gdzie się da; model tylko tam, gdzie potrzebny jest język/ocena | sugestia z przeglądu iteracji 3 | zrobiona (ADR-15) |
-| 36 | 2026-12-08 | Zużycie tokenów i AI Coach: kto liczy — model czy skrypt?  → liczy kod: w trybie API dokładne zużycie z odpowiedzi modelu, w trybie MCP szacunek; Coach: wskaźniki liczone skryptem, model tylko do rad | pytanie z przeglądu iteracji 3 | zaplanowana (iteracja 9) |
-| 37 | 2026-12-08 | Czy budujemy agentów? Jakie nowe skille?  → skille w potoku; warstwa narzędzi (tryb MCP = agent sterowany przez analityka); agent w trybie API jako „import pogłębiony” (ADR-15). Nowe skille: transkrypcja → propozycje, „wynieś do biblioteki”, pakiet na warsztat, AC → scenariusze testowe, komunikat o zmianie, obszary do potwierdzenia z Compliance | pytanie z przeglądu iteracji 3 | zaplanowana (iteracje 5 i 8) |
+| 36 | 2026-12-08 | Zużycie tokenów i AI Coach: kto liczy — model czy skrypt?  → liczy kod: w trybie API dokładne zużycie z odpowiedzi modelu, w trybie MCP szacunek; Coach: wskaźniki liczone skryptem, model tylko do rad | pytanie z przeglądu iteracji 3 | zaplanowana (iteracja 8: tokeny i koszt w rejestrze operacji; iteracja 11: licznik i panel „Zużycie AI”; Coach — backlog) |
+| 37 | 2026-12-08 | Czy budujemy agentów? Jakie nowe skille?  → skille w potoku; warstwa narzędzi (tryb MCP = agent sterowany przez analityka); agent w trybie API jako „import pogłębiony” (ADR-15). Nowe skille: transkrypcja → propozycje, „wynieś do biblioteki”, pakiet na warsztat, AC → scenariusze testowe, komunikat o zmianie, obszary do potwierdzenia z Compliance | pytanie z przeglądu iteracji 3 | zaplanowana (iteracje 8, 10 i 14) |
 | 38 | 2026-12-08 | Integracja z Obsidianem zamiast własnego grafu? → mapa zostaje w AWB (statusy, „do aktualizacji”, wspólne źródło prawdy); Obsidian jako jednokierunkowy eksport projektu do plików Markdown z linkami `[[R-01]]` | pytanie w trakcie iteracji 4 | nowa (backlog) |
 | 39 | 2026-12-14 | Przegląd iteracji 4: wersja na Render, adresaci pytań (wielowybór) i tworzenie elementów biblioteki z powiązaniem — przyjęte bez uwag | przegląd iteracji 4 | zrobiona (iteracja 4) |
 | 40 | 2026-12-14 | Kandydaci do biblioteki nie podpowiadają powiązania z istniejącym elementem: w kryteriach dopisano „Integracja z systemem centralnym”, a komponent C-CORE „System centralny” nie został zasugerowany. Skrypt porównuje dziś tylko z regułami i NFR, a krótkie nazwy elementów nie osiągają progu podobieństwa | przegląd iteracji 4 | zrobiona (iteracja 5) |
@@ -82,6 +82,10 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 59 | 2026-12-14 | Przestrzeni nie dało się wycofać, bo nie było jak usunąć projektów i procesów — dodane wycofywanie i przywracanie projektów (tylko bez aktywnych procesów) i procesów; bez fizycznego usuwania, bo dziennik audytu jest tylko do dopisywania | przegląd iteracji 6 (punkt 3) | zrobiona (iteracja 7) |
 | 60 | 2026-12-14 | Lider procesu dodawał kroki, ale nie mógł ich usuwać — usuwanie kroków przez lidera procesu i administratora (409, gdy są do kroku przypięte storki), z oknem potwierdzenia | przegląd iteracji 6 (punkt 5) | zrobiona (iteracja 7) |
 | 61 | 2026-12-14 | Błąd: osoba usunięta z zespołu zostawała na liście przełącznika; po wejściu na nią ekran „Witaj… nie należysz”, a przełączenie na innego użytkownika nie pomagało (strona startowa się nie odświeżała). Teraz pełne przeładowanie strony, a przełącznik oznacza osoby „(bez dostępu)”. Osoba zostaje w katalogu użytkowników — może należeć do innego zespołu | zgłoszenie Jakuba w przeglądzie iteracji 6 | zrobiona (iteracja 7) |
+| 62 | 2026-12-14 | Plan iteracji 8+ (`docs/plan/iteracje-8-plus.md`) i projekt techniczny iteracji 8 (`docs/plan/iteracja-8-projekt.md`) z proponowanymi ADR-19 i ADR-20; przygotowane przez koordynatora w nocy, propozycja do przeglądu | koordynator | nowa (do przeglądu PR) |
+| 63 | 2026-12-14 | Kierunek: narzędzie ma jak najmocniej wspierać analityka w tworzeniu storek — szablony storek, storki z transkryptów, podpowiedzi (obecna forma to „zwykły panel do pisania storki”) | rozmowa | zaplanowana (iteracje 8–10) |
+| 64 | 2026-12-14 | Kreator storki za mały („na tym małym okienku tworzenie storki to będzie udręka”) → pełnoekranowy kreator jako osobna strona | rozmowa | zaplanowana (iteracja 9) |
+| 65 | 2026-12-14 | Baza transkryptów i materiały imitujące integracje z Jirą i Confluence, żeby w środowisku testowym pokazać integrację w obie strony (pobieranie i przesyłanie) → symulowane integracje (ADR-21) i sześć fikcyjnych transkryptów z oczekiwanymi wynikami; materiały demo bez numeru iteracji (0.8.1), prawdziwe integracje w planie jako iteracje 12–13 | rozmowa | zrobiona (0.8.1, PR 15) |
 
 ## Iteracja 1 — jak sprawdzić
 
@@ -127,8 +131,19 @@ Zrzuty ekranu: `docs/zrzuty/iteracja-7/` (`01-administracja-zespoly`, `02-projek
 5. Zaloguj się jako „Lider zespołu analityków” → Zespół → przy swoim procesie „Kroki procesu” → „Usuń” przy kroku → okno potwierdzenia. Krok z przypiętymi artefaktami nie da się usunąć (komunikat).
 6. Test błędu przełączania: jako lider usuń osobę z zespołu, potem w menu użytkownika przełącz się na nią — jest oznaczona „(bez dostępu)”, widać komunikat o braku dostępu, a przełączenie na innego użytkownika działa.
 
+## Integracje (symulacja) — jak sprawdzić
+
+Wersja 0.8.1: materiały demo bez numeru iteracji (ADR-21); prawdziwe integracje w planie jako iteracja 12. Zrzuty: `docs/zrzuty/integracje/`.
+
+1. Zaloguj się jako analityk (`analityk.a@bank.example.com`), wejdź w projekt KRED → **Integracje**. Na górze znacznik „symulacja”.
+2. Otwórz zatwierdzoną storkę → sekcja „Powiązania i synchronizacja” → „Przekaż do Jiry”. Storka dostaje numer zgłoszenia, a w zakładce Jira widać je w liście; w historii wpis z dopiskiem „(symulacja)”.
+3. W zakładce Jira użyj „Symuluj zmianę w Jirze” → powiązanie pokazuje „zmiany w Jirze”; „Przyjmij zmiany z Jiry” tworzy nową wersję storki. Zmień też storkę w AWB, by wywołać konflikt — wysłanie wymaga świadomej zgody.
+4. Zakładka Jira: zaimportuj zgłoszenie jako storkę albo powiąż je z istniejącą (widać różnice). Zakładka Confluence: opublikuj rejestr pytań lub specyfikację procesu, zaimportuj stronę do biblioteki.
+5. Zakładka Teams: sześć fikcyjnych spotkań, podgląd wypowiedzi i pobranie transkryptu.
+6. Włącz „Symuluj awarię” (wyłączenie: „Zakończ awarię”) → operacje kończą się komunikatem o niedostępności, powiązania pokazują „system niedostępny”; po wyłączeniu wszystko wraca. „Przywróć dane symulacji” ładuje dane startowe.
+
 ## Poprawki po teście eksploracyjnym dema (2026-12-15)
 
-Źródło: raport `przeglady/2026-12-15-test-demo` (PR 13) — wszystkie 10 błędów (B1–B10) i 13 usprawnień (QoL 1–13) wdrożone w jednym PR; komunikaty walidacji 422 po polsku obsługuje PR z poprawkami 0.7.2. Wersja nie została podbita (robi to scalanie z PR 0.7.2). Zrzuty: `docs/zrzuty/poprawki-testu-dema/`. Scenariusze: `frontend/e2e/poprawki-testu-dema.spec.ts`, `backend/tests/test_demo_review.py`.
+Źródło: raport `przeglady/2026-12-15-test-demo` (PR 13) — wszystkie 10 błędów (B1–B10) i 13 usprawnień (QoL 1–13) wdrożone w jednym PR; komunikaty walidacji 422 po polsku obsługuje PR z poprawkami 0.7.2. Wersja 0.8.2. Zrzuty: `docs/zrzuty/poprawki-testu-dema/`. Scenariusze: `frontend/e2e/poprawki-testu-dema.spec.ts`, `backend/tests/test_demo_review.py`.
 
 Przyczyna „marginesów na Renderze”: `.wrap` miał `max-width: 1480px` i `margin: 0 auto`; zrzuty robiono w oknie 1360–1440 px (poniżej limitu), więc były pełnej szerokości, a na szerszym monitorze powstawały pasy po bokach. Limit usunięty.

@@ -157,3 +157,39 @@ export const RELATION_OPTIONS: RelationOption[] = [
 ];
 
 /** Podpowiedzi adresatów pytań do biznesu. */
+
+/** Integracje (ADR-21) — zsynchronizowane z backend/app/models/enums.py. */
+export const SYSTEM_LABEL: Record<Schemas["IntegrationSystem"], string> = {
+  jira: "Jira",
+  confluence: "Confluence",
+  teams: "Microsoft Teams",
+};
+
+/** Stan synchronizacji; „{system}” zastępujemy nazwą systemu (np. „zmiany w Jirze”). */
+export const SYNC_STATUS_LABEL: Record<Schemas["SyncStatus"], string> = {
+  synced: "zsynchronizowane",
+  local_changes: "zmiany w AWB",
+  remote_changes: "zmiany w systemie",
+  conflict: "konflikt",
+  unavailable: "system niedostępny",
+  missing: "usunięte w systemie",
+};
+
+/** Odmiana w komunikatach: „do Jiry”, „z Jiry”, „w Jirze”. */
+export const SYSTEM_GENITIVE: Record<Schemas["IntegrationSystem"], string> = { jira: "Jiry", confluence: "Confluence", teams: "Teams" };
+export const SYSTEM_LOCATIVE: Record<Schemas["IntegrationSystem"], string> = { jira: "Jirze", confluence: "Confluence", teams: "Teams" };
+
+export function syncLabel(status: Schemas["SyncStatus"], system: Schemas["IntegrationSystem"]): string {
+  return status === "remote_changes" ? `zmiany w ${SYSTEM_LOCATIVE[system]}` : SYNC_STATUS_LABEL[status];
+}
+
+export const DIRECTION_LABEL: Record<Schemas["LinkDirection"], string> = { outbound: "wysłane z AWB", inbound: "pobrane do AWB" };
+
+export const SYNC_TONE: Record<Schemas["SyncStatus"], string> = {
+  synced: "ok",
+  local_changes: "brand",
+  remote_changes: "warn",
+  conflict: "danger",
+  unavailable: "danger",
+  missing: "danger",
+};

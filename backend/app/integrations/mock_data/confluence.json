@@ -1,0 +1,41 @@
+{
+  "_opis": "Symulacja: strony przestrzeni KRED w Confluence banku (dane fikcyjne). Kształt jak w odpowiedzi REST API Confluence (GET /rest/api/content/{id}?expand=body.storage,version,space).",
+  "pages": [
+    {
+      "id": "98301",
+      "type": "page",
+      "title": "Kredyt gotówkowy online — strona projektu",
+      "space": {"key": "KRED", "name": "Cyfrowy kredyt gotówkowy"},
+      "version": {"number": 7, "by": {"displayName": "Katarzyna Lis"}, "when": "2026-12-11T14:00:00+01:00"},
+      "ancestors": [],
+      "body": {"storage": {"value": "<p>Projekt wprowadza wniosek o kredyt gotówkowy w aplikacji mobilnej.</p><h2>Zakres MVP</h2><ul><li>tylko obecni klienci banku z dostępem do aplikacji mobilnej,</li><li>kwota do 60 000 zł (decyzja komitetu z 11.12),</li><li>bez produktów dodatkowych.</li></ul><h2>Gdzie co jest</h2><p>Wymagania i pytania do biznesu: Analyst Workbench, projekt KRED. Realizacja: Jira, projekt KRED.</p>"}}
+    },
+    {
+      "id": "98315",
+      "type": "page",
+      "title": "Notatka z komitetu produktowego 11.12.2026",
+      "space": {"key": "KRED", "name": "Cyfrowy kredyt gotówkowy"},
+      "version": {"number": 2, "by": {"displayName": "Krzysztof Wieczorek"}, "when": "2026-12-11T15:10:00+01:00"},
+      "ancestors": [{"id": "98301", "title": "Kredyt gotówkowy online — strona projektu"}],
+      "body": {"storage": {"value": "<h2>Decyzje</h2><ol><li>Maksymalna kwota kredytu w kanale online: <strong>60 000 zł</strong>, jednakowo dla wszystkich klientów. Limit zależny od segmentu — ponownie na komitecie w drugim etapie.</li><li>MVP tylko dla obecnych klientów banku z dostępem do aplikacji mobilnej. Nowi klienci — drugi etap, osobny projekt identyfikacji.</li></ol><h2>Informacje</h2><ul><li>Departament Ryzyka wprowadza dwa progi scoringu i szarą strefę do decyzji manualnej (parametr Ryzyka).</li><li>Pilotaż dla pracowników banku planowany w II kwartale.</li></ul>"}}
+    },
+    {
+      "id": "98322",
+      "type": "page",
+      "title": "Architektura rozwiązania — integracje BIK i system centralny",
+      "space": {"key": "KRED", "name": "Cyfrowy kredyt gotówkowy"},
+      "version": {"number": 4, "by": {"displayName": "Michał Nowak"}, "when": "2026-12-09T10:00:00+01:00"},
+      "ancestors": [{"id": "98301", "title": "Kredyt gotówkowy online — strona projektu"}],
+      "body": {"storage": {"value": "<h2>BIK</h2><p>Zapytanie synchroniczne, limit czasu 10 s, dwa ponowienia (wartości od Ryzyka, do potwierdzenia wydajnościowo). Po niepowodzeniu wniosek przechodzi w stan „w weryfikacji”.</p><h2>System centralny</h2><p>Założenie rachunku kredytowego i wypłata przez kolejkę zleceń (KRED-142). Okno serwisowe 1:00–3:00 — zlecenia czekają w kolejce.</p><h2>Logowanie</h2><p>Każde wywołanie logowane z identyfikatorem wniosku, bez danych osobowych.</p>"}}
+    },
+    {
+      "id": "98330",
+      "type": "page",
+      "title": "Słownik pojęć — kredyty detaliczne",
+      "space": {"key": "KRED", "name": "Cyfrowy kredyt gotówkowy"},
+      "version": {"number": 3, "by": {"displayName": "Marta Zielińska"}, "when": "2026-12-04T09:30:00+01:00"},
+      "ancestors": [{"id": "98301", "title": "Kredyt gotówkowy online — strona projektu"}],
+      "body": {"storage": {"value": "<table><tbody><tr><th>Pojęcie</th><th>Definicja</th></tr><tr><td>Wnioskodawca</td><td>Osoba składająca wniosek o kredyt, do momentu zawarcia umowy.</td></tr><tr><td>Kredytobiorca</td><td>Osoba, która zawarła umowę kredytu.</td></tr><tr><td>Szara strefa scoringu</td><td>Wynik scoringu między dolnym a górnym progiem — wniosek trafia do decyzji manualnej.</td></tr><tr><td>Dokumenty przedumowne</td><td>Dokumenty przekazywane klientowi przed akceptacją oferty; lista do potwierdzenia przez Departament Prawny.</td></tr></tbody></table>"}}
+    }
+  ]
+}

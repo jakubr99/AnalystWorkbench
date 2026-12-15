@@ -8,6 +8,7 @@
 - Gotowe fikstury danych: `workspace`, `project`, `process` (kroki S1–S3), `make_artifact(key, type=…)`.
 - Nowy endpoint testuj także pod kątem uprawnień (rola za niska → 403, obca przestrzeń → 404) i wpisu w historii, jeśli zmiana ma być w niej widoczna.
 - Pliki: tematyczne (`test_requirements_model.py`, `test_organization.py`, `test_seed.py`…) i per iteracja (`test_iterationN.py`). Nowe testy funkcji dopisuj do pliku tematycznego, jeśli taki istnieje; `test_iterationN.py` tylko dla przekrojowych scenariuszy iteracji.
+- Integracje: `test_integrations.py` (przegląd systemów, przekazanie storki do Jiry, wysyłanie i przyjmowanie zmian, konflikt i `force`, import, publikacja w Confluence, awaria na żądanie i losowa, tryb `off`, uprawnienia, zgodność parserów z transkryptami z `examples/`). `conftest.py` ustawia `AWB_INTEGRATIONS_MOCK_LATENCY_MS=0` i `AWB_INTEGRATIONS_MOCK_FAILURE_RATE=0`, żeby testy były szybkie i powtarzalne.
 - Uruchomienie: `uv run pytest` (cały zestaw), `uv run pytest tests/test_x.py -k nazwa` (wybrane).
 
 ## End-to-end (`frontend/e2e/`)
@@ -19,6 +20,7 @@
 - Lokatory po rolach i polskich nazwach (`getByRole("button", { name: "…" })`) — zmiana tekstu w interfejsie wymaga zmiany testu.
 - Testy działają kolejno na jednej bazie (`workers: 1`) — test nie może zakładać czystego stanu po poprzednich testach w pliku; korzysta z danych przykładowych albo tworzy własne z unikalnym kluczem.
 - **Zrzuty ekranu:** `AWB_SCREENSHOTS=<repo>/docs/zrzuty/iteracja-N npx playwright test e2e/iteracja-N.spec.ts --trace off` — funkcja `shot()` zapisuje tylko, gdy katalog kończy się na `iteracja-N`. Skala 2×.
+- Integracje (ADR-21): `zz-integracje.spec.ts` (nie jest numerowany iteracją; prefiks `zz-`, bo uruchamia się jako ostatni — dodaje storki do danych przykładowych, na których liczą wcześniejsze scenariusze); zrzuty: `AWB_SCREENSHOTS=<repo>/docs/zrzuty/integracje` — `shot()` zapisuje, gdy katalog kończy się na `integracje`. W e2e działa symulacja z domyślnym opóźnieniem (300 ms).
 - Lokalnie w sesji Claude: `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium`.
 
 ## CI (`.github/workflows/ci.yml`)
@@ -29,6 +31,8 @@
 | Frontend | aktualność `schema.ts`, `eslint src e2e`, `npm run build` (typy + budowa) |
 | E2E | Playwright na Chromium; zrzuty jako artefakt `zrzuty-ekranu` |
 | Docker | `docker build` całego obrazu |
+
+**Zmiany tylko w dokumentacji.** Zadanie „Rodzaj zmian” sprawdza, co zmienia pull request. Jeśli wszystkie zmienione pliki to `*.md` lub `docs/**`, zadania Backend, Frontend, E2E i Docker są pomijane (w GitHubie widać je jako „skipped”, co nie blokuje merge, także gdy są wymaganymi kontrolami). Wyjątek: `CHANGELOG.md` — test backendu porównuje jego wersję z kodem, więc taka zmiana uruchamia pełne CI. Push na `main` zawsze uruchamia wszystko.
 
 Zmiany w CI, `Dockerfile`, `docker-compose.yml`, `render.yaml` — tylko po zgodzie użytkownika.
 

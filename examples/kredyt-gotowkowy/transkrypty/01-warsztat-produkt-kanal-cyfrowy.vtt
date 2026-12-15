@@ -1,0 +1,98 @@
+WEBVTT
+
+NOTE
+Warsztat „Kanał cyfrowy — wniosek i oferta”, 2026-12-02, Microsoft Teams (eksport transkryptu).
+Materiał fikcyjny, przygotowany do testów skilla „transkrypt → storki i pytania”.
+
+00:00:04.210 --> 00:00:09.880
+<v Marta Zielińska>Dzień dobry wszystkim. Słychać mnie? Bo mam nowy zestaw słuchawkowy i jeszcze mu nie ufam.</v>
+
+00:00:10.400 --> 00:00:12.050
+<v Katarzyna Lis>Słychać dobrze.</v>
+
+00:00:12.600 --> 00:00:27.300
+<v Marta Zielińska>Super. To dzisiaj przechodzimy kanał cyfrowy: rozpoczęcie wniosku, dane osobowe, zgody i ekran oferty. To są kroki S1, S2 i S5. Mam przygotowane storki A-01 do A-04 i kilka pytań, które zostały otwarte po analizie luk.</v>
+
+00:00:28.100 --> 00:00:41.900
+<v Katarzyna Lis>Dobrze. Od razu powiem jedno, żeby nie było wątpliwości: na start wniosek jest tylko w aplikacji mobilnej. Bankowość internetowa przez przeglądarkę wchodzi w drugim etapie, nie w MVP.</v>
+
+00:00:42.500 --> 00:00:54.700
+<v Marta Zielińska>Zapisuję. To częściowo odpowiada na pytanie o kanały. A co z nowymi klientami? W A-01 zakładamy, że wnioskodawca jest zalogowany do aplikacji, czyli w praktyce jest już klientem banku.</v>
+
+00:00:55.300 --> 00:01:12.800
+<v Katarzyna Lis>Chcielibyśmy też nowych klientów, bo to jest główny argument sprzedażowy. Ale to zależy od kosztu wdrożenia zdalnej weryfikacji tożsamości. Nie podejmę tej decyzji sama, to idzie na komitet produktowy. Wrócę z decyzją po komitecie.</v>
+
+00:01:13.400 --> 00:01:19.100
+<v Marta Zielińska>Czyli pytanie zostaje otwarte, oznaczam jako zadane i czekamy na komitet.</v>
+
+00:01:20.000 --> 00:01:34.600
+<v Marta Zielińska>Kolejna rzecz: w kryterium akceptacji mamy „formularz wniosku ładuje się szybko”. Zespół testowy słusznie mówi, że tego nie da się sprawdzić. Ile to jest „szybko”?</v>
+
+00:01:35.200 --> 00:01:47.900
+<v Katarzyna Lis>Dla mnie maksymalnie dwie sekundy. Ale nie wiem, czy to jest realne technicznie, bo dane klienta ciągniemy z kilku systemów. Zapytajcie architekta.</v>
+
+00:01:48.500 --> 00:01:58.300
+<v Marta Zielińska>Zapiszę jako propozycję: dwie sekundy dla dziewięćdziesięciu pięciu procent wywołań, do potwierdzenia z IT. To trafi do wymagania niefunkcjonalnego o czasie formularza.</v>
+
+00:01:59.000 --> 00:02:10.400
+<v Krzysztof Wieczorek>Przepraszam, że wchodzę. Marta, dopisz to od razu jako pytanie do IT, bo inaczej zginie. Ostatnio dwa takie ustalenia nam przepadły.</v>
+
+00:02:10.900 --> 00:02:13.200
+<v Marta Zielińska>Jasne, dopisuję.</v>
+
+00:02:14.000 --> 00:02:31.500
+<v Marta Zielińska>Teraz przerwany wniosek. Co się dzieje, kiedy klient zacznie wniosek i zamknie aplikację? W storkach tego nie ma.</v>
+
+00:02:32.100 --> 00:02:52.700
+<v Katarzyna Lis>To musi być. Klient może wrócić do wniosku przez trzydzieści dni. Dane, które wpisał, mają się zachować. Po trzydziestu dniach wniosek wygasa i trzeba zacząć od nowa. I chcemy przypomnienie, push w aplikacji, po trzech dniach, jeśli klient nie wrócił.</v>
+
+00:02:53.300 --> 00:03:04.000
+<v Marta Zielińska>To jest nowa storka: zapisanie i wznowienie wniosku. Przypomnienie push pewnie osobno, bo to dotyka zgody marketingowej. Czy push z przypomnieniem to komunikacja marketingowa?</v>
+
+00:03:04.600 --> 00:03:11.200
+<v Katarzyna Lis>Nie wiem. To pytanie do Compliance.</v>
+
+00:03:12.000 --> 00:03:31.900
+<v Marta Zielińska>Dobrze. Teraz limit kwoty. W regule R-01 i w A-01 mamy maksymalnie pięćdziesiąt tysięcy złotych w kanale online. Ale w storce Pawła, B-03, w kryteriach stoi osiemdziesiąt tysięcy. Która wartość obowiązuje?</v>
+
+00:03:32.500 --> 00:03:50.100
+<v Katarzyna Lis>U nas zawsze było pięćdziesiąt. Osiemdziesiąt to chyba propozycja Ryzyka dla stałych klientów, ale nie jestem pewna, czy ktoś to zatwierdził. Nie ruszajcie na razie R-01. Trzeba to ustalić z Ryzykiem, najlepiej przed komitetem.</v>
+
+00:03:50.800 --> 00:03:56.300
+<v Marta Zielińska>Zapisuję jako konflikt do uzgodnienia: pięćdziesiąt kontra osiemdziesiąt, adresaci Produkt i Ryzyko.</v>
+
+00:03:57.000 --> 00:04:15.400
+<v Marta Zielińska>Ekran oferty, A-04. Klient widzi RRSO, ratę i całkowity koszt. Jeśli klient zmniejszy kwotę na ekranie oferty, czy robimy ponowną decyzję?</v>
+
+00:04:16.000 --> 00:04:27.800
+<v Katarzyna Lis>W ramach przyznanego limitu nie. Klient może zmniejszyć kwotę albo zmienić okres i od razu widzi nową ratę. Powyżej przyznanej kwoty już tak, wtedy idzie ponowny scoring.</v>
+
+00:04:28.400 --> 00:04:33.100
+<v Marta Zielińska>To się zgadza z tym, co już mamy w pytaniu do Ryzyka. Dobrze.</v>
+
+00:04:33.900 --> 00:04:44.600
+<v Marta Zielińska>Czy na ekranie oferty pokazujemy ubezpieczenie albo inne produkty dodatkowe?</v>
+
+00:04:45.200 --> 00:04:57.300
+<v Katarzyna Lis>W MVP nie. Ubezpieczenie spłaty chcemy w drugim etapie i wtedy będzie dobrowolne. Teraz oferta bez produktów dodatkowych.</v>
+
+00:04:58.000 --> 00:05:20.600
+<v Katarzyna Lis>Jeszcze jedna rzecz, bo mi się przypomniało. Mieliśmy reklamację w starym procesie: klient, pan Jan Kowalski, PESEL 85010112340, telefon 600 100 200, zaczął wniosek dwa razy i dostał dwie różne raty dla tej samej kwoty. Chcę, żeby to się nie powtórzyło. Oferta musi być spójna z decyzją.</v>
+
+00:05:21.200 --> 00:05:32.000
+<v Marta Zielińska>Rozumiem. Danych klienta nie przepisujemy do wymagań. Ale wniosek jest taki, że rata na ofercie ma wynikać z decyzji i parametrów, a nie być liczona drugi raz w aplikacji.</v>
+
+00:05:32.600 --> 00:05:41.900
+<v Katarzyna Lis>Dokładnie. Jedno źródło wyliczenia.</v>
+
+00:05:42.500 --> 00:06:01.800
+<v Marta Zielińska>Ostatnie: dane osobowe w A-02 uzupełniamy z danych banku. Co, jeśli dowód osobisty klienta jest po terminie ważności?</v>
+
+00:06:02.400 --> 00:06:13.100
+<v Katarzyna Lis>Nie wiem, jak to dziś działa w oddziale. To raczej Operacje i Compliance. Zapisz jako pytanie.</v>
+
+00:06:13.700 --> 00:06:30.400
+<v Marta Zielińska>Dobrze. Podsumuję. Decyzje: MVP tylko w aplikacji mobilnej; przerwany wniosek ważny trzydzieści dni; zmiana kwoty na ofercie w ramach limitu bez nowej decyzji; bez produktów dodatkowych w MVP. Otwarte: nowi klienci, limit pięćdziesiąt czy osiemdziesiąt, czas ładowania formularza, push a zgoda marketingowa, dokument po terminie ważności.</v>
+
+00:06:31.000 --> 00:06:35.700
+<v Katarzyna Lis>Zgadza się. Dzięki, do usłyszenia.</v>

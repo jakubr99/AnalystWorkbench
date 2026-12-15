@@ -337,6 +337,7 @@ export function Layout() {
                   Do aktualizacji{review.data && review.data.length > 0 && <b>{review.data.length}</b>}
                 </NavLink>
               )}
+              {base && <NavLink to={`${base}/integracje`}>Integracje</NavLink>}
               <NavLink to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</NavLink>
               <NavLink to={`${base ?? `/w/${workspaceId}`}/zespol`}>Zespół</NavLink>
 

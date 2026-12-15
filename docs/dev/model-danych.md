@@ -17,6 +17,8 @@ workspaces ─┬─ projects ─── processes ─── process_steps
             ├─ files
             └─ audit_events
 projects ─── reuse_dismissals
+projects ─── external_links (→ artifacts / processes)
+mock_external_records, mock_system_state   (symulacja systemów zewnętrznych)
 ```
 
 | Tabela | Klucz naturalny / ograniczenia | Uwagi |
@@ -36,13 +38,16 @@ projects ─── reuse_dismissals
 | `files` | — | Grafiki z treści, przechowywane w bazie (`LargeBinary`) — trwałe także na hostingu bez dysku (ADR-14) |
 | `relations` | (`source_id`, `target_id`, `type`) | `target_version_at_link`, `status` ok / suspect, `origin` |
 | `reuse_dismissals` | unikalne (`project_id`, `fingerprint`, `dismissed_by`) — odrzucenie jest osobiste; po usunięciu użytkownika `dismissed_by` = NULL — takie odrzucenie nikomu nie ukrywa sugestii, widzi je i przywraca tylko lider | Odrzucona sugestia „kandydat do biblioteki”: `kind`, `summary`, `reason`; odcisk zmienia się przy istotnej zmianie treści, więc sugestia może wrócić |
+| `external_links` | (`workspace_id`, `system`, `external_id`) unikalny; (`artifact_id`, `system`) unikalny, gdy `artifact_id` niepusty | Powiązanie elementu AWB z elementem systemu zewnętrznego (ADR-21): `system`, `external_id`, `external_url`, `external_kind` (issue / page), `subject_type` (artifact / question_register / process_spec), `artifact_id` albo `process_id`, `direction`, `synced_hash`, `synced_remote_revision`, `last_synced_at`; usunięcie artefaktu lub procesu usuwa powiązanie |
+| `mock_external_records` | (`workspace_id`, `system`, `external_id`) unikalny | **Tylko symulacja**, osobna kopia dla każdej przestrzeni (izolacja treści): „zasób systemu zewnętrznego” w kształcie jego API (`data` JSONB, `revision`, `project_key`, `kind`); w bazie, bo hosting demo nie ma trwałego dysku |
+| `mock_system_state` | PK (`workspace_id`, `system`) | **Tylko symulacja**, per przestrzeń: `outage` (awaria na żądanie), `next_number` (kolejny numer nowych elementów), `loaded_at` |
 | `audit_events` | PK `bigint` rosnący | **Tylko dopisywanie** — wyzwalacz `audit_events_no_change` blokuje UPDATE/DELETE |
 
 Wspólne: klucze `UUID` (`uuid4`), znaczniki czasu `timestamptz` w UTC (`db.utcnow`), usunięcie przestrzeni/projektu kaskadowo usuwa zawartość, usunięcie użytkownika ustawia `NULL` w polach autora.
 
 ## Słowniki (enumy)
 
-Zdefiniowane w `models/enums.py` jako `StrEnum`; w bazie to **natywne typy enum PostgreSQL** (`role`, `artifact_type`, `artifact_status`, `question_status`, `question_entry_kind`, `relation_type`, `relation_status`, `origin`), zapisywane wartościami (`values_callable`).
+Zdefiniowane w `models/enums.py` jako `StrEnum`; w bazie to **natywne typy enum PostgreSQL** (`role`, `artifact_type`, `artifact_status`, `question_status`, `question_entry_kind`, `relation_type`, `relation_status`, `origin`, `integration_system`, `link_direction`), zapisywane wartościami (`values_callable`).
 
 | Słownik | Wartości | Gdzie jeszcze |
 |---|---|---|
@@ -52,6 +57,9 @@ Zdefiniowane w `models/enums.py` jako `StrEnum`; w bazie to **natywne typy enum 
 | `RelationType` | realizes, depends_on, applies, uses_term, touches, consumes, produces, blocks, constrained_by, derived_from | `DEPENDENCY_RELATIONS` (bez `produces`, `blocks`), `RELATION_LABEL_PL`, `labels.ts` `RELATION_LABEL` (etykiety w obu kierunkach) |
 | `Role` | viewer < contributor < analyst < owner (kolejność = poziom) | `ROLE_LABEL_PL`, `labels.ts` `ROLE_LABEL` (owner = „lider zespołu”) |
 | `Origin` | human, ai, import, system | `labels.ts` `ORIGIN_LABEL` |
+| `IntegrationSystem` | jira, confluence, teams | `INTEGRATION_SYSTEM_LABEL_PL`, `labels.ts` `SYSTEM_LABEL` |
+| `LinkDirection` | outbound (wysłane z AWB), inbound (pobrane do AWB) | `labels.ts` |
+| `SyncStatus` (**nie w bazie** — wyliczany przy odczycie) | synced, local_changes, remote_changes, conflict, unavailable, missing | `SYNC_STATUS_LABEL_PL`, `labels.ts` `SYNC_STATUS_LABEL`, `SYNC_TONE` |
 
 Słownik adresatów pytań (`QUESTION_ADDRESSEES`) to lista w kodzie, nie enum w bazie — zmiana nie wymaga migracji, ale stare wartości w bazie trzeba przemapować (zob. migracja `adresaci_pytan`).
 
@@ -63,6 +71,9 @@ Słownik adresatów pytań (`QUESTION_ADDRESSEES`) to lista w kodzie, nie enum w
 - **Lider procesu (ADR-17/18):** `PUT /processes/{id}/lead` przyjmuje `user_id` osoby z zespołu projektu (spoza zespołu — 409) i podnosi jej rolę w zespole do `owner`. Dopóki osoba prowadzi proces w projektach zespołu, nie można jej usunąć z zespołu ani obniżyć roli (409, `services/team.keep_process_leads`). Migracja `lider_procesu_i_archiwum_przestrzeni` uzupełniła istniejące procesy liderem zespołu przestrzeni (pierwszy alfabetycznie).
 - **Wycofanie projektu i procesu (ADR-18):** projekt tylko bez aktywnych procesów (409), proces — `archived` (lider wycofanego procesu nie blokuje zmian w zespole); wycofane znikają z list (`include_archived` je pokazuje) i można je przywrócić. **Usunięcie kroku:** 409, gdy są do niego przypięte artefakty.
 - **Wycofanie przestrzeni:** `archived = true` tylko gdy wszystkie projekty są zarchiwizowane (409 w przeciwnym razie); wycofana przestrzeń nie występuje w `/me`, w `/admin/workspaces` — tylko z `include_archived`. Nowa przestrzeń zawsze powstaje bez członkostw — dostęp dają dopiero zespoły jej projektów (ADR-18).
+- **`external_links.subject_type`:** `artifact` (wymaga `artifact_id`), `question_register`, `process_spec` (wymaga `process_id`) — ograniczenie CHECK `ck_external_links_subject`; częściowy indeks unikalny `uq_external_links_artifact_system` (jedno powiązanie artefaktu z danym systemem).
+- **Stan synchronizacji (ADR-21):** nie jest kolumną. Przy odczycie `services/integrations` liczy odcisk wspólnej treści (sha256 znormalizowanych pól: tytuł, opis, kryteria akceptacji, treść strony) w AWB i w systemie i porównuje z `synced_hash` z ostatniej synchronizacji: różny tylko AWB → `local_changes`, tylko system → `remote_changes`, oba → `conflict`; system nie odpowiada → `unavailable`; element usunięty → `missing`. Wysłanie i przyjęcie zmian odświeżają `synced_hash`; nadpisanie zmian drugiej strony tylko z jawnym `force` (inaczej 409). Przyjęcie zmian z systemu = nowa wersja artefaktu (niezmiennik 1). Status realizacji z Jiry jest tylko do podglądu i nie zmienia statusu storki.
+- **Symulacja:** tabele `mock_*` są używane tylko w trybie `AWB_INTEGRATIONS_MODE=mock`; dane startowe ładują się przy pierwszym użyciu systemu, „przywróć dane” kasuje je i ładuje od nowa. Symulacja działa w transakcji żądania AWB (wycofanie zmian wycofuje też „zapis w systemie”).
 - **Status domyślny:** storka `draft`, pozostałe typy `active`.
 - **Definition of Ready:** storki z niezamkniętymi pytaniami (`OPEN_QUESTION_STATUSES`) lub `review_required` nie można zatwierdzić.
 

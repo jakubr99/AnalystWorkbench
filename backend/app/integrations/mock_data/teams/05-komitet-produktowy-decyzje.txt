@@ -1,0 +1,52 @@
+Komitet produktowy — kredyt gotówkowy online (fragment dotyczący projektu KRED)
+Data: 2026-12-11, sala 4.12 + Microsoft Teams
+Uczestnicy: Ewa Malinowska (dyrektor Departamentu Kredytów Detalicznych, przewodnicząca), Katarzyna Lis (Product Owner), Adam Mazur (Departament Ryzyka), Agnieszka Dąbrowska (Compliance), Krzysztof Wieczorek (lider zespołu analityków)
+Transkrypcja wygenerowana automatycznie. Mogą występować błędy.
+
+Ewa Malinowska   12:02
+Przechodzimy do punktu trzeciego, kredyt online. Kasia, Adam, macie dwa tematy do decyzji.
+
+Katarzyna Lis   12:07
+Tak. Pierwszy to maksymalna kwota w kanale online. Produkt ma pięćdziesiąt tysięcy, Ryzyko proponuje osiemdziesiąt dla klientów z historią.
+
+Adam Mazur   12:15
+Policzyliśmy jeszcze raz. Dla jednego limitu dla wszystkich jesteśmy w stanie zaakceptować sześćdziesiąt tysięcy. Limit zależny od segmentu wolelibyśmy w drugim etapie, kiedy będziemy mieli dane z pierwszych miesięcy.
+
+Ewa Malinowska   12:27
+Kasia, sześćdziesiąt ci pasuje?
+
+Katarzyna Lis   12:29
+Pasuje. Jeden limit jest prostszy dla klienta i dla komunikacji.
+
+Ewa Malinowska   12:33
+Decyzja: maksymalna kwota kredytu w kanale online sześćdziesiąt tysięcy złotych, jednakowo dla wszystkich klientów. Limit zależny od segmentu wraca na komitet w drugim etapie. Krzysztof, zapiszcie to.
+
+Krzysztof Wieczorek   12:42
+Zapisane. Zmieniamy regułę R-01. Od niej zależą storki z kanału cyfrowego i decyzja kredytowa, przejrzymy je wszystkie.
+
+Katarzyna Lis   12:50
+Drugi temat: nowi klienci. Zdalna weryfikacja tożsamości kosztuje więcej, niż zakładaliśmy, i wydłuża wdrożenie.
+
+Agnieszka Dąbrowska   12:58
+Z perspektywy Compliance nowy klient online to osobny proces identyfikacji. Nie da się tego dołożyć jako jednego ekranu.
+
+Ewa Malinowska   13:04
+Decyzja: MVP tylko dla obecnych klientów banku z dostępem do aplikacji mobilnej. Nowi klienci w drugim etapie, osobny projekt identyfikacji.
+
+Katarzyna Lis   13:11
+Dziękuję. To zamyka pytanie z warsztatu z drugiego grudnia.
+
+Ewa Malinowska   13:15
+Coś jeszcze?
+
+Adam Mazur   13:16
+Informacyjnie: w regule o progu scoringu będą dwa progi i szara strefa do decyzji manualnej. To nie wymaga decyzji komitetu, to nasz parametr.
+
+Ewa Malinowska   13:24
+Przyjęte do wiadomości. A termin?
+
+Katarzyna Lis   13:26
+Uruchomienie pilotażu planujemy w drugim kwartale, dla pracowników banku.
+
+Ewa Malinowska   13:31
+Dobrze. Dziękuję, następny punkt.

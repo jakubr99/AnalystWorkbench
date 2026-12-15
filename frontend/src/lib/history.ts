@@ -9,4 +9,5 @@ export const HISTORY_FILTERS: [string, string, string[]][] = [
   ["questions", "Pytania", ["question."]],
   ["notes", "Notatki", ["note."]],
   ["freshness", "Aktualizacja", ["freshness.", "artifact.reviewed"]],
+  ["integrations", "Integracje", ["integration."]],
 ];

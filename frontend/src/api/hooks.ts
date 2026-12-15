@@ -219,7 +219,7 @@ function useRefresh() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse"].map((k) =>
+      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items"].map((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       ),
     );
@@ -560,4 +560,168 @@ export function useDeleteStep() {
     mutationFn: (stepId: string) => unwrap(api.DELETE("/api/v1/steps/{step_id}", { params: { path: { step_id: stepId } } })),
     onSuccess: refresh,
   });
+}
+
+// ---------------------------------------------------------------- integracje (ADR-21, symulacja)
+
+type System = Schemas["IntegrationSystem"];
+
+export const useIntegrations = (projectId?: string) =>
+  useQuery({
+    queryKey: ["integrations", projectId],
+    enabled: on(projectId),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/integrations", { params: { path: { project_id: projectId! } } })),
+  });
+
+export const useExternalItems = (projectId: string | undefined, system: System) =>
+  useQuery({
+    queryKey: ["integration-items", projectId, system],
+    enabled: on(projectId),
+    retry: false,
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/projects/{project_id}/integrations/{system}/items", {
+          params: { path: { project_id: projectId!, system } },
+        }),
+      ),
+  });
+
+export const useExternalItem = (projectId: string | undefined, system: System, externalId?: string) =>
+  useQuery({
+    queryKey: ["integration-items", projectId, system, externalId],
+    enabled: on(projectId) && on(externalId),
+    retry: false,
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/projects/{project_id}/integrations/{system}/items/{external_id}", {
+          params: { path: { project_id: projectId!, system, external_id: externalId! } },
+        }),
+      ),
+  });
+
+export const useIntegrationLinks = (projectId?: string) =>
+  useQuery({
+    queryKey: ["integration-links", "project", projectId],
+    enabled: on(projectId),
+    retry: false,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/integrations/links", { params: { path: { project_id: projectId! } } })),
+  });
+
+export const useArtifactIntegrations = (id?: string) =>
+  useQuery({
+    queryKey: ["integration-links", "artifact", id],
+    enabled: on(id),
+    retry: false,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/artifacts/{artifact_id}/integrations", { params: { path: { artifact_id: id! } } })),
+  });
+
+function useIntegrationRefresh() {
+  const qc = useQueryClient();
+  const refresh = useRefresh();
+  return () => Promise.all([refresh(), qc.invalidateQueries({ queryKey: ["integrations"] })]);
+}
+
+export function usePushToJira(artifactId: string) {
+  const refresh = useIntegrationRefresh();
+  return useMutation({
+    mutationFn: (force: boolean = false) =>
+      unwrap(
+        api.POST("/api/v1/artifacts/{artifact_id}/integrations/jira/push", {
+          params: { path: { artifact_id: artifactId } },
+          body: { force },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useSyncLink() {
+  const refresh = useIntegrationRefresh();
+  return useMutation({
+    mutationFn: ({ id, direction, force = false }: { id: string; direction: "push" | "pull"; force?: boolean }) =>
+      direction === "push"
+        ? unwrap(api.POST("/api/v1/integrations/links/{link_id}/push", { params: { path: { link_id: id } }, body: { force } }))
+        : unwrap(api.POST("/api/v1/integrations/links/{link_id}/pull", { params: { path: { link_id: id } }, body: { force } })),
+    onSuccess: refresh,
+  });
+}
+
+export function useUnlink() {
+  const refresh = useIntegrationRefresh();
+  return useMutation({
+    mutationFn: (id: string) => unwrap(api.DELETE("/api/v1/integrations/links/{link_id}", { params: { path: { link_id: id } } })),
+    onSuccess: refresh,
+  });
+}
+
+export function useImportItem(projectId: string, system: System) {
+  const refresh = useIntegrationRefresh();
+  return useMutation({
+    mutationFn: ({ externalId, ...body }: { externalId: string } & Schemas["IntegrationImport"]) =>
+      unwrap(
+        api.POST("/api/v1/projects/{project_id}/integrations/{system}/items/{external_id}/import", {
+          params: { path: { project_id: projectId, system, external_id: externalId } },
+          body,
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useLinkItem(projectId: string, system: System) {
+  const refresh = useIntegrationRefresh();
+  return useMutation({
+    mutationFn: ({ externalId, artifactId }: { externalId: string; artifactId: string }) =>
+      unwrap(
+        api.POST("/api/v1/projects/{project_id}/integrations/{system}/items/{external_id}/link", {
+          params: { path: { project_id: projectId, system, external_id: externalId } },
+          body: { artifact_id: artifactId },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function usePublishPage(projectId: string) {
+  const refresh = useIntegrationRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["IntegrationPublish"]) =>
+      unwrap(
+        api.POST("/api/v1/projects/{project_id}/integrations/confluence/publish", {
+          params: { path: { project_id: projectId } },
+          body,
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useSimulation(projectId: string, system: System) {
+  const refresh = useIntegrationRefresh();
+  const path = { project_id: projectId, system };
+  const outage = useMutation({
+    mutationFn: (enabled: boolean) =>
+      unwrap(
+        api.PUT("/api/v1/projects/{project_id}/integrations/{system}/simulation/outage", { params: { path }, body: { enabled } }),
+      ),
+    onSuccess: refresh,
+  });
+  const reset = useMutation({
+    mutationFn: () => unwrap(api.POST("/api/v1/projects/{project_id}/integrations/{system}/simulation/reset", { params: { path } })),
+    onSuccess: refresh,
+  });
+  const remoteChange = useMutation({
+    mutationFn: (externalId: string) =>
+      unwrap(
+        api.POST("/api/v1/projects/{project_id}/integrations/{system}/simulation/remote-change", {
+          params: { path },
+          body: { external_id: externalId },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+  return { outage, reset, remoteChange };
 }

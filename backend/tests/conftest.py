@@ -5,6 +5,9 @@ import os
 os.environ.setdefault("AWB_DATABASE_URL", "postgresql+psycopg://awb:awb@localhost:5432/awb_test")
 os.environ["AWB_ENVIRONMENT"] = "test"
 os.environ["AWB_AUTH_MODE"] = "dev"
+# Symulacja integracji bez opóźnień i losowych awarii — testy mają być szybkie i powtarzalne.
+os.environ["AWB_INTEGRATIONS_MOCK_LATENCY_MS"] = "0"
+os.environ["AWB_INTEGRATIONS_MOCK_FAILURE_RATE"] = "0"
 # Właściciel w testach jest też administratorem systemu (tworzy przestrzeń, projekt i proces w fixture'ach).
 os.environ["AWB_ADMIN_EMAILS"] = '["wlasciciel@bank.example.com"]'
 
