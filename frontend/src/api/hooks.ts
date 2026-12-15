@@ -243,6 +243,24 @@ export function useReviewArtifact(id: string) {
   });
 }
 
+/** Zbiorcze potwierdzenie aktualności: po kolei, każde jako osobny wpis w historii. Zwraca liczbę potwierdzonych. */
+export function useReviewMany() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async ({ ids, note }: { ids: string[]; note: string | null }) => {
+      let done = 0;
+      for (const id of ids) {
+        await unwrap(
+          api.POST("/api/v1/artifacts/{artifact_id}/review", { params: { path: { artifact_id: id } }, body: { note } }),
+        );
+        done++;
+      }
+      return done;
+    },
+    onSettled: refresh,
+  });
+}
+
 export function useCreateArtifact(projectId: string) {
   const refresh = useRefresh();
   return useMutation({

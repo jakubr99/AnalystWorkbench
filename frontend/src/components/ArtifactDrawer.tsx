@@ -38,6 +38,7 @@ import { HistoryList } from "./HistoryList";
 import { ArtifactIntegrations } from "./Integrations";
 import { LazyGraph } from "./LazyGraph";
 import { QuestionsPanel } from "./Questions";
+import { ChangePreview } from "./ChangePreview";
 import { RichContent, RichEditor } from "./RichText";
 import { WorkflowBar } from "./Workflow";
 import { useOpenArtifact } from "../lib/navigation";
@@ -97,7 +98,19 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
   const [toast, setToast] = useToast();
 
   if (artifact.isPending) return <p className="muted">Ładowanie…</p>;
-  if (artifact.isError) return <p className="error">{artifact.error.message}</p>;
+  if (artifact.isError)
+    return (
+      <>
+        <div className="drawer-head">
+          <h2>Nie można otworzyć artefaktu</h2>
+          <button className="btn sm" onClick={close} aria-label="Zamknij">
+            Zamknij
+          </button>
+        </div>
+        <p className="error">{artifact.error.message}</p>
+        <p className="muted small">Link może być nieaktualny albo artefakt należy do przestrzeni, do której nie masz dostępu.</p>
+      </>
+    );
   const a = artifact.data;
   const attrs = a.attributes as Record<string, unknown>;
   const sprint = attrs.sprint;
@@ -126,9 +139,25 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
             {a.key} · {a.title}
           </h2>
         </div>
-        <button className="btn sm" onClick={close} aria-label="Zamknij">
-          Zamknij
-        </button>
+        <div className="row" style={{ flex: "none" }}>
+          <button
+            className="btn sm"
+            title="Kopiuje adres, który otwiera tę storkę w panelu"
+            onClick={() => {
+              const url = new URL(window.location.href);
+              url.searchParams.set("a", a.id);
+              navigator.clipboard.writeText(url.toString()).then(
+                () => setToast(`Skopiowano link do ${a.key}.`),
+                () => setToast("Nie udało się skopiować — skopiuj adres z paska przeglądarki."),
+              );
+            }}
+          >
+            Kopiuj link
+          </button>
+          <button className="btn sm" onClick={close} aria-label="Zamknij">
+            Zamknij
+          </button>
+        </div>
       </div>
       <div className="meta-row">
         <span className="chip">wersja {a.current_version}</span>
@@ -340,6 +369,12 @@ function ReviewBanner({ a, relations, editable, onDone }: { a: Artifact; relatio
             </span>
           ))}
           . Sprawdź, czy ten artefakt nadal jest aktualny — popraw go albo potwierdź aktualność.
+          {suspect.map((r) => (
+            <div key={r.id}>
+              <b className="small">{r.target.key}:</b>{" "}
+              <ChangePreview targetId={r.target.id} from={r.target_version_at_link} to={r.target.current_version} />
+            </div>
+          ))}
         </>
       ) : (
         <>Zmieniło się coś, od czego ten artefakt zależy pośrednio — sprawdź zakładkę „Historia zmian”.</>

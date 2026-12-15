@@ -35,11 +35,15 @@ Komunikaty `HTTPException(..., "…")` są **po polsku i dla użytkownika** — 
 - **Lider procesu** (`processes.lead_id`, ADR-17): kroki swojego procesu zmienia też on — `require_process_editor` (administrator albo lider tego procesu będący członkiem przestrzeni; inaczej 403). Samego lidera procesu wskazuje (`PUT /processes/{id}/lead`, body `user_id` — osoba z zespołu projektu) administrator albo lider zespołu projektu (`require_project_team_lead`); nazwę procesu, projekty i przestrzenie nadal zmienia tylko administrator. Usunięcie z zespołu lub obniżenie roli lidera procesu → 409. Wycofywanie projektów i procesów: `PATCH` z `archived` (nie ma `DELETE`; dziennik jest tylko do dopisywania); listy z `include_archived`. `DELETE /steps/{id}` — lider procesu lub administrator, 409 przy przypiętych artefaktach. Zespoły: `GET /users` (administrator i liderzy zespołów, inaczej 403), `GET/POST /teams`, `GET/PATCH/DELETE /teams/{id}`, `PUT /teams/{id}/members`, `DELETE /teams/{id}/members/{user_id}`; `/auth/dev-users` zwraca `has_access`.
 - Endpointy tylko dla administratora mają prefiks `/admin/` lub opis „(administrator)” w `summary`. Rola dla przejść statusów jest w tabelach `services/workflow.py`.
 
+- **Uprawnienia przed walidacją:** endpointy tworzenia przestrzeni, projektów i procesów, zmiany przestrzeni i projektu oraz dodawania członków deklarują sprawdzenie w `dependencies=[Depends(...)]` (`admin_only`, `structure_admin_in_workspace`, `structure_admin_in_project`, `team_manager_in_workspace` z `api/deps.py`) — FastAPI wykonuje je przed walidacją treści, więc brak uprawnień daje 403/404, nie 422. Handler nadal sprawdza uprawnienia sam. Pozostałe endpointy z treścią (np. `PUT /processes/{id}/lead`, kroki) jeszcze nie mają tej zależności — walidacja poprzedza w nich sprawdzenie roli.
+- Komunikaty o rolach używają etykiet z interfejsu (`ROLE_LABEL_PL`), nie wartości wewnętrznych.
+
 ## Schematy (Pydantic)
 
 - `XCreate` — wejście tworzenia, z ograniczeniami (`Field(min_length=…, max_length=…, pattern=…)`) zgodnymi z długościami kolumn.
 - `XUpdate` — wszystkie pola opcjonalne; handler przekazuje tylko ustawione (`exclude_unset=True`).
 - `XOut(ORM)` — wyjście, `from_attributes=True`. Pola wyliczane (np. etykiety, liczniki) dodaje handler lub funkcja `_out(...)`.
+- Klucz artefaktu: `ArtifactKey` (przycinany, litery/cyfry/`.`/`_`/`-`, do 40 znaków).
 - Słowniki jako enumy z `models/enums.py` — w OpenAPI stają się typami (`Schemas["ArtifactStatus"]`).
 
 ## Listy i stronicowanie

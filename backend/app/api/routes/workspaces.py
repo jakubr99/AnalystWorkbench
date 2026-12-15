@@ -2,10 +2,10 @@
 
 import uuid
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 
-from app.api.deps import SessionDep, UserDep, _get_or_404, require_admin, require_role
+from app.api.deps import SessionDep, UserDep, _get_or_404, admin_only, require_admin, require_role
 from app.models import Membership, Process, Project, Role, User, Workspace
 from app.schemas import (
     AdminProjectOut,
@@ -41,6 +41,7 @@ def me(session: SessionDep, user: UserDep):
     response_model=WorkspaceOut,
     status_code=status.HTTP_201_CREATED,
     summary="Utwórz przestrzeń (administrator)",
+    dependencies=[Depends(admin_only)],
 )
 def create_workspace(body: WorkspaceCreate, session: SessionDep, user: UserDep):
     require_admin(user)
@@ -67,6 +68,7 @@ def create_workspace(body: WorkspaceCreate, session: SessionDep, user: UserDep):
     response_model=WorkspaceOut,
     tags=["Administracja"],
     summary="Zmień nazwę przestrzeni albo ją wycofaj (administrator)",
+    dependencies=[Depends(admin_only)],
 )
 def update_workspace(workspace_id: uuid.UUID, body: WorkspaceUpdate, session: SessionDep, user: UserDep):
     require_admin(user)

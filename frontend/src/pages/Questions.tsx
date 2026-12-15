@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
-import { useAddressees, useProjectQuestions } from "../api/hooks";
+import { useAddressees, useArtifacts, useProjectQuestions } from "../api/hooks";
 import { ChipSelect } from "../components/ChipSelect";
-import { QuestionStatusChip } from "../components/Questions";
+import { NewQuestion, QuestionStatusChip } from "../components/Questions";
+import { useMyRole } from "../lib/context";
 import { useOpenArtifact } from "../lib/navigation";
 import { OPEN_QUESTION, PRIORITY_LABEL, QUESTION_STATUS_LABEL, QUESTION_STATUSES } from "../lib/labels";
 
@@ -13,8 +14,12 @@ const NO_ADDRESSEE = "Bez adresata";
 
 /** Pytania do biznesu ze wszystkich storek projektu — np. do przygotowania warsztatu z danym adresatem. */
 export function Questions() {
-  const { projectId } = useParams();
+  const { workspaceId, projectId } = useParams();
   const questions = useProjectQuestions(projectId);
+  const role = useMyRole(workspaceId);
+  const stories = useArtifacts(projectId, { type: ["story"] });
+  const [adding, setAdding] = useState(false);
+  const [storyId, setStoryId] = useState("");
   const open = useOpenArtifact();
   // „unclosed” to filtr zbiorczy (otwarte + zadane + odpowiedziane) — nie myli się ze statusem „otwarte”
   const [status, setStatus] = useState<"unclosed" | "all" | Schemas["QuestionStatus"]>("unclosed");
@@ -45,6 +50,35 @@ export function Questions() {
         Zaznacz adresatów, aby zobaczyć pytania skierowane do nich (także wspólne z innymi działami).
         Odpowiedzi i statusy prowadzi się w storce (zakładka „Pytania do biznesu”).
       </p>
+      {role && role !== "viewer" && (
+        <div style={{ marginBottom: 12 }}>
+          {!adding ? (
+            <button className="btn pri" onClick={() => setAdding(true)}>
+              + Dodaj pytanie
+            </button>
+          ) : (
+            <div className="group" style={{ padding: 12 }}>
+              <label className="field" style={{ maxWidth: 420 }}>
+                Storka, której dotyczy pytanie
+                <select value={storyId} onChange={(e) => setStoryId(e.target.value)} autoFocus>
+                  <option value="">— wybierz storkę —</option>
+                  {(stories.data ?? []).map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.key} · {s.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {storyId && <NewQuestion key={storyId} storyId={storyId} onDone={() => setAdding(false)} />}
+              {!storyId && (
+                <button className="btn sm" style={{ marginTop: 8 }} onClick={() => setAdding(false)}>
+                  Anuluj
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       <div className="filters" role="group" aria-label="Status pytania">
         <button className={`f${status === "unclosed" ? " on" : ""}`} aria-pressed={status === "unclosed"} onClick={() => setStatus("unclosed")}>
           Niezamknięte<span className="n">{all.filter((x) => OPEN_QUESTION.includes(x.status)).length}</span>

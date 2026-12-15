@@ -2,6 +2,15 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.8.2 — poprawki po teście eksploracyjnym dema (2026-12-15)
+
+Błędy: storka „bez kroku” ma sekcję na tablicy i licznik (B1); klucz artefaktu jest przycinany i walidowany (B2); komunikat 403 używa nazw ról z interfejsu (B3); administrator na adresie przestrzeni widzi wyjaśnienie i link do Administracji (B4); paski zakładek mają cień na krawędzi (B5); Zespół, Historia i strony poza przestrzenią zachowują wybrany projekt (B6); link do nieistniejącej storki pokazuje komunikat w panelu, a parametr `?a=` przechodzi przez przekierowania (B7); uprawnienia są sprawdzane przed walidacją treści (B8); mapa pokazuje też pojęcia przestrzeni bez powiązań, bez ostrzeżenia biblioteki grafu (B9); przełącznik użytkowników (tryb dev) — konta bez dostępu oznacza „(bez dostępu)” (B10, rozwiązane zmianą zespołów z 0.8.0).
+
+Usprawnienia: przewijane zakładki, tytuły kart przeglądarki, podgląd zmiany (przed/po) w banerze „Do aktualizacji”, zbiorcze potwierdzenie aktualności i filtr „moje storki”, zwijanie serii i filtry w Historii, objaśnienie sugestii biblioteki, „Kopiuj link”, podpowiedź i walidacja klucza, szukanie węzła i filtr procesu na mapie, „+ Dodaj pytanie” na liście pytań, „Edytuj kroki” na tablicy, walidacja klucza projektu w formularzu.
+
+Układ: usunięto górny limit szerokości (`max-width: 1480px`) — panel zajmuje całą szerokość okna, jak na zrzutach.
+Test e2e „rozwiń” w historii (uwaga 43) ustabilizowany.
+
 ## 0.8.1 — symulowane integracje i baza transkryptów (materiały demo, ADR-21)
 
 - Nowa zakładka **Integracje** w projekcie: podgląd Jiry, Confluence i Microsoft Teams w obie strony. Systemy są **symulowane** (oznaczone na ekranie i w historii „(symulacja)”), więc demo działa bez dostępu do prawdziwych systemów; przejście na prawdziwe API nie zmieni ekranów (ADR-21).

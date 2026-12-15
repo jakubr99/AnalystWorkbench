@@ -31,6 +31,11 @@ PATTERN_HINT = {
 }
 
 
+ARTIFACT_KEY_HINT = (
+    "Klucz może zawierać tylko litery, cyfry oraz znaki „-”, „_” i „.” (bez spacji i ukośników), np. A-05."
+)
+
+
 def _field(loc: tuple) -> str:
     names = [p for p in loc if isinstance(p, str)]
     if names in ([], ["body"]):
@@ -43,6 +48,8 @@ def message_for(err: dict) -> str:
     label = FIELD_LABEL.get(field, "Dane" if not field else f"Pole „{field}”")
     ctx = err.get("ctx") or {}
     kind = err.get("type", "")
+    if kind == "string_pattern_mismatch" and field == "key" and str(ctx.get("pattern", "")).startswith("^[A-Za-z0-9]"):
+        return ARTIFACT_KEY_HINT  # klucz artefaktu (storka, reguła…), nie klucz projektu
     if kind == "string_pattern_mismatch" and field in PATTERN_HINT:
         return PATTERN_HINT[field]
     if kind == "string_pattern_mismatch":

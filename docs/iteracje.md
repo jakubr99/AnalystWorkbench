@@ -141,3 +141,9 @@ Wersja 0.8.1: materiały demo bez numeru iteracji (ADR-21); prawdziwe integracje
 4. Zakładka Jira: zaimportuj zgłoszenie jako storkę albo powiąż je z istniejącą (widać różnice). Zakładka Confluence: opublikuj rejestr pytań lub specyfikację procesu, zaimportuj stronę do biblioteki.
 5. Zakładka Teams: sześć fikcyjnych spotkań, podgląd wypowiedzi i pobranie transkryptu.
 6. Włącz „Symuluj awarię” (wyłączenie: „Zakończ awarię”) → operacje kończą się komunikatem o niedostępności, powiązania pokazują „system niedostępny”; po wyłączeniu wszystko wraca. „Przywróć dane symulacji” ładuje dane startowe.
+
+## Poprawki po teście eksploracyjnym dema (2026-12-15)
+
+Źródło: raport `przeglady/2026-12-15-test-demo` (PR 13) — wszystkie 10 błędów (B1–B10) i 13 usprawnień (QoL 1–13) wdrożone w jednym PR; komunikaty walidacji 422 po polsku obsługuje PR z poprawkami 0.7.2. Wersja 0.8.2. Zrzuty: `docs/zrzuty/poprawki-testu-dema/`. Scenariusze: `frontend/e2e/poprawki-testu-dema.spec.ts`, `backend/tests/test_demo_review.py`.
+
+Przyczyna „marginesów na Renderze”: `.wrap` miał `max-width: 1480px` i `margin: 0 auto`; zrzuty robiono w oknie 1360–1440 px (poniżej limitu), więc były pełnej szerokości, a na szerszym monitorze powstawały pasy po bokach. Limit usunięty.

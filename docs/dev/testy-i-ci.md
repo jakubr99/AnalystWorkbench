@@ -50,3 +50,5 @@ Zmiany w CI, `Dockerfile`, `docker-compose.yml`, `render.yaml` — tylko po zgod
 - Zmiana wersji w trzech miejscach: `backend/pyproject.toml`, `backend/app/__init__.py`, `frontend/package.json`; potem `uv lock` i `npm install --package-lock-only`.
 - Wpis w `CHANGELOG.md` (po polsku, z punktu widzenia użytkownika), wiersz w `docs/iteracje.md` i sekcji 11 dokumentu głównego.
 - Merge do `main` wykonuje użytkownik; Render wdraża automatycznie.
+
+- Scenariusze `poprawki-testu-dema.spec.ts` zmieniają dane demo (R-01, nowe pojęcia i pytanie), więc muszą biec po `iteracja-*.spec.ts` (kolejność alfabetyczna).

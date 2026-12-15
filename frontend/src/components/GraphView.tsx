@@ -107,7 +107,6 @@ export function GraphView({
     const instance = cytoscape({
       container: box.current,
       elements,
-      wheelSensitivity: 0.3,
       minZoom: 0.3,
       maxZoom: 2.5,
       style: [

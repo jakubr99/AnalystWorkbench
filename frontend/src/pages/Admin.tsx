@@ -707,6 +707,8 @@ function NewProject({ workspaceId, onDone }: { workspaceId: string; onDone: (id?
   const teams = useTeams();
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
+  // Klucz projektu: 2–20 znaków, wielkie litery i cyfry, zaczyna się od litery (jak walidacja na serwerze).
+  const keyOk = /^[A-Z][A-Z0-9_]{1,19}$/.test(key.trim());
   const [team, setTeam] = useState("");
   return (
     <form
@@ -717,9 +719,12 @@ function NewProject({ workspaceId, onDone }: { workspaceId: string; onDone: (id?
         create.mutateAsync({ workspaceId, key: key.trim(), name: name.trim(), team_id: team || null }).then((p) => onDone(p.id), () => undefined);
       }}
     >
-      <label className="field" style={{ width: 130 }}>
+      <label className="field" style={{ width: 210 }}>
         Klucz
-        <input type="text" value={key} onChange={(e) => setKey(e.target.value.toUpperCase())} required placeholder="np. KART" autoFocus />
+        <input type="text" value={key} onChange={(e) => setKey(e.target.value.toUpperCase())} required placeholder="np. KART" maxLength={20} autoFocus />
+        <span className={`small${key.trim() && !keyOk ? " error" : " muted"}`} style={{ fontWeight: 400 }}>
+          2–20 znaków: wielkie litery, cyfry i „_”, pierwsza litera.
+        </span>
       </label>
       <label className="field" style={{ flex: "1 1 240px" }}>
         Nazwa projektu
@@ -738,7 +743,7 @@ function NewProject({ workspaceId, onDone }: { workspaceId: string; onDone: (id?
       </label>
       {create.isError && <p className="error">{create.error.message}</p>}
       <div className="row">
-        <button className="btn pri" disabled={!key.trim() || !name.trim() || create.isPending}>
+        <button className="btn pri" disabled={!keyOk || !name.trim() || create.isPending}>
           Utwórz projekt
         </button>
         <button type="button" className="btn" onClick={() => onDone()}>

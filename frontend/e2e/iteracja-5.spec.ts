@@ -89,11 +89,17 @@ test("historia: „rozwiń” pokazuje pełną treść skróconego wpisu (uwaga 
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
   await nav(page).getByRole("link", { name: "Historia" }).click();
-  await page.getByRole("group", { name: "Filtr historii" }).getByRole("button", { name: "Pytania" }).click();
+  const filter = page.getByRole("group", { name: "Filtr historii" }).getByRole("button", { name: "Pytania" });
+  await filter.click();
+  // Lista przeładowuje się po zmianie filtru (do tego czasu widać starą) — czekamy na nowy stan, a kliknięcie
+  // powtarzamy, jeśli wiersz został w międzyczasie wyrenderowany od nowa (to była przyczyna niestabilności).
+  await expect(filter).toHaveClass(/on/);
   const row = page.locator(".h-row", { hasText: "Pytanie #2 do C-01 (adresat" });
   await expect(row.locator(".sum")).toContainText("…");
-  await row.getByRole("button", { name: "rozwiń" }).click();
-  await expect(page.locator(".h-row.open .sum")).toContainText("silnego uwierzytelnienia?");
+  await expect(async () => {
+    if (!(await row.evaluate((el) => el.classList.contains("open")))) await row.getByRole("button", { name: "rozwiń" }).click({ timeout: 2000 });
+    await expect(page.locator(".h-row.open .sum")).toContainText("silnego uwierzytelnienia?", { timeout: 2000 });
+  }).toPass({ timeout: 15_000 });
   await shot(page, "04-historia-pelna-tresc");
 });
 

@@ -124,9 +124,10 @@ test("poprawki 0.7.2: klucz projektu ze znakiem „_”, komunikat po polsku, po
   await ws.getByRole("button", { name: "+ Nowy projekt" }).click();
   await ws.getByLabel("Klucz").fill("KART-1");
   await ws.getByLabel("Nazwa projektu").fill("Karty");
-  await ws.getByRole("button", { name: "Utwórz projekt" }).click();
-  await expect(ws.locator(".error")).toContainText("Klucz może zawierać wielkie litery");
-  await expect(ws.locator(".error")).not.toContainText("pattern");
+  // Formularz sam wyłącza przycisk dla niepoprawnego klucza (poprawki po teście dema, QoL 13); polski komunikat serwera
+  // dla takiego klucza sprawdza test backendu (test_validation_messages.py).
+  await expect(ws.getByRole("button", { name: "Utwórz projekt" })).toBeDisabled();
+  await expect(ws.locator(".error")).toContainText("wielkie litery");
   await shot(page, "04-klucz-projektu-komunikat");
   await ws.getByLabel("Klucz").fill("KART_ONLINE");
   await ws.getByRole("button", { name: "Utwórz projekt" }).click();

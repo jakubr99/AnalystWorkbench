@@ -101,6 +101,48 @@ function Row({ e, members }: { e: AuditEvent; members?: Member[] }) {
   );
 }
 
+const RUN_MIN = 4;
+
+type Entry = { run: AuditEvent[] } | { single: AuditEvent };
+
+/** Serie tej samej akcji tej samej osoby (np. 30 × „Powiązano”) zwijają się w jeden wiersz. */
+function collapse(items: AuditEvent[]): Entry[] {
+  const out: Entry[] = [];
+  let i = 0;
+  while (i < items.length) {
+    let j = i + 1;
+    while (j < items.length && items[j].action === items[i].action && items[j].actor_id === items[i].actor_id) j++;
+    if (j - i >= RUN_MIN) out.push({ run: items.slice(i, j) });
+    else for (let k = i; k < j; k++) out.push({ single: items[k] });
+    i = j;
+  }
+  return out;
+}
+
+function RunRow({ run, members }: { run: AuditEvent[]; members?: Member[] }) {
+  const [open, setOpen] = useState(false);
+  const first = run[0];
+  const label = first.summary.split(":")[0];
+  return (
+    <div className="h-run">
+      <div className={`h-row${open ? " open" : ""}`}>
+        <time dateTime={first.occurred_at}>{timeFmt.format(new Date(first.occurred_at))}</time>
+        <span className="who">
+          {first.actor_id ? <Avatar members={members} userId={first.actor_id} /> : <span className={`h-kind ${first.actor_type}`} />}
+          {first.actor_name ?? ORIGIN_LABEL[first.actor_type]}
+        </span>
+        <span className="sum">
+          <b>{run.length} wpisów:</b> {label}
+        </span>
+        <button className="btn link small" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "zwiń serię" : "pokaż serię"}
+        </button>
+      </div>
+      {open && run.map((e) => <Row key={e.id} e={e} members={members} />)}
+    </div>
+  );
+}
+
 /** Zwarta historia: grupowanie po dniach, filtry kategorii, stronicowanie („Pokaż starsze”). */
 export function HistoryList({
   events,
@@ -111,6 +153,7 @@ export function HistoryList({
   onFilter,
   onMore,
   hasMore,
+  collapseRuns = false,
 }: {
   events?: AuditEvent[];
   loading: boolean;
@@ -120,6 +163,8 @@ export function HistoryList({
   onFilter: (key: string) => void;
   onMore: () => void;
   hasMore: boolean;
+  /** Zwija serie ≥ 4 wpisów tej samej akcji tej samej osoby (strona Historia). */
+  collapseRuns?: boolean;
 }) {
   const groups: { day: string; items: AuditEvent[] }[] = [];
   for (const e of events ?? []) {
@@ -144,9 +189,13 @@ export function HistoryList({
         {groups.map((g) => (
           <section key={g.day}>
             <h4 className="history-day">{g.day}</h4>
-            {g.items.map((e) => (
-              <Row key={e.id} e={e} members={members} />
-            ))}
+            {(collapseRuns ? collapse(g.items) : g.items.map((single) => ({ single }))).map((entry) =>
+              "run" in entry ? (
+                <RunRow key={entry.run[0].id} run={entry.run} members={members} />
+              ) : (
+                <Row key={entry.single.id} e={entry.single} members={members} />
+              ),
+            )}
           </section>
         ))}
       </div>

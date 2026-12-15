@@ -36,7 +36,7 @@ Serwisy:
 | `services/artifacts.py` | Tworzenie i zmiana artefaktu (wersje, historia „było → jest”), propagacja aktualności, przegląd, relacje, analiza wpływu (rekurencyjne CTE), wyodrębnianie reguły, notatki |
 | `services/workflow.py` | Tabele przejść statusów (storka / biblioteka), Definition of Ready, zmiana statusu |
 | `services/questions.py` | Pytania do biznesu w storkach, wpisy w wątku, słownik adresatów |
-| `services/graph.py` | Otoczenie artefaktu, graf projektu, kandydaci do biblioteki (skrypt, bez AI — ADR-15), w tym brakujące powiązania i odciski odrzuconych sugestii |
+| `services/graph.py` | Otoczenie artefaktu, graf projektu (artefakty projektu oraz wszystkie elementy przestrzeni, także bez powiązań — jak w bibliotece), kandydaci do biblioteki (skrypt, bez AI — ADR-15), w tym brakujące powiązania i odciski odrzuconych sugestii |
 | `services/content.py` | Oczyszczanie HTML treści (`sanitize_html`) |
 | `services/team.py` | Zespoły i dostęp (ADR-17, ADR-18): `sync_workspace_access` (jedyne miejsce zmiany `memberships` — pochodnych od zespołów projektów), `ensure_leader` (lider procesu musi być w zespole projektu, dostaje rolę lidera), `keep_process_leads`, `keep_an_owner`, `leads_outside` (blokada zmiany zespołu projektu), `person` (osoba z katalogu) |
 | `services/integrations.py` | Integracje (ADR-21): powiązania `ExternalLink`, stan synchronizacji liczony z odcisków treści (`remote_hash`), przekazanie storki do Jiry, wysyłanie i przyjmowanie zmian (przyjęcie = `update_artifact`, czyli nowa wersja), import zgłoszenia/strony, powiązanie z istniejącym artefaktem, publikacja rejestru pytań i specyfikacji procesu w Confluence, odłączenie; wpisy audytu `integration.*` |

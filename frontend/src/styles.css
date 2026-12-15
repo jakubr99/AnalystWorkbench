@@ -46,7 +46,7 @@ body { color: var(--ink); font: 15px/1.5 Figtree, system-ui, sans-serif; overflo
 #root { min-height: 100vh; display: flex; flex-direction: column; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--brand); }
-.wrap { padding-inline: max(3vw, 16px); max-width: 1480px; margin: 0 auto; width: 100%; }
+.wrap { padding-inline: max(3vw, 16px); width: 100%; } /* pełna szerokość okna, bez górnego limitu (jak na zrzutach) */
 
 /* nagłówek */
 header.top { background: var(--surface); border-bottom: 1px solid var(--rule); padding-block: 12px 0; position: sticky; top: 0; z-index: 20; box-shadow: var(--shadow); }
@@ -68,6 +68,14 @@ select, input[type="text"], input[type="email"], input[type="number"], input[typ
 }
 select:hover, input:hover, textarea:hover { border-color: var(--brand); }
 textarea { width: 100%; resize: vertical; }
+/* Cień na krawędzi przewijanego paska zakładek — widać, że jest tam coś więcej (tło „local” znika po dojściu do końca). */
+nav.tabs, .subtabs {
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left center / 36px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right center / 36px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.28), transparent) left center / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.28), transparent) right center / 12px 100% no-repeat scroll;
+}
 nav.tabs { display: flex; gap: 4px; overflow-x: auto; margin-top: 10px; align-items: center; }
 nav.tabs a { flex: none; padding: 9px 14px; text-decoration: none; color: var(--mut); font-weight: 600; border-bottom: 3px solid transparent; white-space: nowrap; }
 nav.tabs a:hover { color: var(--ink); }
@@ -208,6 +216,10 @@ a.kpi:hover { border-color: var(--brand); }
 .timeline p { margin: 2px 0 0; }
 .diff { margin: 6px 0 0; padding: 8px 10px; background: var(--surface-2); border-radius: 8px; font-size: 13px; display: grid; gap: 4px; }
 .diff .lbl { color: var(--mut); font-weight: 600; }
+.change-preview { display: block; }
+.diff-text { white-space: pre-wrap; font-size: 14px; margin: 6px 0 8px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; }
+.diff-text del { color: var(--danger); text-decoration: line-through; }
+.diff-text ins { color: var(--ok); text-decoration: none; }
 .diff del { color: var(--danger); text-decoration: line-through; }
 .diff ins { color: var(--ok); text-decoration: none; }
 .diff ul { margin: 2px 0 0; padding-left: 18px; }
@@ -466,6 +478,11 @@ span.tree-toggle { cursor: default; }
 .team-processes { margin: 10px 0; }
 .team-process { padding: 10px 0; border-top: 1px solid var(--rule); display: grid; gap: 6px; }
 .team-leads { padding: 4px 16px 10px; }
+.pick-row { display: flex; align-items: center; gap: 8px; padding-left: 12px; }
+.pick-row > .item { flex: 1; }
+input[type="date"] { background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 8px; padding: 6px 10px; font-size: 15px; color: var(--ink); }
+.h-run { border-left: 3px solid var(--rule-strong); margin: 2px 0; }
+
 
 /* Integracje (ADR-21) — symulacja wyraźnie oznaczona fioletem, żeby nie pomylić jej z prawdziwym systemem. */
 .chip.sim { background: light-dark(#f3e8ff, #3b1f5c); color: light-dark(#7e22ce, #d8b4fe); border-color: transparent; text-transform: uppercase; letter-spacing: 0.04em; font-size: 11px; }

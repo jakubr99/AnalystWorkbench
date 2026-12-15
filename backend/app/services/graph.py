@@ -6,10 +6,19 @@ import re
 import uuid
 from dataclasses import dataclass, field
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Artifact, ArtifactStatus, ArtifactType, ArtifactVersion, Relation, RelationType, ReuseDismissal
+from app.models import (
+    Artifact,
+    ArtifactStatus,
+    ArtifactType,
+    ArtifactVersion,
+    Project,
+    Relation,
+    RelationType,
+    ReuseDismissal,
+)
 from app.services.artifacts import LINK_FOR_TYPE
 
 # ---------------------------------------------------------------- graf
@@ -46,8 +55,18 @@ def neighborhood(session: Session, root: Artifact, *, depth: int) -> tuple[list[
 
 
 def project_graph(session: Session, project_id: uuid.UUID) -> tuple[list[Artifact], list[Relation]]:
-    """Cały projekt: jego artefakty oraz elementy przestrzeni, z których korzysta."""
-    own = set(session.scalars(select(Artifact.id).where(Artifact.project_id == project_id)))
+    """Cały projekt: jego artefakty oraz wszystkie elementy przestrzeni (także bez powiązań, jak w bibliotece)."""
+    workspace_id = session.scalar(select(Project.workspace_id).where(Project.id == project_id))
+    own = set(
+        session.scalars(
+            select(Artifact.id).where(
+                or_(
+                    Artifact.project_id == project_id,
+                    and_(Artifact.workspace_id == workspace_id, Artifact.project_id.is_(None)),
+                )
+            )
+        )
+    )
     rels = list(session.scalars(select(Relation).where(or_(Relation.source_id.in_(own), Relation.target_id.in_(own)))))
     ids = own | {r.source_id for r in rels} | {r.target_id for r in rels}
     return _artifacts(session, ids), rels

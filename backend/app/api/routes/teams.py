@@ -2,10 +2,10 @@
 
 import uuid
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 
-from app.api.deps import SessionDep, UserDep, load_team, require_admin, require_team_manager
+from app.api.deps import SessionDep, UserDep, admin_only, load_team, require_admin, require_team_manager
 from app.models import Project, Role, Team, TeamMember, User, Workspace
 from app.models.enums import ROLE_LABEL_PL
 from app.schemas import MemberAdd, MemberOut, TeamCreate, TeamOut, TeamProjectOut, TeamUpdate, UserOut
@@ -76,7 +76,11 @@ def list_teams(session: SessionDep, user: UserDep):
 
 
 @router.post(
-    "/teams", response_model=TeamOut, status_code=status.HTTP_201_CREATED, summary="Załóż zespół (administrator)"
+    "/teams",
+    response_model=TeamOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Załóż zespół (administrator)",
+    dependencies=[Depends(admin_only)],
 )
 def create_team(body: TeamCreate, session: SessionDep, user: UserDep):
     require_admin(user)
@@ -97,7 +101,12 @@ def get_team(team_id: uuid.UUID, session: SessionDep, user: UserDep):
     return _out(session, load_team(session, user, team_id), user)
 
 
-@router.patch("/teams/{team_id}", response_model=TeamOut, summary="Zmień nazwę zespołu (administrator)")
+@router.patch(
+    "/teams/{team_id}",
+    response_model=TeamOut,
+    summary="Zmień nazwę zespołu (administrator)",
+    dependencies=[Depends(admin_only)],
+)
 def update_team(team_id: uuid.UUID, body: TeamUpdate, session: SessionDep, user: UserDep):
     require_admin(user)
     team = load_team(session, user, team_id)

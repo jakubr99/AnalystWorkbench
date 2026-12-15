@@ -125,18 +125,24 @@ test("osoba usunięta z zespołu: przełącznik pokazuje „bez dostępu”, pow
   await page.getByRole("navigation", { name: "Sekcje" }).getByRole("link", { name: "Zespół" }).click();
   const team = page.getByRole("region", { name: "Zespół Zespół analityków kredytowych" });
   const add = team.getByRole("form", { name: "Dodaj osobę do zespołu" });
+  // lista osób w formularzu ładuje się asynchronicznie — czekamy na opcję, zanim ją wybierzemy
+  await expect(add.getByLabel("Osoba").locator("option", { hasText: "Osoba spoza listy" })).toHaveCount(1);
   await add.getByLabel("Osoba").selectOption({ label: "Osoba spoza listy (podaj e-mail)…" });
   await add.getByRole("textbox", { name: "E-mail" }).fill("imie.nazwisko@bank.example.com");
   await add.getByRole("textbox", { name: "Imię i nazwisko" }).fill("Imię Nazwisko");
   await add.getByRole("button", { name: "Dodaj do zespołu" }).click();
+  await expect(team.locator(".team-row[data-email='imie.nazwisko@bank.example.com']")).toHaveCount(1);
   await team.getByRole("button", { name: "Usuń z zespołu: Imię Nazwisko" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("Osoba straci dostęp");
   await confirm(page, "Usuń z zespołu");
   await expect(team.locator(".team-row[data-email='imie.nazwisko@bank.example.com']")).toHaveCount(0);
 
   const switcher = () => page.getByRole("dialog", { name: "Ustawienia użytkownika" }).getByLabel(/Przełącz użytkownika/);
-  await page.getByRole("button", { name: "Menu użytkownika" }).click();
-  await expect(switcher().locator("option", { hasText: "Imię Nazwisko" })).toHaveText("Imię Nazwisko (bez dostępu)");
+  // lista użytkowników odświeża się po zmianie składu — jeśli menu otwarto przed odświeżeniem, otwieramy je ponownie
+  await expect(async () => {
+    if (!(await switcher().isVisible())) await page.getByRole("button", { name: "Menu użytkownika" }).click();
+    await expect(switcher().locator("option", { hasText: "Imię Nazwisko" })).toHaveText("Imię Nazwisko (bez dostępu)", { timeout: 2000 });
+  }).toPass({ timeout: 15_000 });
   await switcher().selectOption({ label: "Imię Nazwisko (bez dostępu)" });
   await expect(page.getByRole("heading", { name: "Witaj, Imię Nazwisko" })).toBeVisible();
   await shot(page, "05-uzytkownik-bez-dostepu", false);

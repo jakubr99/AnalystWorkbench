@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import get_session
 from app.models import Artifact, Membership, Process, ProcessStep, Project, Role, Team, TeamMember, User
+from app.models.enums import ROLE_LABEL_PL
 
 # scope="function": commit sesji wykonuje się przed wysłaniem odpowiedzi. Domyślnie (scope="request")
 # FastAPI zamyka zależności z yield dopiero po wysłaniu odpowiedzi — przeglądarka mogła wtedy pobrać
@@ -61,9 +62,8 @@ def require_role(session: Session, user: User, workspace_id: uuid.UUID, minimum:
     if membership is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
     if membership.role.level < minimum.level:
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN, f"Wymagana rola co najmniej „{minimum.value}”, masz „{membership.role.value}”."
-        )
+        needed, has = ROLE_LABEL_PL[minimum.value], ROLE_LABEL_PL[membership.role.value]
+        raise HTTPException(status.HTTP_403_FORBIDDEN, f"Wymagana rola co najmniej „{needed}”, masz „{has}”.")
     return membership
 
 
@@ -109,6 +109,22 @@ def require_team_manager(session: Session, user: User, team_id: uuid.UUID) -> Te
     if session.get(TeamMember, (team_id, user.id)).role != Role.owner:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Skład zespołu zmienia jego lider albo administrator systemu.")
     return team
+
+
+# Zależności „uprawnienia przed walidacją”: FastAPI wykonuje je przed sprawdzeniem treści żądania, więc osoba bez
+# uprawnień dostaje 403/404 od razu, a nie 422 o brakujących polach. Same handlery nadal sprawdzają uprawnienia.
+def admin_only(user: UserDep) -> None:
+    require_admin(user)
+
+
+def structure_admin_in_workspace(workspace_id: uuid.UUID, session: SessionDep, user: UserDep) -> None:
+    require_structure_admin(session, user, workspace_id)
+
+
+def structure_admin_in_project(project_id: uuid.UUID, session: SessionDep, user: UserDep) -> None:
+    project = session.get(Project, project_id)
+    if project is not None:
+        require_structure_admin(session, user, project.workspace_id)
 
 
 def _get_or_404[T](session: Session, model: type[T], obj_id: uuid.UUID) -> T:
