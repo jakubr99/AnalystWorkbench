@@ -54,7 +54,7 @@ export function Admin() {
       </>
     );
   return (
-    <>
+    <div className="page-narrow">
       <h1>Administracja</h1>
       <div className="segmented admin-tabs" role="tablist" aria-label="Administracja">
         <button role="tab" aria-selected={tab === "structure"} onClick={() => setTab("structure")}>
@@ -65,7 +65,7 @@ export function Admin() {
         </button>
       </div>
       {tab === "structure" ? <Structure /> : <Teams meId={me.data?.user.id} />}
-    </>
+    </div>
   );
 }
 

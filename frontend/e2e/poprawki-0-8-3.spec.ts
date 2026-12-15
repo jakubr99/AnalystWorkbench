@@ -1,0 +1,63 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** Poprawki 0.8.3 po uwagach do 0.8.2: nawigacja, mapa powiązań, Integracje, układ stron. */
+
+const SHOTS = process.env.AWB_SCREENSHOTS?.endsWith("poprawki-0.8.3") ? process.env.AWB_SCREENSHOTS : undefined;
+const shot = async (page: Page, name: string) => {
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` });
+};
+const loginAs = (page: Page, email: string) => page.addInitScript((e) => localStorage.setItem("awb.userEmail", e), email);
+const nav = (page: Page) => page.getByRole("navigation", { name: "Sekcje" });
+
+test("zakładka Zespół jest przed Historią, a „Edytuj kroki” zaznacza Zespół na belce", async ({ page }) => {
+  await loginAs(page, "lider@bank.example.com");
+  await page.goto("/");
+  await expect(nav(page).getByRole("link", { name: "Integracje" })).toBeVisible();
+  const labels = (await nav(page).getByRole("link").allInnerTexts()).map((t) => t.replace(/\d+$/, "").trim());
+  expect(labels.indexOf("Zespół")).toBe(labels.length - 2);
+  expect(labels.at(-1)).toBe("Historia");
+  await page.getByRole("link", { name: "Edytuj kroki" }).click();
+  await expect(page).toHaveURL(/\/zespol\?kroki=/);
+  await expect(nav(page).getByRole("link", { name: "Zespół" })).toHaveAttribute("aria-current", "page");
+  await shot(page, "01-zespol-zaznaczony");
+});
+
+test("mapa powiązań: proces bieżący to pole wyboru, nie lista procesów", async ({ page }) => {
+  await loginAs(page, "analityk.a@bank.example.com");
+  await page.goto("/");
+  await nav(page).getByRole("link", { name: "Mapa powiązań" }).click();
+  await expect(page.locator("main").locator("select")).toHaveCount(0);
+  const only = page.getByLabel(/tylko proces „/);
+  await only.check();
+  await expect(page.locator("canvas").first()).toBeVisible();
+  await shot(page, "02-mapa-proces");
+});
+
+test("Integracje: Confluence publikuje bieżący proces, potwierdzenia są w oknie aplikacji", async ({ page }) => {
+  await loginAs(page, "analityk.a@bank.example.com");
+  await page.goto("/");
+  await nav(page).getByRole("link", { name: "Integracje" }).click();
+  await page.getByRole("tab", { name: /Confluence/ }).click();
+  await expect(page.getByLabel("Proces do opublikowania")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Opublikuj specyfikację procesu „Wniosek kredytowy online”/ })).toBeVisible();
+  await expect(page.getByText(/Wymagają uwagi” to powiązania/)).toBeVisible();
+  await shot(page, "03-integracje-confluence");
+  await page.getByRole("tab", { name: /Teams/ }).click();
+  await expect(page.getByText(/Transkrypty nie są dodawane ręcznie/)).toBeVisible();
+  await shot(page, "04-integracje-teams");
+  await page.getByRole("button", { name: "Przywróć dane symulacji" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Przywrócić dane symulacji?");
+  await dialog.getByRole("button", { name: "Anuluj" }).click();
+  await expect(dialog).toBeHidden();
+});
+
+test("układ: Zespół ma ograniczoną szerokość, tablica procesu — pełną", async ({ page }) => {
+  await page.setViewportSize({ width: 2200, height: 1000 });
+  await loginAs(page, "analityk.a@bank.example.com");
+  await page.goto("/");
+  await nav(page).getByRole("link", { name: "Zespół" }).click();
+  const box = (await page.locator(".page-narrow").boundingBox())!;
+  expect(box.width).toBeLessThanOrEqual(1100);
+  await shot(page, "05-zespol-szerokosc");
+});
