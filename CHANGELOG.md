@@ -2,6 +2,12 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — drugi dostawca AI: API zgodne z OpenAI (zmiana między iteracjami 8 i 9)
+
+- Można uruchomić **prawdziwe AI za darmo**: `AWB_AI_PROVIDER=openai` obsługuje dowolne API zgodne z OpenAI (Chat Completions), m.in. darmowy plan Google Gemini (klucz z AI Studio, bez karty). Przepis „Darmowe AI: Gemini” jest w `backend/README.md`; powody wyboru dostawcy — w ADR-19 i w przewodniku.
+- Nowe ustawienia: `AWB_AI_MODEL` (jeden model dla wszystkich poziomów), `AWB_AI_JSON_MODE` (`json_schema` albo `json_object`), `AWB_AI_FREE_PLAN` (koszt 0, bez potwierdzania kosztu), `AWB_AI_RETRIES` i `AWB_AI_RETRY_MAX_WAIT_S`; `AWB_AI_BASE_URL` jest teraz opcjonalny. Przy chwilowym limicie (429/5xx) aplikacja czeka i ponawia; przy limicie dziennym od razu pokazuje komunikat po polsku.
+- Stopka pokazuje „AI: API zgodne z OpenAI · <model> (darmowy plan)”. Symulacja zostaje domyślna w demo, testach i CI; maskowanie danych osobowych działa bez zmian. Darmowy plan tylko dla danych fikcyjnych.
+
 ## Niewydane — przewodnik jako dokumentacja rozwiązania (uwaga 11 do 0.8.2)
 
 - **Dokumentacja w aplikacji** (`/przewodnik`, link „Przewodnik” w stopce obok Dokumentacji API): czytelny opis biznesowy i projektowy do przeglądu — cel i problem, koncepcja, moduły ze zrzutami ekranu, role, architektura, model danych, AI i bezpieczeństwo, 21 decyzji (ADR), jakość i testy, przebieg iteracji i plan, słownik. Treść w `frontend/src/guide/content.ts`; aktualizuje ją agent `dokumentalista` przy zmianie funkcji, ADR lub iteracji. Wersję i wpis podniesiemy przy zamknięciu iteracji.

@@ -22,6 +22,12 @@ test("dokumentacja: link w stopce, rozdziały, moduły ze zrzutami i ADR", async
   await expect(page.locator("#adr tbody tr")).toHaveCount(21);
   await expect(page.locator("[data-module='zrodla'] img")).toBeVisible();
   await expect(page.getByText("Tryb prowadzącego")).toHaveCount(0);
+  const modelChoice = page.locator("#ai").getByRole("heading", { name: "Dlaczego ten model na demo" });
+  await expect(modelChoice).toBeAttached();
+  if (SHOTS) {
+    await modelChoice.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${SHOTS}/04-wybor-modelu.png` });
+  }
 
   await nav.getByRole("link", { name: "8. Decyzje (ADR)" }).click();
   await expect(page.locator("#adr")).toBeInViewport();

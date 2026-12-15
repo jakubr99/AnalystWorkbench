@@ -1,4 +1,4 @@
-import { ADRS, DATA_GROUPS, GLOSSARY, INVARIANTS, ITERATIONS, KPIS, MODULES, PLAN, PRINCIPLES, PROBLEMS, ROLES, SECTIONS, SECURITY } from "../guide/content";
+import { ADRS, DATA_GROUPS, GLOSSARY, INVARIANTS, ITERATIONS, KPIS, MODEL_CHOICE, MODULES, PLAN, PRINCIPLES, PROBLEMS, ROLES, SECTIONS, SECURITY } from "../guide/content";
 
 const images = import.meta.glob("../guide/img/*.jpg", { eager: true, import: "default" }) as Record<string, string>;
 const img = (name: string) => images[`../guide/img/${name}.jpg`];
@@ -223,6 +223,34 @@ export function Guide() {
               ))}
             </tbody>
           </table>
+          <h3>Dlaczego ten model na demo</h3>
+          <p>
+            <b>Wybór:</b> {MODEL_CHOICE.chosen} Powody:
+          </p>
+          <ul>
+            {MODEL_CHOICE.why.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+          <p>Odrzucone opcje:</p>
+          <table className="guide-table">
+            <tbody>
+              {MODEL_CHOICE.rejected.map(([t, d]) => (
+                <tr key={t}>
+                  <td>
+                    <b>{t}</b>
+                  </td>
+                  <td>{d}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>Ryzyka i ograniczenia:</p>
+          <ul>
+            {MODEL_CHOICE.risks.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
         </section>
 
         <section id="adr">

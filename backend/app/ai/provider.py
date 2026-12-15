@@ -59,9 +59,22 @@ def get_provider(settings: Settings | None = None) -> AiProvider:
         from app.ai.providers.anthropic import AnthropicProvider
 
         return AnthropicProvider(settings)
+    if settings.ai_provider == "openai":
+        from app.ai.providers.openai_compat import OpenAiCompatProvider
+
+        return OpenAiCompatProvider(settings)
     from app.ai.providers.simulated import SimulatedProvider
 
     return SimulatedProvider(settings)
+
+
+def tier_model(settings: Settings, tier: Tier) -> str:
+    """Model dla poziomu operacji; `AWB_AI_MODEL` (jeden model dla wszystkich poziomów) ma pierwszeństwo."""
+    if settings.ai_model:
+        return settings.ai_model
+    return {"small": settings.ai_model_small, "medium": settings.ai_model_medium, "large": settings.ai_model_large}[
+        tier
+    ]
 
 
 def estimate_tokens(text: str) -> int:
@@ -71,7 +84,10 @@ def estimate_tokens(text: str) -> int:
 
 def cost_of(model: str, usage: AiUsage, settings: Settings | None = None) -> float | None:
     """Koszt w USD z tabeli cen w konfiguracji (koszt liczy kod, nie model). Brak ceny → None."""
-    prices = (settings or get_settings()).ai_prices.get(model)
+    settings = settings or get_settings()
+    if settings.ai_free_plan:
+        return 0.0
+    prices = settings.ai_prices.get(model)
     if prices is None:
         return None
     total = (

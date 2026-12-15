@@ -35,16 +35,28 @@ class Settings(BaseSettings):
     integrations_mock_failure_rate: float = 0.0
 
     # Warstwa dostawcy AI (ADR-19): "simulated" — bez klucza, nagrania i heurystyka (demo, testy, CI);
-    # "anthropic" — Messages API (wymaga AWB_AI_API_KEY).
-    ai_provider: Literal["simulated", "anthropic"] = "simulated"
+    # "anthropic" — Messages API (wymaga AWB_AI_API_KEY); "openai" — dowolne API zgodne z OpenAI
+    # (Chat Completions: Google Gemini, Groq, OpenRouter, Azure OpenAI, lokalne serwery modeli).
+    ai_provider: Literal["simulated", "anthropic", "openai"] = "simulated"
     ai_api_key: str | None = None
-    # Adres API (np. brama korporacyjna); domyślnie publiczne API dostawcy.
-    ai_base_url: str = "https://api.anthropic.com"
+    # Adres API (np. brama korporacyjna). Puste = domyślny adres dostawcy: Anthropic — https://api.anthropic.com,
+    # zgodny z OpenAI — https://api.openai.com/v1 (dla Gemini: https://generativelanguage.googleapis.com/v1beta/openai/).
+    ai_base_url: str | None = None
     ai_api_version: str = "2026-10-21"
     # Modele per poziom operacji: small (proste klasyfikacje), medium, large (ekstrakcja ze źródeł).
     ai_model_small: str = "claude-haiku-5-5"
     ai_model_medium: str = "claude-sonnet-5-5"
     ai_model_large: str = "claude-opus-5-5"
+    # Jeden model dla wszystkich poziomów (wygodne przy darmowym planie z jednym modelem); nadpisuje AI_MODEL_*.
+    ai_model: str | None = None
+    # Adapter zgodny z OpenAI: sposób wymuszenia JSON — "json_schema" (schemat skilla, structured outputs)
+    # albo "json_object" (sam JSON, schemat w prompcie — dla dostawców bez obsługi schematu).
+    ai_json_mode: Literal["json_schema", "json_object"] = "json_schema"
+    # Darmowy plan dostawcy: koszt operacji 0 i bez potwierdzania kosztu przed uruchomieniem.
+    ai_free_plan: bool = False
+    # Limit zapytań (429) i chwilowa niedostępność (5xx): ile ponowień i najdłuższe czekanie na jedno (sekundy).
+    ai_retries: int = 2
+    ai_retry_max_wait_s: int = 60
     # Głębokość rozumowania modelu (output_config.effort) i serwerowy model zapasowy przy odmowie.
     ai_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     ai_refusal_fallback: bool = True
