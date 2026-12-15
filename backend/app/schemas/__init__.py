@@ -558,6 +558,9 @@ class SyncDiffOut(BaseModel):
     label: str
     awb: Any
     remote: Any
+    # Dla stron (treść HTML): oczyszczony HTML po obu stronach, żeby tabele, nagłówki i listy dało się pokazać.
+    awb_html: str | None = None
+    remote_html: str | None = None
 
 
 class ExternalLinkOut(BaseModel):

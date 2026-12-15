@@ -1,4 +1,4 @@
-import { wordDiff, type Piece } from "../lib/wordDiff";
+import { htmlDiff, wordDiff, type Piece } from "../lib/wordDiff";
 import { confirmDialog } from "./ConfirmDialog";
 import { useState } from "react";
 import type { Artifact, ExternalLink } from "../api/client";
@@ -50,6 +50,22 @@ export function SyncDiff({ link }: { link: ExternalLink }) {
         <span className="diff-add">dodane lub zmienione</span> po prawej.
       </p>
       {link.diff.map((d) => {
+        if (d.awb_html != null && d.remote_html != null) {
+          const { left, right } = htmlDiff(d.awb_html, d.remote_html);
+          return (
+            <div key={d.field} className="sync-diff-row">
+              <span className="lbl">{d.label}</span>
+              <div>
+                <span className="small muted">w AWB</span>
+                <div className="diff-text rich" dangerouslySetInnerHTML={{ __html: left || "—" }} />
+              </div>
+              <div>
+                <span className="small muted">w {where}</span>
+                <div className="diff-text rich" dangerouslySetInnerHTML={{ __html: right || "—" }} />
+              </div>
+            </div>
+          );
+        }
         const { left, right } = wordDiff(String(d.awb ?? ""), String(d.remote ?? ""));
         return (
           <div key={d.field} className="sync-diff-row">

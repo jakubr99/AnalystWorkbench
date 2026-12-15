@@ -2,6 +2,10 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.8.4 — porównanie z Confluence renderuje tabele (2026-12-15)
+
+W porównaniu „Wymagają uwagi” treść stron z Confluence jest pokazywana jako formatowany dokument (tabele, nagłówki, listy, pogrubienia, linki), a zmienione słowa są podświetlone wewnątrz tej struktury. Serwer zwraca w `diff` dodatkowo oczyszczony HTML (`awb_html`, `remote_html`).
+
 ## 0.8.3 — poprawki nawigacji i Integracji po uwagach do 0.8.2 (2026-12-15)
 
 - **Mapa powiązań:** zamiast listy procesów jest pole „tylko proces „…”” — proces bierze się z menu u góry (uwaga 2).

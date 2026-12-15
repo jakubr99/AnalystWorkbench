@@ -3,7 +3,7 @@
   "info": {
     "title": "Analyst Workbench API",
     "description": "Żywy model wymagań: przestrzenie, projekty, procesy, artefakty z wersjami, relacje, aktualność (podejrzane powiązania), analiza wpływu i dziennik audytu.",
-    "version": "0.8.3"
+    "version": "0.8.4"
   },
   "paths": {
     "/health": {
@@ -9380,6 +9380,28 @@
           },
           "remote": {
             "title": "Remote"
+          },
+          "awb_html": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Awb Html"
+          },
+          "remote_html": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote Html"
           }
         },
         "type": "object",

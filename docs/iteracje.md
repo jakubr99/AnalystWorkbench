@@ -163,3 +163,4 @@ Uwagi 2–10 z przeglądu 0.8.2 (zakres: nawigacja, Integracje, układ) w jednym
 
 Poza zakresem (backlog): 1 — pełnoekranowy kreator storki (iteracja 9), 11 — interaktywna dokumentacja biznesowa.
 - 12 — porównanie w „Wymagają uwagi”: formatowanie zachowane, różnice podświetlone kolorem (diff słów, `frontend/src/lib/wordDiff.ts`).
+- 13 — porównanie stron z Confluence: tabele i inne elementy renderowane, nie spłaszczane do tekstu (0.8.4); kolorowanie różnic wewnątrz struktury (`htmlDiff` w `wordDiff.ts`). Test: `e2e/zz-porownanie.spec.ts`.
