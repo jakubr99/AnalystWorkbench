@@ -5,8 +5,9 @@ Faktyczny schemat bazy (źródło prawdy: `backend/app/models/entities.py` i `al
 ## Tabele
 
 ```
-users ─┐
-       ├─ memberships (workspace_id, user_id, role)
+users ─┬─ team_members (team_id, user_id, role) ─── teams
+       │                                              │ (projects.team_id)
+       └─ memberships (workspace_id, user_id, role)  ◄─ pochodne od zespołów projektów
 workspaces ─┬─ projects ─── processes ─── process_steps
             ├─ artifacts ─┬─ artifact_versions
             │   (project_id NULL = artefakt przestrzeni)
@@ -22,9 +23,11 @@ projects ─── reuse_dismissals
 |---|---|---|
 | `users` | `email` unikalny | Tworzony automatycznie przy pierwszym żądaniu w trybie `dev`; `is_admin` — administrator systemu (ADR-16), także z `AWB_ADMIN_EMAILS` |
 | `workspaces` | `slug` unikalny | Przestrzeń robocza — granica uprawnień; `archived` — wycofana (ADR-17): znika z list, zostaje w historii (audyt jest tylko do dopisywania, więc bez usuwania) |
-| `memberships` | PK (`workspace_id`, `user_id`) | `role`: viewer / contributor / analyst / owner (lider zespołu); przestrzeń musi mieć co najmniej jednego lidera |
-| `projects` | (`workspace_id`, `key`) | `key` np. `KRED`; `archived` |
-| `processes`, `process_steps` | krok: (`process_id`, `code`) | Kroki uporządkowane `position`; `processes.lead_id` → `users` (`SET NULL`) — lider procesu (ADR-17), w zespole przestrzeni ma rolę `owner` |
+| `teams` | `name` unikalna | Zespół (ADR-18): zakłada administrator, skład ustala lider; usunąć można tylko bez projektów |
+| `team_members` | PK (`team_id`, `user_id`) | `role`: viewer / contributor / analyst / owner (lider zespołu); zespół musi mieć co najmniej jednego lidera |
+| `memberships` | PK (`workspace_id`, `user_id`) | **Pochodna** (ADR-18): członkowie zespołów projektów przestrzeni z najwyższą rolą; zmienia ją tylko `services/team.sync_workspace_access`. Nadal używana przez kontrolę uprawnień |
+| `projects` | (`workspace_id`, `key`) | `key` np. `KRED`; `archived` — wycofany; `team_id` → `teams` (`SET NULL`) — zespół projektu (ADR-18) |
+| `processes`, `process_steps` | krok: (`process_id`, `code`) | Kroki uporządkowane `position`; `processes.lead_id` → `users` (`SET NULL`) — lider procesu (ADR-17), w zespole projektu ma rolę `owner`; `processes.archived` — proces wycofany (ADR-18) |
 | `artifacts` | (`workspace_id`, `key`); (`workspace_id`, `source_system`, `external_id`) unikalny, gdy `external_id` niepusty | Stan bieżący węzła grafu: `type`, `status`, `owner_id`, `step_id`, `category`, `current_version`, `review_required` |
 | `artifact_versions` | (`artifact_id`, `version`) | Treść: `title`, `body` (HTML), `attributes` (JSONB, np. `acceptance_criteria`, `sprint`), `origin`, `change_note` |
 | `artifact_notes` | — | Ręczne notatki, niezależne od wersji |
@@ -56,8 +59,10 @@ Słownik adresatów pytań (`QUESTION_ADDRESSEES`) to lista w kodzie, nie enum w
 
 - **Wersjonowanie:** `CONTENT_FIELDS = title, body, attributes` tworzą nową wersję; `META_FIELDS = status, step_id, owner_id, category` — nie. `artifacts.title` to kopia tytułu bieżącej wersji.
 - **Aktualność:** po nowej wersji celu relacje zależności z `target_version_at_link < current_version` → `suspect`; artefakty zależne (do głębokości `AWB_FRESHNESS_PROPAGATION_DEPTH`) → `review_required = true`, zarchiwizowane pomijane. „Potwierdź aktualność” (`/review`) zeruje flagę i odświeża `target_version_at_link`.
-- **Lider procesu (ADR-17):** `PUT /processes/{id}/lead` ustawia `lead_id` i dodaje osobę do zespołu przestrzeni z rolą `owner` (albo podnosi jej rolę). Dopóki osoba prowadzi jakikolwiek proces w przestrzeni, nie można jej usunąć z zespołu ani obniżyć roli (409, `services/team.keep_process_leads`). Migracja `lider_procesu_i_archiwum_przestrzeni` uzupełniła istniejące procesy liderem zespołu przestrzeni (pierwszy alfabetycznie).
-- **Wycofanie przestrzeni:** `archived = true` tylko gdy wszystkie projekty są zarchiwizowane (409 w przeciwnym razie); wycofana przestrzeń nie występuje w `/me`, w `/admin/workspaces` — tylko z `include_archived`. Przestrzeń bez wskazanego lidera powstaje bez członkostw.
+- **Zespoły i dostęp (ADR-18):** każda zmiana składu zespołu lub przypisania zespołu do projektu wywołuje `sync_workspace_access` — `memberships` odzwierciedla członków zespołów projektów przestrzeni (najwyższa rola). Migracja `zespoly_i_wycofywanie_procesow`: dotychczasowy zespół przestrzeni → zespół „Zespół: <nazwa przestrzeni>” przypisany do wszystkich jej projektów. Zmiana zespołu projektu jest blokowana (409), gdy lider któregoś procesu nie należy do nowego zespołu (`leads_outside`).
+- **Lider procesu (ADR-17/18):** `PUT /processes/{id}/lead` przyjmuje `user_id` osoby z zespołu projektu (spoza zespołu — 409) i podnosi jej rolę w zespole do `owner`. Dopóki osoba prowadzi proces w projektach zespołu, nie można jej usunąć z zespołu ani obniżyć roli (409, `services/team.keep_process_leads`). Migracja `lider_procesu_i_archiwum_przestrzeni` uzupełniła istniejące procesy liderem zespołu przestrzeni (pierwszy alfabetycznie).
+- **Wycofanie projektu i procesu (ADR-18):** projekt tylko bez aktywnych procesów (409), proces — `archived` (lider wycofanego procesu nie blokuje zmian w zespole); wycofane znikają z list (`include_archived` je pokazuje) i można je przywrócić. **Usunięcie kroku:** 409, gdy są do niego przypięte artefakty.
+- **Wycofanie przestrzeni:** `archived = true` tylko gdy wszystkie projekty są zarchiwizowane (409 w przeciwnym razie); wycofana przestrzeń nie występuje w `/me`, w `/admin/workspaces` — tylko z `include_archived`. Nowa przestrzeń zawsze powstaje bez członkostw — dostęp dają dopiero zespoły jej projektów (ADR-18).
 - **Status domyślny:** storka `draft`, pozostałe typy `active`.
 - **Definition of Ready:** storki z niezamkniętymi pytaniami (`OPEN_QUESTION_STATUSES`) lub `review_required` nie można zatwierdzić.
 

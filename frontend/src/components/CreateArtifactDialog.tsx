@@ -81,7 +81,7 @@ export function CreateArtifactDialog({
     sprint !== "" ||
     category.trim() !== "" ||
     linkIds.join() !== (defaultLinkStoryIds ?? []).join();
-  const cancel = () => confirmDiscard(dirty) && onClose();
+  const cancel = async () => (await confirmDiscard(dirty)) && onClose();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && cancel();
     window.addEventListener("keydown", onKey);

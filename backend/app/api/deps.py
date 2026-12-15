@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_session
-from app.models import Artifact, Membership, Process, ProcessStep, Project, Role, User
+from app.models import Artifact, Membership, Process, ProcessStep, Project, Role, Team, TeamMember, User
 
 # scope="function": commit sesji wykonuje się przed wysłaniem odpowiedzi. Domyślnie (scope="request")
 # FastAPI zamyka zależności z yield dopiero po wysłaniu odpowiedzi — przeglądarka mogła wtedy pobrać
@@ -93,11 +93,22 @@ def require_process_editor(session: Session, user: User, process: Process, works
         )
 
 
-def require_team_manager(session: Session, user: User, workspace_id: uuid.UUID) -> None:
-    """Zespół przestrzeni konfiguruje jej właściciel (lider zespołu) albo administrator."""
-    if user.is_admin:
-        return
-    require_role(session, user, workspace_id, Role.owner)
+def load_team(session: Session, user: User, team_id: uuid.UUID) -> Team:
+    """Zespół widzi administrator i jego członkowie; obcy — 404 (ADR-18)."""
+    team = session.get(Team, team_id)
+    if team is None or (not user.is_admin and session.get(TeamMember, (team_id, user.id)) is None):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
+    return team
+
+
+def require_team_manager(session: Session, user: User, team_id: uuid.UUID) -> Team:
+    """Skład zespołu ustala jego lider albo administrator; pozostali członkowie — 403, obcy — 404."""
+    team = load_team(session, user, team_id)
+    if user.is_admin and session.get(TeamMember, (team_id, user.id)) is None:
+        return team
+    if session.get(TeamMember, (team_id, user.id)).role != Role.owner:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Skład zespołu zmienia jego lider albo administrator systemu.")
+    return team
 
 
 def _get_or_404[T](session: Session, model: type[T], obj_id: uuid.UUID) -> T:
@@ -129,3 +140,15 @@ def load_artifact(session: Session, user: User, artifact_id: uuid.UUID, minimum:
     artifact = _get_or_404(session, Artifact, artifact_id)
     require_role(session, user, artifact.workspace_id, minimum)
     return artifact
+
+
+def require_project_team_lead(session: Session, user: User, project: Project) -> None:
+    """Lidera procesu wskazuje administrator albo lider zespołu projektu (ADR-18); obcy — 404, pozostali — 403."""
+    if user.is_admin:
+        return
+    require_role(session, user, project.workspace_id, Role.viewer)
+    m = session.get(TeamMember, (project.team_id, user.id)) if project.team_id else None
+    if m is None or m.role != Role.owner:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Lidera procesu wskazuje administrator albo lider zespołu projektu."
+        )

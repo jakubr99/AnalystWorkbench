@@ -1,4 +1,9 @@
-"""Zespół przestrzeni i liderzy procesów (ADR-17)."""
+"""Zespoły, dostęp do przestrzeni i liderzy procesów (ADR-17, ADR-18).
+
+Zespół zakłada administrator; skład ustala lider zespołu. Projekt ma przypisany jeden zespół, a dostęp do przestrzeni
+(`memberships`) wynika z zespołów jej projektów — najwyższa rola, jaką osoba ma w którymś z nich. Tabela `memberships`
+jest więc pochodna: zmienia ją tylko `sync_workspace_access`, a kontrola uprawnień (`api/deps.py`) zostaje bez zmian.
+"""
 
 import uuid
 
@@ -6,7 +11,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Membership, Process, Project, Role, User
+from app.models import Membership, Process, Project, Role, Team, TeamMember, User
 
 
 def user_by_email(session: Session, email: str, display_name: str | None) -> User:
@@ -20,37 +25,90 @@ def user_by_email(session: Session, email: str, display_name: str | None) -> Use
     return found
 
 
-def ensure_leader(session: Session, workspace_id: uuid.UUID, user: User) -> Role | None | bool:
-    """Lider procesu ma w zespole przestrzeni rolę lidera.
+def person(session: Session, user_id: uuid.UUID | None, email: str | None, display_name: str | None) -> User:
+    """Osoba wskazana z katalogu (`user_id`) albo spoza niego (`email`)."""
+    if user_id is not None:
+        found = session.get(User, user_id)
+        if found is None or not found.is_active:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono takiej osoby.")
+        return found
+    if email:
+        return user_by_email(session, email, display_name)
+    raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Wskaż osobę z listy albo podaj jej adres e-mail.")
 
-    Zwraca False, gdy nic się nie zmieniło; None, gdy osoba dopiero dołączyła; poprzednią rolę, gdy ją podniesiono.
+
+def workspaces_of(session: Session, team_id: uuid.UUID) -> list[uuid.UUID]:
+    """Przestrzenie, do których zespół daje dostęp (przez przypisane projekty)."""
+    return list(session.scalars(select(Project.workspace_id).where(Project.team_id == team_id).distinct()))
+
+
+def sync_workspace_access(session: Session, workspace_id: uuid.UUID) -> None:
+    """Uzgadnia członkostwo w przestrzeni z zespołami jej projektów (najwyższa rola wygrywa)."""
+    session.flush()
+    rows = session.execute(
+        select(TeamMember.user_id, TeamMember.role)
+        .join(Project, Project.team_id == TeamMember.team_id)
+        .where(Project.workspace_id == workspace_id)
+    ).all()
+    wanted: dict[uuid.UUID, Role] = {}
+    for user_id, role in rows:
+        if user_id not in wanted or role.level > wanted[user_id].level:
+            wanted[user_id] = role
+    current = {m.user_id: m for m in session.scalars(select(Membership).where(Membership.workspace_id == workspace_id))}
+    for user_id, m in current.items():
+        if user_id not in wanted:
+            session.delete(m)
+        elif m.role != wanted[user_id]:
+            m.role = wanted[user_id]
+    for user_id, role in wanted.items():
+        if user_id not in current:
+            session.add(Membership(workspace_id=workspace_id, user_id=user_id, role=role))
+    session.flush()
+
+
+def sync_team_access(session: Session, team_id: uuid.UUID) -> None:
+    session.flush()
+    for ws_id in workspaces_of(session, team_id):
+        sync_workspace_access(session, ws_id)
+
+
+def team_role(session: Session, team_id: uuid.UUID, user_id: uuid.UUID) -> Role | None:
+    m = session.get(TeamMember, (team_id, user_id))
+    return m.role if m else None
+
+
+def ensure_leader(session: Session, team: Team, user: User) -> Role | None | bool:
+    """Lider procesu ma w zespole projektu rolę lidera zespołu.
+
+    Zwraca False, gdy nic się nie zmieniło; poprzednią rolę, gdy ją podniesiono.
     """
-    m = session.get(Membership, (workspace_id, user.id))
+    m = session.get(TeamMember, (team.id, user.id))
     if m is None:
-        session.add(Membership(workspace_id=workspace_id, user_id=user.id, role=Role.owner))
-        session.flush()
-        return None
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"{user.display_name} nie należy do zespołu „{team.name}” — najpierw dodaj tę osobę.",
+        )
     if m.role != Role.owner:
         previous, m.role = m.role, Role.owner
         return previous
     return False
 
 
-def led_processes(session: Session, workspace_id: uuid.UUID, user_id: uuid.UUID) -> list[str]:
-    """Nazwy procesów w przestrzeni, którym przewodzi dana osoba."""
+def led_processes(session: Session, team_id: uuid.UUID, user_id: uuid.UUID) -> list[str]:
+    """Nazwy procesów w projektach zespołu, którym przewodzi dana osoba."""
     return list(
         session.scalars(
             select(Process.name)
             .join(Project, Project.id == Process.project_id)
-            .where(Project.workspace_id == workspace_id, Process.lead_id == user_id)
+            .where(Project.team_id == team_id, Process.lead_id == user_id, Process.archived.is_(False))
             .order_by(Process.name)
         )
     )
 
 
-def keep_process_leads(session: Session, workspace_id: uuid.UUID, user_id: uuid.UUID) -> None:
+def keep_process_leads(session: Session, team_id: uuid.UUID, user_id: uuid.UUID) -> None:
     """Lidera procesu nie można usunąć z zespołu ani odebrać mu roli lidera — najpierw zmień lidera procesu."""
-    names = led_processes(session, workspace_id, user_id)
+    names = led_processes(session, team_id, user_id)
     if names:
         listed = ", ".join(f"„{n}”" for n in names)
         raise HTTPException(
@@ -59,11 +117,19 @@ def keep_process_leads(session: Session, workspace_id: uuid.UUID, user_id: uuid.
         )
 
 
-def keep_an_owner(session: Session, workspace_id: uuid.UUID) -> None:
+def keep_an_owner(session: Session, team_id: uuid.UUID) -> None:
     owners = session.scalar(
-        select(func.count())
-        .select_from(Membership)
-        .where(Membership.workspace_id == workspace_id, Membership.role == Role.owner)
+        select(func.count()).select_from(TeamMember).where(TeamMember.team_id == team_id, TeamMember.role == Role.owner)
     )
     if owners <= 1:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Przestrzeń musi mieć co najmniej jednego lidera (właściciela).")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Zespół musi mieć co najmniej jednego lidera.")
+
+
+def leads_outside(session: Session, project_id: uuid.UUID, team_id: uuid.UUID | None) -> list[str]:
+    """Procesy projektu, których lider nie należy do wskazanego zespołu (blokuje zmianę zespołu projektu)."""
+    procs = session.scalars(select(Process).where(Process.project_id == project_id, Process.lead_id.is_not(None)))
+    return [
+        f"„{p.name}” ({p.lead.display_name})"
+        for p in procs
+        if team_id is None or session.get(TeamMember, (team_id, p.lead_id)) is None
+    ]

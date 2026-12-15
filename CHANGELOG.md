@@ -2,6 +2,24 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.8.0 — iteracja 7 (odpowiedź na przegląd iteracji 6)
+
+- **Zespoły** (ADR-18): zespół jest osobnym bytem. Administrator zakłada go w Administracji → Zespoły, wskazując lidera z katalogu użytkowników; skład (osoby i role) ustala lider zespołu lub administrator. Zespół można usunąć tylko wtedy, gdy nie ma projektów.
+- Projekt ma przypisany jeden zespół (wybór w szczegółach projektu i przy tworzeniu projektu). Dostęp do przestrzeni wynika z zespołów jej projektów (najwyższa rola); biblioteka i pytania zostają wspólne dla przestrzeni. Dotychczasowy zespół każdej przestrzeni stał się zespołem „Zespół: <nazwa przestrzeni>” przypisanym do jej projektów.
+- Ekran „Zespół” w przestrzeni pokazuje zespoły jej projektów; edycja składu przez lidera danego zespołu.
+- Lider procesu jest wybierany tylko spośród zespołu projektu (bez ręcznego e-maila, nie w formularzu tworzenia procesu). Zmiana zespołu projektu jest blokowana, gdy lider procesu nie należy do nowego zespołu.
+- Wycofywanie projektów (bez aktywnych procesów) i procesów zamiast usuwania — z przywracaniem i podglądem „pokaż wycofane”.
+- Usuwanie kroków procesu przez lidera procesu i administratora; krok z przypiętymi artefaktami nie może zostać usunięty.
+- Okno potwierdzenia w aplikacji zamiast okna przeglądarki.
+- Poprawka błędu: po usunięciu osoby z zespołu i przełączeniu się na nią pojawiał się pusty ekran, a przełączenie na innego użytkownika nie działało. Teraz strona przeładowuje się w całości, a przełącznik oznacza osoby „(bez dostępu)”. Osoba zostaje w katalogu użytkowników.
+- Zmiana techniczna: usunięto `PUT/DELETE /workspaces/{id}/members` (skład zmienia się w zespołach).
+## 0.7.2 — poprawki po iteracji 6 (uwagi 54–57)
+
+- Klucz projektu może zawierać znak „_”. Błędy walidacji wejścia (422) mają w całym API polskie, zrozumiałe komunikaty zamiast komunikatów Pydantic i wyrażeń regularnych.
+- Historia: „rozwiń” rozszerza wpis w miejscu (pełny tekst w tym samym wierszu), bez osobnego pola.
+- Wspólne okno potwierdzenia w aplikacji zamiast okien przeglądarki (usuwanie z zespołu, wycofanie przestrzeni, zamykanie z niezapisanymi zmianami).
+- Karta „Treść podobna do R-xx” (powiązanie istnieje, wartości różne): „Popraw wartość w storce” otwiera storkę z podświetlonym kryterium; nic nie zmienia się automatycznie.
+
 ## 0.7.1 — poprawki po iteracji 6 (uwagi 52–53)
 
 - Historia: „rozwiń” działa też dla starszych wpisów o pytaniach, odpowiedziach i notatkach (sprzed iteracji 5), które nie miały zapisanej pełnej treści — serwer odtwarza ją przy odczycie (dziennik pozostaje tylko do dopisywania).

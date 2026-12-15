@@ -16,9 +16,9 @@ def test_relations_include_both_ends(owner, make_artifact):
     assert rel["source"]["key"] == "A-01" and rel["target"]["title"] == "Limit online"
 
 
-def test_audit_shows_actor_name(owner, workspace):
-    (event,) = owner.get(f"/workspaces/{workspace['id']}/audit", 200).json()
-    assert event["actor_name"]  # użytkownik dev zakładany przy pierwszym żądaniu ma nazwę
+def test_audit_shows_actor_name(owner, workspace, project):
+    events = owner.get(f"/workspaces/{workspace['id']}/audit", 200).json()
+    assert events and all(e["actor_name"] for e in events)  # użytkownik dev zakładany przy pierwszym żądaniu ma nazwę
 
 
 def test_auth_info_in_dev_mode(client):

@@ -67,8 +67,8 @@ test("nowa storka dodana w kroku procesu", async ({ page }) => {
 
 test("czytelnik nie może edytować", async ({ page, request }) => {
   const lead = { "X-User-Email": "lider@bank.example.com" };
-  const me = await (await request.get("/api/v1/me", { headers: lead })).json();
-  await request.put(`/api/v1/workspaces/${me.workspaces[0].id}/members`, {
+  const teams = await (await request.get("/api/v1/teams", { headers: lead })).json();
+  await request.put(`/api/v1/teams/${teams[0].id}/members`, {
     headers: lead,
     data: { email: "audytor@bank.example.com", display_name: "Audytor", role: "viewer" },
   });

@@ -6,17 +6,25 @@ import {
   useAdminCreateProject,
   useAdminCreateWorkspace,
   useAdminUpdateProcess,
+  useAdminUpdateProject,
   useAdminUpdateWorkspace,
   useAdminUpdateStep,
   useAdminWorkspaces,
+  useCreateTeam,
+  useDeleteStep,
+  useDeleteTeam,
   useMe,
-  useMembers,
+  useRenameTeam,
   useSetProcessLead,
+  useTeams,
 } from "../api/hooks";
+import { confirmDialog } from "../components/ConfirmDialog";
+import { PersonPicker, TeamCard } from "../components/TeamCard";
 
 type Ws = Schemas["AdminWorkspaceOut"];
 type Proj = Schemas["AdminProjectOut"];
 type Proc = Schemas["ProcessOut"];
+type TeamT = Schemas["TeamOut"];
 
 const slugify = (s: string) =>
   s
@@ -30,16 +38,13 @@ const slugify = (s: string) =>
 type Selection = { kind: "workspace" | "project" | "process"; id: string } | null;
 
 /**
- * Administracja systemu (ADR-16, ADR-17): hierarchia Przestrzeń → Projekt → Proces.
- * Po lewej drzewo struktury, po prawej szczegóły zaznaczonego elementu. Liderów wskazuje się przy procesach.
+ * Administracja systemu (ADR-16, ADR-17, ADR-18): zakładki „Struktura” (Przestrzeń → Projekt → Proces) i „Zespoły”.
+ * W strukturze po lewej drzewo, po prawej szczegóły zaznaczonego elementu; zespół wybiera się w projekcie.
  */
 export function Admin() {
   const me = useMe();
   const isAdmin = !!me.data?.user.is_admin;
-  const [showArchived, setShowArchived] = useState(false);
-  const structure = useAdminWorkspaces(isAdmin, showArchived);
-  const [picked, setPicked] = useState<Selection>(null);
-  const [creatingWs, setCreatingWs] = useState(false);
+  const [tab, setTab] = useState<"structure" | "teams">("structure");
   if (me.isPending) return <p className="muted">Ładowanie…</p>;
   if (!isAdmin)
     return (
@@ -48,6 +53,115 @@ export function Admin() {
         <div className="empty">Ta sekcja jest dostępna tylko dla administratora systemu.</div>
       </>
     );
+  return (
+    <>
+      <h1>Administracja</h1>
+      <div className="segmented admin-tabs" role="tablist" aria-label="Administracja">
+        <button role="tab" aria-selected={tab === "structure"} onClick={() => setTab("structure")}>
+          Struktura
+        </button>
+        <button role="tab" aria-selected={tab === "teams"} onClick={() => setTab("teams")}>
+          Zespoły
+        </button>
+      </div>
+      {tab === "structure" ? <Structure /> : <Teams meId={me.data?.user.id} />}
+    </>
+  );
+}
+
+/** Zespoły (ADR-18): administrator zakłada zespół i wskazuje lidera; skład ustala lider (albo administrator). */
+function Teams({ meId }: { meId?: string }) {
+  const teams = useTeams();
+  const [creating, setCreating] = useState(false);
+  return (
+    <>
+      <p className="lead">
+        Zespół to grupa osób z rolami. Przypisz go do projektu (zakładka „Struktura”) — jego członkowie dostaną dostęp do przestrzeni
+        projektu. Skład zespołu ustala jego lider.
+      </p>
+      <div className="row" style={{ marginBottom: 12 }}>
+        {!creating && (
+          <button className="btn pri sm" onClick={() => setCreating(true)}>
+            + Nowy zespół
+          </button>
+        )}
+      </div>
+      {creating && <NewTeam onDone={() => setCreating(false)} />}
+      {teams.isPending && <p className="muted">Ładowanie…</p>}
+      {teams.isError && <p className="error">{teams.error.message}</p>}
+      {teams.data?.length === 0 && !creating && <div className="empty">Brak zespołów. Zacznij od „+ Nowy zespół”.</div>}
+      {teams.data?.map((t) => (
+        <TeamCard key={t.id} team={t} canManage meId={meId}>
+          <TeamActions team={t} />
+        </TeamCard>
+      ))}
+    </>
+  );
+}
+
+function TeamActions({ team }: { team: TeamT }) {
+  const rename = useRenameTeam();
+  const remove = useDeleteTeam();
+  return (
+    <>
+      <Rename value={team.name} label="Nazwa zespołu" onSave={(name) => rename.mutateAsync({ teamId: team.id, name })} />
+      <button
+        className="btn sm danger"
+        disabled={team.projects.length > 0 || remove.isPending}
+        title={team.projects.length > 0 ? "Usunąć można tylko zespół bez projektów" : undefined}
+        onClick={async () => {
+          const ok = await confirmDialog({
+            title: `Usunąć zespół „${team.name}”?`,
+            message: "Zespół nie pracuje przy żadnym projekcie. Wpis zostanie w historii.",
+            confirmLabel: "Usuń zespół",
+            danger: true,
+          });
+          if (ok) remove.mutate(team.id);
+        }}
+      >
+        Usuń zespół
+      </button>
+      {(rename.error ?? remove.error) && <p className="error">{(rename.error ?? remove.error)!.message}</p>}
+    </>
+  );
+}
+
+function NewTeam({ onDone }: { onDone: () => void }) {
+  const create = useCreateTeam();
+  const [name, setName] = useState("");
+  const [leader, setLeader] = useState<Schemas["PersonRef"] | null>(null);
+  return (
+    <form
+      className="inline-form admin-form"
+      aria-label="Nowy zespół"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (leader) create.mutateAsync({ name: name.trim(), leader }).then(onDone, () => undefined);
+      }}
+    >
+      <label className="field" style={{ flex: "1 1 240px" }}>
+        Nazwa zespołu
+        <input type="text" value={name} onChange={(e) => setName(e.target.value)} required autoFocus placeholder="np. Zespół analityków kart" />
+      </label>
+      <PersonPicker label="Lider zespołu" onChange={setLeader} />
+      {create.isError && <p className="error">{create.error.message}</p>}
+      <div className="row">
+        <button className="btn pri" disabled={!name.trim() || !leader || create.isPending}>
+          Utwórz zespół
+        </button>
+        <button type="button" className="btn" onClick={onDone}>
+          Anuluj
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Structure() {
+  const [showArchived, setShowArchived] = useState(false);
+  const structure = useAdminWorkspaces(true, showArchived);
+  const [picked, setPicked] = useState<Selection>(null);
+  const [creatingWs, setCreatingWs] = useState(false);
   const workspaces = structure.data ?? [];
   const found = locate(workspaces, picked) ?? locate(workspaces, workspaces[0] && { kind: "workspace", id: workspaces[0].id });
   const select = (s: Selection) => {
@@ -56,11 +170,11 @@ export function Admin() {
   };
   return (
     <>
-      <h1>Administracja</h1>
       <p className="lead">
-        Struktura pracy: <b>przestrzeń</b> (np. departament) → <b>projekt</b> → <b>proces</b> z krokami. Każdy proces ma{" "}
-        <b>lidera</b> — trafia on do zespołu przestrzeni jako lider zespołu, dodaje osoby i zmienia kroki swojego procesu.
-        Administrator nie ma dostępu do treści (storek, biblioteki), chyba że lider doda go do zespołu.
+        Struktura pracy: <b>przestrzeń</b> (np. departament) → <b>projekt</b> → <b>proces</b> z krokami. Każdy projekt ma{" "}
+        <b>zespół</b> (zakładka „Zespoły”) — jego członkowie mają dostęp do przestrzeni. Każdy proces ma <b>lidera</b> z zespołu
+        projektu, który zmienia kroki swojego procesu. Administrator nie ma dostępu do treści (storek, biblioteki), chyba że należy do
+        zespołu.
       </p>
       {structure.isError && <p className="error">{structure.error.message}</p>}
       <div className="admin-layout">
@@ -91,7 +205,8 @@ export function Admin() {
                     key={p.id}
                     level={2}
                     label={`${p.key} · ${p.name}`}
-                    hint={p.archived ? "zarchiwizowany" : count(p.processes.length, "proces", "procesy", "procesów")}
+                    hint={p.archived ? "wycofany" : p.team ? `zespół: ${p.team.name}` : "bez zespołu"}
+                    warn={!p.archived && !p.team}
                     active={!creatingWs && found?.kind === "project" && found.project.id === p.id}
                     dim={p.archived}
                     onClick={() => select({ kind: "project", id: p.id })}
@@ -101,8 +216,9 @@ export function Admin() {
                         key={proc.id}
                         level={3}
                         label={proc.name}
-                        hint={proc.lead ? `lider: ${proc.lead.display_name}` : "bez lidera"}
-                        warn={!proc.lead}
+                        hint={proc.archived ? "wycofany" : proc.lead ? `lider: ${proc.lead.display_name}` : "bez lidera"}
+                        warn={!proc.archived && !proc.lead}
+                        dim={proc.archived}
                         active={!creatingWs && found?.kind === "process" && found.process.id === proc.id}
                         onClick={() => select({ kind: "process", id: proc.id })}
                       />
@@ -128,7 +244,7 @@ export function Admin() {
               <Breadcrumb found={found} onPick={select} />
               {found.kind === "workspace" && <WorkspaceDetail key={found.ws.id} w={found.ws} onPick={select} />}
               {found.kind === "project" && <ProjectDetail key={found.project.id} p={found.project} onPick={select} />}
-              {found.kind === "process" && <ProcessDetail key={found.process.id} proc={found.process} workspaceId={found.ws.id} />}
+              {found.kind === "process" && <ProcessDetail key={found.process.id} proc={found.process} project={found.project} />}
             </>
           )}
         </section>
@@ -243,7 +359,7 @@ function NewWorkspace({ onDone }: { onDone: (id?: string) => void }) {
     >
       <DetailHead kind="workspace" title="Nowa przestrzeń" />
       <p className="small muted" style={{ flex: "1 1 100%", margin: 0 }}>
-        Przestrzeń to np. departament. Zespół powstaje, gdy wskażesz liderów procesów w jej projektach.
+        Przestrzeń to np. departament. Dostęp do niej dają zespoły przypisane do jej projektów.
       </p>
       <label className="field" style={{ flex: "1 1 320px" }}>
         Nazwa przestrzeni
@@ -313,9 +429,13 @@ function WorkspaceDetail({ w, onPick }: { w: Ws; onPick: (s: Selection) => void 
             className="btn sm"
             disabled={active > 0 || update.isPending}
             title={active > 0 ? "Wycofać można tylko przestrzeń bez aktywnych projektów" : undefined}
-            onClick={() =>
-              window.confirm(`Wycofać przestrzeń „${w.name}”? Zniknie z list; historia zostaje, można ją przywrócić.`) &&
-              update.mutate({ workspaceId: w.id, archived: true })
+            onClick={async () =>
+              (await confirmDialog({
+                title: `Wycofać przestrzeń „${w.name}”?`,
+                message: "Zniknie z list; historia zostaje, można ją przywrócić.",
+                confirmLabel: "Wycofaj",
+                danger: true,
+              })) && update.mutate({ workspaceId: w.id, archived: true })
             }
           >
             Wycofaj przestrzeń
@@ -323,10 +443,16 @@ function WorkspaceDetail({ w, onPick }: { w: Ws; onPick: (s: Selection) => void 
         )}
       </DetailHead>
       <dl className="admin-facts">
-        <dt>Zespół</dt>
+        <dt>Zespoły</dt>
+        <dd>
+          {[...new Set(w.projects.filter((p) => p.team).map((p) => p.team!.name))].join(", ") || (
+            <span className="muted">brak — przypisz zespoły w projektach</span>
+          )}
+        </dd>
+        <dt>Dostęp</dt>
         <dd>{count(w.member_count, "osoba", "osoby", "osób")}</dd>
-        <dt>Liderzy zespołu</dt>
-        <dd>{w.owners.map((o) => o.display_name).join(", ") || <span className="muted">brak — wskaż liderów przy procesach</span>}</dd>
+        <dt>Liderzy</dt>
+        <dd>{w.owners.map((o) => o.display_name).join(", ") || <span className="muted">brak</span>}</dd>
       </dl>
       {update.isError && <p className="error">{update.error.message}</p>}
       <div className="admin-section-head">
@@ -354,8 +480,8 @@ function WorkspaceDetail({ w, onPick }: { w: Ws; onPick: (s: Selection) => void 
               <b>{p.key}</b> · {p.name}
             </button>
             <span className="small muted">
-              {count(p.processes.length, "proces", "procesy", "procesów")}
-              {p.archived && " · zarchiwizowany"}
+              {p.team ? `zespół: ${p.team.name}` : "bez zespołu"} · {count(p.processes.length, "proces", "procesy", "procesów")}
+              {p.archived && " · wycofany"}
             </span>
           </li>
         ))}
@@ -366,12 +492,26 @@ function WorkspaceDetail({ w, onPick }: { w: Ws; onPick: (s: Selection) => void 
 
 function ProjectDetail({ p, onPick }: { p: Proj; onPick: (s: Selection) => void }) {
   const [adding, setAdding] = useState(false);
+  const update = useAdminUpdateProject();
+  const active = p.processes.filter((x) => !x.archived).length;
   return (
     <div role="region" aria-label={`Projekt ${p.key}`}>
-      <DetailHead kind="project" title={`${p.key} · ${p.name}`} />
+      <DetailHead kind="project" title={`${p.key} · ${p.name}`}>
+        <Rename value={p.name} label="Nazwa projektu" onSave={(name) => update.mutateAsync({ projectId: p.id, name })} />
+        <ArchiveButton
+          what="projekt"
+          name={`${p.key} · ${p.name}`}
+          archived={p.archived}
+          blocked={active > 0 ? "Wycofać można tylko projekt bez aktywnych procesów — najpierw wycofaj procesy" : undefined}
+          pending={update.isPending}
+          onChange={(archived) => update.mutate({ projectId: p.id, archived })}
+        />
+      </DetailHead>
+      {update.isError && <p className="error">{update.error.message}</p>}
+      <ProjectTeam p={p} />
       <div className="admin-section-head">
         <h3>Procesy</h3>
-        {!adding && (
+        {!adding && !p.archived && (
           <button className="btn sm" onClick={() => setAdding(true)}>
             + Nowy proces
           </button>
@@ -393,8 +533,9 @@ function ProjectDetail({ p, onPick }: { p: Proj; onPick: (s: Selection) => void 
             <button className="btn link" onClick={() => onPick({ kind: "process", id: proc.id })}>
               {proc.name}
             </button>
-            <span className={`small ${proc.lead ? "muted" : "warn-text"}`}>
-              {proc.lead ? `lider: ${proc.lead.display_name}` : "bez lidera"} · {count(proc.steps.length, "krok", "kroki", "kroków")}
+            <span className={`small ${proc.lead || proc.archived ? "muted" : "warn-text"}`}>
+              {proc.archived ? "wycofany" : proc.lead ? `lider: ${proc.lead.display_name}` : "bez lidera"} ·{" "}
+              {count(proc.steps.length, "krok", "kroki", "kroków")}
             </span>
           </li>
         ))}
@@ -403,33 +544,99 @@ function ProjectDetail({ p, onPick }: { p: Proj; onPick: (s: Selection) => void 
   );
 }
 
-function ProcessDetail({ proc, workspaceId }: { proc: Proc; workspaceId: string }) {
+/** Wycofanie / przywrócenie elementu struktury (bez usuwania — historia jest tylko do dopisywania). */
+function ArchiveButton(props: {
+  what: string;
+  name: string;
+  archived: boolean;
+  blocked?: string;
+  pending: boolean;
+  onChange: (archived: boolean) => void;
+}) {
+  if (props.archived)
+    return (
+      <button className="btn sm" disabled={props.pending} onClick={() => props.onChange(false)}>
+        Przywróć
+      </button>
+    );
+  return (
+    <button
+      className="btn sm"
+      disabled={!!props.blocked || props.pending}
+      title={props.blocked}
+      onClick={async () => {
+        const ok = await confirmDialog({
+          title: `Wycofać ${props.what} „${props.name}”?`,
+          message: "Zniknie z list i tablicy; treść i historia zostają, można go przywrócić.",
+          confirmLabel: "Wycofaj",
+        });
+        if (ok) props.onChange(true);
+      }}
+    >
+      Wycofaj {props.what}
+    </button>
+  );
+}
+
+/** Zespół projektu (ADR-18): jego członkowie mają dostęp do przestrzeni; liderów procesów wybiera się z niego. */
+function ProjectTeam({ p }: { p: Proj }) {
+  const teams = useTeams();
+  const update = useAdminUpdateProject();
+  return (
+    <div className="admin-lead" role="group" aria-label="Zespół projektu">
+      <div className="row">
+        <span className="eyebrow">Zespół projektu</span>
+        <select
+          aria-label="Zespół projektu"
+          value={p.team?.id ?? ""}
+          disabled={update.isPending}
+          onChange={(e) => update.mutate({ projectId: p.id, team_id: e.target.value || null })}
+        >
+          <option value="">— bez zespołu —</option>
+          {teams.data?.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name} ({count(t.members.length, "osoba", "osoby", "osób")})
+            </option>
+          ))}
+        </select>
+      </div>
+      <p className="small muted" style={{ margin: "4px 0 0" }}>
+        Członkowie zespołu mają dostęp do przestrzeni projektu. Nowy zespół załóż w zakładce „Zespoły”.
+      </p>
+      {update.isError && <p className="error">{update.error.message}</p>}
+    </div>
+  );
+}
+
+function ProcessDetail({ proc, project }: { proc: Proc; project: Proj }) {
   const rename = useAdminUpdateProcess();
+  const teams = useTeams();
   return (
     <div role="region" aria-label={`Proces ${proc.name}`}>
       <DetailHead kind="process" title={proc.name}>
         <Rename value={proc.name} label="Nazwa procesu" onSave={(name) => rename.mutateAsync({ processId: proc.id, name })} />
+        <ArchiveButton
+          what="proces"
+          name={proc.name}
+          archived={proc.archived}
+          pending={rename.isPending}
+          onChange={(archived) => rename.mutate({ processId: proc.id, archived })}
+        />
       </DetailHead>
       {rename.isError && <p className="error">{rename.error.message}</p>}
-      <ProcessLead proc={proc} workspaceId={workspaceId} />
+      <ProcessLead proc={proc} team={teams.data?.find((t) => t.id === project.team?.id)} noTeam={!project.team} />
       <h3>Kroki procesu</h3>
       <ProcessSteps proc={proc} />
     </div>
   );
 }
 
-const OTHER = "__other__";
-
-export function ProcessLead({ proc, workspaceId }: { proc: Proc; workspaceId: string }) {
-  const members = useMembers(workspaceId);
+/** Lider procesu (ADR-17/18): wybierany spośród zespołu projektu; trafia do zespołu z rolą lidera. */
+export function ProcessLead({ proc, team, noTeam }: { proc: Proc; team?: TeamT; noTeam?: boolean }) {
   const setLead = useSetProcessLead();
   const [editing, setEditing] = useState(false);
   const [choice, setChoice] = useState("");
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const team = [...(members.data ?? [])].sort((a, b) => a.user.display_name.localeCompare(b.user.display_name, "pl"));
-  const save = (body: Schemas["ProcessLeadSet"]) =>
-    setLead.mutateAsync({ processId: proc.id, ...body }).then(() => setEditing(false), () => undefined);
+  const people = [...(team?.members ?? [])].sort((a, b) => a.user.display_name.localeCompare(b.user.display_name, "pl"));
   return (
     <div className="admin-lead" role="group" aria-label="Lider procesu">
       <div className="row">
@@ -442,11 +649,11 @@ export function ProcessLead({ proc, workspaceId }: { proc: Proc; workspaceId: st
           <span className="warn-text">nie wskazano</span>
         )}
         <span className="spacer" />
-        {!editing && (
+        {!editing && !noTeam && (
           <button
             className="btn sm"
             onClick={() => {
-              setChoice(proc.lead?.email ?? "");
+              setChoice(proc.lead?.id ?? "");
               setEditing(true);
             }}
           >
@@ -455,7 +662,9 @@ export function ProcessLead({ proc, workspaceId }: { proc: Proc; workspaceId: st
         )}
       </div>
       <p className="small muted" style={{ margin: "4px 0 0" }}>
-        Lider procesu jest liderem zespołu przestrzeni: dodaje osoby, nadaje role i zmienia kroki tego procesu.
+        {noTeam
+          ? "Projekt nie ma zespołu — przypisz go w szczegółach projektu, potem wybierz lidera z jego członków."
+          : `Lider wybierany z zespołu projektu${team ? ` „${team.name}”` : ""}: dostaje w nim rolę lidera i zmienia kroki tego procesu.`}
       </p>
       {editing && (
         <form
@@ -464,37 +673,23 @@ export function ProcessLead({ proc, workspaceId }: { proc: Proc; workspaceId: st
           style={{ marginTop: 10 }}
           onSubmit={(e) => {
             e.preventDefault();
-            if (choice === OTHER) save({ email: email.trim(), display_name: name.trim() || null });
-            else save({ email: choice || null });
+            setLead.mutateAsync({ processId: proc.id, user_id: choice || null }).then(() => setEditing(false), () => undefined);
           }}
         >
           <label className="field" style={{ flex: "1 1 260px" }}>
-            Osoba
+            Osoba z zespołu
             <select value={choice} onChange={(e) => setChoice(e.target.value)}>
               <option value="">— bez lidera —</option>
-              {team.map((m) => (
-                <option key={m.user.id} value={m.user.email}>
+              {people.map((m) => (
+                <option key={m.user.id} value={m.user.id}>
                   {m.user.display_name} ({m.user.email})
                 </option>
               ))}
-              <option value={OTHER}>Inna osoba (spoza zespołu)…</option>
             </select>
           </label>
-          {choice === OTHER && (
-            <>
-              <label className="field">
-                E-mail lidera
-                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="lider@bank.pl" />
-              </label>
-              <label className="field">
-                Imię i nazwisko
-                <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="opcjonalnie" />
-              </label>
-            </>
-          )}
           {setLead.isError && <p className="error">{setLead.error.message}</p>}
           <div className="row">
-            <button className="btn pri" disabled={setLead.isPending || (choice === OTHER && !email.trim())}>
+            <button className="btn pri" disabled={setLead.isPending}>
               Zapisz lidera
             </button>
             <button type="button" className="btn" onClick={() => setEditing(false)}>
@@ -509,15 +704,17 @@ export function ProcessLead({ proc, workspaceId }: { proc: Proc; workspaceId: st
 
 function NewProject({ workspaceId, onDone }: { workspaceId: string; onDone: (id?: string) => void }) {
   const create = useAdminCreateProject();
+  const teams = useTeams();
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
+  const [team, setTeam] = useState("");
   return (
     <form
       className="inline-form admin-form"
       aria-label="Nowy projekt"
       onSubmit={(e) => {
         e.preventDefault();
-        create.mutateAsync({ workspaceId, key: key.trim(), name: name.trim() }).then((p) => onDone(p.id), () => undefined);
+        create.mutateAsync({ workspaceId, key: key.trim(), name: name.trim(), team_id: team || null }).then((p) => onDone(p.id), () => undefined);
       }}
     >
       <label className="field" style={{ width: 130 }}>
@@ -527,6 +724,17 @@ function NewProject({ workspaceId, onDone }: { workspaceId: string; onDone: (id?
       <label className="field" style={{ flex: "1 1 240px" }}>
         Nazwa projektu
         <input type="text" value={name} onChange={(e) => setName(e.target.value)} required />
+      </label>
+      <label className="field" style={{ flex: "1 1 200px" }}>
+        Zespół
+        <select value={team} onChange={(e) => setTeam(e.target.value)}>
+          <option value="">— bez zespołu —</option>
+          {teams.data?.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
       </label>
       {create.isError && <p className="error">{create.error.message}</p>}
       <div className="row">
@@ -584,6 +792,7 @@ function NewProcess({ projectId, onDone }: { projectId: string; onDone: (id?: st
 export function ProcessSteps({ proc }: { proc: Proc }) {
   const updateStep = useAdminUpdateStep();
   const addStep = useAdminAddStep();
+  const deleteStep = useDeleteStep();
   const [newStep, setNewStep] = useState("");
   const steps = [...proc.steps].sort((a, b) => a.position - b.position);
   const nextCode = () => {
@@ -592,7 +801,7 @@ export function ProcessSteps({ proc }: { proc: Proc }) {
     while (used.has(`S${i}`)) i++;
     return `S${i}`;
   };
-  const error = updateStep.error ?? addStep.error;
+  const error = updateStep.error ?? addStep.error ?? deleteStep.error;
   return (
     <div className="admin-process">
       <ol className="admin-steps">
@@ -615,6 +824,22 @@ export function ProcessSteps({ proc }: { proc: Proc }) {
               onClick={() => updateStep.mutate({ stepId: s.id, position: i + 1 })}
             >
               ↓
+            </button>
+            <button
+              className="btn sm danger"
+              aria-label={`Usuń krok: ${s.code}`}
+              disabled={deleteStep.isPending}
+              onClick={async () => {
+                const ok = await confirmDialog({
+                  title: `Usunąć krok ${s.code} „${s.name}”?`,
+                  message: "Krok zniknie z procesu. Kroku, do którego są przypięte storki, nie można usunąć — najpierw je przenieś.",
+                  confirmLabel: "Usuń krok",
+                  danger: true,
+                });
+                if (ok) deleteStep.mutate(s.id);
+              }}
+            >
+              Usuń
             </button>
           </li>
         ))}
