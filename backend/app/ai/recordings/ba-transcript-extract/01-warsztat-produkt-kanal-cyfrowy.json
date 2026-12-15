@@ -1,0 +1,280 @@
+{
+  "source_file": "01-warsztat-produkt-kanal-cyfrowy.vtt",
+  "content_sha256": "13532537a10c0873825aae38a982e5e24ff350faa40598913206f092886fa42e",
+  "skill": "ba-transcript-extract",
+  "note": "N-09 ma celowo zmyślony cytat — pokazuje odrzucenie przez walidację cytatów.",
+  "output": {
+    "proposals": [
+      {
+        "ref": "N-01",
+        "kind": "update_artifact",
+        "artifact_type": "story",
+        "target_key": "A-01",
+        "story_ref": null,
+        "step": "S1",
+        "title": "Rozpoczęcie wniosku online",
+        "body": "Jako Wnioskodawca chcę rozpocząć wniosek o kredyt w aplikacji mobilnej, aby szybko otrzymać kredyt.",
+        "acceptance_criteria": [
+          "Wnioskodawca jest zalogowany do aplikacji mobilnej.",
+          "Wniosek jest dostępny tylko w aplikacji mobilnej; bankowość internetowa w drugim etapie (poza MVP).",
+          "Formularz wniosku wyświetla się w czasie do 2 s dla 95% wywołań (wartość do potwierdzenia z IT/Architekturą).",
+          "Wnioskodawca wybiera kwotę od 1 000 do 50 000 zł.",
+          "Wnioskodawca wybiera okres od 6 do 60 miesięcy."
+        ],
+        "question": null,
+        "rationale": "Niemierzalne kryterium „ładuje się szybko” zastąpione wartością zaproponowaną przez Product Owner (do potwierdzenia z IT); doprecyzowany kanał MVP.",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "na start wniosek jest tylko w aplikacji mobilnej"
+          },
+          {
+            "fragment": "F-010",
+            "quote": "dwie sekundy dla dziewięćdziesięciu pięciu procent wywołań, do potwierdzenia z IT"
+          }
+        ],
+        "confidence": 0.7
+      },
+      {
+        "ref": "N-02",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "A-01",
+        "step": "S1",
+        "title": "Czy czas formularza 2 s (p95) jest realny technicznie?",
+        "body": null,
+        "acceptance_criteria": [],
+        "question": {
+          "text": "Czy wyświetlenie formularza wniosku w czasie do 2 s dla 95% wywołań jest realne, skoro dane klienta pochodzą z kilku systemów? Jeśli nie — jaka wartość jest osiągalna?",
+          "addressees": [
+            "IT/Architektura"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "Wartość padła jako propozycja biznesu; lider zespołu poprosił o pytanie do IT.",
+        "citations": [
+          {
+            "fragment": "F-009",
+            "quote": "nie wiem, czy to jest realne technicznie, bo dane klienta ciągniemy z kilku systemów"
+          },
+          {
+            "fragment": "F-011",
+            "quote": "dopisz to od razu jako pytanie do IT"
+          }
+        ],
+        "confidence": 0.85
+      },
+      {
+        "ref": "N-03",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S1",
+        "title": "Zapisanie i wznowienie przerwanego wniosku",
+        "body": "Jako Wnioskodawca chcę wrócić do przerwanego wniosku, aby nie wypełniać go od nowa.",
+        "acceptance_criteria": [
+          "Dane wpisane we wniosku zachowują się po zamknięciu aplikacji.",
+          "Wnioskodawca może wrócić do przerwanego wniosku przez 30 dni.",
+          "Po 30 dniach wniosek wygasa i trzeba zacząć od nowa."
+        ],
+        "question": null,
+        "rationale": "Product Owner wprost określiła zachowanie przy przerwanym wniosku; żadna storka tego nie obejmuje.",
+        "citations": [
+          {
+            "fragment": "F-014",
+            "quote": "Klient może wrócić do wniosku przez trzydzieści dni. Dane, które wpisał, mają się zachować."
+          },
+          {
+            "fragment": "F-015",
+            "quote": "To jest nowa storka: zapisanie i wznowienie wniosku"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-04",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S1",
+        "title": "Przypomnienie o niedokończonym wniosku",
+        "body": "Jako Wnioskodawca chcę dostać przypomnienie o niedokończonym wniosku, aby go dokończyć.",
+        "acceptance_criteria": [
+          "Jeśli Wnioskodawca nie wrócił do wniosku przez 3 dni, dostaje powiadomienie push w aplikacji.",
+          "Treść powiadomienia wymaga akceptacji Compliance (pytanie o zgodę marketingową)."
+        ],
+        "question": null,
+        "rationale": "Osobna storka, bo zależy od rozstrzygnięcia, czy push jest komunikacją marketingową.",
+        "citations": [
+          {
+            "fragment": "F-014",
+            "quote": "I chcemy przypomnienie, push w aplikacji, po trzech dniach, jeśli klient nie wrócił"
+          },
+          {
+            "fragment": "F-015",
+            "quote": "Przypomnienie push pewnie osobno, bo to dotyka zgody marketingowej"
+          }
+        ],
+        "confidence": 0.75
+      },
+      {
+        "ref": "N-05",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-04",
+        "step": "S1",
+        "title": "Czy push o niedokończonym wniosku to komunikacja marketingowa?",
+        "body": null,
+        "acceptance_criteria": [],
+        "question": {
+          "text": "Czy powiadomienie push przypominające o niedokończonym wniosku jest komunikacją marketingową i wymaga zgody marketingowej?",
+          "addressees": [
+            "Compliance"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "Product Owner nie zna odpowiedzi i wskazała Compliance.",
+        "citations": [
+          {
+            "fragment": "F-015",
+            "quote": "Czy push z przypomnieniem to komunikacja marketingowa?"
+          },
+          {
+            "fragment": "F-016",
+            "quote": "To pytanie do Compliance."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-06",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "A-01",
+        "step": null,
+        "title": "Który limit kwoty online obowiązuje: 50 000 czy 80 000 zł?",
+        "body": null,
+        "acceptance_criteria": [],
+        "question": {
+          "text": "Która maksymalna kwota kredytu w kanale online obowiązuje: 50 000 zł (R-01, A-01) czy 80 000 zł (B-03, propozycja Ryzyka dla stałych klientów)?",
+          "addressees": [
+            "Biznes/Produkt",
+            "Ryzyko"
+          ],
+          "priority": "krytyczny"
+        },
+        "rationale": "Sprzeczność między R-01/A-01 (50 000 zł) a B-03 (80 000 zł) — do uzgodnienia, R-01 bez zmian do decyzji.",
+        "citations": [
+          {
+            "fragment": "F-017",
+            "quote": "Ale w storce Pawła, B-03, w kryteriach stoi osiemdziesiąt tysięcy. Która wartość obowiązuje?"
+          },
+          {
+            "fragment": "F-018",
+            "quote": "Nie ruszajcie na razie R-01. Trzeba to ustalić z Ryzykiem, najlepiej przed komitetem."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-07",
+        "kind": "update_artifact",
+        "artifact_type": "story",
+        "target_key": "A-04",
+        "story_ref": null,
+        "step": "S5",
+        "title": "Prezentacja oferty",
+        "body": "Jako Wnioskodawca chcę zobaczyć ofertę z RRSO, wysokością raty i całkowitym kosztem kredytu, aby podjąć decyzję.",
+        "acceptance_criteria": [
+          "Oferta jest prezentowana zgodnie z decyzją kredytową.",
+          "Rata na ofercie wynika z decyzji kredytowej i parametrów — aplikacja nie wylicza jej ponownie.",
+          "Wnioskodawca może zmniejszyć kwotę lub zmienić okres w ramach przyznanej kwoty bez ponownej decyzji i od razu widzi nową ratę.",
+          "Kwota powyżej przyznanej wymaga ponownego scoringu.",
+          "W MVP oferta nie zawiera produktów dodatkowych (ubezpieczenie spłaty w drugim etapie).",
+          "Wyświetlany jest przycisk „Akceptuję”."
+        ],
+        "question": null,
+        "rationale": "Doprecyzowanie zmiany kwoty na ofercie, jednego źródła wyliczenia raty i zakresu MVP.",
+        "citations": [
+          {
+            "fragment": "F-021",
+            "quote": "W ramach przyznanego limitu nie. Klient może zmniejszyć kwotę albo zmienić okres i od razu widzi nową ratę."
+          },
+          {
+            "fragment": "F-026",
+            "quote": "rata na ofercie ma wynikać z decyzji i parametrów, a nie być liczona drugi raz w aplikacji"
+          },
+          {
+            "fragment": "F-024",
+            "quote": "Teraz oferta bez produktów dodatkowych."
+          }
+        ],
+        "confidence": 0.85
+      },
+      {
+        "ref": "N-08",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "A-02",
+        "step": "S1",
+        "title": "Co, gdy dowód osobisty Wnioskodawcy jest nieważny?",
+        "body": null,
+        "acceptance_criteria": [],
+        "question": {
+          "text": "Jak ma się zachować proces, gdy dowód osobisty Wnioskodawcy jest po terminie ważności?",
+          "addressees": [
+            "Operacje",
+            "Compliance"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "Product Owner nie zna obecnej praktyki i wskazała adresatów.",
+        "citations": [
+          {
+            "fragment": "F-028",
+            "quote": "Co, jeśli dowód osobisty klienta jest po terminie ważności?"
+          },
+          {
+            "fragment": "F-029",
+            "quote": "To raczej Operacje i Compliance. Zapisz jako pytanie."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-09",
+        "kind": "new_artifact",
+        "artifact_type": "rule",
+        "target_key": null,
+        "story_ref": null,
+        "step": null,
+        "title": "Wniosek wygasa po 30 dniach",
+        "body": "Niedokończony wniosek wygasa po 30 dniach.",
+        "acceptance_criteria": [],
+        "question": null,
+        "rationale": "Termin ważności wniosku jako reguła wspólna.",
+        "citations": [
+          {
+            "fragment": "F-014",
+            "quote": "Wniosek wygasa automatycznie po 30 dniach od jego złożenia."
+          }
+        ],
+        "confidence": 0.6
+      }
+    ],
+    "not_extracted": [
+      "Dane klienta z reklamacji (F-025) — dane osobowe, nie przenoszone do wymagań; wniosek z reklamacji ujęty w N-07.",
+      "Nowi klienci (F-005–F-007) — pytanie w A-01 jest już otwarte i zadane, czeka na komitet.",
+      "Rozmowa o zestawie słuchawkowym (F-001) — poza tematem."
+    ],
+    "assumptions": [
+      "Ustalenie „tylko aplikacja mobilna” dopisano jako kryterium A-01, bo dotyczy rozpoczęcia wniosku."
+    ]
+  }
+}

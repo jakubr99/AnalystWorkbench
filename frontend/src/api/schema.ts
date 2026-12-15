@@ -1122,6 +1122,313 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Źródła projektu */
+        get: operations["list_sources_api_v1_projects__project_id__sources_get"];
+        put?: never;
+        /** Wgraj plik źródła (VTT, SRT, TXT, MD) */
+        post: operations["upload_source_api_v1_projects__project_id__sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/sources/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dodaj wklejony tekst jako źródło */
+        post: operations["add_text_source_api_v1_projects__project_id__sources_text_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/sources/examples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Przykładowe transkrypty (baza materiałów demo) */
+        get: operations["list_examples_api_v1_projects__project_id__sources_examples_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/sources/examples/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wczytaj przykładowy transkrypt jako źródło */
+        post: operations["load_example_api_v1_projects__project_id__sources_examples__name__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Źródło z fragmentami */
+        get: operations["get_source_api_v1_sources__source_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/masked-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fragmenty tak, jak zobaczy je model (po maskowaniu danych osobowych) */
+        get: operations["masked_preview_api_v1_sources__source_id__masked_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wycofaj źródło */
+        post: operations["archive_source_api_v1_sources__source_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Szacunek tokenów i kosztu ekstrakcji */
+        get: operations["estimate_api_v1_sources__source_id__estimate_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Uruchom ekstrakcję propozycji (operacja w tle) */
+        post: operations["extract_api_v1_sources__source_id__extract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Skrzynka propozycji */
+        get: operations["list_proposals_api_v1_projects__project_id__proposals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/proposals/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liczba propozycji do decyzji */
+        get: operations["count_pending_api_v1_projects__project_id__proposals_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Akceptuj (lub popraw i akceptuj) */
+        post: operations["accept_proposal_api_v1_proposals__proposal_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Odrzuć propozycję z powodem */
+        post: operations["reject_proposal_api_v1_proposals__proposal_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/proposals/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decyzje zbiorcze (jedna transakcja) */
+        post: operations["decide_many_api_v1_projects__project_id__proposals_decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{artifact_id}/provenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pochodzenie wersji z propozycji AI */
+        get: operations["provenance_api_v1_artifacts__artifact_id__provenance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tryb AI: symulacja albo dostawca i modele */
+        get: operations["ai_status_api_v1_ai_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-operations/{operation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stan operacji AI */
+        get: operations["get_operation_api_v1_ai_operations__operation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/ai-operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Operacje AI */
+        get: operations["list_operations_api_v1_projects__project_id__ai_operations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1180,6 +1487,94 @@ export interface components {
             member_count: number;
             /** Projects */
             projects: components["schemas"]["AdminProjectOut"][];
+        };
+        /**
+         * AiOperationKind
+         * @enum {string}
+         */
+        AiOperationKind: "extract_from_source";
+        /** AiOperationOut */
+        AiOperationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            kind: components["schemas"]["AiOperationKind"];
+            status: components["schemas"]["AiOperationStatus"];
+            /** Source Id */
+            source_id: string | null;
+            /** Skill */
+            skill: string;
+            /** Skill Version */
+            skill_version: string | null;
+            /** Provider */
+            provider: string | null;
+            /** Model */
+            model: string | null;
+            /** Input Tokens */
+            input_tokens: number | null;
+            /** Output Tokens */
+            output_tokens: number | null;
+            /** Cache Read Tokens */
+            cache_read_tokens: number | null;
+            /** Cache Write Tokens */
+            cache_write_tokens: number | null;
+            /** Estimated Input Tokens */
+            estimated_input_tokens: number | null;
+            /** Cost */
+            cost: number | null;
+            /** Latency Ms */
+            latency_ms: number | null;
+            /** Error */
+            error: string | null;
+            /** Result Summary */
+            result_summary: {
+                [key: string]: unknown;
+            };
+            /** Requested By */
+            requested_by: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Started At */
+            started_at: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Decisions
+             * @default {}
+             */
+            decisions: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * AiOperationStatus
+         * @enum {string}
+         */
+        AiOperationStatus: "queued" | "running" | "succeeded" | "failed";
+        /** AiStatusOut */
+        AiStatusOut: {
+            /** Provider */
+            provider: string;
+            /** Mode Label */
+            mode_label: string;
+            /** Models */
+            models: {
+                [key: string]: string;
+            };
+            /** Worker */
+            worker: boolean;
+            /** Demo Materials */
+            demo_materials: boolean;
         };
         /** ArtifactCreate */
         ArtifactCreate: {
@@ -1381,6 +1776,32 @@ export interface components {
              */
             file: string;
         };
+        /** Body_upload_source_api_v1_projects__project_id__sources_post */
+        Body_upload_source_api_v1_projects__project_id__sources_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Title */
+            title?: string | null;
+            /** Process Id */
+            process_id?: string | null;
+            kind?: components["schemas"]["SourceKind"] | null;
+        };
+        /** CitationOut */
+        CitationOut: {
+            /** Fragment Id */
+            fragment_id?: string | null;
+            /** Seq */
+            seq: number;
+            /** Quote */
+            quote: string;
+            /** Speaker */
+            speaker?: string | null;
+            /** Start Ms */
+            start_ms?: number | null;
+        };
         /**
          * DevUserOut
          * @description Użytkownik w przełączniku trybu dev; `has_access` = należy do zespołu z aktywną przestrzenią lub jest adminem.
@@ -1405,6 +1826,22 @@ export interface components {
              * @default true
              */
             has_access: boolean;
+        };
+        /** ExampleLoadIn */
+        ExampleLoadIn: {
+            /** Process Id */
+            process_id?: string | null;
+        };
+        /** ExampleSourceOut */
+        ExampleSourceOut: {
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Loaded Source Id */
+            loaded_source_id?: string | null;
         };
         /** ExternalItemOut */
         ExternalItemOut: {
@@ -1519,6 +1956,14 @@ export interface components {
             subject_label: string;
             artifact?: components["schemas"]["ArtifactSummary"] | null;
         };
+        /** ExtractIn */
+        ExtractIn: {
+            /**
+             * Confirm Estimate
+             * @default false
+             */
+            confirm_estimate: boolean;
+        };
         /**
          * ExtractRuleIn
          * @description Wyodrębnienie punktu kryteriów akceptacji jako osobnej, współdzielonej reguły.
@@ -1538,6 +1983,23 @@ export interface components {
              */
             workspace_level: boolean;
         };
+        /** ExtractionEstimateOut */
+        ExtractionEstimateOut: {
+            /** Estimated Input Tokens */
+            estimated_input_tokens: number;
+            /** Estimated Cost */
+            estimated_cost: number | null;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string | null;
+            /** Too Long */
+            too_long: boolean;
+            /** Needs Confirmation */
+            needs_confirmation: boolean;
+            /** Max Input Tokens */
+            max_input_tokens: number;
+        };
         /** FileOut */
         FileOut: {
             /**
@@ -1553,6 +2015,24 @@ export interface components {
             content_type: string;
             /** Size */
             size: number;
+        };
+        /** FragmentOut */
+        FragmentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Seq */
+            seq: number;
+            /** Speaker */
+            speaker: string | null;
+            /** Start Ms */
+            start_ms: number | null;
+            /** End Ms */
+            end_ms: number | null;
+            /** Text */
+            text: string;
         };
         /** GraphEdge */
         GraphEdge: {
@@ -1705,6 +2185,18 @@ export interface components {
          * @enum {string}
          */
         LinkDirection: "outbound" | "inbound";
+        /**
+         * MaskedPreviewOut
+         * @description Fragmenty tak, jak zobaczy je model (po maskowaniu danych osobowych), i liczba zamian wg rodzaju.
+         */
+        MaskedPreviewOut: {
+            /** Fragments */
+            fragments: components["schemas"]["FragmentOut"][];
+            /** Replacements */
+            replacements: {
+                [key: string]: number;
+            };
+        };
         /** MeOut */
         MeOut: {
             user: components["schemas"]["UserOut"];
@@ -1926,6 +2418,189 @@ export interface components {
              * @description Zespół projektu; null = bez zespołu
              */
             team_id?: string | null;
+        };
+        /** ProposalAcceptIn */
+        ProposalAcceptIn: {
+            payload?: components["schemas"]["ProposalPayloadIn"] | null;
+            /** Step Id */
+            step_id?: string | null;
+            /** Story Id */
+            story_id?: string | null;
+            /** Key */
+            key?: string | null;
+        };
+        /** ProposalDecision */
+        ProposalDecision: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "accept" | "reject";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** ProposalDecisionsIn */
+        ProposalDecisionsIn: {
+            /** Items */
+            items: components["schemas"]["ProposalDecision"][];
+        };
+        /**
+         * ProposalKind
+         * @enum {string}
+         */
+        ProposalKind: "new_artifact" | "update_artifact" | "new_question";
+        /** ProposalOut */
+        ProposalOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Operation Id
+             * Format: uuid
+             */
+            operation_id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Source Id */
+            source_id: string | null;
+            /** Source Title */
+            source_title?: string | null;
+            /** Ref */
+            ref: string;
+            kind: components["schemas"]["ProposalKind"];
+            artifact_type: components["schemas"]["ArtifactType"] | null;
+            /** Target Artifact Id */
+            target_artifact_id: string | null;
+            /** Target Version */
+            target_version: number | null;
+            target?: components["schemas"]["ProposalTarget"] | null;
+            /** Story Ref */
+            story_ref: string | null;
+            /** Step Id */
+            step_id: string | null;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Citations */
+            citations: components["schemas"]["CitationOut"][];
+            /** Confidence */
+            confidence: number | null;
+            status: components["schemas"]["ProposalStatus"];
+            /** Decided By */
+            decided_by: string | null;
+            /** Decided By Name */
+            decided_by_name?: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Result Artifact Id */
+            result_artifact_id: string | null;
+            /** Result Artifact Key */
+            result_artifact_key?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * ProposalPayloadIn
+         * @description Poprawiona treść („popraw i akceptuj”); pola pominięte zostają z propozycji.
+         */
+        ProposalPayloadIn: {
+            /** Title */
+            title?: string | null;
+            /** Body */
+            body?: string | null;
+            /** Acceptance Criteria */
+            acceptance_criteria?: string[] | null;
+            question?: components["schemas"]["ProposalQuestionIn"] | null;
+        };
+        /** ProposalQuestionIn */
+        ProposalQuestionIn: {
+            /** Text */
+            text?: string | null;
+            /** Addressees */
+            addressees?: string[] | null;
+            /** Priority */
+            priority?: ("krytyczny" | "wysoki" | "sredni" | "niski") | null;
+        };
+        /** ProposalRejectIn */
+        ProposalRejectIn: {
+            /** Reason */
+            reason?: string | null;
+        };
+        /**
+         * ProposalStatus
+         * @enum {string}
+         */
+        ProposalStatus: "pending" | "accepted" | "edited" | "rejected" | "superseded";
+        /**
+         * ProposalTarget
+         * @description Bieżąca treść aktualizowanego artefaktu — do widoku różnic.
+         */
+        ProposalTarget: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            type: components["schemas"]["ArtifactType"];
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Acceptance Criteria */
+            acceptance_criteria: string[];
+            /** Version */
+            version: number;
+            /** Changed Since */
+            changed_since: boolean;
+        };
+        /**
+         * ProvenanceVersionOut
+         * @description Pochodzenie wersji utworzonej z propozycji AI: źródło, cytaty, operacja (dostawca, model, tokeny, koszt).
+         */
+        ProvenanceVersionOut: {
+            /** Version */
+            version: number;
+            /**
+             * Proposal Id
+             * Format: uuid
+             */
+            proposal_id: string;
+            proposal_kind: components["schemas"]["ProposalKind"];
+            proposal_status: components["schemas"]["ProposalStatus"];
+            /** Confidence */
+            confidence: number | null;
+            /** Rationale */
+            rationale: string | null;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /** Source Title */
+            source_title: string | null;
+            source_kind: components["schemas"]["SourceKind"] | null;
+            /** Citations */
+            citations: components["schemas"]["CitationOut"][];
+            operation: components["schemas"]["AiOperationOut"];
         };
         /** QuestionCreate */
         QuestionCreate: {
@@ -2204,6 +2879,116 @@ export interface components {
         SimulationRemoteChange: {
             /** External Id */
             external_id: string;
+        };
+        /** SourceDetailOut */
+        SourceDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Process Id */
+            process_id: string | null;
+            kind: components["schemas"]["SourceKind"];
+            /** Title */
+            title: string;
+            /** Filename */
+            filename: string | null;
+            /** Meta */
+            meta: {
+                [key: string]: unknown;
+            };
+            /** Fragment Count */
+            fragment_count: number;
+            /** Created By */
+            created_by: string | null;
+            /** Created By Name */
+            created_by_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Archived */
+            archived: boolean;
+            /**
+             * Pending Proposals
+             * @default 0
+             */
+            pending_proposals: number;
+            last_operation?: components["schemas"]["AiOperationOut"] | null;
+            /**
+             * Fragments
+             * @default []
+             */
+            fragments: components["schemas"]["FragmentOut"][];
+        };
+        /**
+         * SourceKind
+         * @description Rodzaj źródła wiedzy, z którego AI wyciąga propozycje.
+         * @enum {string}
+         */
+        SourceKind: "transcript" | "document" | "note";
+        /** SourceOut */
+        SourceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Process Id */
+            process_id: string | null;
+            kind: components["schemas"]["SourceKind"];
+            /** Title */
+            title: string;
+            /** Filename */
+            filename: string | null;
+            /** Meta */
+            meta: {
+                [key: string]: unknown;
+            };
+            /** Fragment Count */
+            fragment_count: number;
+            /** Created By */
+            created_by: string | null;
+            /** Created By Name */
+            created_by_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Archived */
+            archived: boolean;
+            /**
+             * Pending Proposals
+             * @default 0
+             */
+            pending_proposals: number;
+            last_operation?: components["schemas"]["AiOperationOut"] | null;
+        };
+        /**
+         * SourceTextIn
+         * @description Wklejony tekst (notatka, fragment maila) jako źródło.
+         */
+        SourceTextIn: {
+            /** Text */
+            text: string;
+            /** Title */
+            title?: string | null;
+            /** Process Id */
+            process_id?: string | null;
+            kind?: components["schemas"]["SourceKind"] | null;
         };
         /** StatusChange */
         StatusChange: {
@@ -5194,6 +5979,690 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExternalItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sources_api_v1_projects__project_id__sources_get: {
+        parameters: {
+            query?: {
+                archived?: boolean;
+            };
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_source_api_v1_projects__project_id__sources_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_source_api_v1_projects__project_id__sources_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_text_source_api_v1_projects__project_id__sources_text_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_examples_api_v1_projects__project_id__sources_examples_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExampleSourceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    load_example_api_v1_projects__project_id__sources_examples__name__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExampleLoadIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_source_api_v1_sources__source_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    masked_preview_api_v1_sources__source_id__masked_preview_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaskedPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_source_api_v1_sources__source_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimate_api_v1_sources__source_id__estimate_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtractionEstimateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    extract_api_v1_sources__source_id__extract_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExtractIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiOperationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_proposals_api_v1_projects__project_id__proposals_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ProposalStatus"] | null;
+                all_statuses?: boolean;
+                source_id?: string | null;
+                operation_id?: string | null;
+                type?: components["schemas"]["ArtifactType"] | null;
+            };
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_pending_api_v1_projects__project_id__proposals_count_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_proposal_api_v1_proposals__proposal_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProposalAcceptIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_proposal_api_v1_proposals__proposal_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ProposalRejectIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_many_api_v1_projects__project_id__proposals_decisions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalDecisionsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    provenance_api_v1_artifacts__artifact_id__provenance_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvenanceVersionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ai_status_api_v1_ai_status_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_operation_api_v1_ai_operations__operation_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                operation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiOperationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_operations_api_v1_projects__project_id__ai_operations_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiOperationOut"][];
                 };
             };
             /** @description Validation Error */

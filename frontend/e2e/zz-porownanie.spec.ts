@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 /** 0.8.4: porównanie „Wymagają uwagi” renderuje tabele i inne elementy, a różnice są podświetlone. Biegnie po zz-integracje. */
 
-const SHOTS = process.env.AWB_SCREENSHOTS?.endsWith("poprawki-0.8.4") ? process.env.AWB_SCREENSHOTS : undefined;
+const SHOTS = process.env.AWB_SCREENSHOTS?.endsWith("porownanie-confluence") ? process.env.AWB_SCREENSHOTS : undefined;
 const shot = async (page: Page, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 };

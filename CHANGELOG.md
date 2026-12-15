@@ -2,9 +2,20 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
-## 0.8.4 — porównanie z Confluence renderuje tabele (2026-12-15)
+## Niewydane
 
-W porównaniu „Wymagają uwagi” treść stron z Confluence jest pokazywana jako formatowany dokument (tabele, nagłówki, listy, pogrubienia, linki), a zmienione słowa są podświetlone wewnątrz tej struktury. Serwer zwraca w `diff` dodatkowo oczyszczony HTML (`awb_html`, `remote_html`).
+- **Porównanie „Wymagają uwagi”:** treść stron z Confluence jest pokazywana jako formatowany dokument (tabele, nagłówki, listy, pogrubienia, linki), a zmienione słowa są podświetlone wewnątrz tej struktury. Serwer zwraca w `diff` dodatkowo oczyszczony HTML (`awb_html`, `remote_html`).
+
+## 0.9.0 — iteracja 8 (storki z transkryptów)
+
+- Nowa zakładka **Źródła**: dodaj transkrypt spotkania (plik VTT, SRT, TXT lub MD do 2 MB), wklej tekst albo użyj „Wczytaj przykładowy transkrypt” (sześć fikcyjnych spotkań). Ten sam plik nie wejdzie do projektu dwa razy. Źródło widać jako fragmenty z mówcą i czasem; wycofać je może autor albo lider zespołu.
+- **Dane osobowe są maskowane, zanim tekst trafi do modelu** (imiona i nazwiska, PESEL, telefon, e-mail, numer rachunku, numer dowodu). Podgląd „Jak widzi model” pokazuje, co dokładnie zobaczy AI; mapa zamian żyje tylko w pamięci operacji.
+- **Wyodrębnianie propozycji ze źródła** (skill `ba-transcript-extract`): operacja idzie w tle, ekran odświeża stan sam. Przed uruchomieniem widać szacunek tokenów i kosztu; przy prawdziwym dostawcy powyżej progu trzeba potwierdzić. Skrypt odrzuca propozycje bez prawdziwego cytatu, duplikaty i odwołania do nieistniejących elementów — lista „Odrzucone przez walidację” jest widoczna.
+- Nowa zakładka **Propozycje** (z licznikiem): nowy element, „możliwa aktualizacja” (z widokiem różnic) i pytanie do biznesu. Każdą propozycję można zaakceptować, poprawić i zaakceptować albo odrzucić z powodem; są też decyzje zbiorcze. Akceptacja tworzy storkę lub nową wersję przez zwykły model wymagań, więc aktualność zależnych elementów liczy się jak zawsze. Karta podpowiada podobny istniejący element. Jeśli cel aktualizacji zmienił się po ekstrakcji, propozycja staje się „nieaktualna” i nic nie jest nadpisywane.
+- W panelu artefaktu sekcja **Pochodzenie** (źródło, cytaty, kto i kiedy zdecydował), a w historii znacznik AI.
+- Warstwa dostawcy AI z wymiennymi adapterami (ADR-19): domyślnie **symulacja** bez klucza (nagrania dla dwóch przykładowych transkryptów, dla reszty heurystyka), opcjonalnie Anthropic API (`AWB_AI_PROVIDER=anthropic`, `AWB_AI_API_KEY`). Stopka pokazuje „AI: tryb symulacji”. Koszt liczy kod z cennika w konfiguracji. Operacje AI w tle (ADR-20) przerwane restartem kończą się błędem do ponowienia.
+- Zmiany techniczne: nowe tabele `sources`, `source_fragments`, `ai_operations`, `proposals` i kolumna `artifact_versions.proposal_id`; obraz Docker zawiera katalog `skills/`; `httpx` w głównych zależnościach.
+- Poza zakresem (backlog): DOCX/PDF, dzielenie długich transkryptów na okna, filtr historii człowiek/AI, skrypt oceny jakości ekstrakcji, odpowiedzi na istniejące pytania jako rodzaj propozycji.
 
 ## 0.8.3 — poprawki nawigacji i Integracji po uwagach do 0.8.2 (2026-12-15)
 
