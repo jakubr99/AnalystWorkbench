@@ -30,6 +30,8 @@
 | E2E | Playwright na Chromium; zrzuty jako artefakt `zrzuty-ekranu` |
 | Docker | `docker build` całego obrazu |
 
+**Zmiany tylko w dokumentacji.** Zadanie „Rodzaj zmian” sprawdza, co zmienia pull request. Jeśli wszystkie zmienione pliki to `*.md` lub `docs/**`, zadania Backend, Frontend, E2E i Docker są pomijane (w GitHubie widać je jako „skipped”, co nie blokuje merge, także gdy są wymaganymi kontrolami). Wyjątek: `CHANGELOG.md` — test backendu porównuje jego wersję z kodem, więc taka zmiana uruchamia pełne CI. Push na `main` zawsze uruchamia wszystko.
+
 Zmiany w CI, `Dockerfile`, `docker-compose.yml`, `render.yaml` — tylko po zgodzie użytkownika.
 
 ## Przed PR do przeglądu
