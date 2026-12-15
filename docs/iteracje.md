@@ -184,3 +184,7 @@ Uwagi 2–10 z przeglądu 0.8.2 (zakres: nawigacja, Integracje, układ) w jednym
 
 Poza zakresem (backlog): 1 — pełnoekranowy kreator storki (iteracja 9), 11 — interaktywna dokumentacja biznesowa.
 - 12 — porównanie w „Wymagają uwagi”: formatowanie zachowane, różnice podświetlone kolorem (diff słów, `frontend/src/lib/wordDiff.ts`).
+
+## Przewodnik biznesowy (uwaga 11 do 0.8.2)
+
+Jak sprawdzić: w stopce kliknij „Przewodnik”. Zmień rolę w sekcji 2, zaznacz „Tryb prowadzącego” (pojawia się sekcja 5), w scenariuszu kliknij „Otwórz demo jako…”. Treść w `frontend/src/guide/content.ts`; zrzuty w `docs/zrzuty/przewodnik/`, test `frontend/e2e/przewodnik.spec.ts`. Treść przewodnika trzeba aktualizować razem ze zmianą funkcji, której dotyczy.

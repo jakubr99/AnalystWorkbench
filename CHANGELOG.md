@@ -2,6 +2,10 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — przewodnik biznesowy (uwaga 11 do 0.8.2)
+
+- **Przewodnik** (`/przewodnik`, link „Przewodnik” w stopce obok Dokumentacji API): interaktywna dokumentacja biznesowa — po co AWB, role i uprawnienia z przełącznikiem roli, moduły krok po kroku, scenariusze do przeklikania z odhaczaniem kroków i przejściem do demo jako dana rola, przewodnik prowadzącego (tryb prowadzącego), słownik i status prac. Treść w `frontend/src/guide/content.ts`. Bez zmian w backendzie; scenariusz „Od transkryptu do propozycji” odpowiada zakładkom Źródła i Propozycje z 0.9.0. Wersję i wpis podniesiemy przy zamknięciu iteracji.
+
 ## 0.9.0 — iteracja 8 (storki z transkryptów)
 
 - Nowa zakładka **Źródła**: dodaj transkrypt spotkania (plik VTT, SRT, TXT lub MD do 2 MB), wklej tekst albo użyj „Wczytaj przykładowy transkrypt” (sześć fikcyjnych spotkań). Ten sam plik nie wejdzie do projektu dwa razy. Źródło widać jako fragmenty z mówcą i czasem; wycofać je może autor albo lider zespołu.

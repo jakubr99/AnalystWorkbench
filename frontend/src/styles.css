@@ -567,3 +567,27 @@ input[type="date"] { background: var(--surface); border: 1px solid var(--rule-st
 mark.diff-add, .diff-add { background: light-dark(#bbf7d0, #14532d); color: inherit; border-radius: 3px; padding: 0 2px; }
 mark.diff-del, .diff-del { background: light-dark(#fecaca, #7f1d1d); color: inherit; border-radius: 3px; padding: 0 2px; }
 .sync-diff-row .diff-text { max-height: 320px; overflow: auto; }
+
+/* Przewodnik biznesowy (/przewodnik) */
+.guide { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; padding-block: 20px; }
+.guide-nav { position: sticky; top: 12px; align-self: start; }
+.guide-nav ul { list-style: none; padding: 0; margin: 0 0 14px; }
+.guide-nav li a { display: block; padding: 6px 8px; border-radius: 6px; text-decoration: none; color: var(--ink); }
+.guide-nav li a:hover { background: var(--surface-2); }
+.guide-toggle { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.guide-body { max-width: 1100px; }
+.guide-body section { margin-bottom: 34px; scroll-margin-top: 12px; }
+.guide-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-block: 12px; }
+.guide-card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
+.guide-card h3, .guide-card h4 { margin-top: 0; }
+.guide-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px; }
+.guide-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.guide-pills button { border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-weight: 600; }
+.guide-pills button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.guide-steps { padding-left: 20px; }
+.guide-steps li { margin-bottom: 6px; }
+.guide-dl div { display: grid; grid-template-columns: 260px 1fr; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.guide-dl dt { font-weight: 700; } .guide-dl dd { margin: 0; }
+.guide-table { border-collapse: collapse; margin-top: 16px; width: 100%; }
+.guide-table th, .guide-table td { border: 1px solid var(--rule); padding: 6px 10px; text-align: left; }
+@media (max-width: 800px) { .guide { grid-template-columns: 1fr; } .guide-nav { position: static; } .guide-two, .guide-dl div { grid-template-columns: 1fr; } }
