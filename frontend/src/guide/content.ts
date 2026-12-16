@@ -54,8 +54,8 @@ export const MODULES: Module[] = [
   { id: "mapa", name: "Mapa powiązań", state: "działa", img: "mapa", text: "Graf zależności w storce i w projekcie. Relacja jest skierowana: źródło zależy od celu. Służy do analizy wpływu zmiany." },
   { id: "aktualnosc", name: "Do aktualizacji", state: "działa", text: "Gdy zmienia się treść celu relacji, relacja staje się podejrzana, a storka-źródło trafia na listę „Do aktualizacji”, z widokiem „było → jest”. Człowiek potwierdza aktualność albo poprawia storkę." },
   { id: "pytania", name: "Pytania do biznesu", state: "działa", img: "pytania", text: "Pytania przy storce: adresaci ze słownika, statusy, wątek odpowiedzi, widok zbiorczy. Otwarte pytania blokują gotowość storki." },
-  { id: "zrodla", name: "Źródła", state: "działa (AI w trybie symulacji)", img: "zrodla", text: "Transkrypty spotkań (VTT, SRT, TXT, MD) jako źródła: fragmenty z mówcą i czasem, wykrywanie duplikatów, maskowanie danych osobowych przed modelem z podglądem „Jak widzi model”. Przed importem (plik i wklejony tekst) aplikacja pokazuje podgląd: rozpoznany format, mówców, osoby do zamaskowania i ostrzeżenia — import jest możliwy mimo ostrzeżeń. Rozpoznaje też transkrypty z Worda w Markdown („[10:00:04] Imię Nazwisko (rola): tekst”, czat, notatki), a osoby, których skrypt nie wykrył, analityk dopisuje do maskowania ręcznie (ADR-22)." },
-  { id: "propozycje", name: "Propozycje", state: "działa (AI w trybie symulacji)", img: "propozycje", text: "Skrzynka propozycji z ekstrakcji: nowe elementy, możliwe aktualizacje (z różnicami) i pytania do biznesu. Akceptacja, poprawa lub odrzucenie z powodem; decyzje zbiorcze. Akceptacja tworzy storkę lub nową wersję zwykłym modelem, więc aktualność liczy się jak zawsze." },
+  { id: "zrodla", name: "Źródła", state: "działa (AI w trybie symulacji)", img: "zrodla", text: "Transkrypty spotkań (VTT, SRT, TXT, MD) jako źródła: fragmenty z mówcą i czasem, wykrywanie duplikatów, maskowanie danych osobowych przed modelem z podglądem „Jak widzi model”. Przed importem (plik i wklejony tekst) aplikacja pokazuje podgląd: rozpoznany format, mówców, osoby do zamaskowania i ostrzeżenia — import jest możliwy mimo ostrzeżeń. Rozpoznaje też transkrypty z Worda w Markdown („[10:00:04] Imię Nazwisko (rola): tekst”, czat, notatki), a osoby, których skrypt nie wykrył, analityk dopisuje do maskowania ręcznie (ADR-22). Po ekstrakcji strona źródła pokazuje „Przebieg ustaleń” (temat, stanowisko, status, cytat — także decyzje zmieniane w trakcie spotkania) oraz, dla transkryptów z zestawu testowego („Zestaw testowy: …” przy imporcie), wynik „Oceny na zestawie testowym”: trafne decyzje, zachowane ograniczenia, wymyślone wymagania, duplikaty (ADR-24)." },
+  { id: "propozycje", name: "Propozycje", state: "działa (AI w trybie symulacji)", img: "propozycje", text: "Skrzynka propozycji z ekstrakcji: nowe elementy, możliwe aktualizacje (z różnicami) i pytania do biznesu. Akceptacja, poprawa lub odrzucenie z powodem; decyzje zbiorcze. Akceptacja tworzy storkę lub nową wersję zwykłym modelem, więc aktualność liczy się jak zawsze. Każda propozycja ma status ustalenia (potwierdzone, propozycja, założenie, otwarte) osobno od „pewności odczytu” modelu; kryteria akceptacji mają cytat ze źródła, a aktualizacja storki pokazuje tylko „Zmiany z tej rozmowy” (zmienione, dodane, usuwane z cytatem) i zwija niezmienioną treść. Wartość „do potwierdzenia” nie staje się regułą — trafia jako pytanie „Czy potwierdzić: …?” (ADR-24)." },
   { id: "pochodzenie", name: "Pochodzenie w storce", state: "działa", img: "pochodzenie", text: "W panelu storki: źródło, cytaty, kto i kiedy zdecydował. W historii znacznik zmian zrobionych z propozycji AI." },
   { id: "integracje", name: "Integracje", state: "symulacja", img: "integracje", text: "Przekazanie storek do Jiry i specyfikacji do Confluence oraz odczyt (podgląd, import, „przyjmij zmiany”), a w Teams — transkrypty spotkań udostępniane przez system. Na demo to symulacja za wymiennym adapterem (ADR-21); prawdziwe API to kolejna klasa adaptera." },
   { id: "zespol", name: "Zespół", state: "działa", img: "zespol", text: "Skład zespołu projektu, role i liderzy procesów. Zespół zakłada administrator, skład ustala jego lider." },
@@ -77,7 +77,7 @@ export const DATA_GROUPS: [string, string][] = [
   ["Treść", "artifacts (stan bieżący węzła) i artifact_versions (treść w wersjach), artifact_notes, files (grafiki w bazie)."],
   ["Graf", "relations (source → target, typ, status ok/suspect, wersja celu w chwili powiązania)."],
   ["Pytania", "story_questions i question_entries (wątek)."],
-  ["Źródła i AI", "sources, source_fragments, ai_operations (rejestr i kolejka zadań), proposals; artifact_versions.proposal_id wskazuje pochodzenie wersji."],
+  ["Źródła i AI", "sources, source_fragments, ai_operations (rejestr i kolejka zadań), proposals; artifact_versions.proposal_id wskazuje pochodzenie wersji. Status ustalenia, cytaty przy kryteriach, przebieg ustaleń i ocena są zapisane w polach JSON (payload propozycji, result_summary operacji) — bez nowych tabel."],
   ["Integracje", "external_links, mock_external_records, mock_system_state (symulacja)."],
   ["Audyt", "audit_events — tylko do dopisywania (wyzwalacz blokuje UPDATE/DELETE)."],
 ];
@@ -92,7 +92,7 @@ export const INVARIANTS: string[] = [
 
 export const SECURITY: [string, string][] = [
   ["Dane osobowe przed modelem", "Imiona i nazwiska, PESEL, telefon, e-mail, numer rachunku i dowodu są maskowane, zanim tekst trafi do dostawcy AI. Mapa zamian żyje tylko w pamięci operacji; analityk widzi dokładnie to, co zobaczy model. Osoby pominięte przez skrypt (np. odmienione imiona) można dopisać ręcznie przed ekstrakcją (ADR-22)."],
-  ["Człowiek w pętli", "AI nie zapisuje do modelu. Wszystko przechodzi przez skrzynkę propozycji z wymaganym cytatem; skrypt odrzuca propozycje bez prawdziwego cytatu, duplikaty i odwołania do nieistniejących elementów."],
+  ["Człowiek w pętli", "AI nie zapisuje do modelu. Wszystko przechodzi przez skrzynkę propozycji z wymaganym cytatem; skrypt odrzuca propozycje bez prawdziwego cytatu, duplikaty i odwołania do nieistniejących elementów, a także kryteria akceptacji bez cytatu; niepotwierdzona reguła lub decyzja nie zostaje regułą, tylko pytaniem do biznesu (ADR-24)."],
   ["Kontrola kosztu", "Szacunek tokenów i kosztu przed uruchomieniem, potwierdzenie powyżej progu, koszt liczy kod z cennika, nie model."],
   ["Wymienny dostawca", "Interfejs AiProvider z adapterami: symulacja (domyślna, bez klucza), Anthropic API i adapter zgodny z OpenAI (np. darmowy plan Google Gemini — tylko dane fikcyjne). Demo i CI nie zależą od zewnętrznej usługi."],
   ["Uprawnienia", "Role w przestrzeni, osobna rola administratora, kontrola wyłącznie przez wspólne funkcje: brak członkostwa → 404, zbyt niska rola → 403."],
@@ -124,6 +124,7 @@ export const ADRS: [string, string, string][] = [
   ["20", "Operacje AI w tle", "Tabela ai_operations jako kolejka, wątek roboczy z SKIP LOCKED, bez nowej infrastruktury."],
   ["21", "Integracje przez adaptery, symulacja na demo", "Reszta aplikacji zna tylko interfejs adaptera; symulacja Jiry, Confluence i Teams pokazuje przepływ w obie strony."],
   ["22", "Mówcy i maskowanie skryptem, podgląd przed importem", "Skrypt rozpoznaje typowe formaty transkryptów i maskuje dane osobowe przed modelem; analityk widzi podgląd i może dopisać osoby; brak twardej blokady."],
+  ["24", "Jakość ekstrakcji: status ustalenia, cytat przy kryterium, ocena na zestawie testowym", "Status ustalenia (potwierdzone, propozycja, założenie, otwarte, odrzucone) osobno od pewności odczytu; przebieg ustaleń; kryteria z cytatem, aktualizacja jako same zmiany; walidacja skryptem i ocena skryptem na zestawie testowym — mierzymy trafne decyzje i brak wymyślonych wymagań, nie liczbę storek. (ADR-23 należy do iteracji 9, jeszcze niescalonej.)"],
 ];
 
 export const ITERATIONS: [string, string, string][] = [
@@ -137,6 +138,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["7", "Zespoły i porządki struktury", "Zespoły przypisywane do projektów, wycofywanie projektów i procesów."],
   ["—", "Symulowane integracje (0.8.x)", "Jira, Confluence i Teams za adapterami, baza transkryptów, poprawki po teście dema."],
   ["8", "Źródła i skrzynka propozycji (0.9.0)", "Storki z transkryptów, maskowanie danych osobowych, skrzynka propozycji, dostawca AI, operacje w tle."],
+  ["—", "Jakość ekstrakcji (niewydane, ADR-24)", "Poprawka do iteracji 8: status ustalenia, przebieg ustaleń, kryteria z cytatem, walidacja skryptem, ocena na zestawie testowym (transkrypty 07 i 08)."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
@@ -163,7 +165,7 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
 export const PLAN: [string, string][] = [
   ["9", "Asystent storki I — pełnoekranowy kreator, szablony, podpowiedzi na żywo bez AI."],
   ["10", "Asystent storki II — pomoc AI w edytorze (kryteria akceptacji, ocena, redakcja ze szkicu)."],
-  ["11", "Routing modeli, pomiar zużycia, zestaw referencyjny (adapter zgodny z OpenAI już jest — wszedł przed iteracją 9)."],
+  ["11", "Routing modeli, pomiar zużycia, zestaw referencyjny — rozszerzenie oceny z ADR-24 o progi, porównanie wielu uruchomień i modeli (adapter zgodny z OpenAI już jest — wszedł przed iteracją 9)."],
   ["12", "Integracje przez skrzynkę propozycji (import z Jiry, zmiany w systemie jako propozycje)."],
   ["13–15", "Opcjonalnie: prawdziwe adaptery Jira/Confluence, skille analityczne projektu, tryb MCP."],
   ["16", "Szlif i oddanie."],
@@ -179,6 +181,9 @@ export const GLOSSARY: [string, string][] = [
   ["Definition of Ready", "Warunki, które storka musi spełniać, by ją zatwierdzić."],
   ["Źródło", "Materiał wejściowy (np. transkrypt spotkania) podzielony na fragmenty."],
   ["Propozycja", "Wynik ekstrakcji AI czekający na decyzję człowieka."],
+  ["Status ustalenia", "Czy sprawa z rozmowy jest potwierdzona, jest propozycją, założeniem, pytaniem otwartym czy została odrzucona — osobno od pewności odczytu modelu."],
+  ["Przebieg ustaleń", "Chronologia stanowisk w danej sprawie, z cytatami; pokazuje decyzje zmienione w trakcie spotkania."],
+  ["Zestaw testowy", "Transkrypty z plikami oczekiwań, na których skrypt ocenia jakość ekstrakcji (trafne decyzje, ograniczenia, wymyślone wymagania)."],
   ["Skill", "Przenośny opis operacji analitycznej (SKILL.md + wiedza + schemat wyjścia)."],
   ["Dziennik audytu", "Niezmienny zapis zmian stanu: kto, co i kiedy."],
 ];

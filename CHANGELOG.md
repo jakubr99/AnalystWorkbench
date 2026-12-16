@@ -2,6 +2,14 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — jakość ekstrakcji z transkryptów (poprawka do iteracji 8, ADR-24)
+
+- **Status ustalenia osobno od pewności:** przy każdej propozycji widać, czy sprawa jest potwierdzona, to tylko propozycja, założenie robocze, pytanie otwarte czy została odrzucona. „Pewność odczytu” mówi tylko, jak pewnie model odczytał wypowiedź — to inna informacja. Wartości „do potwierdzenia” nie zamieniają się już w reguły: niepotwierdzona reguła lub decyzja trafia jako pytanie „Czy potwierdzić: …?”.
+- **Przebieg ustaleń** na stronie źródła: decyzja zmieniona w trakcie spotkania (np. SMS, potem autoryzacja w aplikacji, potem znów SMS z warunkami) pokazuje całą drogę z cytatami; odrzucone pomysły zostają tylko tutaj.
+- **Kryteria akceptacji z cytatem:** kryterium bez dosłownego cytatu w źródle jest odrzucane. Aktualizacja istniejącej storki pokazuje tylko **zmiany z tej rozmowy** (zmienione, dodane, usuwane z cytatem), a niezmienioną treść zwija jako „Bez zmian”. Storki mają być małe — ostrzeżenie przy ponad 7 kryteriach (`AWB_AI_MAX_STORY_CRITERIA`, tymczasowo do czasu szablonów storek) i przy storce lub wymaganiu niefunkcjonalnym opartym na niepotwierdzonym ustaleniu.
+- **Ocena jakości na zestawie testowym:** dwa transkrypty testowe (07 — warsztat weryfikacji danych klienta, 08 — fikcyjny warsztat podpisu umowy ze zmienianą decyzją) dostępne jako „Zestaw testowy: …” przy imporcie źródła. Po ekstrakcji aplikacja sama ocenia wynik (trafne decyzje, zachowane ograniczenia, wymagane elementy, wymyślone wymagania, duplikaty) i pokazuje go przy źródle. Ocenę można też uruchomić poleceniem `uv run python -m app.ai.evaluate WYNIK.json OCZEKIWANE.json [--md] [--json]`; opis zestawu: `examples/kredyt-gotowkowy/ocena-ekstrakcji/README.md`.
+- Bez zmian w bazie danych (nowe pola w treści propozycji i podsumowaniu operacji). Poprawiono też nagrania symulacji dla transkryptów 01 i 05 oraz dodano 07 i 08.
+
 ## Niewydane — drugi dostawca AI: API zgodne z OpenAI (zmiana między iteracjami 8 i 9)
 
 - Można uruchomić **prawdziwe AI za darmo**: `AWB_AI_PROVIDER=openai` obsługuje dowolne API zgodne z OpenAI (Chat Completions), m.in. darmowy plan Google Gemini (klucz z AI Studio, bez karty). Przepis „Darmowe AI: Gemini” jest w `backend/README.md`; powody wyboru dostawcy — w ADR-19 i w przewodniku.

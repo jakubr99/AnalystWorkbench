@@ -93,10 +93,14 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 69 | 2026-12-15 | Długi transkrypt: dziś źródło ponad limit tokenów jest odrzucane (422) z komunikatem; dzielenie na okna z zakładką i scalanie wyników (Z8-5) | plan iteracji 8 | nowa (backlog) |
 | 70 | 2026-12-15 | Źródła w formatach DOCX i PDF (dziś VTT, SRT, TXT, MD i wklejony tekst; max 2 MB) | plan iteracji 8 | nowa (backlog; PDF/BPMN/OpenAPI — „Później”) |
 | 71 | 2026-12-15 | Filtr historii „człowiek / AI” (znacznik AI przy wpisach już jest) | plan iteracji 8 | nowa (backlog) |
-| 72 | 2026-12-15 | Skrypt oceny jakości ekstrakcji względem `examples/…/transkrypty/oczekiwane-wyniki.md`; nagrania dostawcy symulowanego pokrywają dziś 2 z 6 transkryptów (01 i 05), pozostałe obsługuje heurystyka | plan iteracji 8 | zaplanowana (iteracja 11) |
+| 72 | 2026-12-15 | Skrypt oceny jakości ekstrakcji względem `examples/…/transkrypty/oczekiwane-wyniki.md`; nagrania dostawcy symulowanego pokrywają dziś 2 z 6 transkryptów (01 i 05), pozostałe obsługuje heurystyka | plan iteracji 8 | częściowo zrobiona (ADR-24, uwaga 76: skrypt oceny i zestaw 07–08); reszta — iteracja 11 |
 | 73 | 2026-12-15 | Odpowiedzi na istniejące pytania do biznesu jako czwarty rodzaj propozycji (dziś są trzy: nowy element, możliwa aktualizacja, pytanie do biznesu) | plan iteracji 8 | nowa (backlog) |
 | 74 | 2026-12-15 | Prośba Jakuba: uruchomić prawdziwe AI bez opłat — adapter API zgodnego z OpenAI przesunięty z iteracji 11 przed iterację 9; wybór: Google Gemini (Flash, darmowy plan AI Studio); w dokumentacji dla prowadzących mają być powody wyboru (ADR-19, przewodnik); w iteracji 11 zostają routing modeli, zestaw referencyjny i panel zużycia | Jakub | zrobiona (zmiana między iteracjami 8 i 9, niewydane) |
 | 75 | 2026-12-15 | Prawdziwy transkrypt Jakuba (MD wyeksportowany z Worda przez pandoc) został źle sparsowany (jeden blok), maskowanie nic nie znalazło, a treść fragmentów była wąska. Poprawione: format „[czas] Osoba (rola): tekst” w Markdown, czat i notatki, maskowanie uczestników, treść na pełną szerokość; **podgląd przed importem** z ostrzeżeniami (bez twardej blokady) i dopisywanie osób do maskowania → ADR-22 (przyjęty 2026-12-15) | Jakub (prawdziwy transkrypt) | zrobiona (ten PR) |
+| 76 | 2026-12-16 | Ekspercka analiza (ChatGPT) wyniku Gemini na transkrypcie Jakuba: ekstrakcja 8/10, gotowość backlogu 6,5/10 (za duża aktualizacja B-01, „do potwierdzenia” zapisane jako reguły, NFR 2 s bez obciążenia, maker-checker dla „każdego”, „pełen ślad audytowy wszystkich zmian”). Zalecenie: optymalizować trafne decyzje, zachowane ograniczenia i brak wymyślonych wymagań, nie liczbę storek. Wdrożone jako poprawka jakości (ADR-24) — zob. sekcja „Poprawka jakości ekstrakcji” niżej | Jakub (analiza ekspercka) | zrobiona (niewydane, do przeglądu) |
+| 77 | 2026-12-16 | Progi oceny: od jakiego wyniku (np. % trafnych decyzji, liczba wymyślonych wymagań) uznajemy ekstrakcję za akceptowalną i blokujemy zmianę modelu lub skilla — dziś ocena tylko pokazuje wynik, bez progu | poprawka jakości (ADR-24) | nowa (do ustalenia z Jakubem; iteracja 11) |
+| 78 | 2026-12-16 | Porównanie wielu uruchomień Gemini na tym samym transkrypcie (zmienność wyniku, ocena średnia i rozrzut) oraz porównanie modeli | poprawka jakości (ADR-24) | nowa (iteracja 11, zestaw referencyjny) |
+| 79 | 2026-12-16 | Eksport ocen (Markdown/JSON z aplikacji, historia ocen w czasie); dziś raport tylko w CLI (`--md`, `--json`) i skrót przy źródle | poprawka jakości (ADR-24) | nowa (backlog) |
 
 ## Iteracja 1 — jak sprawdzić
 
@@ -200,3 +204,24 @@ Poza zakresem (backlog): 1 — pełnoekranowy kreator storki (iteracja 9), 11 �
 ## Przewodnik — dokumentacja rozwiązania (uwaga 11 do 0.8.2)
 
 Jak sprawdzić: w stopce kliknij „Przewodnik” i przejrzyj 11 rozdziałów (spis po lewej): od celu i problemu, przez moduły ze zrzutami, role, architekturę, model danych, AI i bezpieczeństwo, ADR, testy, po iteracje i słownik. Pierwsza wersja (z trybem prowadzącego i scenariuszami do odhaczania) została zastąpiona po uwadze, że „prowadzący” to osoba oceniająca projekt. Treść w `frontend/src/guide/content.ts`, zrzuty w `docs/zrzuty/przewodnik/`, test `frontend/e2e/przewodnik.spec.ts`. Aktualizuje ją `dokumentalista` razem ze zmianą funkcji, ADR lub iteracji.
+
+## Poprawka jakości ekstrakcji (2026-12-16, niewydane) — jak sprawdzić
+
+Poprawka do iteracji 8, poza numeracją iteracji, bez podbicia wersji i bez migracji bazy (uwaga 76, ADR-24). Zrzuty: `docs/zrzuty/jakosc-ekstrakcji/`, scenariusz e2e: `frontend/e2e/zrodla-ocena-ekstrakcji.spec.ts`, testy: `backend/tests/test_ocena_ekstrakcji.py`.
+
+**Zakres:** status ustalenia osobno od pewności odczytu; przebieg ustaleń (decyzja zmieniona w trakcie spotkania); kryteria akceptacji z cytatem; aktualizacja storki jako zmiany; walidacja skryptowa; ocena na zestawie testowym (CLI i automatycznie po ekstrakcji); dwa nowe transkrypty testowe (07, 08).
+
+**Założenia przyjęte pod nieobecność Jakuba (do potwierdzenia):**
+1. Limit kryteriów w storce z ekstrakcji = 7 (`AWB_AI_MAX_STORY_CRITERIA`) — tymczasowo, do czasu szablonów storek z iteracji 9 (PR 29, niescalony); to ostrzeżenie, nie blokada.
+2. Ocena liczona na surowym wyniku modelu (przed walidacją aplikacji).
+3. Fixture transkryptu 07 to wynik odtworzony z tekstu analizy ChatGPT (nie surowy wynik Gemini) — ocena 56%; transkrypt 08 (warsztat podpisu umowy ze zmienianą decyzją) jest fikcyjny.
+4. Niepotwierdzona reguła lub decyzja zamienia się na pytanie do biznesu „Czy potwierdzić: …?” zamiast cichego odrzucenia.
+5. Numer ADR-23 zostawiono dla PR 29.
+
+**Jak sprawdzić:**
+1. Źródła → „Przykładowe transkrypty” → wczytaj „Zestaw testowy: warsztat weryfikacji danych klienta” i „…podpis umowy, decyzja zmieniana w trakcie” → „Wyodrębnij propozycje”.
+2. Na stronie źródła: sekcja „Przebieg ustaleń” (decyzja o podpisie: SMS → autoryzacja w aplikacji → powrót do SMS z warunkami) i „Ocena na zestawie testowym” (wynik, trafne decyzje, ograniczenia, wymyślone wymagania).
+3. Propozycje: chip statusu ustalenia (potwierdzone / propozycja / założenie / otwarte) i „pewność odczytu N%”; aktualizacja storki jako „Zmiany z tej rozmowy” (zmienione, dodane, usuwane z cytatem) i zwinięte „Bez zmian — obecna treść …”; ostrzeżenie przy storce ponad limit kryteriów.
+4. CLI (katalog `backend/`): `uv run python -m app.ai.evaluate WYNIK.json OCZEKIWANE.json --md` — opis w `examples/kredyt-gotowkowy/ocena-ekstrakcji/README.md`.
+
+**Do backlogu:** 77 (progi oceny), 78 (porównanie wielu uruchomień Gemini), 79 (eksport ocen).

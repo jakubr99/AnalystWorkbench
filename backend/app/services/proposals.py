@@ -299,7 +299,8 @@ def accept(
         if content.get("body"):
             changes["body"] = text_to_html(content["body"])
         criteria = [c for c in content.get("acceptance_criteria") or [] if str(c).strip()]
-        if criteria:
+        # pusta lista też jest zmianą, gdy rozmowa wprost usunęła kryteria (ADR-24)
+        if criteria or (proposal.payload or {}).get("criteria_removed"):
             changes["attributes"] = {**(cur.attributes or {}), "acceptance_criteria": criteria}
         if step_id and target.type == ArtifactType.story and step_id != target.step_id and edited:
             changes["step_id"] = step_id
