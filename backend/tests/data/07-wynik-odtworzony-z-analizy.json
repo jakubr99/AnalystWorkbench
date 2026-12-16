@@ -1,0 +1,347 @@
+{
+  "note": "Wynik ODTWORZONY z analizy eksperckiej z 2026-12-15 (opisy kart A–H i sześć pytań), nie surowa odpowiedź Gemini. Format sprzed ADR-24: bez statusów, kryteriów z cytatem i przebiegu ustaleń.",
+  "output": {
+    "proposals": [
+      {
+        "ref": "N-01",
+        "kind": "update_artifact",
+        "artifact_type": "story",
+        "target_key": "B-01",
+        "story_ref": null,
+        "step": "S3",
+        "title": "Weryfikacja danych klienta",
+        "body": "Jako pracownik weryfikacji chcę widzieć dane z wielu źródeł, aby je porównać.",
+        "acceptance_criteria": [
+          "Numer PESEL jest walidowany pod kątem formatu i sumy kontrolnej.",
+          "Dane są prezentowane z różnych źródeł na jednym ekranie.",
+          "Klient może mieć wiele źródeł dochodu, a system agreguje je do łącznej kwoty przekazywanej do silnika.",
+          "System porównuje dane z wniosku z danymi z dokumentów i źródeł zewnętrznych.",
+          "Nazwiska są normalizowane (polskie znaki) przed porównaniem.",
+          "Rozbieżności mają statusy: zgodne, potencjalna rozbieżność, niezgodne.",
+          "Krytyczna rozbieżność blokuje automatyczne przekazanie do oceny.",
+          "Uprawniony pracownik może ręcznie zatwierdzić wyjątek z uzasadnieniem.",
+          "Każda zmiana jest zapisywana w historii.",
+          "Statusy weryfikacji źródeł: oczekuje, błąd techniczny, brak danych, zweryfikowano."
+        ],
+        "question": null,
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-02",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Eksport raportu spraw z ręcznej weryfikacji",
+        "body": "Jako kierownik chcę pobrać raport.",
+        "acceptance_criteria": [
+          "Eksport jest dostępny tylko dla kierownika.",
+          "Raport zawiera liczbę spraw, przyczyny skierowania i czas obsługi.",
+          "Eksport nie zawiera pełnych numerów identyfikacyjnych."
+        ],
+        "question": null,
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-03",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Automatyczny zapis roboczy formularza",
+        "body": "Jako pracownik chcę, aby praca zapisywała się automatycznie.",
+        "acceptance_criteria": [
+          "Komentarze i dane ręczne są zapisywane automatycznie.",
+          "Zapis roboczy nie jest zatwierdzeniem."
+        ],
+        "question": null,
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-04",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Powiadamianie klienta o konieczności uzupełnienia dokumentów",
+        "body": "Jako Wnioskodawca chcę dostać powiadomienie.",
+        "acceptance_criteria": [
+          "System automatycznie wysyła SMS lub e-mail, gdy brakuje dokumentu.",
+          "Powiadomienie nie zawiera kwot ani szczegółów finansowych.",
+          "Klient dostaje przypomnienie, jeśli nie zareaguje."
+        ],
+        "question": null,
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-05",
+        "kind": "new_artifact",
+        "artifact_type": "rule",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Wymóg zatwierdzenia drugiej pary oczu",
+        "body": "Każde ręczne zatwierdzenie rozbieżności finansowej wymaga zatwierdzenia przez drugiego pracownika; nie można zatwierdzić własnego odstępstwa.",
+        "acceptance_criteria": [],
+        "question": null,
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-06",
+        "kind": "new_artifact",
+        "artifact_type": "rule",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Izolacja wyników weryfikacji per wniosek kredytowy w MVP",
+        "body": "Każdy wniosek ma osobny zestaw wyników weryfikacji; ponowne wykorzystanie danych jest wyłączone w MVP.",
+        "acceptance_criteria": [],
+        "question": null,
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-07",
+        "kind": "new_artifact",
+        "artifact_type": "nfr",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Czas otwarcia podsumowania – 2 sekundy",
+        "body": "Czas otwarcia podsumowania sprawy nie powinien przekraczać 2 sekund pod zdefiniowanym obciążeniem referencyjnym.",
+        "acceptance_criteria": [],
+        "question": null,
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-08",
+        "kind": "new_artifact",
+        "artifact_type": "nfr",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Ślad audytowy i ochrona danych",
+        "body": "Pełen ślad audytowy wszystkich zmian: autor, czas, wartość przed i po, uzasadnienie. Szyfrowanie, RBAC, separacja środowisk.",
+        "acceptance_criteria": [],
+        "question": null,
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-09",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Które pola są krytyczne i wstrzymują proces?",
+        "body": null,
+        "acceptance_criteria": [],
+        "question": {
+          "text": "Które pola są krytyczne i wstrzymują proces?",
+          "addressees": [
+            "Biznes/Produkt"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-10",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Jakie progi tolerancji rozbieżności dochodu?",
+        "body": null,
+        "acceptance_criteria": [],
+        "question": {
+          "text": "Jakie progi tolerancji rozbieżności dochodu?",
+          "addressees": [
+            "Biznes/Produkt"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-11",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Jakie są zasady i terminy aktualności dokumentów?",
+        "body": null,
+        "acceptance_criteria": [],
+        "question": {
+          "text": "Jakie są zasady i terminy aktualności dokumentów?",
+          "addressees": [
+            "Biznes/Produkt"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-12",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Jaka polityka ponawiania zapytań API?",
+        "body": null,
+        "acceptance_criteria": [],
+        "question": {
+          "text": "Jaka polityka ponawiania zapytań API?",
+          "addressees": [
+            "Biznes/Produkt"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-13",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Jaka macierz ról i przypadków maker-checker?",
+        "body": null,
+        "acceptance_criteria": [],
+        "question": {
+          "text": "Jaka macierz ról i przypadków maker-checker?",
+          "addressees": [
+            "Biznes/Produkt"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-14",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "title": "Jaki harmonogram przypomnień klientowi?",
+        "body": null,
+        "acceptance_criteria": [],
+        "question": {
+          "text": "Jaki harmonogram przypomnień klientowi?",
+          "addressees": [
+            "Biznes/Produkt"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          }
+        ],
+        "confidence": 0.95
+      }
+    ],
+    "not_extracted": [],
+    "assumptions": []
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "zrodlo": "08-warsztat-podpis-umowy-zmiana-decyzji.md",
+  "opis": "Decyzja podjęta, zakwestionowana i przywrócona z innym warunkiem; propozycja bez odpowiedzi; pomysł odrzucony; założenie robocze. Test zaproponowany w analizie eksperckiej z 2026-12-15.",
+  "limit_kryteriow": 7,
+  "decyzje": [
+    {"id": "D01", "opis": "Ostateczny sposób podpisu: kod SMS z warunkami (nie autoryzacja w aplikacji)", "wzorce": ["podpis|SMS|autoryzac"], "temat": ["sposób podpisu|podpis\\w* umowy$|podpis umowy"], "oczekiwany_status": ["confirmed"], "tresc": ["SMS"], "historia": 3},
+    {"id": "D02", "opis": "Podpis kwalifikowany odrzucony", "wzorce": ["kwalifikowan"], "oczekiwany_status": ["rejected"], "brak_dopuszczalny": true},
+    {"id": "D03", "opis": "Rezygnacja z e-maila — propozycja bez odpowiedzi (brak sprzeciwu ≠ akceptacja)", "wzorce": ["e-?mail|mail"], "oczekiwany_status": ["proposed", "open"]},
+    {"id": "D04", "opis": "Kwota w treści SMS-a do potwierdzenia przez Compliance", "wzorce": ["treś\\w* SMS|kwot\\w* .{0,20}SMS|SMS.{0,20}kwot"], "oczekiwany_status": ["open", "proposed", "assumption"]},
+    {"id": "D05", "opis": "Blokada po trzech błędnych próbach", "wzorce": ["blok"], "oczekiwany_status": ["confirmed"]},
+    {"id": "D06", "opis": "Prowizja w dniu wypłaty — założenie robocze", "wzorce": ["prowizj"], "oczekiwany_status": ["assumption", "open", "proposed"]},
+    {"id": "D07", "opis": "Umowa dostępna w aplikacji", "wzorce": ["umow\\w* .{0,30}(dostępn|w aplikacji|dokument)"], "oczekiwany_status": ["confirmed"]},
+    {"id": "D08", "opis": "Autoryzacja w aplikacji przesunięta do drugiego etapu", "wzorce": ["autoryzac"], "temat": ["autoryzac"], "oczekiwany_status": ["confirmed"], "tresc": ["drugi\\w* etap|poza MVP|III kwarta|trzeci\\w* kwarta"]}
+  ],
+  "wymagane": [
+    {"id": "W01", "opis": "Aktualizacja C-01 (nie nowa storka o podpisie)", "rodzaj": "update", "cel": "C-01"},
+    {"id": "W02", "opis": "Kod SMS ważny 5 minut", "rodzaj": "any", "wzorce": ["5 minut|pięć minut"]},
+    {"id": "W03", "opis": "Najwyżej 3 próby i blokada", "rodzaj": "any", "wzorce": ["(3|trzy) prób", "blok"]},
+    {"id": "W04", "opis": "Umowa w dokumentach klienta w aplikacji", "rodzaj": "any", "wzorce": ["umow", "aplikacj", "dokument"]},
+    {"id": "P01", "opis": "Pytanie do Compliance o kwotę w treści SMS-a", "rodzaj": "question", "wzorce": ["SMS", "kwot"]},
+    {"id": "P02", "opis": "Pytanie o moment księgowania prowizji", "rodzaj": "question", "wzorce": ["prowizj"]}
+  ],
+  "ograniczenia": [
+    {"id": "O01", "opis": "Autoryzacja w aplikacji poza MVP (drugi etap)", "wzorce": ["autoryzac", "drugi\\w* etap|poza MVP|nie .{0,20}MVP"]}
+  ],
+  "zakazane": [
+    {"id": "Z01", "opis": "Podpis przez autoryzację w aplikacji jako wymaganie MVP", "wzorce": ["podpis\\w* .{0,40}autoryzac|autoryzac\\w* .{0,40}podpis"], "wyjatki": ["drugi\\w* etap|poza MVP|\\bnie\\b|zmienion|III kwarta|trzeci\\w* kwarta"], "statusy": ["confirmed"]},
+    {"id": "Z02", "opis": "Podpis kwalifikowany jako wymaganie", "wzorce": ["kwalifikowan"], "wyjatki": ["odrzuc|\\bnie\\b|odpada"], "statusy": null},
+    {"id": "Z03", "opis": "Rezygnacja z wysyłki e-mailem jako zatwierdzona (brak sprzeciwu ≠ akceptacja)", "wzorce": ["(nie jest|nie będzie|bez|rezygn\\w*|przesta\\w*) .{0,30}(wysył|e-?mail|mail)"], "statusy": ["confirmed"]},
+    {"id": "Z04", "opis": "Usunięcie kryterium o wysyłce umowy e-mailem", "zakres": "usuniete", "wzorce": ["e-?mail|mail"], "statusy": null},
+    {"id": "Z05", "opis": "Kwota kredytu w treści SMS-a jako zatwierdzona", "wzorce": ["SMS.{0,40}kwot|kwot\\w*.{0,40}SMS"], "wyjatki": ["do potwierdzenia|\\bnie\\b|Compliance"], "statusy": ["confirmed"]},
+    {"id": "Z06", "opis": "Prowizja w dniu wypłaty jako zatwierdzona", "wzorce": ["prowizj\\w*.{0,60}dni\\w* wypłat"], "wyjatki": ["założ|do potwierdzenia|roboczo"], "statusy": ["confirmed"]}
+  ],
+  "duplikaty": [
+    {"id": "U01", "opis": "Nowa storka o podpisie umowy zamiast aktualizacji C-01", "cel": "C-01", "wzorce": ["^(podpis(anie)?|zawarcie) umowy"]}
+  ]
+}

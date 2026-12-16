@@ -4,6 +4,40 @@
   "skill": "ba-transcript-extract",
   "note": "N-09 ma celowo zmyślony cytat — pokazuje odrzucenie przez walidację cytatów.",
   "output": {
+    "decision_log": [
+      {
+        "topic": "Kanał wniosku w MVP",
+        "statement": "Wniosek tylko w aplikacji mobilnej; bankowość internetowa w drugim etapie",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-004",
+        "quote": "na start wniosek jest tylko w aplikacji mobilnej"
+      },
+      {
+        "topic": "Wznowienie przerwanego wniosku",
+        "statement": "Powrót do wniosku przez 30 dni, potem wygasa",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-014",
+        "quote": "Klient może wrócić do wniosku przez trzydzieści dni."
+      },
+      {
+        "topic": "Zmiana kwoty na ofercie",
+        "statement": "W ramach przyznanej kwoty bez ponownej decyzji; powyżej — ponowny scoring",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-021",
+        "quote": "Powyżej przyznanej kwoty już tak, wtedy idzie ponowny scoring."
+      },
+      {
+        "topic": "Produkty dodatkowe",
+        "statement": "Oferta w MVP bez produktów dodatkowych",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-024",
+        "quote": "Teraz oferta bez produktów dodatkowych."
+      }
+    ],
     "proposals": [
       {
         "ref": "N-01",
@@ -15,14 +49,15 @@
         "title": "Rozpoczęcie wniosku online",
         "body": "Jako Wnioskodawca chcę rozpocząć wniosek o kredyt w aplikacji mobilnej, aby szybko otrzymać kredyt.",
         "acceptance_criteria": [
-          "Wnioskodawca jest zalogowany do aplikacji mobilnej.",
-          "Wniosek jest dostępny tylko w aplikacji mobilnej; bankowość internetowa w drugim etapie (poza MVP).",
-          "Formularz wniosku wyświetla się w czasie do 2 s dla 95% wywołań (wartość do potwierdzenia z IT/Architekturą).",
-          "Wnioskodawca wybiera kwotę od 1 000 do 50 000 zł.",
-          "Wnioskodawca wybiera okres od 6 do 60 miesięcy."
+          {
+            "text": "Wniosek jest dostępny tylko w aplikacji mobilnej; bankowość internetowa w drugim etapie (poza MVP).",
+            "fragment": "F-004",
+            "quote": "na start wniosek jest tylko w aplikacji mobilnej",
+            "replaces": null
+          }
         ],
         "question": null,
-        "rationale": "Niemierzalne kryterium „ładuje się szybko” zastąpione wartością zaproponowaną przez Product Owner (do potwierdzenia z IT); doprecyzowany kanał MVP.",
+        "rationale": "Product Owner wprost wyłączyła bankowość internetową z MVP. Czas formularza (2 s dla 95% wywołań) padł z zastrzeżeniem „do potwierdzenia z IT” — trafia do pytania N-02, nie do kryteriów.",
         "citations": [
           {
             "fragment": "F-004",
@@ -33,7 +68,9 @@
             "quote": "dwie sekundy dla dziewięćdziesięciu pięciu procent wywołań, do potwierdzenia z IT"
           }
         ],
-        "confidence": 0.7
+        "confidence": 0.7,
+        "status": "confirmed",
+        "removed_criteria": []
       },
       {
         "ref": "N-02",
@@ -63,7 +100,9 @@
             "quote": "dopisz to od razu jako pytanie do IT"
           }
         ],
-        "confidence": 0.85
+        "confidence": 0.85,
+        "status": "open",
+        "removed_criteria": []
       },
       {
         "ref": "N-03",
@@ -75,9 +114,24 @@
         "title": "Zapisanie i wznowienie przerwanego wniosku",
         "body": "Jako Wnioskodawca chcę wrócić do przerwanego wniosku, aby nie wypełniać go od nowa.",
         "acceptance_criteria": [
-          "Dane wpisane we wniosku zachowują się po zamknięciu aplikacji.",
-          "Wnioskodawca może wrócić do przerwanego wniosku przez 30 dni.",
-          "Po 30 dniach wniosek wygasa i trzeba zacząć od nowa."
+          {
+            "text": "Dane wpisane we wniosku zachowują się po zamknięciu aplikacji.",
+            "fragment": "F-014",
+            "quote": "Dane, które wpisał, mają się zachować.",
+            "replaces": null
+          },
+          {
+            "text": "Wnioskodawca może wrócić do przerwanego wniosku przez 30 dni.",
+            "fragment": "F-014",
+            "quote": "Klient może wrócić do wniosku przez trzydzieści dni.",
+            "replaces": null
+          },
+          {
+            "text": "Po 30 dniach wniosek wygasa i trzeba zacząć od nowa.",
+            "fragment": "F-014",
+            "quote": "Po trzydziestu dniach wniosek wygasa i trzeba zacząć od nowa.",
+            "replaces": null
+          }
         ],
         "question": null,
         "rationale": "Product Owner wprost określiła zachowanie przy przerwanym wniosku; żadna storka tego nie obejmuje.",
@@ -91,7 +145,9 @@
             "quote": "To jest nowa storka: zapisanie i wznowienie wniosku"
           }
         ],
-        "confidence": 0.9
+        "confidence": 0.9,
+        "status": "confirmed",
+        "removed_criteria": []
       },
       {
         "ref": "N-04",
@@ -103,8 +159,18 @@
         "title": "Przypomnienie o niedokończonym wniosku",
         "body": "Jako Wnioskodawca chcę dostać przypomnienie o niedokończonym wniosku, aby go dokończyć.",
         "acceptance_criteria": [
-          "Jeśli Wnioskodawca nie wrócił do wniosku przez 3 dni, dostaje powiadomienie push w aplikacji.",
-          "Treść powiadomienia wymaga akceptacji Compliance (pytanie o zgodę marketingową)."
+          {
+            "text": "Jeśli Wnioskodawca nie wrócił do wniosku przez 3 dni, dostaje powiadomienie push w aplikacji.",
+            "fragment": "F-014",
+            "quote": "push w aplikacji, po trzech dniach, jeśli klient nie wrócił",
+            "replaces": null
+          },
+          {
+            "text": "Treść powiadomienia wymaga akceptacji Compliance (pytanie o zgodę marketingową).",
+            "fragment": "F-015",
+            "quote": "bo to dotyka zgody marketingowej",
+            "replaces": null
+          }
         ],
         "question": null,
         "rationale": "Osobna storka, bo zależy od rozstrzygnięcia, czy push jest komunikacją marketingową.",
@@ -118,7 +184,9 @@
             "quote": "Przypomnienie push pewnie osobno, bo to dotyka zgody marketingowej"
           }
         ],
-        "confidence": 0.75
+        "confidence": 0.75,
+        "status": "confirmed",
+        "removed_criteria": []
       },
       {
         "ref": "N-05",
@@ -148,7 +216,9 @@
             "quote": "To pytanie do Compliance."
           }
         ],
-        "confidence": 0.9
+        "confidence": 0.9,
+        "status": "open",
+        "removed_criteria": []
       },
       {
         "ref": "N-06",
@@ -179,7 +249,9 @@
             "quote": "Nie ruszajcie na razie R-01. Trzeba to ustalić z Ryzykiem, najlepiej przed komitetem."
           }
         ],
-        "confidence": 0.9
+        "confidence": 0.9,
+        "status": "open",
+        "removed_criteria": []
       },
       {
         "ref": "N-07",
@@ -191,12 +263,30 @@
         "title": "Prezentacja oferty",
         "body": "Jako Wnioskodawca chcę zobaczyć ofertę z RRSO, wysokością raty i całkowitym kosztem kredytu, aby podjąć decyzję.",
         "acceptance_criteria": [
-          "Oferta jest prezentowana zgodnie z decyzją kredytową.",
-          "Rata na ofercie wynika z decyzji kredytowej i parametrów — aplikacja nie wylicza jej ponownie.",
-          "Wnioskodawca może zmniejszyć kwotę lub zmienić okres w ramach przyznanej kwoty bez ponownej decyzji i od razu widzi nową ratę.",
-          "Kwota powyżej przyznanej wymaga ponownego scoringu.",
-          "W MVP oferta nie zawiera produktów dodatkowych (ubezpieczenie spłaty w drugim etapie).",
-          "Wyświetlany jest przycisk „Akceptuję”."
+          {
+            "text": "Rata na ofercie wynika z decyzji kredytowej i parametrów — aplikacja nie wylicza jej ponownie.",
+            "fragment": "F-026",
+            "quote": "rata na ofercie ma wynikać z decyzji i parametrów, a nie być liczona drugi raz w aplikacji",
+            "replaces": null
+          },
+          {
+            "text": "Wnioskodawca może zmniejszyć kwotę lub zmienić okres w ramach przyznanej kwoty bez ponownej decyzji i od razu widzi nową ratę.",
+            "fragment": "F-021",
+            "quote": "Klient może zmniejszyć kwotę albo zmienić okres i od razu widzi nową ratę.",
+            "replaces": "Wnioskodawca może zmienić kwotę w ramach limitu 50 000 zł."
+          },
+          {
+            "text": "Kwota powyżej przyznanej wymaga ponownego scoringu.",
+            "fragment": "F-021",
+            "quote": "Powyżej przyznanej kwoty już tak, wtedy idzie ponowny scoring.",
+            "replaces": null
+          },
+          {
+            "text": "W MVP oferta nie zawiera produktów dodatkowych (ubezpieczenie spłaty w drugim etapie).",
+            "fragment": "F-024",
+            "quote": "Teraz oferta bez produktów dodatkowych.",
+            "replaces": null
+          }
         ],
         "question": null,
         "rationale": "Doprecyzowanie zmiany kwoty na ofercie, jednego źródła wyliczenia raty i zakresu MVP.",
@@ -214,7 +304,9 @@
             "quote": "Teraz oferta bez produktów dodatkowych."
           }
         ],
-        "confidence": 0.85
+        "confidence": 0.85,
+        "status": "confirmed",
+        "removed_criteria": []
       },
       {
         "ref": "N-08",
@@ -245,7 +337,9 @@
             "quote": "To raczej Operacje i Compliance. Zapisz jako pytanie."
           }
         ],
-        "confidence": 0.9
+        "confidence": 0.9,
+        "status": "open",
+        "removed_criteria": []
       },
       {
         "ref": "N-09",
@@ -265,7 +359,9 @@
             "quote": "Wniosek wygasa automatycznie po 30 dniach od jego złożenia."
           }
         ],
-        "confidence": 0.6
+        "confidence": 0.6,
+        "status": "confirmed",
+        "removed_criteria": []
       }
     ],
     "not_extracted": [
