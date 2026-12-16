@@ -16,6 +16,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 7 | Odpowiedź na przegląd iteracji 6 (punkty 2, 3, 5 i błąd przełączania użytkownika): zespoły jako osobny byt przypisany do projektów (ADR-18), lider procesu z zespołu projektu, wycofywanie projektów i procesów, usuwanie kroków, okno potwierdzenia | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja 0.8.0) |
 | 8 | Storki z transkryptów: źródła (plik, wklejony tekst, przykładowy transkrypt), maskowanie danych osobowych przed modelem, warstwa dostawcy AI z symulacją i Anthropic API (ADR-19), operacje AI w tle (ADR-20), skill `ba-transcript-extract`, skrzynka propozycji (akceptuj / popraw / odrzuć), pochodzenie w artefakcie | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja 0.9.0) |
 | 9 | Asystent storki I (bez AI): pełnoekranowy kreator storki jako osobna strona z zapisem szkicu, szablony storek przestrzeni (sześć startowych) z wymuszaniem przed weryfikacją (ADR-23), podpowiedzi na żywo, odwołania „#” w edytorze, storka z odpowiedzi na pytanie, szeroki ekran Zespół | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja do podbicia przy zamknięciu) |
+| 10 | Asystent storki II (pomoc AI w edytorze): panel „Pomoc AI” w kreatorze — ocena storki (wynik liczy skrypt), uzupełnienie kryteriów ze statusem ustalenia, redakcja ze szkicu; propozycje do szkicu (przyjmij / popraw / odrzuć), wersja „z pomocą AI”, pamięć wyników, dzienny limit zapytań (ADR-25) | _(PR do uzupełnienia)_ | ✅ gotowa, czeka na przegląd (wersja do podbicia przy zamknięciu) |
 
 ## Backlog uwag
 
@@ -102,7 +103,13 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 77 | 2026-12-15 | Tworzenie i edycja storki w małym oknie to udręka (powtórzenie uwagi 64) → pełnoekranowa strona `/storka/nowa` i `/storka/:id/edycja`, szkic w przeglądarce, ostrzeżenie przy wyjściu | Jakub | zrobiona (iteracja 9) |
 | 78 | 2026-12-15 | Decyzja: szablony mają być wymuszane — braki względem szablonu (a bez szablonu minimum: forma „Jako… chcę… aby…” i kryterium) blokują „do weryfikacji” i zatwierdzenie; szkic zapisuje się zawsze → ADR-23 | Jakub (20:24) | zrobiona (iteracja 9) |
 | 79 | 2026-12-15 | „Zespół wygląda źle na tym zwężeniu” (ekran ograniczony do 1100 px) → Zespół na pełną szerokość, dwie kolumny (składy zespołów, role i liderzy procesów), poniżej 1200 px jedna kolumna; cofa część uwagi 8 do 0.8.3 | Jakub (21:25) | zrobiona (iteracja 9) |
-| 80 | 2026-12-15 | Pomoc AI w edytorze (uzupełnij kryteria, oceń storkę, zredaguj ze szkicu) — przycisk w kreatorze i panel podpowiedzi są na to przygotowane | plan iteracji 9 | zaplanowana (iteracja 10) |
+| 80 | 2026-12-15 | Pomoc AI w edytorze (uzupełnij kryteria, oceń storkę, zredaguj ze szkicu) — przycisk w kreatorze i panel podpowiedzi są na to przygotowane | plan iteracji 9 | zrobiona (iteracja 10) |
+| 81 | 2026-12-16 | Zakres iteracji 10 zaakceptowany według rekomendacji Z10-1…Z10-10 z `docs/plan/iteracja-10-zakres.md` (PR 30) pod nieobecność Jakuba: trzy akcje (oceń, uzupełnij kryteria, zredaguj ze szkicu), propozycje w tej samej tabeli co ze źródeł, ale zmieniające szkic; limit dzienny w aplikacji; ocenę liczy skrypt; na darmowym planie max 1 ponowienie; jeden model bez routingu. **Do potwierdzenia przez Jakuba przy przeglądzie PR** | rozmowa (sesja bez Jakuba) | zrobiona (iteracja 10), do potwierdzenia |
+| 82 | 2026-12-16 | Numer decyzji: plan nazywał decyzję ADR-24, ale ADR-24 zajął PR 31 (jakość ekstrakcji) → asystent w edytorze to ADR-25; słownik statusu ustalenia skopiowany identycznie z PR 31 | iteracja 10 | zrobiona (iteracja 10) |
+| 83 | 2026-12-16 | Pytania do biznesu dla storki (z kryterium-założenia jednym kliknięciem, Z10-9 jako „jeśli czas”) — poza zakresem iteracji 10 | iteracja 10 | nowa (backlog) |
+| 84 | 2026-12-16 | Poprawka storki po zmianie reguły („Do aktualizacji”: propozycja zmiany kryteriów albo „bez wpływu”) | iteracja 10 | nowa (backlog) |
+| 85 | 2026-12-16 | Podział storki, scenariusze testowe z kryteriów, reguły jakości zespołu, storka z odpowiedzi na pytanie w wersji AI, jedno zapytanie „oceń i uzupełnij” | iteracja 10 | nowa (backlog, „Później”) |
+| 86 | 2026-12-16 | Ręczny test na prawdziwym Gemini (po jednej akcji każdego rodzaju) i sprawdzenie faktycznego dziennego limitu klucza w AI Studio; do czasu testu limit w aplikacji jest przybliżeniem | iteracja 10 | nowa |
 
 ## Iteracja 9 — jak sprawdzić
 
@@ -116,6 +123,20 @@ Zrzuty ekranu: `docs/zrzuty/iteracja-9/` (`01-kreator-podpowiedzi`, `02-kreator-
 6. Jako lider (`lider@bank.example.com`): „Szablony storek” (ekran Zespół lub panel podpowiedzi) → lista z liczbą użyć; nowy szablon, zmiana, wycofanie i przywrócenie; w kreatorze „Zapisz jako szablon”. Analityk widzi szablony, ale ich nie zmienia.
 7. Zespół: ekran na pełną szerokość w dwóch kolumnach; zawężenie okna poniżej 1200 px daje jedną kolumnę.
 8. Poza zakresem (backlog): pomoc AI w edytorze (iteracja 10).
+
+## Iteracja 10 — jak sprawdzić
+
+Zrzuty ekranu: `docs/zrzuty/iteracja-10/` (`01-ocena-storki`, `02-propozycje-kryteriow`, `03-decyzje-w-szkicu`, `04-jak-widzi-model`, `05-storka-ze-szkicu`, `06-limit-dzienny`). Scenariusz e2e: `frontend/e2e/iteracja-10.spec.ts`, testy backendu: `backend/tests/test_iteration10.py`. Wersja nie jest jeszcze podbita. Domyślnie AI działa w trybie symulacji (bez klucza i bez zużycia limitu); ten sam przebieg działa na Gemini. Decyzje Z10-1…Z10-10 są przyjęte według rekomendacji i czekają na potwierdzenie (uwaga 81).
+
+1. Jako analityk (`analityk.a@bank.example.com`) otwórz A-01 → „Edytuj”. Po prawej panel „Pomoc AI” z licznikiem „AI dziś: x zapytań”.
+2. „Oceń storkę (AI)” → 62/100 (jak w `examples/kredyt-gotowkowy/wyniki/02-jakosc-ba-story-quality.md`); uwagi Q02 i Q05 z oznaczeniem „skrypt”, Q09 „AI”; podana jest też ocena samego skryptu. Kliknij ponownie → „treść się nie zmieniła, bez nowego zapytania”, licznik bez zmian; „Uruchom ponownie” wysyła nowe zapytanie.
+3. „Uzupełnij kryteria” → 3 propozycje „było → jest”, przy każdej status ustalenia (potwierdzone z R-01 / założenie / otwarte) i osobno pewność. Przyjmij dwie (jedną możesz poprawić), jedną odrzuć z powodem → szkic w kryteriach się zmienia, baza jeszcze nie.
+4. „Zapisz” → nowa wersja; w historii „zmiana z pomocą AI (2 z 3 propozycji przyjęte)”.
+5. „Dodaj user story” → wybierz szablon „Formularz / ekran” → w panelu „Zredaguj ze szkicu” i wklej notatkę w punktach (z adresem e-mail) → „Jak widzi model” pokazuje zamaskowane wejście (`[EMAIL-1]`) bez zapytania → „Zredaguj storkę” → „Przyjmij wszystkie”: tytuł, treść z polami `{do uzupełnienia}` tam, gdzie notatka milczy, kryteria ze szkicu i lista „Czego szkic nie mówi”.
+6. Pusta storka → akcje AI odmawiają od razu (bramka skryptowa, bez zapytania). Ocena storki bez kryteriów daje wynik skryptu bez modelu.
+7. Limit: uruchom aplikację z `AWB_AI_DAILY_REQUEST_LIMIT=2` — po wyczerpaniu przyciski są wyłączone z komunikatem „Limit darmowego AI na dziś wyczerpany, wróci o 09:00”, a API odpowiada 429 po polsku. Licznik: `GET /api/v1/ai/usage/today`.
+8. Propozycji z edytora nie ma w skrzynce „Propozycje” (są poza nią, `draft_change`).
+9. Poza zakresem (backlog 83–85): pytania do biznesu dla storki, poprawka po zmianie reguły, podział storki, scenariusze testowe.
 
 ## Iteracja 1 — jak sprawdzić
 

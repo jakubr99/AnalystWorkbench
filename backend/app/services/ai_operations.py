@@ -379,5 +379,6 @@ def fail_stale(session: Session) -> int:
         .with_for_update(skip_locked=True)
     ).all()
     for op in stale:
-        _fail(session, op, "Operacja została przerwana (np. restart aplikacji) — uruchom ekstrakcję ponownie.")
+        again = "uruchom akcję asystenta ponownie" if op.kind in STORY_AI_KINDS else "uruchom ekstrakcję ponownie"
+        _fail(session, op, f"Operacja została przerwana (np. restart aplikacji) — {again}.")
     return len(stale)

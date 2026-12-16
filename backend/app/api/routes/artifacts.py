@@ -198,7 +198,7 @@ def update_artifact_endpoint(artifact_id: uuid.UUID, body: ArtifactUpdate, sessi
     operation_id = None
     if ai_ids:
         # Wersja z pomocą AI (ADR-25): opis zmiany z liczbą przyjętych propozycji i odnośnik do operacji.
-        note, operation_id = story_ai.assisted_note(session, artifact.project_id, ai_ids)
+        note, operation_id = story_ai.assisted_note(session, artifact.project_id, ai_ids, artifact.id)
         changes["change_note"] = f"{changes['change_note']} — {note}" if changes.get("change_note") else note
     result = svc.update_artifact(session, artifact, changes, actor=user)
     if operation_id and result.new_version:

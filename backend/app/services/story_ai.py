@@ -10,6 +10,7 @@ zmienia **szkic w przeglądarce**, nie bazę. Nowa wersja storki powstaje dopier
 """
 
 import hashlib
+import json
 import logging
 import re
 import uuid
@@ -163,7 +164,11 @@ def usage_today(session: Session) -> dict[str, Any]:
     active = session.scalar(
         select(func.count())
         .select_from(AiOperation)
-        .where(AiOperation.status.in_(ACTIVE), AiOperation.provider != SCRIPT_PROVIDER)
+        .where(
+            AiOperation.status.in_(ACTIVE),
+            AiOperation.provider != SCRIPT_PROVIDER,
+            AiOperation.created_at >= start,
+        )
     )
     used = int(done or 0) + int(active or 0)
     limit = settings.ai_daily_request_limit
@@ -361,7 +366,10 @@ def prepare(
         max_tokens=MAX_OUTPUT_TOKENS,
         meta=meta,
     )
-    digest = hashlib.sha256(f"{kind.value}\n{skill.version}\n{user}".encode()).hexdigest()
+    # Odcisk z wejścia przed maskowaniem: szkice różniące się tylko danymi osobowymi dają ten sam tekst zamaskowany
+    # (znaczniki numerowane po kolei), a nie mogą dzielić wyniku — odmaskowany wynik zawierałby cudze dane.
+    raw = json.dumps(draft.as_input(), ensure_ascii=False, sort_keys=True)
+    digest = hashlib.sha256(f"{kind.value}\n{skill.version}\n{user}\n{raw}".encode()).hexdigest()
     return Prepared(kind, request, masker, ctx, script, digest, gherkin, sections)
 
 
@@ -414,7 +422,17 @@ def request_action(
     if running is not None:
         return running, False
     if not force:
-        cached = session.scalars(same.where(AiOperation.status == AiOperationStatus.succeeded)).first()
+        # Pamięć tylko dla własnych wyników bez decyzji: rozstrzygniętych propozycji nie da się przyjąć ponownie.
+        decided = select(Proposal.id).where(
+            Proposal.operation_id == AiOperation.id, Proposal.status != ProposalStatus.pending
+        )
+        cached = session.scalars(
+            same.where(
+                AiOperation.status == AiOperationStatus.succeeded,
+                AiOperation.requested_by == actor.id,
+                ~decided.exists(),
+            )
+        ).first()
         if cached is not None:
             return cached, True
 
@@ -885,11 +903,20 @@ def decide(
 ACCEPTED = (ProposalStatus.accepted, ProposalStatus.edited)
 
 
-def assisted_note(session: Session, project_id: uuid.UUID, proposal_ids: list[uuid.UUID]) -> tuple[str, uuid.UUID]:
-    """Opis wersji zapisanej z pomocą AI: „zmiana z pomocą AI (2 z 3 propozycji przyjęte)” i ostatnia operacja."""
+def assisted_note(
+    session: Session, project_id: uuid.UUID, proposal_ids: list[uuid.UUID], artifact_id: uuid.UUID | None = None
+) -> tuple[str, uuid.UUID]:
+    """Opis wersji zapisanej z pomocą AI: „zmiana z pomocą AI (2 z 3 propozycji przyjęte)” i ostatnia operacja.
+
+    Propozycje muszą dotyczyć tej storki (nowa storka — propozycje bez celu) i nie mogą być już użyte w innej."""
     props = session.scalars(select(Proposal).where(Proposal.id.in_(proposal_ids))).all()
     if len(props) != len(set(proposal_ids)) or any(
-        p.project_id != project_id or p.kind != ProposalKind.draft_change or p.status not in ACCEPTED for p in props
+        p.project_id != project_id
+        or p.kind != ProposalKind.draft_change
+        or p.status not in ACCEPTED
+        or p.target_artifact_id != artifact_id
+        or (p.result_artifact_id is not None and p.result_artifact_id != artifact_id)
+        for p in props
     ):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,

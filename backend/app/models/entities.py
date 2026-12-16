@@ -250,7 +250,7 @@ class ArtifactVersion(Base):
     )
     # Wersja zapisana w edytorze z przyjętymi propozycjami asystenta AI (ADR-25) — ostatnia użyta operacja.
     ai_operation_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("ai_operations.id", ondelete="SET NULL", use_alter=True)
+        ForeignKey("ai_operations.id", ondelete="SET NULL", use_alter=True), index=True
     )
 
 

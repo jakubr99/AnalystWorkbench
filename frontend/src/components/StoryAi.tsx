@@ -61,7 +61,7 @@ const plain = (html: string | null) => (html ?? "").replace(/<\/(p|h[1-6]|li)>/g
 export function StoryAiPanel(props: {
   projectId: string;
   draft: Schemas["StoryCheckIn"];
-  apply: (p: Proposal, text?: string) => boolean;
+  apply: (p: Proposal, text?: string, dryRun?: boolean) => boolean;
   onAskQuestion?: (text: string) => Promise<void>;
 }) {
   const usage = useAiUsage();
@@ -189,7 +189,7 @@ function AiResult(props: {
   id: string;
   action: StoryAiAction;
   cached: boolean;
-  apply: (p: Proposal, text?: string) => boolean;
+  apply: (p: Proposal, text?: string, dryRun?: boolean) => boolean;
   onAskQuestion?: (text: string) => Promise<void>;
   onRerun: () => void;
   blocked: boolean;
@@ -205,11 +205,19 @@ function AiResult(props: {
 
   const accept = async (p: Proposal, text?: string) => {
     setError(null);
-    if (!props.apply(p, text)) {
+    // Najpierw sprawdzenie, potem decyzja na serwerze, na końcu zmiana szkicu — nieudana decyzja nie zostawia w szkicu
+    // propozycji, której serwer nie uzna przy zapisie.
+    if (!props.apply(p, text, true)) {
       setError("Treść storki zmieniła się od czasu propozycji — nie da się jej przyjąć automatycznie. Wprowadź zmianę ręcznie albo odrzuć.");
       return;
     }
-    await decide.mutateAsync({ id: p.id, decision: text !== undefined ? "edited" : "accepted", text: text ?? null, reason: null });
+    try {
+      await decide.mutateAsync({ id: p.id, decision: text !== undefined ? "edited" : "accepted", text: text ?? null, reason: null });
+    } catch (e) {
+      setError((e as Error).message);
+      return;
+    }
+    props.apply(p, text);
   };
   const acceptAll = async () => {
     for (const p of pending) await accept(p);

@@ -1,5 +1,6 @@
 """Iteracja 10: asystent AI w edytorze storki — ocena, kryteria, szkic, pamięć wyników, dzienny limit (ADR-25)."""
 
+import uuid
 from datetime import UTC, datetime
 
 import httpx
@@ -197,7 +198,11 @@ def test_criteria_accept_reject_and_save_version_with_ai_provenance(demo):  # no
     # Skrzynka nie przyjmie propozycji z edytora.
     analyst.post(f"/proposals/{c}/reject", 422, json={"reason": "x"})
 
-    criteria = [*a01["attributes"]["acceptance_criteria"], props[0]["payload"]["after"], "Kwota 50 000 zł jest przyjmowana."]
+    criteria = [
+        *a01["attributes"]["acceptance_criteria"],
+        props[0]["payload"]["after"],
+        "Kwota 50 000 zł jest przyjmowana.",
+    ]
     saved = analyst.patch(
         f"/artifacts/{a01['id']}",
         200,
@@ -242,11 +247,27 @@ def test_draft_from_sketch_fills_template_and_leaves_gaps(demo):  # noqa: F811
     assert out["operation"]["result_summary"]["missing"]
 
 
-def test_viewer_cannot_run_assistant(demo, as_user):  # noqa: F811
-    _, project, _, keys = demo
-    viewer = as_user("czytelnik@bank.example.com")
-    resp = viewer.post(f"/projects/{project['id']}/story-assist/quality", json={"title": "x y z a b c"})
-    assert resp.status_code in (403, 404)
+def test_non_member_gets_404_and_foreign_step_is_rejected(demo, as_user):  # noqa: F811
+    analyst, project, _, keys = demo
+    outsider = as_user("obcy@bank.example.com")
+    resp = outsider.post(f"/projects/{project['id']}/story-assist/quality", json={"title": "x y z a b c"})
+    assert resp.status_code == 404
+    a01 = analyst.get(f"/artifacts/{keys['A-01']['id']}", 200).json()
+    bad = run_action(analyst, project, "quality", draft_of(a01, step_id=str(uuid.uuid4())), 422)
+    assert "Krok procesu" in bad["detail"]
+
+
+def test_cache_differs_by_personal_data_and_skips_decided(demo):  # noqa: F811
+    analyst, project, _, keys = demo
+    a01 = analyst.get(f"/artifacts/{keys['A-01']['id']}", 200).json()
+    one = finish(analyst, run_action(analyst, project, "criteria", draft_of(a01, title="Wniosek Jan Kowalski"), 202))
+    other = run_action(analyst, project, "criteria", draft_of(a01, title="Wniosek Anna Nowak"), 202)
+    assert other["operation"]["id"] != one["operation"]["id"]
+    run_queue()
+    pid = one["proposals"][0]["id"]
+    analyst.post(f"/proposals/{pid}/draft-decision", 200, json={"decision": "accepted"})
+    again = run_action(analyst, project, "criteria", draft_of(a01, title="Wniosek Jan Kowalski"), 202)
+    assert again["cached"] is False
 
 
 def test_failed_model_counts_requests_and_reports_polish_error(demo, monkeypatch):  # noqa: F811

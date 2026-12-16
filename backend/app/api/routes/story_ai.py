@@ -8,7 +8,7 @@ from sqlalchemy import select
 from app.api.deps import SessionDep, UserDep, load_artifact, load_project, require_role
 from app.api.routes.proposals import load_proposal, proposals_out
 from app.api.routes.sources import operation_out
-from app.models import AiOperation, ArtifactType, Project, Proposal, Role, StoryTemplate
+from app.models import AiOperation, ArtifactType, Process, ProcessStep, Project, Proposal, Role, StoryTemplate
 from app.schemas import (
     AiUsageTodayOut,
     DraftDecisionIn,
@@ -29,6 +29,11 @@ def _draft(session, project: Project, body: StoryAssistIn) -> story_ai.Draft:
         template = session.get(StoryTemplate, body.template_id)
         if template is None or template.workspace_id != project.workspace_id:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Szablon nie należy do tej przestrzeni.")
+    if body.step_id:
+        step = session.get(ProcessStep, body.step_id)
+        process = session.get(Process, step.process_id) if step else None
+        if process is None or process.project_id != project.id:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Krok procesu nie należy do tego projektu.")
     return story_ai.Draft(
         title=body.title,
         body=body.body,

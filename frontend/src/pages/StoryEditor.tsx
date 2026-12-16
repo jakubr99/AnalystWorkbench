@@ -297,7 +297,7 @@ function StoryForm(props: {
   const check = useStoryCheck(projectId, checkInput);
 
   // Przyjęcie propozycji asystenta AI zmienia tylko szkic; wersja powstaje przy „Zapisz” (ADR-25).
-  const applyProposal = (p: Proposal, text?: string): boolean => {
+  const applyProposal = (p: Proposal, text?: string, dryRun = false): boolean => {
     const c = p.payload as unknown as DraftChange;
     const value = text ?? c.after;
     const cur = latest.current;
@@ -318,6 +318,7 @@ function StoryForm(props: {
       if (!c.before || !cur.body.includes(c.before)) return false;
       next.body = cur.body.replace(c.before, value);
     }
+    if (dryRun) return true;
     latest.current = next;
     setFields(next);
     if (c.field === "body") setEditorKey((k) => k + 1);

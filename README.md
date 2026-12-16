@@ -20,6 +20,9 @@ analyst-workbench/
 │   │   └── references/               ← pakiety wiedzy: ogólny, bankowość
 │   ├── ba-story-quality/             ← ocena jakości user stories
 │   │   └── SKILL.md
+│   ├── ba-story-assist/              ← kryteria akceptacji i redakcja storki ze szkicu (używany w aplikacji)
+│   │   ├── SKILL.md
+│   │   └── schema.json
 │   ├── ba-consistency-check/         ← spójność między analitykami
 │   │   └── SKILL.md
 │   └── ba-transcript-extract/        ← propozycje storek, reguł i pytań z transkryptu (używany w aplikacji)

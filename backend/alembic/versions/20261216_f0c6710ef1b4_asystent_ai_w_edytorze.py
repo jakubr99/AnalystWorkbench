@@ -37,6 +37,9 @@ def upgrade() -> None:
         ondelete="SET NULL",
     )
     op.add_column("artifact_versions", sa.Column("ai_operation_id", sa.UUID(), nullable=True))
+    op.create_index(
+        op.f("ix_artifact_versions_ai_operation_id"), "artifact_versions", ["ai_operation_id"], unique=False
+    )
     op.create_foreign_key(
         op.f("fk_artifact_versions_ai_operation_id_ai_operations"),
         "artifact_versions",
@@ -68,6 +71,7 @@ def downgrade() -> None:
     op.drop_constraint(
         op.f("fk_artifact_versions_ai_operation_id_ai_operations"), "artifact_versions", type_="foreignkey"
     )
+    op.drop_index(op.f("ix_artifact_versions_ai_operation_id"), table_name="artifact_versions")
     op.drop_column("artifact_versions", "ai_operation_id")
     op.drop_constraint(op.f("fk_ai_operations_artifact_id_artifacts"), "ai_operations", type_="foreignkey")
     op.drop_index(op.f("ix_ai_operations_input_hash"), table_name="ai_operations")
