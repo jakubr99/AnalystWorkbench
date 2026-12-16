@@ -91,6 +91,8 @@
 
 ### Iteracja 11 — Wymienny dostawca AI i pomiar zużycia
 
+> Zaktualizowany zakres (2026-12-16, po adapterze zgodnym z OpenAI i iteracji 10): [`iteracja-11-zakres.md`](iteracja-11-zakres.md).
+
 - **Cel:** pokazać, że dostawcę modelu wybiera się konfiguracją (wymaganie banku: endpoint w UE albo model on-prem), i dać liderowi wgląd w koszt AI (M9, uwaga 36).
 - **Zakres:**
   - ~~drugi adapter zgodny z OpenAI~~ — **zrobiony wcześniej, między iteracjami 8 i 9** (2026-12-15, na prośbę Jakuba; Z-6): Gemini, Groq, OpenRouter, Azure OpenAI, vLLM/Ollama; do zrobienia tu zostaje opis Bedrock/Vertex jako kolejnych adapterów tego samego interfejsu;
