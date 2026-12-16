@@ -235,6 +235,33 @@ export const PROPOSAL_STATUS_TONE: Record<Schemas["ProposalStatus"], string> = {
   superseded: "warn",
 };
 
+/** Status ustalenia w rozmowie (ADR-24) — osobno od pewności odczytu. Zgodne z FINDING_STATUS_LABEL_PL w backend/app/models/enums.py. */
+export type FindingStatus = "confirmed" | "proposed" | "assumption" | "open" | "rejected";
+
+export const FINDING_STATUS_LABEL: Record<FindingStatus, string> = {
+  confirmed: "potwierdzone",
+  proposed: "propozycja",
+  assumption: "założenie",
+  open: "otwarte",
+  rejected: "odrzucone",
+};
+
+export const FINDING_STATUS_TONE: Record<FindingStatus, string> = {
+  confirmed: "ok",
+  proposed: "warn",
+  assumption: "warn",
+  open: "brand",
+  rejected: "",
+};
+
+export const FINDING_STATUS_HINT: Record<FindingStatus, string> = {
+  confirmed: "Ustalenie wypowiedziane wprost i potwierdzone w rozmowie",
+  proposed: "Ktoś to zaproponował, ale nikt nie zatwierdził — potwierdź przed akceptacją",
+  assumption: "Założenie przyjęte roboczo — wymaga formalnego potwierdzenia",
+  open: "Sprawa zostawiona do ustalenia",
+  rejected: "Pomysł odrzucony albo zastąpiony innym ustaleniem",
+};
+
 /** Powody odrzucenia podpowiadane w skrzynce (zgodne z PROPOSAL_REJECT_REASONS w backend/app/models/enums.py). */
 export const REJECT_REASONS = ["poza zakresem", "duplikat", "błędna interpretacja", "już zadane"];
 
