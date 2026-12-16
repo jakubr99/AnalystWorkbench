@@ -23,6 +23,7 @@ from app.api.routes import (
     projects,
     proposals,
     sources,
+    story_ai,
     story_templates,
     teams,
     workflow,
@@ -144,6 +145,7 @@ def create_app() -> FastAPI:
         proposals,
         ai,
         story_templates,
+        story_ai,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
 

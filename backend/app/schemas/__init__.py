@@ -238,6 +238,9 @@ class ArtifactCreate(BaseModel):
     external_id: str | None = Field(default=None, max_length=200)
     change_note: str | None = Field(default=None, max_length=500)
     category: str | None = Field(default=None, max_length=80)
+    ai_proposal_ids: list[uuid.UUID] | None = Field(
+        default=None, max_length=100, description="Przyjęte w edytorze propozycje asystenta AI (pochodzenie, ADR-25)"
+    )
     link_story_ids: list[uuid.UUID] = Field(
         default=[], max_length=50, description="Storki, które mają od razu korzystać z nowego elementu biblioteki"
     )
@@ -258,6 +261,9 @@ class ArtifactUpdate(BaseModel):
     owner_id: uuid.UUID | None = None
     category: str | None = Field(default=None, max_length=80)
     change_note: str | None = Field(default=None, max_length=500)
+    ai_proposal_ids: list[uuid.UUID] | None = Field(
+        default=None, max_length=100, description="Przyjęte w edytorze propozycje asystenta AI (pochodzenie, ADR-25)"
+    )
 
 
 class ArtifactSummary(ORM):
@@ -299,6 +305,7 @@ class VersionOut(ORM):
     change_note: str | None
     created_by: uuid.UUID | None
     created_at: datetime
+    ai_operation_id: uuid.UUID | None = None  # wersja zapisana z pomocą asystenta AI (ADR-25)
 
 
 class NoteCreate(BaseModel):
@@ -739,6 +746,8 @@ class AiOperationOut(ORM):
     kind: AiOperationKind
     status: AiOperationStatus
     source_id: uuid.UUID | None
+    artifact_id: uuid.UUID | None = None
+    requests: int = 0
     skill: str
     skill_version: str | None
     provider: str | None
@@ -985,3 +994,49 @@ class StoryCheckOut(BaseModel):
 
 SourceOut.model_rebuild()
 SourceDetailOut.model_rebuild()
+
+
+# ---------------------------------------------------------------- asystent AI w edytorze storki (iteracja 10, ADR-25)
+
+StoryAiAction = Literal["quality", "criteria", "draft"]
+
+
+class StoryAssistIn(StoryCheckIn):
+    """Szkic z edytora (także niezapisany) i — dla „Zredaguj ze szkicu” — wklejona notatka."""
+
+    sketch: str | None = Field(default=None, max_length=20000)
+    extra_people: list[Annotated[str, StringConstraints(max_length=120)]] = Field(
+        default=[], max_length=50, description="Osoby do maskowania dopisane przez analityka"
+    )
+    force: bool = Field(default=False, description="Uruchom ponownie mimo wyniku w pamięci (zużywa zapytanie)")
+
+
+class StoryAssistOut(BaseModel):
+    operation: AiOperationOut
+    action: StoryAiAction
+    cached: bool = False  # wynik z pamięci — treść się nie zmieniła, bez zapytania do modelu
+    proposals: list[ProposalOut] = []
+
+
+class StoryAssistPreviewOut(BaseModel):
+    skill: str
+    user_message: str
+    replacements: dict[str, int]
+    estimated_input_tokens: int
+
+
+class DraftDecisionIn(BaseModel):
+    decision: Literal["accepted", "edited", "rejected"]
+    text: str | None = Field(default=None, max_length=5000, description="Poprawiona treść przy „popraw”")
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class AiUsageTodayOut(BaseModel):
+    used: int
+    limit: int | None
+    remaining: int | None
+    blocked: bool
+    resets_at: datetime
+    resets_at_label: str
+    provider: str
+    free_plan: bool

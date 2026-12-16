@@ -1009,3 +1009,80 @@ export const useStoryCheck = (projectId: string | undefined, draft: Schemas["Sto
     queryFn: () =>
       unwrap(api.POST("/api/v1/projects/{project_id}/story-check", { params: { path: { project_id: projectId! } }, body: draft! })),
   });
+
+// ---------------------------------------------------------------- asystent AI w edytorze storki (iteracja 10, ADR-25)
+
+export type StoryAiAction = "quality" | "criteria" | "draft";
+export type StoryAssist = Schemas["StoryAssistOut"];
+
+/** Zapytania do dostawcy AI dziś i dzienny limit (licznik nad przyciskami AI). */
+export const useAiUsage = () =>
+  useQuery({
+    queryKey: ["ai-usage-today"],
+    queryFn: () => unwrap(api.GET("/api/v1/ai/usage/today")),
+    refetchInterval: 60_000,
+  });
+
+/** Akcja asystenta: wynik z pamięci od razu albo operacja w kolejce (status 202). */
+export function useStoryAssist(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ action, body }: { action: StoryAiAction; body: Schemas["StoryAssistIn"] }) =>
+      unwrap(
+        api.POST("/api/v1/projects/{project_id}/story-assist/{action}", {
+          params: { path: { project_id: projectId, action } },
+          body,
+        }),
+      ),
+    onSuccess: (data) => {
+      qc.setQueryData(["story-assist", data.operation.id], data);
+      void qc.invalidateQueries({ queryKey: ["ai-usage-today"] });
+    },
+  });
+}
+
+/** Wynik akcji — odpytywany co sekundę, dopóki operacja jest w kolejce albo w toku. */
+export const useStoryAssistResult = (operationId: string | undefined) => {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: ["story-assist", operationId],
+    enabled: on(operationId),
+    queryFn: async () => {
+      const data = await unwrap(api.GET("/api/v1/story-assist/{operation_id}", { params: { path: { operation_id: operationId! } } }));
+      if (data.operation.status === "succeeded" || data.operation.status === "failed")
+        void qc.invalidateQueries({ queryKey: ["ai-usage-today"] });
+      return data;
+    },
+    refetchInterval: (q) => {
+      const s = q.state.data?.operation.status;
+      return s === "queued" || s === "running" ? 1000 : false;
+    },
+  });
+};
+
+/** „Jak widzi model” — zamaskowane wejście bez zapytania. */
+export function useStoryAssistPreview(projectId: string) {
+  return useMutation({
+    mutationFn: ({ action, body }: { action: StoryAiAction; body: Schemas["StoryAssistIn"] }) =>
+      unwrap(
+        api.POST("/api/v1/projects/{project_id}/story-assist/{action}/preview", {
+          params: { path: { project_id: projectId, action } },
+          body,
+        }),
+      ),
+  });
+}
+
+/** Decyzja o propozycji w edytorze: przyjęcie zmienia szkic, w bazie zostaje tylko decyzja. */
+export function useDraftDecision() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: Schemas["DraftDecisionIn"] & { id: string }) =>
+      unwrap(api.POST("/api/v1/proposals/{proposal_id}/draft-decision", { params: { path: { proposal_id: id } }, body })),
+    onSuccess: (p) => {
+      qc.setQueriesData<StoryAssist>({ queryKey: ["story-assist", p.operation_id] }, (old) =>
+        old ? { ...old, proposals: old.proposals.map((x) => (x.id === p.id ? p : x)) } : old,
+      );
+    },
+  });
+}

@@ -8709,6 +8709,429 @@
           }
         }
       }
+    },
+    "/api/v1/projects/{project_id}/story-assist/{action}": {
+      "post": {
+        "tags": [
+          "Asystent AI storki"
+        ],
+        "summary": "Akcja asystenta AI na szkicu storki: oceń, uzupełnij kryteria, zredaguj ze szkicu",
+        "operationId": "run_action_api_v1_projects__project_id__story_assist__action__post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "quality",
+                "criteria",
+                "draft"
+              ],
+              "type": "string",
+              "title": "Action"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryAssistIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryAssistOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/story-assist/{action}/preview": {
+      "post": {
+        "tags": [
+          "Asystent AI storki"
+        ],
+        "summary": "Jak widzi model: zamaskowane wejście akcji, bez zapytania",
+        "operationId": "preview_action_api_v1_projects__project_id__story_assist__action__preview_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "quality",
+                "criteria",
+                "draft"
+              ],
+              "type": "string",
+              "title": "Action"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoryAssistIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryAssistPreviewOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/story-assist/{operation_id}": {
+      "get": {
+        "tags": [
+          "Asystent AI storki"
+        ],
+        "summary": "Wynik akcji asystenta AI",
+        "operationId": "get_result_api_v1_story_assist__operation_id__get",
+        "parameters": [
+          {
+            "name": "operation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Operation Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoryAssistOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/proposals/{proposal_id}/draft-decision": {
+      "post": {
+        "tags": [
+          "Asystent AI storki"
+        ],
+        "summary": "Decyzja o propozycji asystenta w edytorze (zmienia szkic, nie bazę)",
+        "operationId": "draft_decision_api_v1_proposals__proposal_id__draft_decision_post",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Proposal Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftDecisionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai/usage/today": {
+      "get": {
+        "tags": [
+          "Asystent AI storki"
+        ],
+        "summary": "Zapytania do AI dziś i dzienny limit",
+        "operationId": "usage_today_api_v1_ai_usage_today_get",
+        "parameters": [
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiUsageTodayOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8838,7 +9261,10 @@
       "AiOperationKind": {
         "type": "string",
         "enum": [
-          "extract_from_source"
+          "extract_from_source",
+          "story_quality",
+          "story_criteria",
+          "story_draft"
         ],
         "title": "AiOperationKind"
       },
@@ -8871,6 +9297,23 @@
               }
             ],
             "title": "Source Id"
+          },
+          "artifact_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifact Id"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests",
+            "default": 0
           },
           "skill": {
             "type": "string",
@@ -9125,6 +9568,69 @@
         ],
         "title": "AiStatusOut"
       },
+      "AiUsageTodayOut": {
+        "properties": {
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked"
+          },
+          "resets_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Resets At"
+          },
+          "resets_at_label": {
+            "type": "string",
+            "title": "Resets At Label"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "free_plan": {
+            "type": "boolean",
+            "title": "Free Plan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "used",
+          "limit",
+          "remaining",
+          "blocked",
+          "resets_at",
+          "resets_at_label",
+          "provider",
+          "free_plan"
+        ],
+        "title": "AiUsageTodayOut"
+      },
       "ArtifactCreate": {
         "properties": {
           "type": {
@@ -9241,6 +9747,23 @@
               }
             ],
             "title": "Category"
+          },
+          "ai_proposal_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Proposal Ids",
+            "description": "Przyjęte w edytorze propozycje asystenta AI (pochodzenie, ADR-25)"
           },
           "link_story_ids": {
             "items": {
@@ -9590,6 +10113,23 @@
               }
             ],
             "title": "Change Note"
+          },
+          "ai_proposal_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Proposal Ids",
+            "description": "Przyjęte w edytorze propozycje asystenta AI (pochodzenie, ADR-25)"
           }
         },
         "additionalProperties": false,
@@ -9903,6 +10443,49 @@
         ],
         "title": "DevUserOut",
         "description": "Użytkownik w przełączniku trybu dev; `has_access` = należy do zespołu z aktywną przestrzenią lub jest adminem."
+      },
+      "DraftDecisionIn": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "edited",
+              "rejected"
+            ],
+            "title": "Decision"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "Poprawiona treść przy „popraw”"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "DraftDecisionIn"
       },
       "ExampleLoadIn": {
         "properties": {
@@ -11764,7 +12347,8 @@
         "enum": [
           "new_artifact",
           "update_artifact",
-          "new_question"
+          "new_question",
+          "draft_change"
         ],
         "title": "ProposalKind"
       },
@@ -13630,6 +14214,172 @@
         "type": "object",
         "title": "StepUpdate"
       },
+      "StoryAssistIn": {
+        "properties": {
+          "artifact_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifact Id"
+          },
+          "template_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Template Id"
+          },
+          "step_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Title",
+            "default": ""
+          },
+          "body": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "acceptance_criteria": {
+            "items": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Acceptance Criteria",
+            "default": []
+          },
+          "sketch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sketch"
+          },
+          "extra_people": {
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Extra People",
+            "description": "Osoby do maskowania dopisane przez analityka",
+            "default": []
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "description": "Uruchom ponownie mimo wyniku w pamięci (zużywa zapytanie)",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "StoryAssistIn",
+        "description": "Szkic z edytora (także niezapisany) i — dla „Zredaguj ze szkicu” — wklejona notatka."
+      },
+      "StoryAssistOut": {
+        "properties": {
+          "operation": {
+            "$ref": "#/components/schemas/AiOperationOut"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "quality",
+              "criteria",
+              "draft"
+            ],
+            "title": "Action"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "default": false
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalOut"
+            },
+            "type": "array",
+            "title": "Proposals",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation",
+          "action"
+        ],
+        "title": "StoryAssistOut"
+      },
+      "StoryAssistPreviewOut": {
+        "properties": {
+          "skill": {
+            "type": "string",
+            "title": "Skill"
+          },
+          "user_message": {
+            "type": "string",
+            "title": "User Message"
+          },
+          "replacements": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Replacements"
+          },
+          "estimated_input_tokens": {
+            "type": "integer",
+            "title": "Estimated Input Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "skill",
+          "user_message",
+          "replacements",
+          "estimated_input_tokens"
+        ],
+        "title": "StoryAssistPreviewOut"
+      },
       "StoryCheckIn": {
         "properties": {
           "artifact_id": {
@@ -14511,6 +15261,18 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "ai_operation_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Operation Id"
           }
         },
         "type": "object",

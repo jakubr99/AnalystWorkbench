@@ -204,6 +204,9 @@ export const SOURCE_KIND_LABEL: Record<Schemas["SourceKind"], string> = {
 
 export const AI_OPERATION_KIND_LABEL: Record<Schemas["AiOperationKind"], string> = {
   extract_from_source: "ekstrakcja ze źródła",
+  story_quality: "ocena storki",
+  story_criteria: "uzupełnienie kryteriów akceptacji",
+  story_draft: "storka ze szkicu",
 };
 
 export const AI_OPERATION_STATUS_LABEL: Record<Schemas["AiOperationStatus"], string> = {
@@ -217,6 +220,7 @@ export const PROPOSAL_KIND_LABEL: Record<Schemas["ProposalKind"], string> = {
   new_artifact: "nowy element",
   update_artifact: "możliwa aktualizacja",
   new_question: "pytanie do biznesu",
+  draft_change: "zmiana w szkicu storki",
 };
 
 export const PROPOSAL_STATUS_LABEL: Record<Schemas["ProposalStatus"], string> = {
@@ -233,6 +237,33 @@ export const PROPOSAL_STATUS_TONE: Record<Schemas["ProposalStatus"], string> = {
   edited: "ok",
   rejected: "",
   superseded: "warn",
+};
+
+/** Status ustalenia w rozmowie (ADR-24) — osobno od pewności odczytu. Zgodne z FINDING_STATUS_LABEL_PL w backend/app/models/enums.py. */
+export type FindingStatus = "confirmed" | "proposed" | "assumption" | "open" | "rejected";
+
+export const FINDING_STATUS_LABEL: Record<FindingStatus, string> = {
+  confirmed: "potwierdzone",
+  proposed: "propozycja",
+  assumption: "założenie",
+  open: "otwarte",
+  rejected: "odrzucone",
+};
+
+export const FINDING_STATUS_TONE: Record<FindingStatus, string> = {
+  confirmed: "ok",
+  proposed: "warn",
+  assumption: "warn",
+  open: "brand",
+  rejected: "",
+};
+
+export const FINDING_STATUS_HINT: Record<FindingStatus, string> = {
+  confirmed: "Ustalenie wypowiedziane wprost i potwierdzone w rozmowie",
+  proposed: "Ktoś to zaproponował, ale nikt nie zatwierdził — potwierdź przed akceptacją",
+  assumption: "Założenie przyjęte roboczo — wymaga formalnego potwierdzenia",
+  open: "Sprawa zostawiona do ustalenia",
+  rejected: "Pomysł odrzucony albo zastąpiony innym ustaleniem",
 };
 
 /** Powody odrzucenia podpowiadane w skrzynce (zgodne z PROPOSAL_REJECT_REASONS w backend/app/models/enums.py). */

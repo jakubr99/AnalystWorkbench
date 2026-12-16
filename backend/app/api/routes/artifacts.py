@@ -41,7 +41,7 @@ from app.schemas import (
     VersionOut,
 )
 from app.services import artifacts as svc
-from app.services import audit
+from app.services import audit, story_ai
 
 router = APIRouter(tags=["Artefakty i relacje"])
 
@@ -92,6 +92,11 @@ def _out(
 def _create(session, user, workspace_id: uuid.UUID, project_id: uuid.UUID | None, body: ArtifactCreate):
     data = body.model_dump()
     link_story_ids = data.pop("link_story_ids")
+    ai_ids = data.pop("ai_proposal_ids") or []
+    operation_id = None
+    if ai_ids:
+        note, operation_id = story_ai.assisted_note(session, project_id, ai_ids)
+        data["change_note"] = f"{data['change_note']} — {note}" if data.get("change_note") else note
     artifact = svc.create_artifact(
         session,
         actor=user,
@@ -101,6 +106,8 @@ def _create(session, user, workspace_id: uuid.UUID, project_id: uuid.UUID | None
         **data,
     )
     svc.link_stories(session, artifact, link_story_ids, actor=user)
+    if operation_id:
+        story_ai.mark_saved(session, artifact, operation_id, ai_ids)
     return _out(session, artifact)
 
 
@@ -186,7 +193,16 @@ def get_artifact(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
 @router.patch("/artifacts/{artifact_id}", response_model=ArtifactOut, summary="Zmień artefakt (treść → nowa wersja)")
 def update_artifact_endpoint(artifact_id: uuid.UUID, body: ArtifactUpdate, session: SessionDep, user: UserDep):
     artifact = load_artifact(session, user, artifact_id, Role.analyst)
-    result = svc.update_artifact(session, artifact, body.model_dump(exclude_unset=True), actor=user)
+    changes = body.model_dump(exclude_unset=True)
+    ai_ids = changes.pop("ai_proposal_ids", None) or []
+    operation_id = None
+    if ai_ids:
+        # Wersja z pomocą AI (ADR-25): opis zmiany z liczbą przyjętych propozycji i odnośnik do operacji.
+        note, operation_id = story_ai.assisted_note(session, artifact.project_id, ai_ids)
+        changes["change_note"] = f"{changes['change_note']} — {note}" if changes.get("change_note") else note
+    result = svc.update_artifact(session, artifact, changes, actor=user)
+    if operation_id and result.new_version:
+        story_ai.mark_saved(session, artifact, operation_id, ai_ids)
     flagged = [ArtifactSummary.model_validate(a) for a in result.flagged]
     return _out(session, artifact).model_copy(update={"flagged_for_review": flagged})
 

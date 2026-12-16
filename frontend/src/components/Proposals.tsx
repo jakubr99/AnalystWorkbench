@@ -43,7 +43,7 @@ type Step = { id: string; label: string };
 const payloadOf = (p: Proposal) => p.payload as Payload;
 
 /** Kolejność zbiorczej akceptacji: najpierw nowe elementy (storki), potem aktualizacje, na końcu pytania do nich. */
-const ORDER: Record<Schemas["ProposalKind"], number> = { new_artifact: 0, update_artifact: 1, new_question: 2 };
+const ORDER: Record<Schemas["ProposalKind"], number> = { new_artifact: 0, update_artifact: 1, new_question: 2, draft_change: 3 };
 
 const PRIORITY_LABEL: Record<string, string> = { krytyczny: "krytyczny", wysoki: "wysoki", sredni: "średni", niski: "niski" };
 

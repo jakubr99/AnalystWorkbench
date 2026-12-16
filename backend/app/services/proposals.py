@@ -129,6 +129,10 @@ def _decided(proposal: Proposal, actor: User, status_: ProposalStatus, note: str
 
 
 def _require_pending(proposal: Proposal) -> None:
+    if proposal.kind == ProposalKind.draft_change:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Propozycję asystenta rozpatrujesz w edytorze storki (ADR-25)."
+        )
     if proposal.status != ProposalStatus.pending:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ta propozycja ma już decyzję — odśwież skrzynkę propozycji.")
 

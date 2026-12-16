@@ -14,6 +14,7 @@ from app.models import (
     ArtifactType,
     ArtifactVersion,
     Proposal,
+    ProposalKind,
     ProposalStatus,
     Role,
     Source,
@@ -116,7 +117,8 @@ def list_proposals(
 ):
     # Cytaty są dosłowne (po odmaskowaniu), więc propozycje widzi ta sama rola co treść źródła (Z8-6).
     project = load_project(session, user, project_id, Role.contributor)
-    q = select(Proposal).where(Proposal.project_id == project.id)
+    # Propozycje asystenta w edytorze (ADR-25) rozpatruje się w edytorze storki, nie w skrzynce.
+    q = select(Proposal).where(Proposal.project_id == project.id, Proposal.kind != ProposalKind.draft_change)
     if status_ is not None and not all_statuses:
         q = q.where(Proposal.status == status_)
     if source_id:
@@ -135,7 +137,11 @@ def count_pending(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     return session.scalar(
         select(func.count())
         .select_from(Proposal)
-        .where(Proposal.project_id == project.id, Proposal.status == ProposalStatus.pending)
+        .where(
+            Proposal.project_id == project.id,
+            Proposal.status == ProposalStatus.pending,
+            Proposal.kind != ProposalKind.draft_change,
+        )
     )
 
 

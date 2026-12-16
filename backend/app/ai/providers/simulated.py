@@ -34,6 +34,7 @@ _ADDRESSEES = (
     ("Operacje", re.compile(r"operacj|oddzia", re.IGNORECASE)),
 )
 MAX_STORIES, MAX_QUESTIONS, MAX_TERMS = 6, 5, 3
+STORY_SKILLS = ("ba-story-quality", "ba-story-assist")
 
 
 @lru_cache
@@ -136,6 +137,16 @@ class SimulatedProvider:
         return "symulacja"
 
     def complete(self, request: AiRequest) -> AiResponse:
+        self.requests_made = getattr(self, "requests_made", 0) + 1
+        if request.skill in STORY_SKILLS:
+            from app.ai.providers.simulated_story import simulate  # asystent w edytorze storki (ADR-25)
+
+            content = simulate(request.meta)
+            raw = json.dumps(content, ensure_ascii=False)
+            usage = AiUsage(
+                input_tokens=estimate_tokens(request.system + request.user), output_tokens=estimate_tokens(raw)
+            )
+            return AiResponse(content=content, raw_text=raw, usage=usage, model=MODEL_HEURISTIC, latency_ms=0)
         recorded = recording_for(request.skill, request.meta.get("content_sha256"))
         if recorded is not None:
             content, model = recorded["output"], MODEL_RECORDING
