@@ -63,18 +63,20 @@ test("A-01: ocena AI 62/100 (skrypt + model), drugie kliknięcie z pamięci, kry
   await expect(changes.nth(2)).toContainText("założenie · do potwierdzenia z biznesem");
   await shot(page, "02-propozycje-kryteriow");
 
-  const first = (await changes.nth(0).locator(".diff-after").innerText()).trim();
-  await changes.nth(0).getByRole("button", { name: "Przyjmij" }).click();
-  await expect(changes.nth(0)).toContainText("przyjęta do szkicu");
-  await expect(criteria(page)).toHaveValue(new RegExp(first.slice(0, 30).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  // Przyjęte kryteria nie mogą powtarzać warunku R-01 — inaczej zapis A-01 dodałby drugą grupę „Podobne do R-01”
+  // w kandydatach do biblioteki, na której liczy iteracja-4.spec.ts (pliki e2e dzielą jedną bazę).
+  await changes.nth(0).getByRole("button", { name: "Odrzuć" }).click();
+  await changes.nth(0).getByLabel("Powód odrzucenia").selectOption("duplikat");
+  await changes.nth(0).getByRole("button", { name: "Odrzuć propozycję" }).click();
+  await expect(changes.nth(0)).toContainText("Powód: duplikat");
   await changes.nth(1).getByRole("button", { name: "Popraw" }).click();
-  await changes.nth(1).getByLabel("Poprawiona treść").fill("Kwota dokładnie 50 000 zł jest przyjmowana bez komunikatu.");
+  await changes.nth(1).getByLabel("Poprawiona treść").fill("Wnioskodawca widzi podsumowanie wniosku przed jego wysłaniem.");
   await changes.nth(1).getByRole("button", { name: "Przyjmij poprawione" }).click();
-  await expect(criteria(page)).toHaveValue(/Kwota dokładnie 50 000 zł jest przyjmowana/);
-  await changes.nth(2).getByRole("button", { name: "Odrzuć" }).click();
-  await changes.nth(2).getByLabel("Powód odrzucenia").selectOption("założenie bez potwierdzenia");
-  await changes.nth(2).getByRole("button", { name: "Odrzuć propozycję" }).click();
-  await expect(changes.nth(2)).toContainText("Powód: założenie bez potwierdzenia");
+  await expect(criteria(page)).toHaveValue(/Wnioskodawca widzi podsumowanie wniosku przed jego wysłaniem/);
+  await changes.nth(2).getByRole("button", { name: "Przyjmij" }).click();
+  await expect(changes.nth(2)).toContainText("przyjęta do szkicu");
+  await expect(changes.nth(2).getByRole("button", { name: "Zapytaj biznes o potwierdzenie" })).toBeVisible();
+  await expect(criteria(page)).toHaveValue(/zapisanie danych się nie powiedzie/);
   await shot(page, "03-decyzje-w-szkicu");
 
   await page.getByRole("button", { name: "Zapisz" }).click();
