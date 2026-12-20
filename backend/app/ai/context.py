@@ -1,5 +1,6 @@
 """Kontekst dla modelu z grafu wymagań — skrypt (ADR-15). Storki: klucz, tytuł, krok i obecne kryteria akceptacji
-(żeby aktualizacja mogła wskazać zmienione kryterium zamiast przepisywać storkę, ADR-24); bez opisu.
+(żeby aktualizacja mogła wskazać zmienione kryterium zamiast przepisywać storkę, ADR-24); bez opisu. Biblioteka:
+klucz, typ, tytuł i skrót treści (żeby model rozpoznał istniejące wymaganie, o którym mówi rozmowa — pakiet A).
 
 Ten sam obiekt służy walidacji wyniku: kody kroków, klucze artefaktów i storek, które model może wskazać.
 """
@@ -30,6 +31,7 @@ from app.services.parsing import clock
 
 LIBRARY_TYPES = (ArtifactType.rule, ArtifactType.term, ArtifactType.nfr, ArtifactType.decision)
 FRAGMENT_ID = "F-{:03d}"
+LIBRARY_BODY_LIMIT = 200  # znaków skrótu treści elementu biblioteki w kontekście ekstrakcji
 
 
 @dataclass
@@ -94,10 +96,18 @@ def build_context(session: Session, source: Source) -> ExtractionContext:
         )
         .order_by(Artifact.type, Artifact.key)
     ).all()
-    lines.append("Biblioteka (klucz · typ · tytuł):")
+    lines.append("Biblioteka (klucz · typ · tytuł — skrót treści):")
     for a in library:
         ctx.artifacts[a.key] = a
-        lines.append(f"- {a.key} · {a.type.value} · {a.title}")
+        body = _plain(
+            session.scalar(
+                select(ArtifactVersion.body).where(
+                    ArtifactVersion.artifact_id == a.id, ArtifactVersion.version == a.current_version
+                )
+            ),
+            LIBRARY_BODY_LIMIT,
+        )
+        lines.append(f"- {a.key} · {a.type.value} · {a.title}" + (f" — {body}" if body else ""))
     questions = session.execute(
         select(Artifact.key, StoryQuestion.number, StoryQuestion.text)
         .join(Artifact, Artifact.id == StoryQuestion.artifact_id)

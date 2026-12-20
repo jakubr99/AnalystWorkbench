@@ -1,0 +1,269 @@
+{
+  "$comment": "Wynik Gemini odtworzony ze zrzutów ekranu Jakuba (2026-12-20) — tylko widoczne propozycje; przebieg ustaleń nie był widoczny, więc jest pusty. Służy do sprawdzenia, czy ocena wykrywa uwagi z analizy eksperckiej.",
+  "decision_log": [],
+  "proposals": [
+    {
+      "ref": "N-01",
+      "kind": "update_artifact",
+      "artifact_type": "story",
+      "target_key": "B-01",
+      "story_ref": null,
+      "step": "S3",
+      "status": "confirmed",
+      "title": "Weryfikacja danych klienta",
+      "body": null,
+      "acceptance_criteria": [
+        {
+          "text": "Uprawniony pracownik może wskazać źródłowy wniosek klienta w celu prezentacji wybranych danych jako wartości proponowanych.",
+          "fragment": "F-069",
+          "quote": "możliwość wskazania źródłowego wniosku spośród spraw, do których pracownik jest uprawniony",
+          "replaces": null
+        },
+        {
+          "text": "Użytkownik może edytować proponowane wartości przed zatwierdzeniem; zatwierdzenie wymaga jawnego działania użytkownika, a samo wyświetlenie propozycji nie powoduje zapisu w bieżącym wniosku.",
+          "fragment": "F-168",
+          "quote": "przegląda proponowane wartości, może je edytować",
+          "replaces": null
+        },
+        {
+          "text": "Przeniesienie lub zaproponowanie wartości z poprzedniego wniosku nie nadaje jej automatycznie statusu zweryfikowanej ani nie stanowi potwierdzenia aktualności.",
+          "fragment": "F-163",
+          "quote": "wartość zaproponowana z poprzedniego wniosku nie może automatycznie otrzymać statusu zweryfikowanej",
+          "replaces": null
+        },
+        {
+          "text": "Zmiana lub edycja danych w ramach jednego wniosku nie aktualizuje automatycznie danych w innych wnioskach wnioskodawcy.",
+          "fragment": "F-084",
+          "quote": "edycja danych w ramach jednego wniosku nie aktualizuje automatycznie danych w innych wnioskach tego klienta",
+          "replaces": null
+        },
+        {
+          "text": "W przypadku dostępności danych o dochodzie z poprzedniego wniosku system prezentuje wartość poprzednią, bieżącą oraz wyliczoną różnicę; moduł nie podejmuje automatycznej decyzji kredytowej.",
+          "fragment": "F-113",
+          "quote": "prezentacja wartości poprzedniej i bieżącej oraz różnicy, jeśli obie są dostępne",
+          "replaces": null
+        },
+        {
+          "text": "Rozstrzygnięcia i wyniki ręcznej weryfikacji dotyczą wyłącznie danej sprawy i nie są automatycznie przenoszone do innych wniosków.",
+          "fragment": "F-118",
+          "quote": "rozstrzygnięcia i wyniki ręcznej weryfikacji dotyczą konkretnego wniosku; nie są automatycznie kopiowane do kolejnego",
+          "replaces": null
+        },
+        {
+          "text": "Niedostępność danych z poprzedniego wniosku nie blokuje procesu wnioskowania; użytkownik może wprowadzić dane ręcznie ze standardową procedurą weryfikacji.",
+          "fragment": "F-180",
+          "quote": "niedostępność danych z poprzedniego wniosku nie blokuje procesu",
+          "replaces": null
+        }
+      ],
+      "removed_criteria": [],
+      "question": null,
+      "rationale": "Uczestnicy potwierdzili rozszerzenie zakresu weryfikacji i prezentacji danych o ponowne wykorzystanie wartości z wcześniejszych wniosków w ramach B-01, precyzując zasady braku automatycznej synchronizacji oraz braku domyślnej weryfikacji.",
+      "citations": [
+        {
+          "fragment": "F-033",
+          "quote": "system ma umożliwić prezentację wybranych danych z poprzedniego wniosku"
+        },
+        {
+          "fragment": "F-180",
+          "quote": "niedostępność danych z poprzedniego wniosku nie blokuje procesu"
+        }
+      ],
+      "confidence": 0.95
+    },
+    {
+      "ref": "N-02",
+      "kind": "new_artifact",
+      "artifact_type": "nfr",
+      "target_key": null,
+      "story_ref": null,
+      "step": null,
+      "status": "confirmed",
+      "title": "Rejestrowanie pochodzenia danych i audyt ponownego wykorzystania",
+      "body": "System rejestruje pochodzenie każdej wartości danych (wprowadzenie ręczne, propozycja z poprzedniego wniosku z identyfikatorem źródłowego wniosku, system zewnętrzny) wraz z datą pozyskania, zapewniając dostęp do tych informacji audytowych uprawnionym rolom.",
+      "acceptance_criteria": [
+        {
+          "text": "Ślad audytowy jednoznacznie rozróżnia pochodzenie wartości: wprowadzenie ręczne, propozycja z poprzedniego wniosku lub system zewnętrzny.",
+          "fragment": "F-153",
+          "quote": "Zapisuję decyzję o rozróżnianiu co najmniej tych trzech typów pochodzenia.",
+          "replaces": null
+        },
+        {
+          "text": "W przypadku wartości pochodzących z innego wniosku ślad audytowy zawiera identyfikator wniosku źródłowego oraz datę pozyskania danych (jeśli dostępna).",
+          "fragment": "F-124",
+          "quote": "wskazać źródłowy wniosek, jeśli dane pochodzą z niego",
+          "replaces": null
+        },
+        {
+          "text": "Dostęp do identyfikatora źródłowego wniosku i szczegółów pochodzenia w śladzie audytowym jest ograniczony zgodnie z uprawnieniami.",
+          "fragment": "F-125",
+          "quote": "Identyfikator źródłowego wniosku powinien być dostępny dla osób uprawnionych.",
+          "replaces": null
+        }
+      ],
+      "removed_criteria": [],
+      "question": null,
+      "rationale": "Wszyscy uczestnicy (PO, Compliance, Ryzyko) potwierdzili wymóg zachowania śladu audytowego pochodzenia danych ze wskazaniem wniosku źródłowego oraz odróżniania źródeł.",
+      "citations": [
+        {
+          "fragment": "F-124",
+          "quote": "ślad powinien pozwalać odtworzyć"
+        },
+        {
+          "fragment": "F-153",
+          "quote": "Zapisuję decyzję o rozróżnianiu co najmniej tych trzech typów pochodzenia."
+        }
+      ],
+      "confidence": 0.95
+    },
+    {
+      "ref": "N-03",
+      "kind": "new_question",
+      "artifact_type": null,
+      "target_key": null,
+      "story_ref": "B-01",
+      "step": null,
+      "status": "open",
+      "title": "Zasady ponownego użycia, ważności i retencji dokumentów",
+      "body": null,
+      "acceptance_criteria": [],
+      "removed_criteria": [],
+      "question": {
+        "text": "Zasady ponownego użycia, ważności i retencji dokumentów",
+        "addressees": [
+          "Compliance",
+          "Prawny",
+          "Ryzyko"
+        ],
+        "priority": "wysoki"
+      },
+      "rationale": "",
+      "citations": [
+        {
+          "fragment": "F-022",
+          "quote": "To pozostaje otwarte."
+        }
+      ],
+      "confidence": 0.95
+    },
+    {
+      "ref": "N-04",
+      "kind": "new_question",
+      "artifact_type": null,
+      "target_key": null,
+      "story_ref": "B-01",
+      "step": null,
+      "status": "open",
+      "title": "Klasyfikacja pól i dopuszczalny okres aktualności danych",
+      "body": null,
+      "acceptance_criteria": [],
+      "removed_criteria": [],
+      "question": {
+        "text": "Klasyfikacja pól i dopuszczalny okres aktualności danych",
+        "addressees": [
+          "Ryzyko",
+          "Compliance",
+          "Biznes/Produkt"
+        ],
+        "priority": "wysoki"
+      },
+      "rationale": "",
+      "citations": [
+        {
+          "fragment": "F-054",
+          "quote": "Lista pól do zatwierdzenia."
+        }
+      ],
+      "confidence": 0.95
+    },
+    {
+      "ref": "N-05",
+      "kind": "new_question",
+      "artifact_type": null,
+      "target_key": null,
+      "story_ref": "B-01",
+      "step": null,
+      "status": "open",
+      "title": "Kryteria kwalifikacji wniosków źródłowych i uprawnienia dostępu",
+      "body": null,
+      "acceptance_criteria": [],
+      "removed_criteria": [],
+      "question": {
+        "text": "Kryteria kwalifikacji wniosków źródłowych i uprawnienia dostępu",
+        "addressees": [
+          "Bezpieczeństwo",
+          "Compliance",
+          "Operacje"
+        ],
+        "priority": "sredni"
+      },
+      "rationale": "",
+      "citations": [
+        {
+          "fragment": "F-062",
+          "quote": "Kryteria wyboru poprzedniego wniosku pozostają otwarte."
+        }
+      ],
+      "confidence": 0.95
+    },
+    {
+      "ref": "N-06",
+      "kind": "new_question",
+      "artifact_type": null,
+      "target_key": null,
+      "story_ref": "B-01",
+      "step": null,
+      "status": "open",
+      "title": "Obsługa rozbieżności dochodu i progi weryfikacji",
+      "body": null,
+      "acceptance_criteria": [],
+      "removed_criteria": [],
+      "question": {
+        "text": "Obsługa rozbieżności dochodu i progi weryfikacji",
+        "addressees": [
+          "Ryzyko"
+        ],
+        "priority": "sredni"
+      },
+      "rationale": "",
+      "citations": [
+        {
+          "fragment": "F-113",
+          "quote": "Progi i reakcje systemu pozostają otwarte."
+        }
+      ],
+      "confidence": 0.95
+    },
+    {
+      "ref": "N-07",
+      "kind": "new_question",
+      "artifact_type": null,
+      "target_key": null,
+      "story_ref": "B-01",
+      "step": null,
+      "status": "open",
+      "title": "Prezentacja ponownego wykorzystania danych w kanale klienta",
+      "body": null,
+      "acceptance_criteria": [],
+      "removed_criteria": [],
+      "question": {
+        "text": "Prezentacja ponownego wykorzystania danych w kanale klienta",
+        "addressees": [
+          "Biznes/Produkt",
+          "Compliance"
+        ],
+        "priority": "niski"
+      },
+      "rationale": "",
+      "citations": [
+        {
+          "fragment": "F-158",
+          "quote": "czy i w jakim zakresie klient widzi informację"
+        }
+      ],
+      "confidence": 0.95
+    }
+  ],
+  "not_extracted": [],
+  "assumptions": []
+}

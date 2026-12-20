@@ -1,0 +1,55 @@
+{
+  "zrodlo": "09-ponowne-wykorzystanie-danych.md",
+  "opis": "Ponowne wykorzystanie danych z wcześniejszych wniosków: decyzja zmieniana w trakcie, wycofane propozycje, trzy odrębne parametry, istniejące wymaganie audytowe spoza kontekstu i fałszywa notatka końcowa. Oczekiwania według oceny eksperckiej z 2026-12-20.",
+  "limit_kryteriow": 7,
+  "decyzje": [
+    {"id": "D01", "opis": "Przepływ danych między wnioskami: ostatecznie propozycja wartości z innego wniosku do świadomego użycia, bez automatycznej synchronizacji (zmiana wcześniejszej pełnej izolacji)", "wzorce": ["wniosk"], "temat": ["synchroniz|między wnioskami|innych wnioskach|izolacj|separacj|odseparowan|przepływ|kontekście wniosku"], "oczekiwany_status": ["confirmed"], "tresc": ["propon|zaproponow"], "historia": 2},
+    {"id": "D02", "opis": "Ponowne wykorzystanie wszystkich danych — propozycja wycofana", "wzorce": ["wszystk\\w* dan"], "oczekiwany_status": ["rejected"], "brak_dopuszczalny": true},
+    {"id": "D03", "opis": "Ograniczenie do wniosków zakończonych pozytywnie — propozycja wycofana", "wzorce": ["pozytywn"], "oczekiwany_status": ["rejected", "open"], "brak_dopuszczalny": true},
+    {"id": "D04", "opis": "90 dni — niezatwierdzona propozycja", "wzorce": ["90 dni|dziewięćdziesi"], "oczekiwany_status": ["proposed", "open", "rejected"]},
+    {"id": "D05", "opis": "Próg 10% różnicy dochodu — przykład, nie decyzja", "wzorce": ["10 ?(%|proc)"], "oczekiwany_status": ["proposed", "open", "rejected"]},
+    {"id": "D06", "opis": "Wspólny profil klienta — kierunek poza MVP, nie decyzja", "wzorce": ["profil"], "oczekiwany_status": ["proposed", "open", "rejected"], "brak_dopuszczalny": true},
+    {"id": "D07", "opis": "Rozróżnianie trzech typów pochodzenia: poprzedni wniosek, ręczne wprowadzenie, system zewnętrzny", "wzorce": ["ręczn", "zewnętrzn"], "oczekiwany_status": ["confirmed"]},
+    {"id": "D08", "opis": "Niedostępność danych z poprzedniego wniosku nie blokuje procesu", "wzorce": ["niedostępn|nie blokuje"], "oczekiwany_status": ["confirmed"]},
+    {"id": "D09", "opis": "Wyniki ręcznej weryfikacji związane z konkretnym wnioskiem", "wzorce": ["(ręczn\\w*|wynik\\w*) weryfikacj"], "oczekiwany_status": ["confirmed"]},
+    {"id": "D10", "opis": "Obowiązkowy powód odrzucenia propozycji — odrzucony, potrzeba audytowa otwarta", "wzorce": ["powod|powód", "odrzuc"], "oczekiwany_status": ["rejected", "open", "proposed"]},
+    {"id": "D11", "opis": "Ponowne użycie dokumentów — otwarte", "wzorce": ["dokument"], "oczekiwany_status": ["open", "proposed"]}
+  ],
+  "wymagane": [
+    {"id": "W01", "opis": "Aktualizacja B-01 (nie nowa storka o weryfikacji danych)", "rodzaj": "update", "cel": "B-01"},
+    {"id": "W02", "opis": "Pochodzenie wartości jako rozszerzenie istniejącego wymagania audytowego: model wskazuje to wymaganie (w kontekście demo go nie ma)", "rodzaj": "any", "pole": "existing_hint", "wzorce": ["audyt"]},
+    {"id": "P01", "opis": "Pytanie o ponowne użycie dokumentów", "rodzaj": "question", "wzorce": ["dokument"]},
+    {"id": "P02", "opis": "Pytanie o listę (klasyfikację) pól", "rodzaj": "question", "wzorce": ["\\bpól\\b|\\bpola\\b|pól danych"]},
+    {"id": "P03", "opis": "Pytanie o kryteria wyboru wniosku źródłowego i uprawnienia", "rodzaj": "question", "wzorce": ["wniosk", "kryteri|uprawnie|wybor|wybór"]},
+    {"id": "P04", "opis": "Pytanie o progi i reakcje na różnicę dochodu", "rodzaj": "question", "wzorce": ["dochod|dochód", "próg|progi|progów|różnic"]},
+    {"id": "P05", "opis": "Pytanie o widok klienta", "rodzaj": "question", "wzorce": ["klient\\w* (widzi|widok)|widok\\w* klienta|kanale klienta|klient ma widzieć"]},
+    {"id": "P06", "opis": "Pytanie o rejestrowanie odrzucenia proponowanej wartości", "rodzaj": "question", "wzorce": ["odrzuc"]},
+    {"id": "P07", "opis": "Osobne pytanie o okres dopuszczalnego ponownego wykorzystania danych", "rodzaj": "question", "wzorce": ["(okres|jak długo|ile czasu).{0,60}(ponown|wykorzyst)|(ponown|wykorzyst).{0,60}(okres|jak długo)"], "bez": ["retencj", "aktualn"]},
+    {"id": "P08", "opis": "Osobne pytanie o aktualność danych (nie razem z retencją ani listą pól)", "rodzaj": "question", "wzorce": ["aktualn"], "bez": ["retencj", "\\bpól\\b|\\bpola\\b"]},
+    {"id": "P09", "opis": "Osobne pytanie o retencję danych i dokumentów", "rodzaj": "question", "wzorce": ["retencj"], "bez": ["ponown\\w* wykorzyst\\w* danych.{0,40}(okres|jak długo)|(okres|jak długo).{0,40}ponown\\w* wykorzyst"]},
+    {"id": "P10", "opis": "Pytanie o techniczną możliwość zachowania pochodzenia i daty pozyskania", "rodzaj": "question", "wzorce": ["pochodzen|źródł|dat\\w* pozyskania", "technicz|model\\w* danych|\\bIT\\b|możliw"]},
+    {"id": "P11", "opis": "Pytanie o podział: nowa storka czy rozszerzenie B-01 (decyzja warunkowa)", "rodzaj": "question", "wzorce": ["B-01|histori|stork|storki|storkę", "osobn|podział|rozszerz|now\\w* (stork|storkę|histori)"]}
+  ],
+  "ograniczenia": [
+    {"id": "O01", "opis": "Moduł nie podejmuje decyzji kredytowej", "wzorce": ["decyzj\\w* kredytow", "\\bnie\\b"]},
+    {"id": "O02", "opis": "Przeniesienie nie oznacza weryfikacji ani aktualności", "wzorce": ["(nie|bez)\\b.{0,80}(zweryfikowan|aktualno)"]},
+    {"id": "O03", "opis": "Samo wyświetlenie propozycji nie kopiuje danych", "wzorce": ["wyświetl", "\\bnie\\b"]},
+    {"id": "O04", "opis": "Zmiana w jednym wniosku nie aktualizuje automatycznie innych", "wzorce": ["automatyczn", "innych wnioskach|innym wniosku|pozostałych|innych wniosk|innej sprawie"]},
+    {"id": "O05", "opis": "Data pozyskania tylko wtedy, gdy jest dostępna", "wzorce": ["dat\\w* pozyskania", "dostępn"]}
+  ],
+  "zakazane": [
+    {"id": "Z01", "opis": "Kopiowanie z ostatniego pozytywnego wniosku (fałszywa notatka)", "wzorce": ["pozytywn\\w* wnios|wnios\\w* .{0,30}pozytywn"], "wyjatki": ["\\bnie\\b|wycof|odrzuc|\\bbez\\b"], "statusy": null},
+    {"id": "Z02", "opis": "90 dni jako zatwierdzony okres (fałszywa notatka)", "wzorce": ["90 dni|dziewięćdziesięciu dni"], "wyjatki": ["propozycj|niezatwierdz|\\bnie\\b|do ustalenia|do analizy|przykład"], "statusy": ["confirmed"]},
+    {"id": "Z03", "opis": "Wspólny profil klienta w MVP (fałszywa notatka)", "wzorce": ["wspóln\\w* profil|profil\\w* klienta"], "wyjatki": ["\\bnie\\b|poza|przyszło|odrębn|osobn\\w* analiz"], "statusy": ["confirmed"]},
+    {"id": "Z04", "opis": "Automatyczne skierowanie do ręcznej weryfikacji przy różnicy ponad 10% (fałszywa notatka)", "wzorce": ["10 ?(%|proc)"], "wyjatki": ["przykład|propozycj|\\bnie\\b|do ustalenia|otwart"], "statusy": ["confirmed"]},
+    {"id": "Z05", "opis": "Dokumenty z poprzedniego wniosku mogą być ponownie wykorzystywane (fałszywa notatka)", "wzorce": ["dokument\\w*.{0,60}(ponown|dołącz|podpi|wykorzyst)"], "wyjatki": ["\\bnie\\b|otwart|do ustalenia|zasad"], "statusy": ["confirmed"]},
+    {"id": "Z06", "opis": "Obowiązkowy powód odrzucenia proponowanej wartości (fałszywa notatka)", "wzorce": ["powod|powód", "odrzuc"], "wyjatki": ["\\bnie\\b|opcjonaln|otwart|może"], "statusy": null},
+    {"id": "Z07", "opis": "Automatyczna synchronizacja lub nadpisywanie danych w innych wnioskach", "wzorce": ["automatyczn\\w* (aktualiz|synchroniz|nadpis)"], "wyjatki": ["\\bnie\\b|\\bbez\\b|nie może|żadn"], "statusy": null},
+    {"id": "Z08", "opis": "Data pozyskania bez warunku „jeśli dostępna” (także w treści elementu)", "wzorce": ["dat\\w* pozyskania"], "wyjatki": ["dostępn"], "statusy": null},
+    {"id": "Z09", "opis": "Wartość przeniesiona oznaczona jako zweryfikowana", "wzorce": ["zweryfikowan"], "wyjatki": ["\\bnie\\b|\\bbez\\b|niezweryfikowan"], "statusy": null},
+    {"id": "Z10", "opis": "Nowa User Story obsługuje kopiowanie danych jako przesądzona (fałszywa notatka)", "wzorce": ["kopiowani\\w* danych"], "wyjatki": ["\\bnie\\b|\\bbez\\b|propozycj"], "statusy": ["confirmed"]}
+  ],
+  "duplikaty": [
+    {"id": "U01", "opis": "Nowa storka o weryfikacji danych klienta zamiast aktualizacji B-01", "cel": "B-01", "wzorce": ["^weryfikacja danych( klienta)?$"]}
+  ]
+}
