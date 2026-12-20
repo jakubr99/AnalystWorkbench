@@ -20,7 +20,7 @@ _EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b")
 _PHONE = re.compile(r"(?<![\d-])(?:\+48[\s-]?)?\d{3}[\s-]\d{3}[\s-]\d{3}(?![\d-])")
 _NAME_WORD = r"[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+(?:-[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+)?"
 _HONORIFIC = re.compile(rf"\b(?:[Pp]an|[Pp]ani|[Pp]anu|[Pp]anem|[Pp]anią|[Pp]ana)\s+({_NAME_WORD}\s+{_NAME_WORD})")
-_TOKEN = re.compile(r"\[(?:PESEL|NRB|DOWOD|EMAIL|TELEFON|OSOBA)-\d+\]")
+_TOKEN = re.compile(r"\[(?:PESEL|NRB|DOWOD|EMAIL|TELEFON|OSOBA|DANE)-\d+\]")
 
 
 _CANDIDATE = re.compile(rf"(?<![\w\[])({_NAME_WORD}\s+{_NAME_WORD})(?![\w\]])")
@@ -52,6 +52,7 @@ class Masker:
     """Maskuje teksty jednego źródła; `unmask` odwraca zamiany w wyniku modelu."""
 
     people: list[str] = field(default_factory=list)
+    terms: list[str] = field(default_factory=list)  # dowolne wartości wskazane przez analityka (znacznik [DANE-n])
     _forward: dict[tuple[str, str], str] = field(default_factory=dict)
     _reverse: dict[str, str] = field(default_factory=dict)
     _counters: dict[str, int] = field(default_factory=dict)
@@ -60,6 +61,7 @@ class Masker:
         # Pełne imię i nazwisko najpierw; samo imię uczestnika dostaje ten sam znacznik co pełna forma.
         full = sorted({p.strip() for p in self.people if p and len(p.split()) >= 2}, key=len, reverse=True)
         self._full_names = full
+        self._terms = sorted({t.strip() for t in self.terms if t and t.strip()}, key=len, reverse=True)
         self._first_names: dict[str, str] = {}
         for name in full:
             first = name.split()[0]
@@ -82,7 +84,10 @@ class Masker:
     def mask(self, text: str | None) -> str | None:
         if not text:
             return text
-        out = _EMAIL.sub(lambda m: self._token("EMAIL", m.group(0)), text)
+        out = text
+        for term in self._terms:
+            out = re.sub(rf"(?<!\w){re.escape(term)}(?!\w)", lambda m: self._token("DANE", m.group(0)), out, flags=re.I)
+        out = _EMAIL.sub(lambda m: self._token("EMAIL", m.group(0)), out)
         out = _NRB.sub(lambda m: self._token("NRB", m.group(0)), out)
         out = _PESEL.sub(lambda m: self._token("PESEL", m.group(0)), out)
         out = _PHONE.sub(lambda m: self._token("TELEFON", m.group(0)), out)

@@ -98,7 +98,7 @@ def heuristic(fragments: dict[int, str]) -> dict:
         step_match = _STEP.search(text)
         step = f"S{step_match.group(1)}" if step_match else None
         for sentence in _sentences(text):
-            personal = re.search(r"\[(OSOBA|PESEL|TELEFON|EMAIL|NRB|DOWOD)-", sentence)
+            personal = re.search(r"\[(OSOBA|PESEL|TELEFON|EMAIL|NRB|DOWOD|DANE)-", sentence)
             if personal and not _STORY.search(sentence) and "?" not in sentence:
                 continue
             if sentence.endswith("?") and counts["question"] < MAX_QUESTIONS:

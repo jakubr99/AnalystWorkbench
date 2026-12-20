@@ -133,6 +133,14 @@ def people_to_mask(meta: dict) -> list[str]:
     return seen
 
 
+SAMPLE_SIZE = 5
+
+
+def terms_to_mask(meta: dict) -> list[str]:
+    """Dowolne wartości dopisane ręcznie do maskowania (firma, nazwa projektu, numer — cokolwiek)."""
+    return [t for t in meta.get("extra_terms", []) if t]
+
+
 def analyze(data: bytes, filename: str | None) -> dict:
     """Podgląd przed importem (bez zapisu): rozpoznany format, fragmenty, mówcy, co zostanie zamaskowane i ostrzeżenia.
 
@@ -166,12 +174,14 @@ def analyze(data: bytes, filename: str | None) -> dict:
         "warnings": warnings,
         "sample": [
             {"seq": f.seq, "speaker": f.speaker, "start_ms": f.start_ms, "text": f.text[:300]}
-            for f in parsed.fragments[:3]
+            for f in parsed.fragments[:SAMPLE_SIZE]
         ],
     }
 
 
-def set_extra_people(session: Session, source: Source, people: list[str], *, actor: User) -> Source:
+def set_extra_people(
+    session: Session, source: Source, people: list[str], *, actor: User, terms: list[str] | None = None
+) -> Source:
     """Ręcznie dopisane osoby do maskowania (gdy skrypt ich nie rozpoznał) — bez nowej wersji treści, z audytem."""
     cleaned: list[str] = []
     for name in people:
@@ -179,9 +189,16 @@ def set_extra_people(session: Session, source: Source, people: list[str], *, act
         if name and name not in cleaned:
             cleaned.append(name)
     before = list(source.meta.get("extra_people", []))
-    if cleaned == before:
+    cleaned_terms = before_terms = list(source.meta.get("extra_terms", []))
+    if terms is not None:
+        cleaned_terms = []
+        for term in terms:
+            term = re.sub(r"\s+", " ", term).strip()
+            if term and term not in cleaned_terms:
+                cleaned_terms.append(term)
+    if cleaned == before and cleaned_terms == before_terms:
         return source
-    source.meta = {**source.meta, "extra_people": cleaned}
+    source.meta = {**source.meta, "extra_people": cleaned, "extra_terms": cleaned_terms}
     audit.record(
         session,
         workspace_id=source.workspace_id,
@@ -189,8 +206,17 @@ def set_extra_people(session: Session, source: Source, people: list[str], *, act
         action="source.masking_updated",
         entity_type="source",
         entity_id=source.id,
-        summary=f"Zmieniono osoby dopisane do maskowania w źródle „{source.title}” ({len(cleaned)})",
-        data={"project_id": str(source.project_id), "before": before, "after": cleaned},
+        summary=(
+            f"Zmieniono dane dopisane do maskowania w źródle „{source.title}” "
+            f"({len(cleaned)} osób, {len(cleaned_terms)} wartości)"
+        ),
+        data={
+            "project_id": str(source.project_id),
+            "before": before,
+            "after": cleaned,
+            "terms_before": before_terms,
+            "terms_after": cleaned_terms,
+        },
     )
     session.flush()
     return source
@@ -277,7 +303,7 @@ def _reparse(session: Session, source: Source, parsed: Parsed, *, actor: User) -
         source.fragments.append(
             SourceFragment(seq=f.seq, speaker=f.speaker, start_ms=f.start_ms, end_ms=f.end_ms, text=f.text)
         )
-    keep = {k: v for k, v in source.meta.items() if k in ("origin_ref", "extra_people")}
+    keep = {k: v for k, v in source.meta.items() if k in ("origin_ref", "extra_people", "extra_terms")}
     source.meta = {**parsed.meta, "format": parsed.format, **keep}
     source.fragment_count = len(parsed.fragments)
     if parsed.format in TRANSCRIPT_FORMATS:
@@ -335,7 +361,7 @@ def load_example(session: Session, project: Project, *, actor: User, name: str, 
 
 
 def masker_for(source: Source) -> Masker:
-    return Masker(people=people_to_mask(source.meta))
+    return Masker(people=people_to_mask(source.meta), terms=terms_to_mask(source.meta))
 
 
 def masked_fragments(source: Source, masker: Masker | None = None) -> list[tuple[int, str | None, int | None, str]]:

@@ -304,6 +304,14 @@ Uwagi Jakuba 114–122 (bez podbicia wersji, bez migracji bazy; ADR-28); pełny 
 
 **Jak sprawdzić:** jako lider (`lider@bank.example.com`) Zespół → „Szablony storek” → „+ Nowy szablon”: zamień szkielet na własny tekst z polami w klamrach — znika wymaganie sekcji, podgląd pokazuje dokładnie to, co sprawdzi Gotowość; potem „Dodaj user story” z tym szablonem. Zespół → „Procesy i ich liderzy” → zmień lidera procesu na analityka: w składzie zespołu zostaje „analityk”. Integracje → domyślnie „Do podjęcia”; „Zsynchronizowane (historia)” → „Historia synchronizacji” przy powiązaniu. Zużycie AI → „od początku”. Biblioteka → kandydaci zwinięci. Źródła → „Wybierz plik…”.
 
+## Poprawki po scaleniu PR 43 (2026-12-20) — jak sprawdzić
+
+Uwagi Jakuba 123–124 (bez migracji bazy; nowe pole `terms` w `PUT /sources/{id}/mask-people`, `terms` w podglądzie maskowania).
+
+123. „Zużycie AI”: okres 7/30/90 dni nie sięga przed założenie projektu (data „od” = data założenia, gdy projekt jest młodszy). 124. Maskowanie: lista uczestników z rolami (`- Imię Nazwisko — rola`) daje same nazwiska, bez ról i nagłówka „Transkrypt”; podgląd przed importem mówi „pierwszych 5 z N fragmentów”; analityk może zamaskować dowolną wartość (znacznik `[DANE-n]`).
+
+**Jak sprawdzić:** Zespół/projekt → „Zużycie AI”: przy 7/30/90 dni „od” nie wcześniejsze niż założenie projektu. Źródła → wklej transkrypt z listą „Uczestnicy:” w punktach → „Do zamaskowania” zawiera same nazwiska; otwórz źródło → „Jak widzi model” → „Inne zamaskowane wartości” → dopisz np. nazwę firmy (Enter).
+
 ## Iteracja 12 — sprinty, terminy gotowości i pulpit lidera (2026-12-20, ADR-27) — jak sprawdzić
 
 Zakres i założenia Z12-1…Z12-11: `docs/plan/iteracja-12-sprinty-kpi.md` (Z12-2 w wersji Jakuba: zamknięcie sprintu zatwierdza lider, stan „przeterminowany”). Dwa PR: (1) model, API, testy backendu i przełączenie pól „Sprint” na listę sprintów; (2) zarządzanie sprintami, pulpit lidera, e2e `iteracja-12.spec.ts`, zrzuty `docs/zrzuty/iteracja-12/`, przewodnik.

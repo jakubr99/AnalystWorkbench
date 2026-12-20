@@ -14243,6 +14243,24 @@
             "type": "array",
             "maxItems": 200,
             "title": "People"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "minLength": 1
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms",
+            "description": "Dowolne wartości do zamaskowania (nazwa firmy, numer itp.); pominięte — bez zmian"
           }
         },
         "type": "object",
@@ -14282,6 +14300,14 @@
             },
             "type": "array",
             "title": "Suggestions",
+            "default": []
+          },
+          "terms": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Terms",
             "default": []
           }
         },
