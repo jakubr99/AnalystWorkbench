@@ -44,7 +44,11 @@ export function SyncDiff({ link }: { link: ExternalLink }) {
   if (!link.diff.length) return null;
   const where = SYSTEM_LOCATIVE[link.system];
   return (
-    <div className="sync-diff" aria-label="Różnice między AWB a systemem">
+    <details className="sync-diff" aria-label="Różnice między AWB a systemem">
+      <summary>
+        <b>Różnice między AWB a {where}</b>
+        <span className="small muted"> — {link.diff.map((d) => d.label).join(", ")} · kliknij, aby rozwinąć</span>
+      </summary>
       <p className="small muted diff-legend">
         Kolorem zaznaczono słowa, które różnią się między wersjami: <span className="diff-del">usunięte lub zmienione</span> po lewej,{" "}
         <span className="diff-add">dodane lub zmienione</span> po prawej.
@@ -81,7 +85,7 @@ export function SyncDiff({ link }: { link: ExternalLink }) {
           </div>
         );
       })}
-    </div>
+    </details>
   );
 }
 

@@ -629,7 +629,7 @@ function AssistPanel(props: {
             </li>
           ))}
         </ul>
-        <Link className="small" to={props.templatesHref}>
+        <Link className="small" to={props.templatesHref} state={{ from: window.location.pathname + window.location.search }}>
           Szablony storek w przestrzeni →
         </Link>
       </section>

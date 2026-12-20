@@ -64,15 +64,56 @@ export function ArtifactDrawer() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+  const [width, setWidth] = useDrawerWidth();
   if (!id) return null;
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const move = (ev: PointerEvent) => setWidth(window.innerWidth - ev.clientX);
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
   return (
     <>
       <div className="drawer-bg" onClick={close} />
-      <aside className="drawer" role="dialog" aria-label="Szczegóły artefaktu">
+      <aside className="drawer" role="dialog" aria-label="Szczegóły artefaktu" style={{ width: `min(${width}px, 100%)` }}>
+        <div
+          className="drawer-resize"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Zmień szerokość panelu (przeciągnij lub użyj strzałek)"
+          tabIndex={0}
+          title="Przeciągnij, aby zmienić szerokość panelu"
+          onPointerDown={startResize}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") setWidth(width + 40);
+            if (e.key === "ArrowRight") setWidth(width - 40);
+          }}
+        />
         <DrawerContent key={id} id={id} close={close} />
       </aside>
     </>
   );
+}
+
+const WIDTH_KEY = "awb.drawerWidth";
+const MIN_WIDTH = 480;
+
+/** Szerokość panelu storki: domyślnie około połowy ekranu, zmieniana przeciąganiem krawędzi i zapamiętywana. */
+function useDrawerWidth() {
+  const [w, setW] = useState(() => {
+    const saved = Number(localStorage.getItem(WIDTH_KEY));
+    return saved >= MIN_WIDTH ? saved : Math.max(620, Math.round(window.innerWidth * 0.5));
+  });
+  const set = (n: number) => {
+    const v = Math.round(Math.min(Math.max(n, MIN_WIDTH), window.innerWidth * 0.9));
+    setW(v);
+    localStorage.setItem(WIDTH_KEY, String(v));
+  };
+  return [w, set] as const;
 }
 
 function useToast() {

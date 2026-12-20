@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
 import { useMe, useProcesses, useProjects, useTeams } from "../api/hooks";
 import { ROLES, TeamCard } from "../components/TeamCard";
@@ -18,6 +18,7 @@ const ROLE_HELP: Record<Schemas["Role"], string> = {
  * Lider zespołu dodaje osoby, zmienia role i usuwa; pozostali widzą skład.
  */
 export function Team() {
+  const location = useLocation();
   const { workspaceId } = useParams();
   const me = useMe();
   const teams = useTeams();
@@ -37,7 +38,7 @@ export function Team() {
             ustala lider zespołu.
           </p>
         </div>
-        <Link className="btn" to={`/w/${workspaceId}/szablony`}>
+        <Link className="btn" to={`/w/${workspaceId}/szablony`} state={{ from: location.pathname + location.search }}>
           Szablony storek
         </Link>
       </div>

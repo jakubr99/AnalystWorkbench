@@ -21,6 +21,7 @@ test("porównanie strony z Confluence zachowuje tabelę i koloruje różnice", a
   await preview.getByRole("button", { name: "Symuluj zmianę w Confluence" }).click();
   const row = page.getByRole("region", { name: "Powiązania i synchronizacja" }).locator(".ext-link").filter({ hasText: "Słownik pojęć" });
   const diff = row.locator(".sync-diff");
+  await diff.locator("> summary").click(); // różnice są domyślnie zwinięte
   await expect(diff.locator("table").first()).toBeVisible(); // tabela jest tabelą, nie tekstem
   await expect(diff.locator("table")).toHaveCount(2);
   await expect(diff.locator("mark.diff-add").first()).toBeVisible();

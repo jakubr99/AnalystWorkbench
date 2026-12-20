@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { Schemas, StoryTemplate } from "../api/client";
 import { useCreateStoryTemplate, useMe, useStoryTemplates, useUpdateStoryTemplate } from "../api/hooks";
 import { confirmDialog } from "../components/ConfirmDialog";
@@ -14,7 +14,10 @@ const split = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean);
  * Wymagania szablonu blokują przekazanie storki do weryfikacji i zatwierdzenie.
  */
 export function Templates() {
-  const { workspaceId } = useParams();
+  const { workspaceId, projectId } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const from = (location.state as { from?: string } | null)?.from;
   const me = useMe();
   const role = useMyRole(workspaceId);
   const manage = role === "owner";
@@ -25,6 +28,15 @@ export function Templates() {
 
   return (
     <>
+      <p style={{ margin: "0 0 8px" }}>
+        {from ? (
+          <button className="btn link" onClick={() => navigate(from)}>
+            ← Powrót
+          </button>
+        ) : (
+          <Link to={`/w/${workspaceId}${projectId ? `/p/${projectId}` : ""}/zespol`}>← Powrót do zespołu</Link>
+        )}
+      </p>
       <div className="page-head">
         <div>
           <h1>Szablony storek{workspace ? ` — ${workspace.name}` : ""}</h1>

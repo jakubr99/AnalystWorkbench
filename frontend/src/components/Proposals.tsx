@@ -262,6 +262,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
         <span className="chip ai" title="Propozycja wygenerowana przez model językowy">AI</span>
         <span className="chip">{PROPOSAL_KIND_LABEL[p.kind]}</span>
         {p.artifact_type && <TypePill type={p.artifact_type} label={TYPE_LABEL[p.artifact_type]} />}
+        {p.kind === "update_artifact" && p.target && <TypePill type={p.target.type} label={TYPE_LABEL[p.target.type]} />}
         {p.kind === "new_question" && <TypePill type="question" label="Pytanie" />}
         <b className="proposal-title">{title}</b>
         <FindingChip status={pl.finding_status} />
@@ -392,7 +393,8 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
         </div>
       )}
       {pending && editable && rejecting && (
-        <div className="row proposal-actions" role="group" aria-label="Odrzucenie propozycji">
+        <div className="row proposal-actions reject-group" role="group" aria-label="Odrzucenie propozycji">
+          <span className="small muted">Powód odrzucenia:</span>
           <select value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Powód odrzucenia">
             {REJECT_REASONS.map((r) => (
               <option key={r}>{r}</option>
@@ -492,6 +494,27 @@ function EditProposalDialog({
     <div className="modal-bg">
       <div className="modal wide" role="dialog" aria-modal="true" aria-label="Popraw propozycję">
         <h2>Popraw i akceptuj</h2>
+        <p className="row small" style={{ margin: "0 0 6px", gap: 6 }}>
+          {p.kind === "update_artifact" && p.target ? (
+            <>
+              <span className="chip warn">modyfikacja istniejącego elementu</span>
+              <TypePill type={p.target.type} label={TYPE_LABEL[p.target.type]} />
+              <b>
+                {p.target.key} · {p.target.title}
+              </b>
+            </>
+          ) : isQuestion ? (
+            <>
+              <span className="chip ok">nowe pytanie do biznesu</span>
+              <TypePill type="question" label="Pytanie" />
+            </>
+          ) : (
+            <>
+              <span className="chip ok">nowy element</span>
+              {p.artifact_type && <TypePill type={p.artifact_type} label={TYPE_LABEL[p.artifact_type]} />}
+            </>
+          )}
+        </p>
         <p className="muted small" style={{ marginTop: 0 }}>
           Zmień treść zaproponowaną przez model. Po zapisie element powstaje (albo zmienia się) z Twoją poprawką, a w historii
           zostaje ślad, że pochodzi z propozycji AI.
@@ -641,14 +664,19 @@ export function ProposalList({
           <button className="btn sm pri" disabled={!chosen.length || decide.isPending} onClick={() => bulk("accept")}>
             Akceptuj zaznaczone{chosen.length ? ` (${chosen.length})` : ""}
           </button>
-          <select value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Powód zbiorczego odrzucenia">
-            {REJECT_REASONS.map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </select>
-          <button className="btn sm danger" disabled={!chosen.length || decide.isPending} onClick={() => bulk("reject")}>
-            Odrzuć zaznaczone{chosen.length ? ` (${chosen.length})` : ""}
-          </button>
+          <span className="reject-group" role="group" aria-label="Odrzucenie zaznaczonych propozycji">
+            <label className="small muted" htmlFor="bulk-reason">
+              Odrzuć z powodem:
+            </label>
+            <select id="bulk-reason" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Powód zbiorczego odrzucenia">
+              {REJECT_REASONS.map((r) => (
+                <option key={r}>{r}</option>
+              ))}
+            </select>
+            <button className="btn sm danger" disabled={!chosen.length || decide.isPending} onClick={() => bulk("reject")}>
+              Odrzuć zaznaczone{chosen.length ? ` (${chosen.length})` : ""}
+            </button>
+          </span>
         </div>
       )}
       {decide.isError && <p className="error">{decide.error.message}</p>}

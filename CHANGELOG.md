@@ -2,6 +2,19 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — poprawki UI po przeglądzie 0.11.0 (2026-12-20)
+
+- **Integracje:** różnice AWB ↔ system w powiązaniach są domyślnie zwinięte w belkę do rozwinięcia.
+- **Kafelki statystyk na tablicy procesu:** każdy ma ramkę na hover, wybrany jest podświetlony, ponowne kliknięcie zdejmuje filtr; usunięto zbędny opis widoku.
+- **Panel storki:** domyślnie ok. połowy ekranu, szerokość zmieniana przeciąganiem krawędzi (lub strzałkami) i zapamiętywana.
+- **Mapa powiązań:** uporządkowane filtry (trzy grupy) i słowna legenda „Jak czytać mapę”.
+- **Źródła:** domyślna zakładka „Plik”.
+- **Propozycje:** odrzucenie z powodem w osobnej ramce; okno „Popraw i akceptuj” pokazuje, czy element powstaje, czy jest modyfikowany, i jego typ.
+- **Szablony storek:** link „← Powrót”, na pasku zostaje zaznaczona zakładka, z której przyszliśmy.
+- **Historia:** filtr „Kto zmienił” (człowiek / AI / import / system).
+- **Zespół:** marginesy karty zespołu. **Motyw jasny:** przyciemniony, kontrast zgodny z WCAG AA.
+- Zapis przeglądu: `docs/przeglady/2026-12-20-przeglad-0.11.0.md`.
+
 ## 0.11.0 — iteracja 10: pomoc AI w edytorze storki (2026-12-20, ADR-25)
 
 - **Panel „Pomoc AI” w kreatorze storki** z trzema akcjami; każde kliknięcie to najwyżej jedno zapytanie do modelu, a wynik to zawsze propozycje do przyjęcia, poprawienia albo odrzucenia:
