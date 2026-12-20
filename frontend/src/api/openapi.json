@@ -2346,6 +2346,44 @@
             }
           },
           {
+            "name": "sprint_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sprint Id"
+            }
+          },
+          {
+            "name": "due_state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Stan terminu: ok, due_soon, overdue, done_on_time, done_late, none",
+              "title": "Due State"
+            },
+            "description": "Stan terminu: ok, due_soon, overdue, done_on_time, done_late, none"
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -9232,6 +9270,775 @@
           }
         }
       }
+    },
+    "/api/v1/projects/{project_id}/sprints": {
+      "get": {
+        "tags": [
+          "Planowanie i pulpit lidera"
+        ],
+        "summary": "Sprinty projektu i ustawienia",
+        "operationId": "list_sprints_api_v1_projects__project_id__sprints_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanningOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Planowanie i pulpit lidera"
+        ],
+        "summary": "Dodaj sprint (lider zespołu projektu, administrator)",
+        "operationId": "create_sprint_api_v1_projects__project_id__sprints_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SprintCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/sprints/generate": {
+      "post": {
+        "tags": [
+          "Planowanie i pulpit lidera"
+        ],
+        "summary": "Dodaj kolejne sprinty bez przerw (lider zespołu projektu, administrator)",
+        "operationId": "generate_sprints_api_v1_projects__project_id__sprints_generate_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SprintGenerate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SprintOut"
+                  },
+                  "title": "Response Generate Sprints Api V1 Projects  Project Id  Sprints Generate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sprints/{sprint_id}": {
+      "patch": {
+        "tags": [
+          "Planowanie i pulpit lidera"
+        ],
+        "summary": "Zmień sprint (daty, nazwa, cel)",
+        "operationId": "update_sprint_api_v1_sprints__sprint_id__patch",
+        "parameters": [
+          {
+            "name": "sprint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sprint Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SprintUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Planowanie i pulpit lidera"
+        ],
+        "summary": "Usuń sprint bez storek",
+        "operationId": "delete_sprint_api_v1_sprints__sprint_id__delete",
+        "parameters": [
+          {
+            "name": "sprint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sprint Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sprints/{sprint_id}/close": {
+      "post": {
+        "tags": [
+          "Planowanie i pulpit lidera"
+        ],
+        "summary": "Zamknij sprint — decyzja o niegotowych storkach (lider zespołu projektu)",
+        "operationId": "close_sprint_api_v1_sprints__sprint_id__close_post",
+        "parameters": [
+          {
+            "name": "sprint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sprint Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SprintCloseIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintCloseOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sprints/{sprint_id}/reopen": {
+      "post": {
+        "tags": [
+          "Planowanie i pulpit lidera"
+        ],
+        "summary": "Otwórz ponownie zamknięty sprint",
+        "operationId": "reopen_sprint_api_v1_sprints__sprint_id__reopen_post",
+        "parameters": [
+          {
+            "name": "sprint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sprint Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SprintOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/planning-settings": {
+      "patch": {
+        "tags": [
+          "Planowanie i pulpit lidera"
+        ],
+        "summary": "Ustawienia planowania: długość sprintu, bufor gotowości, próg terminu, limit w toku",
+        "operationId": "update_settings_api_v1_projects__project_id__planning_settings_patch",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanningSettingsUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanningSettings"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/dashboard": {
+      "get": {
+        "tags": [
+          "Planowanie i pulpit lidera"
+        ],
+        "summary": "Pulpit lidera: terminy, obłożenie, przepływ, spójność (zakres zależy od roli)",
+        "operationId": "get_dashboard_api_v1_projects__project_id__dashboard_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "process_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Process Id"
+            }
+          },
+          {
+            "name": "owner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Owner Id"
+            }
+          },
+          {
+            "name": "sprint_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sprint Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -10548,6 +11355,32 @@
             "title": "Link Story Ids",
             "description": "Storki, które mają od razu korzystać z nowego elementu biblioteki",
             "default": []
+          },
+          "sprint_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Id",
+            "description": "Sprint storki (pole planowania, ADR-27)"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date",
+            "description": "Ręczny termin gotowości (ma pierwszeństwo przed sprintem)"
           }
         },
         "type": "object",
@@ -10705,6 +11538,92 @@
             "type": "array",
             "title": "Flagged For Review",
             "default": []
+          },
+          "sprint_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Id"
+          },
+          "sprint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SprintRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "due_source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sprint",
+                  "manual"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Source"
+          },
+          "due_state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "due_soon",
+              "overdue",
+              "done_on_time",
+              "done_late",
+              "none"
+            ],
+            "title": "Due State",
+            "default": "none"
+          },
+          "due_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Days",
+            "description": "Dni robocze do terminu (ujemne — po terminie)"
           }
         },
         "type": "object",
@@ -10903,6 +11822,30 @@
             ],
             "title": "Ai Proposal Ids",
             "description": "Przyjęte w edytorze propozycje asystenta AI (pochodzenie, ADR-25)"
+          },
+          "sprint_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Id"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
           }
         },
         "additionalProperties": false,
@@ -11181,6 +12124,908 @@
           "quote"
         ],
         "title": "CitationOut"
+      },
+      "DashboardAddressee": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "count"
+        ],
+        "title": "DashboardAddressee"
+      },
+      "DashboardDeadlines": {
+        "properties": {
+          "sprint": {
+            "$ref": "#/components/schemas/DashboardSprint"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "on_time": {
+            "type": "integer",
+            "title": "On Time"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardStory"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sprint",
+          "total",
+          "on_time",
+          "items"
+        ],
+        "title": "DashboardDeadlines"
+      },
+      "DashboardDependencyTarget": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ArtifactStatus"
+          },
+          "sprint_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Name"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "title",
+          "status",
+          "sprint_name",
+          "due"
+        ],
+        "title": "DashboardDependencyTarget"
+      },
+      "DashboardGaps": {
+        "properties": {
+          "no_owner": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardStory"
+            },
+            "type": "array",
+            "title": "No Owner"
+          },
+          "no_sprint": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardStory"
+            },
+            "type": "array",
+            "title": "No Sprint"
+          },
+          "no_step": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardStory"
+            },
+            "type": "array",
+            "title": "No Step"
+          },
+          "undated_sprints": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardSprint"
+            },
+            "type": "array",
+            "title": "Undated Sprints"
+          }
+        },
+        "type": "object",
+        "required": [
+          "no_owner",
+          "no_sprint",
+          "no_step",
+          "undated_sprints"
+        ],
+        "title": "DashboardGaps"
+      },
+      "DashboardLoadCell": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "ids"
+        ],
+        "title": "DashboardLoadCell"
+      },
+      "DashboardLoadRow": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardLoadCell"
+            },
+            "type": "array",
+            "title": "Cells"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "name",
+          "cells"
+        ],
+        "title": "DashboardLoadRow"
+      },
+      "DashboardMoved": {
+        "properties": {
+          "sprint": {
+            "$ref": "#/components/schemas/DashboardSprint"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardStory"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sprint",
+          "count",
+          "items"
+        ],
+        "title": "DashboardMoved"
+      },
+      "DashboardNextSprint": {
+        "properties": {
+          "sprint": {
+            "$ref": "#/components/schemas/DashboardSprint"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "ready": {
+            "type": "integer",
+            "title": "Ready"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Status"
+          },
+          "workdays_to_due": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workdays To Due"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardStory"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sprint",
+          "total",
+          "ready",
+          "percent",
+          "by_status",
+          "workdays_to_due",
+          "items"
+        ],
+        "title": "DashboardNextSprint"
+      },
+      "DashboardOut": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "team",
+              "process",
+              "mine"
+            ],
+            "title": "Scope"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/PlanningSettings"
+          },
+          "processes": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardProcess"
+            },
+            "type": "array",
+            "title": "Processes"
+          },
+          "sprints_attention": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardSprint"
+            },
+            "type": "array",
+            "title": "Sprints Attention"
+          },
+          "overdue": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardStory"
+            },
+            "type": "array",
+            "title": "Overdue"
+          },
+          "due_soon": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardStory"
+            },
+            "type": "array",
+            "title": "Due Soon"
+          },
+          "next_sprint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DashboardNextSprint"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deadlines_kept": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardDeadlines"
+            },
+            "type": "array",
+            "title": "Deadlines Kept"
+          },
+          "workload": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardWorkload"
+            },
+            "type": "array",
+            "title": "Workload"
+          },
+          "sprint_load": {
+            "$ref": "#/components/schemas/DashboardSprintLoad"
+          },
+          "gaps": {
+            "$ref": "#/components/schemas/DashboardGaps"
+          },
+          "waiting_review": {
+            "$ref": "#/components/schemas/DashboardWaiting"
+          },
+          "blocking_questions": {
+            "$ref": "#/components/schemas/DashboardQuestions"
+          },
+          "moved_last_sprint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DashboardMoved"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wrong_order": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardWrongOrder"
+            },
+            "type": "array",
+            "title": "Wrong Order"
+          },
+          "stale_review": {
+            "$ref": "#/components/schemas/DashboardStale"
+          }
+        },
+        "type": "object",
+        "required": [
+          "scope",
+          "today",
+          "settings",
+          "processes",
+          "sprints_attention",
+          "overdue",
+          "due_soon",
+          "next_sprint",
+          "deadlines_kept",
+          "workload",
+          "sprint_load",
+          "gaps",
+          "waiting_review",
+          "blocking_questions",
+          "moved_last_sprint",
+          "wrong_order",
+          "stale_review"
+        ],
+        "title": "DashboardOut",
+        "description": "Pulpit lidera: `scope` = team (lider zespołu), process (lider procesu — jego storki), mine (moje terminy)."
+      },
+      "DashboardProcess": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "DashboardProcess"
+      },
+      "DashboardQuestion": {
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Question Id"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "addressees": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Addressees"
+          },
+          "priority": {
+            "type": "string",
+            "title": "Priority"
+          },
+          "status": {
+            "$ref": "#/components/schemas/QuestionStatus"
+          },
+          "age_days": {
+            "type": "integer",
+            "title": "Age Days"
+          },
+          "story": {
+            "$ref": "#/components/schemas/DashboardStory"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_id",
+          "number",
+          "text",
+          "addressees",
+          "priority",
+          "status",
+          "age_days",
+          "story"
+        ],
+        "title": "DashboardQuestion"
+      },
+      "DashboardQuestions": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardQuestion"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "by_addressee": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardAddressee"
+            },
+            "type": "array",
+            "title": "By Addressee"
+          },
+          "oldest_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "by_addressee",
+          "oldest_days"
+        ],
+        "title": "DashboardQuestions"
+      },
+      "DashboardSprint": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "undated",
+              "planned",
+              "active",
+              "to_close",
+              "overdue",
+              "closed"
+            ],
+            "title": "State"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "story_count": {
+            "type": "integer",
+            "title": "Story Count"
+          },
+          "ready_count": {
+            "type": "integer",
+            "title": "Ready Count"
+          },
+          "not_ready_count": {
+            "type": "integer",
+            "title": "Not Ready Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "starts_on",
+          "ends_on",
+          "goal",
+          "state",
+          "due",
+          "story_count",
+          "ready_count",
+          "not_ready_count"
+        ],
+        "title": "DashboardSprint"
+      },
+      "DashboardSprintLoad": {
+        "properties": {
+          "sprints": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardSprint"
+            },
+            "type": "array",
+            "title": "Sprints"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardLoadRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sprints",
+          "rows"
+        ],
+        "title": "DashboardSprintLoad"
+      },
+      "DashboardStale": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardStory"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share"
+          },
+          "total_review_required": {
+            "type": "integer",
+            "title": "Total Review Required"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "share",
+          "total_review_required"
+        ],
+        "title": "DashboardStale"
+      },
+      "DashboardStory": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ArtifactStatus"
+          },
+          "owner_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Id"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          },
+          "sprint_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Name"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
+          "due_state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "due_soon",
+              "overdue",
+              "done_on_time",
+              "done_late",
+              "none"
+            ],
+            "title": "Due State"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days",
+            "description": "Dni robocze do terminu (ujemne — po terminie)"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons",
+            "default": []
+          },
+          "risk": {
+            "type": "boolean",
+            "title": "Risk",
+            "default": false
+          },
+          "waiting_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "key",
+          "title",
+          "status",
+          "owner_id",
+          "owner_name",
+          "step",
+          "sprint_name",
+          "due",
+          "due_state"
+        ],
+        "title": "DashboardStory"
+      },
+      "DashboardWaiting": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardStory"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "median_days_30": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Days 30"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "median_days_30"
+        ],
+        "title": "DashboardWaiting"
+      },
+      "DashboardWorkload": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "in_progress": {
+            "type": "integer",
+            "title": "In Progress"
+          },
+          "in_review": {
+            "type": "integer",
+            "title": "In Review"
+          },
+          "done_current": {
+            "type": "integer",
+            "title": "Done Current"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "over_limit": {
+            "type": "boolean",
+            "title": "Over Limit"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DashboardStory"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "name",
+          "in_progress",
+          "in_review",
+          "done_current",
+          "limit",
+          "over_limit",
+          "items"
+        ],
+        "title": "DashboardWorkload"
+      },
+      "DashboardWrongOrder": {
+        "properties": {
+          "story": {
+            "$ref": "#/components/schemas/DashboardStory"
+          },
+          "depends_on": {
+            "$ref": "#/components/schemas/DashboardDependencyTarget"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "story",
+          "depends_on",
+          "reason"
+        ],
+        "title": "DashboardWrongOrder"
       },
       "DevUserOut": {
         "properties": {
@@ -12640,6 +14485,133 @@
         "type": "object",
         "title": "PersonRef",
         "description": "Osoba z katalogu (`user_id`) albo spoza niego (`email`, opcjonalnie imię i nazwisko)."
+      },
+      "PlanningOut": {
+        "properties": {
+          "settings": {
+            "$ref": "#/components/schemas/PlanningSettings"
+          },
+          "sprints": {
+            "items": {
+              "$ref": "#/components/schemas/SprintOut"
+            },
+            "type": "array",
+            "title": "Sprints"
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage"
+          },
+          "today": {
+            "type": "string",
+            "format": "date",
+            "title": "Today"
+          }
+        },
+        "type": "object",
+        "required": [
+          "settings",
+          "sprints",
+          "can_manage",
+          "today"
+        ],
+        "title": "PlanningOut",
+        "description": "Sprinty projektu z ustawieniami i informacją, czy użytkownik może nimi zarządzać."
+      },
+      "PlanningSettings": {
+        "properties": {
+          "sprint_length_days": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Sprint Length Days"
+          },
+          "ready_buffer_days": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Ready Buffer Days"
+          },
+          "due_soon_days": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Due Soon Days"
+          },
+          "wip_limit": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 1.0,
+            "title": "Wip Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sprint_length_days",
+          "ready_buffer_days",
+          "due_soon_days",
+          "wip_limit"
+        ],
+        "title": "PlanningSettings"
+      },
+      "PlanningSettingsUpdate": {
+        "properties": {
+          "sprint_length_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 60.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sprint Length Days"
+          },
+          "ready_buffer_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ready Buffer Days"
+          },
+          "due_soon_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Soon Days"
+          },
+          "wip_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wip Limit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PlanningSettingsUpdate"
       },
       "ProcessCreate": {
         "properties": {
@@ -14887,6 +16859,435 @@
         ],
         "title": "SourceTextIn",
         "description": "Wklejony tekst (notatka, fragment maila) jako źródło."
+      },
+      "SprintCloseIn": {
+        "properties": {
+          "default_action": {
+            "type": "string",
+            "enum": [
+              "move",
+              "unassign"
+            ],
+            "title": "Default Action",
+            "default": "move"
+          },
+          "decisions": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "move",
+                "unassign"
+              ]
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "title": "Decisions",
+            "description": "Wyjątki dla pojedynczych storek (id → decyzja)",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "title": "SprintCloseIn",
+        "description": "Decyzja o niegotowych storkach: `move` — do następnego sprintu, `unassign` — bez sprintu."
+      },
+      "SprintCloseOut": {
+        "properties": {
+          "sprint": {
+            "$ref": "#/components/schemas/SprintOut"
+          },
+          "moved": {
+            "items": {
+              "$ref": "#/components/schemas/ArtifactSummary"
+            },
+            "type": "array",
+            "title": "Moved"
+          },
+          "unassigned": {
+            "items": {
+              "$ref": "#/components/schemas/ArtifactSummary"
+            },
+            "type": "array",
+            "title": "Unassigned"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sprint",
+          "moved",
+          "unassigned"
+        ],
+        "title": "SprintCloseOut"
+      },
+      "SprintCreate": {
+        "properties": {
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 99999.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number",
+            "description": "Domyślnie kolejny numer w projekcie"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Domyślnie „Sprint {numer}”"
+          },
+          "starts_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "type": "string",
+            "format": "date",
+            "title": "Ends On"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "starts_on",
+          "ends_on"
+        ],
+        "title": "SprintCreate"
+      },
+      "SprintGenerate": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "description": "Ile sprintów dodać"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On",
+            "description": "Domyślnie dzień po końcu ostatniego sprintu"
+          },
+          "length_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 60.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length Days",
+            "description": "Domyślnie z ustawień projektu"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "title": "SprintGenerate"
+      },
+      "SprintOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "closed_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed By"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "undated",
+              "planned",
+              "active",
+              "to_close",
+              "overdue",
+              "closed"
+            ],
+            "title": "State",
+            "default": "undated"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due",
+            "description": "Termin gotowości storek sprintu"
+          },
+          "story_count": {
+            "type": "integer",
+            "title": "Story Count",
+            "default": 0
+          },
+          "ready_count": {
+            "type": "integer",
+            "title": "Ready Count",
+            "default": 0
+          },
+          "not_ready_count": {
+            "type": "integer",
+            "title": "Not Ready Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "project_id",
+          "number",
+          "name",
+          "starts_on",
+          "ends_on",
+          "goal",
+          "closed_at",
+          "closed_by"
+        ],
+        "title": "SprintOut"
+      },
+      "SprintRef": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "undated",
+              "planned",
+              "active",
+              "to_close",
+              "overdue",
+              "closed"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "starts_on",
+          "ends_on",
+          "state"
+        ],
+        "title": "SprintRef",
+        "description": "Sprint w skrócie — przy storce i w kafelkach pulpitu."
+      },
+      "SprintUpdate": {
+        "properties": {
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 99999.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "goal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SprintUpdate"
       },
       "StatusChange": {
         "properties": {

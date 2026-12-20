@@ -1,7 +1,7 @@
 """Schematy wejścia/wyjścia API (Pydantic)."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
@@ -246,6 +246,8 @@ class ArtifactCreate(BaseModel):
     link_story_ids: list[uuid.UUID] = Field(
         default=[], max_length=50, description="Storki, które mają od razu korzystać z nowego elementu biblioteki"
     )
+    sprint_id: uuid.UUID | None = Field(default=None, description="Sprint storki (pole planowania, ADR-27)")
+    due_date: date | None = Field(default=None, description="Ręczny termin gotowości (ma pierwszeństwo przed sprintem)")
 
 
 class ArtifactUpdate(BaseModel):
@@ -266,6 +268,24 @@ class ArtifactUpdate(BaseModel):
     ai_proposal_ids: list[uuid.UUID] | None = Field(
         default=None, max_length=100, description="Przyjęte w edytorze propozycje asystenta AI (pochodzenie, ADR-25)"
     )
+    # Pola planowania (ADR-27) — bez nowej wersji; null usuwa sprint / termin ręczny.
+    sprint_id: uuid.UUID | None = None
+    due_date: date | None = None
+
+
+SprintState = Literal["undated", "planned", "active", "to_close", "overdue", "closed"]
+DueState = Literal["ok", "due_soon", "overdue", "done_on_time", "done_late", "none"]
+
+
+class SprintRef(BaseModel):
+    """Sprint w skrócie — przy storce i w kafelkach pulpitu."""
+
+    id: uuid.UUID
+    number: int
+    name: str
+    starts_on: date | None
+    ends_on: date | None
+    state: SprintState
 
 
 class ArtifactSummary(ORM):
@@ -296,6 +316,14 @@ class ArtifactOut(ArtifactSummary):
     attributes: dict[str, Any] = {}
     # Wypełniane tylko w odpowiedzi na zmianę: artefakty, które ta zmiana oznaczyła „do przeglądu”.
     flagged_for_review: list[ArtifactSummary] = []
+    # Planowanie storki (ADR-27): sprint, termin ręczny i termin efektywny liczony przy odczycie (nie w bazie).
+    sprint_id: uuid.UUID | None = None
+    sprint: SprintRef | None = None
+    due_date: date | None = None
+    due: date | None = None
+    due_source: Literal["sprint", "manual"] | None = None
+    due_state: DueState = "none"
+    due_days: int | None = Field(default=None, description="Dni robocze do terminu (ujemne — po terminie)")
 
 
 class VersionOut(ORM):
@@ -1199,3 +1227,253 @@ class ProjectAiUsageOut(BaseModel):
     acceptance_sources: AiAcceptanceOut
     acceptance_editor: AiAcceptanceOut
     top_operations: list[AiTopOperationOut]
+
+
+# ---------------------------------------------------------------- planowanie i pulpit lidera (ADR-27)
+
+
+SprintName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]
+
+
+class SprintCreate(BaseModel):
+    number: int | None = Field(default=None, ge=1, le=99999, description="Domyślnie kolejny numer w projekcie")
+    name: SprintName | None = Field(default=None, description="Domyślnie „Sprint {numer}”")
+    starts_on: date
+    ends_on: date
+    goal: str | None = Field(default=None, max_length=1000)
+
+
+class SprintUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    number: int | None = Field(default=None, ge=1, le=99999)
+    name: SprintName | None = None
+    starts_on: date | None = None
+    ends_on: date | None = None
+    goal: str | None = Field(default=None, max_length=1000)
+
+
+class SprintGenerate(BaseModel):
+    count: int = Field(ge=1, le=12, description="Ile sprintów dodać")
+    starts_on: date | None = Field(default=None, description="Domyślnie dzień po końcu ostatniego sprintu")
+    length_days: int | None = Field(default=None, ge=1, le=60, description="Domyślnie z ustawień projektu")
+
+
+class SprintCloseIn(BaseModel):
+    """Decyzja o niegotowych storkach: `move` — do następnego sprintu, `unassign` — bez sprintu."""
+
+    default_action: Literal["move", "unassign"] = "move"
+    decisions: dict[uuid.UUID, Literal["move", "unassign"]] = Field(
+        default={}, description="Wyjątki dla pojedynczych storek (id → decyzja)"
+    )
+
+
+class SprintOut(ORM):
+    id: uuid.UUID
+    project_id: uuid.UUID
+    number: int
+    name: str
+    starts_on: date | None
+    ends_on: date | None
+    goal: str | None
+    closed_at: datetime | None
+    closed_by: uuid.UUID | None
+    state: SprintState = "undated"
+    due: date | None = Field(default=None, description="Termin gotowości storek sprintu")
+    story_count: int = 0
+    ready_count: int = 0
+    not_ready_count: int = 0
+
+
+class SprintCloseOut(BaseModel):
+    sprint: SprintOut
+    moved: list[ArtifactSummary]
+    unassigned: list[ArtifactSummary]
+
+
+class PlanningSettings(BaseModel):
+    sprint_length_days: int = Field(ge=1, le=60)
+    ready_buffer_days: int = Field(ge=0, le=20)
+    due_soon_days: int = Field(ge=0, le=20)
+    wip_limit: int = Field(ge=1, le=50)
+
+
+class PlanningSettingsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    sprint_length_days: int | None = Field(default=None, ge=1, le=60)
+    ready_buffer_days: int | None = Field(default=None, ge=0, le=20)
+    due_soon_days: int | None = Field(default=None, ge=0, le=20)
+    wip_limit: int | None = Field(default=None, ge=1, le=50)
+
+
+class PlanningOut(BaseModel):
+    """Sprinty projektu z ustawieniami i informacją, czy użytkownik może nimi zarządzać."""
+
+    settings: PlanningSettings
+    sprints: list[SprintOut]
+    can_manage: bool
+    today: date
+
+
+class DashboardStory(BaseModel):
+    id: uuid.UUID
+    key: str
+    title: str
+    status: ArtifactStatus
+    owner_id: uuid.UUID | None
+    owner_name: str | None
+    step: str | None
+    sprint_name: str | None
+    due: date | None
+    due_state: DueState
+    days: int | None = Field(default=None, description="Dni robocze do terminu (ujemne — po terminie)")
+    reasons: list[str] = []
+    risk: bool = False
+    waiting_days: int | None = None
+
+
+class DashboardSprint(BaseModel):
+    id: uuid.UUID
+    number: int
+    name: str
+    starts_on: date | None
+    ends_on: date | None
+    goal: str | None
+    state: SprintState
+    due: date | None
+    story_count: int
+    ready_count: int
+    not_ready_count: int
+
+
+class DashboardNextSprint(BaseModel):
+    sprint: DashboardSprint
+    total: int
+    ready: int
+    percent: int | None
+    by_status: dict[str, int]
+    workdays_to_due: int | None
+    items: list[DashboardStory]
+
+
+class DashboardDeadlines(BaseModel):
+    sprint: DashboardSprint
+    total: int
+    on_time: int
+    items: list[DashboardStory]
+
+
+class DashboardWorkload(BaseModel):
+    user_id: uuid.UUID
+    name: str
+    in_progress: int
+    in_review: int
+    done_current: int
+    limit: int
+    over_limit: bool
+    items: list[DashboardStory]
+
+
+class DashboardLoadCell(BaseModel):
+    count: int
+    ids: list[uuid.UUID]
+
+
+class DashboardLoadRow(BaseModel):
+    user_id: uuid.UUID
+    name: str
+    cells: list[DashboardLoadCell]
+
+
+class DashboardSprintLoad(BaseModel):
+    sprints: list[DashboardSprint]
+    rows: list[DashboardLoadRow]
+
+
+class DashboardGaps(BaseModel):
+    no_owner: list[DashboardStory]
+    no_sprint: list[DashboardStory]
+    no_step: list[DashboardStory]
+    undated_sprints: list[DashboardSprint]
+
+
+class DashboardWaiting(BaseModel):
+    items: list[DashboardStory]
+    median_days_30: float | None
+
+
+class DashboardQuestion(BaseModel):
+    question_id: uuid.UUID
+    number: int
+    text: str
+    addressees: list[str]
+    priority: str
+    status: QuestionStatus
+    age_days: int
+    story: DashboardStory
+
+
+class DashboardAddressee(BaseModel):
+    name: str
+    count: int
+
+
+class DashboardQuestions(BaseModel):
+    items: list[DashboardQuestion]
+    by_addressee: list[DashboardAddressee]
+    oldest_days: int | None
+
+
+class DashboardMoved(BaseModel):
+    sprint: DashboardSprint
+    count: int
+    items: list[DashboardStory]
+
+
+class DashboardDependencyTarget(BaseModel):
+    id: uuid.UUID
+    key: str
+    title: str
+    status: ArtifactStatus
+    sprint_name: str | None
+    due: date | None
+
+
+class DashboardWrongOrder(BaseModel):
+    story: DashboardStory
+    depends_on: DashboardDependencyTarget
+    reason: str
+
+
+class DashboardStale(BaseModel):
+    items: list[DashboardStory]
+    share: float
+    total_review_required: int
+
+
+class DashboardProcess(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
+class DashboardOut(BaseModel):
+    """Pulpit lidera: `scope` = team (lider zespołu), process (lider procesu — jego storki), mine (moje terminy)."""
+
+    scope: Literal["team", "process", "mine"]
+    today: date
+    settings: PlanningSettings
+    processes: list[DashboardProcess]
+    sprints_attention: list[DashboardSprint]
+    overdue: list[DashboardStory]
+    due_soon: list[DashboardStory]
+    next_sprint: DashboardNextSprint | None
+    deadlines_kept: list[DashboardDeadlines]
+    workload: list[DashboardWorkload]
+    sprint_load: DashboardSprintLoad
+    gaps: DashboardGaps
+    waiting_review: DashboardWaiting
+    blocking_questions: DashboardQuestions
+    moved_last_sprint: DashboardMoved | None
+    wrong_order: list[DashboardWrongOrder]
+    stale_review: DashboardStale

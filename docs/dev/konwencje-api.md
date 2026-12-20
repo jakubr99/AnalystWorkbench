@@ -153,3 +153,19 @@ CI odrzuca PR, jeśli `openapi.json` lub `schema.ts` nie są aktualne.
 
 - **Szacunek ekstrakcji** (`GET /sources/{id}/estimate`): `estimated_input_tokens` z zakresem `input_tokens_range`, `estimated_output_tokens` (z rozumowaniem) z `output_tokens_range`, `requests_range` (1–2 zapytania do dostawcy, 0 w symulacji), `calibrated_from` — liczba ostatnich udanych operacji tego modelu (do 20), na których skalibrowano szacunek (mediana rzeczywistość/szacunek). `ai_operations.estimated_input_tokens` przechowuje szacunek bez korekty — podstawę kalibracji.
 - **Duplikat źródła** (ta sama treść w projekcie): bez propozycji i niewycofane → ponowny podział aktualnym parserem tego samego źródła (201, audyt `source.reparsed`, zachowane `extra_people`); z propozycjami lub wycofane → 409. `GET /sources/{id}/masked-preview` zwraca też `people` (maskowane osoby) i `suggestions` (pary słów z wielkiej litery spoza listy — podpowiedzi do ręcznego maskowania, skrypt).
+
+## Planowanie i pulpit lidera (iteracja 12, ADR-27)
+
+Router `planning` (tag „Planowanie i pulpit lidera”). Zarządzanie sprintami i ustawieniami — lider zespołu projektu albo administrator (`require_project_team_lead` z komunikatem; członek bez roli → 403, obcy → 404).
+
+| Ścieżka | Rola | Zakres |
+|---|---|---|
+| `GET /projects/{id}/sprints` | czytelnik | `PlanningOut`: ustawienia, sprinty ze stanem, terminem gotowości i liczbą storek (gotowe / niegotowe), `can_manage`, `today` |
+| `POST /projects/{id}/sprints` (201), `POST /projects/{id}/sprints/generate` (201, `count`, `starts_on`, `length_days`) | lider zespołu | nowy sprint / kolejne sprinty bez przerw; nakładanie się dat → **409** „Sprint 8 nakłada się na Sprint 7 (5–9 stycznia)…”, koniec ≤ początek → 422, zajęty numer → 409 |
+| `PATCH /sprints/{id}`, `DELETE /sprints/{id}` (204) | lider zespołu | daty, nazwa, numer, cel; usunięcie tylko bez storek (409 z liczbą) |
+| `POST /sprints/{id}/close` `{default_action: move/unassign, decisions: {id: …}}`, `POST /sprints/{id}/reopen` | lider zespołu | zamknięcie z decyzją o niegotowych storkach (brak następnego sprintu przy `move` → 409; zamknięty → 409); ponowne otwarcie |
+| `PATCH /projects/{id}/planning-settings` | lider zespołu | `sprint_length_days`, `ready_buffer_days`, `due_soon_days`, `wip_limit` |
+| `GET /projects/{id}/dashboard?process_id=&owner_id=&sprint_id=` | lider zespołu (`scope=team`), lider procesu (`process` — tylko jego procesy, cudzy `process_id` → 403), analityk (`mine` — tylko KPI 1, 2, 9 dla swoich storek); niżej → 403, spoza przestrzeni (także administrator) → 404 | wszystkie KPI jednym zapytaniem, każdy z listą storek do rozwinięcia |
+
+- `PATCH /artifacts/{id}` i `POST …/artifacts` przyjmują `sprint_id` i `due_date` (tylko storka; sprint innego projektu → 422, zamknięty → 409); `ArtifactOut` zwraca `sprint` (`SprintRef` ze stanem), `due_date`, `due`, `due_source` (`sprint`/`manual`), `due_state`, `due_days`. Lista artefaktów: filtry `sprint_id` i `due_state` (stan liczony przy odczycie — filtr przed stronicowaniem).
+- **Audyt:** `sprint.created`, `sprint.updated`, `sprint.deleted`, `sprint.closed`, `sprint.reopened`, `project.planning_settings_changed`, `artifact.planning_changed` (np. „Przeniesiono A-03 ze Sprintu 7 do Sprintu 8”).
