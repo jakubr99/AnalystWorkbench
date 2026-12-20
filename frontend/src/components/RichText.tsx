@@ -1,6 +1,7 @@
 import Color from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import Image from "@tiptap/extension-image";
+import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import Table from "@tiptap/extension-table";
 import TableCell from "@tiptap/extension-table-cell";
@@ -11,6 +12,7 @@ import Underline from "@tiptap/extension-underline";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useRef, useState } from "react";
+import type { ArtifactSummary } from "../api/client";
 import { uploadImage } from "../api/hooks";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -49,11 +51,52 @@ type Props = {
   workspaceId?: string;
   label: string;
   placeholder?: string;
+  /** Artefakty do odwołań: wpisanie „#” podpowiada je i wstawia odnośnik (iteracja 9). */
+  references?: ArtifactSummary[];
+};
+
+type RefMenu = { query: string; from: number; to: number; index: number };
+const REF_TRIGGER = /#([\p{L}\d._-]{0,30})$/u;
+const refMatches = (refs: ArtifactSummary[], q: string) => {
+  const needle = q.toLowerCase();
+  return refs.filter((r) => !needle || r.key.toLowerCase().includes(needle) || r.title.toLowerCase().includes(needle)).slice(0, 8);
 };
 
 /** Edytor treści: formatowanie, nagłówki, listy, tabele, kolory, grafiki (wklejanie, przeciąganie, wybór pliku). */
-export function RichEditor({ value, onChange, workspaceId, label, placeholder }: Props) {
+export function RichEditor({ value, onChange, workspaceId, label, placeholder, references }: Props) {
   const [error, setError] = useState<string | null>(null);
+  const [menu, setMenu] = useState<RefMenu | null>(null);
+  const menuRef = useRef<RefMenu | null>(null);
+  menuRef.current = menu;
+  const refsRef = useRef<ArtifactSummary[]>(references ?? []);
+  refsRef.current = references ?? [];
+
+  /** Czy przed kursorem jest „#fraza” — wtedy pokazujemy listę artefaktów do wstawienia. */
+  const updateMenu = (e: Editor) => {
+    if (!refsRef.current.length) return setMenu(null);
+    const { $from, empty } = e.state.selection;
+    const before = empty ? $from.parent.textBetween(0, $from.parentOffset, undefined, "\ufffc") : "";
+    const m = REF_TRIGGER.exec(before);
+    if (!m) return setMenu(null);
+    const prev = menuRef.current;
+    setMenu({ query: m[1], from: $from.pos - m[0].length, to: $from.pos, index: prev && prev.query === m[1] ? prev.index : 0 });
+  };
+  const pickRef = (r: ArtifactSummary) => {
+    const editor = editorRef.current;
+    const m = menuRef.current;
+    if (!editor || !m) return;
+    editor
+      .chain()
+      .focus()
+      .deleteRange({ from: m.from, to: m.to })
+      .insertContent([
+        { type: "text", text: r.key, marks: [{ type: "link", attrs: { href: `?a=${r.id}` } }] },
+        { type: "text", text: " " },
+      ])
+      .unsetMark("link")
+      .run();
+    setMenu(null);
+  };
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const editorRef = useRef<Editor | null>(null);
@@ -88,11 +131,32 @@ export function RichEditor({ value, onChange, workspaceId, label, placeholder }:
       TableHeader,
       TableCell,
       Image,
+      Link.configure({ openOnClick: false, autolink: false, HTMLAttributes: { target: null, rel: null } }),
       Placeholder.configure({ placeholder: placeholder ?? "" }),
     ],
     content: toHtml(value),
     editorProps: {
       attributes: { class: "rich-input", role: "textbox", "aria-multiline": "true", "aria-label": label },
+      handleKeyDown: (_view, event) => {
+        const m = menuRef.current;
+        if (!m) return false;
+        const items = refMatches(refsRef.current, m.query);
+        if (event.key === "Escape") {
+          setMenu(null);
+          return true;
+        }
+        if (!items.length) return false;
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          const step = event.key === "ArrowDown" ? 1 : -1;
+          setMenu({ ...m, index: (m.index + step + items.length) % items.length });
+          return true;
+        }
+        if (event.key === "Enter" || event.key === "Tab") {
+          pickRef(items[Math.min(m.index, items.length - 1)]);
+          return true;
+        }
+        return false;
+      },
       handlePaste: (_view, event) => {
         const files = images(event.clipboardData?.files);
         if (!files.length) return false;
@@ -107,7 +171,12 @@ export function RichEditor({ value, onChange, workspaceId, label, placeholder }:
         return true;
       },
     },
-    onUpdate: ({ editor: e }) => onChange(e.isEmpty ? "" : e.getHTML()),
+    onUpdate: ({ editor: e }) => {
+      onChange(e.isEmpty ? "" : e.getHTML());
+      updateMenu(e);
+    },
+    onSelectionUpdate: ({ editor: e }) => updateMenu(e),
+    onBlur: () => setTimeout(() => setMenu(null), 150),
   });
   editorRef.current = editor;
   if (!editor) return null;
@@ -120,7 +189,7 @@ export function RichEditor({ value, onChange, workspaceId, label, placeholder }:
   const inTable = editor.isActive("table");
 
   return (
-    <div className="rich-editor">
+    <div className="rich-editor" style={{ position: "relative" }}>
       <div className="rich-toolbar" role="toolbar" aria-label={`Formatowanie: ${label}`}>
         {btn("b", "Pogrubienie", editor.isActive("bold"), () => editor.chain().focus().toggleBold().run(), <b>B</b>)}
         {btn("i", "Kursywa", editor.isActive("italic"), () => editor.chain().focus().toggleItalic().run(), <i>I</i>)}
@@ -165,6 +234,26 @@ export function RichEditor({ value, onChange, workspaceId, label, placeholder }:
         />
       </div>
       <EditorContent editor={editor} />
+      {menu && (
+        <div className="ref-menu" role="listbox" aria-label="Odwołanie do artefaktu">
+          {refMatches(references ?? [], menu.query).map((r, i) => (
+            <button
+              key={r.id}
+              type="button"
+              role="option"
+              aria-selected={i === menu.index}
+              className={i === menu.index ? "on" : ""}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pickRef(r);
+              }}
+            >
+              <b>{r.key}</b> {r.title}
+            </button>
+          ))}
+          {refMatches(references ?? [], menu.query).length === 0 && <span className="muted small">Brak artefaktu „{menu.query}”.</span>}
+        </div>
+      )}
       {error && <p className="error" style={{ margin: "4px 10px" }}>{error}</p>}
     </div>
   );

@@ -602,3 +602,49 @@ mark.diff-del, .diff-del { background: light-dark(#fecaca, #7f1d1d); color: inhe
 .guide-box span { color: var(--mut); font-size: .9rem; }
 .guide-arrow { align-self: center; color: var(--mut); font-size: .85rem; }
 @media (max-width: 800px) { .guide-module { grid-template-columns: 1fr; } }
+
+/* ---------------------------------------------------------------- kreator storki (iteracja 9) */
+.story-meta { display: grid; grid-template-columns: minmax(240px, 2fr) minmax(120px, 1fr) minmax(200px, 2fr) minmax(200px, 2fr) 110px; gap: 10px 14px; align-items: start; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+.story-meta label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; }
+.story-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 30%); gap: 18px; align-items: start; }
+.story-main .rich-input { min-height: 320px; }
+.story-main textarea { font-family: inherit; }
+.story-actions { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 0; background: var(--bg); border-top: 1px solid var(--rule); }
+.assist { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 4px 14px 12px; box-shadow: var(--shadow); }
+.assist[aria-busy="true"] { opacity: 0.85; }
+.assist section + section { border-top: 1px solid var(--rule); }
+.assist h2 { font-size: 15px; margin: 12px 0 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.assist .count { font-size: 11px; background: var(--surface-2); border-radius: 8px; padding: 0 6px; font-weight: 600; }
+.checklist, .hints { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.checklist li { font-size: 14px; }
+.checklist li.ok > span:first-child { color: var(--ok); font-weight: 800; }
+.checklist li.no > span:first-child { color: var(--danger); font-weight: 800; }
+.hints li { font-size: 14px; display: grid; gap: 4px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); }
+.hints q { display: block; font-style: italic; }
+.hints .suggestion .btn.sm { justify-self: start; }
+.ok-text { color: var(--ok); font-weight: 600; }
+.warn-text { color: var(--warn); font-weight: 600; }
+.banner { background: var(--brand-soft); border: 1px solid var(--rule); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ref-menu { position: absolute; left: 10px; top: 100%; z-index: 20; min-width: 320px; max-width: 520px; max-height: 280px; overflow: auto; background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 10px; box-shadow: var(--shadow-lg); padding: 4px; display: grid; }
+.ref-menu button { text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; cursor: pointer; color: var(--ink); }
+.ref-menu button.on, .ref-menu button:hover { background: var(--brand-soft); }
+.rich-input a, .rich a { color: var(--brand); font-weight: 600; }
+@media (max-width: 1100px) {
+  .story-meta { grid-template-columns: 1fr 1fr; }
+  .story-layout { grid-template-columns: 1fr; }
+  .assist { position: static; max-height: none; }
+}
+
+/* szablony storek */
+.template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; align-items: start; }
+.template-card, .template-form { padding: 12px 16px; margin: 0; }
+.template-form { margin-bottom: 14px; }
+.template-card h2, .template-form h2 { font-size: 17px; margin: 0; }
+.template-card.archived { opacity: 0.65; }
+
+/* widok Zespół na pełną szerokość: składy zespołów | role i procesy */
+.team-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(360px, 2fr); gap: 18px; align-items: start; }
+.team-side .group { margin-bottom: 12px; }
+.role-legend { padding: 8px 16px 2px; }
+.role-legend h2, .team-leads h2 { font-size: 17px; margin: 8px 0 6px; }
+@media (max-width: 1200px) { .team-layout { grid-template-columns: 1fr; } }

@@ -16,6 +16,7 @@ workspaces ─┬─ projects ─── processes ─── process_steps
             │             └─ relations (source_id → target_id)
             ├─ files
             └─ audit_events
+workspaces ─── story_templates   (szablony storek; storka → attributes.template_id)
 projects ─── reuse_dismissals
 projects ─── external_links (→ artifacts / processes)
 mock_external_records, mock_system_state   (symulacja systemów zewnętrznych)
@@ -48,6 +49,7 @@ artifact_versions.proposal_id → proposals   (pochodzenie wersji z propozycji A
 | `source_fragments` | (`source_id`, `seq`) | Fragment źródła: `speaker`, `start_ms`, `end_ms`, `text`; może zawierać dane osobowe — treść widzi kontrybutor i wyżej |
 | `ai_operations` | — | Rejestr operacji AI **i kolejka zadań** (ADR-20): `kind`, `status`, `skill`, `skill_version`, `provider`, `model`, tokeny (wejście, wyjście, odczyt i zapis cache, szacunek), `cost`, `latency_ms`, `error`, `result_summary` (JSONB: liczby propozycji, odrzucone przez walidację), `started_at`, `finished_at` |
 | `proposals` | — | Propozycja AI: `operation_id`, `source_id`, `ref` (N-01…), `kind`, `artifact_type`, `target_artifact_id` + `target_version` (stan celu w chwili ekstrakcji), `story_ref` (storka, której dotyczy pytanie), `step_id`, `payload` (JSONB: treść), `citations` (JSONB: fragment + dosłowny cytat), `confidence`, `status`, `decided_by`, `decided_at`, `decision_note`, `result_artifact_id` |
+| `story_templates` | (`workspace_id`, `name`) unikalne | Szablon storki przestrzeni (iteracja 9, ADR-23): `description`, `body` (szkielet HTML z polami w {nawiasach}), `required_sections`, `criteria` (szkielet kryteriów), `min_criteria`, `require_negative`, `require_story_form`, `min_body_words`, `suggested_links` (klucze elementów biblioteki; JSONB), `archived` (wycofany — storki, które go użyły, zachowują wskazanie), `created_by`. Migracja `szablony_storek` |
 | `audit_events` | PK `bigint` rosnący | **Tylko dopisywanie** — wyzwalacz `audit_events_no_change` blokuje UPDATE/DELETE |
 
 Wspólne: klucze `UUID` (`uuid4`), znaczniki czasu `timestamptz` w UTC (`db.utcnow`), usunięcie przestrzeni/projektu kaskadowo usuwa zawartość, usunięcie użytkownika ustawia `NULL` w polach autora.
@@ -88,8 +90,9 @@ Słownik adresatów pytań (`QUESTION_ADDRESSEES`) to lista w kodzie, nie enum w
 - **Symulacja:** tabele `mock_*` są używane tylko w trybie `AWB_INTEGRATIONS_MODE=mock`; dane startowe ładują się przy pierwszym użyciu systemu, „przywróć dane” kasuje je i ładuje od nowa. Symulacja działa w transakcji żądania AWB (wycofanie zmian wycofuje też „zapis w systemie”).
 - **Propozycje AI (iteracja 8):** akceptacja tworzy lub zmienia artefakt wyłącznie przez `services/artifacts` (`origin=ai`, nowa wersja ma `proposal_id`), więc niezmienniki 1–3 działają jak przy edycji ręcznej. Klucz nowej storki: inicjał właściciela + kolejny numer (A-05), jak w formularzu. Aktualizacja, której cel zmienił się po ekstrakcji (`target_version` ≠ bieżąca wersja) → `superseded`, nic nie jest nadpisywane. Pytanie do proponowanej storki (`story_ref`) wymaga wcześniejszej akceptacji tej storki (409). Decyzje zbiorcze — jedna transakcja. Podobny istniejący element to tylko podpowiedź `similar_to` w `payload`.
 - **Operacje AI:** operacje `running` porzucone (np. po restarcie; starsze niż 2 × `AWB_AI_TIMEOUT_S`) przechodzą w `failed` z komunikatem po polsku, a `queued` czekają dalej; koszt liczy kod z `AWB_AI_PRICES`, nie model. Mapa maskowania danych osobowych nie jest zapisywana — w propozycjach i artefaktach są wartości już odmaskowane, a model nie widzi oryginału.
+- **Szablon storki (ADR-23):** storka wskazuje szablon w `attributes.template_id` bieżącej wersji (JSONB, bez klucza obcego); zmiana szablonu to zmiana treści, więc nowa wersja. `story_templates.used_by` w odpowiedzi API liczy storki z bieżącą wersją wskazującą szablon. Wymagania szablonu (albo minimum bez szablonu: forma „Jako… chcę… aby…” i co najmniej jedno kryterium) liczy `services/story_assist.checklist()`; braki blokują przejście do `in_review` i `approved`, ale nie zapis treści.
 - **Status domyślny:** storka `draft`, pozostałe typy `active`.
-- **Definition of Ready:** storki z niezamkniętymi pytaniami (`OPEN_QUESTION_STATUSES`) lub `review_required` nie można zatwierdzić.
+- **Definition of Ready:** storki z niezamkniętymi pytaniami (`OPEN_QUESTION_STATUSES`) lub `review_required` nie można zatwierdzić; dodatkowo przekazanie do weryfikacji i zatwierdzenie wymagają spełnienia wymagań szablonu (zob. wyżej).
 
 ## Zasady migracji
 

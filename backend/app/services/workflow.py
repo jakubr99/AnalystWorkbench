@@ -77,6 +77,29 @@ def readiness_problems(session: Session, artifact: Artifact) -> list[str]:
     return problems
 
 
+# Przejścia, które wymagają kompletnej storki: zgodność z szablonem (iteracja 9) blokuje przekazanie do weryfikacji
+# i zatwierdzenie; zatwierdzenie wymaga też Definition of Ready (pytania, aktualność).
+GATED = (S.in_review, S.approved)
+
+
+def gate_reason(session: Session, artifact: Artifact, target: ArtifactStatus) -> str | None:
+    """Dlaczego storki nie można przenieść do `target` — zdanie po polsku albo None."""
+    if artifact.type != ArtifactType.story:
+        return None
+    from app.services.artifacts import current_version  # import tu: artifacts importuje workflow
+    from app.services.story_assist import content_problems
+
+    parts = []
+    if target == S.approved:
+        problems = readiness_problems(session, artifact)
+        if problems:
+            parts.append("Storka " + " i ".join(problems) + ".")
+    content = content_problems(session, artifact, current_version(session, artifact))
+    if content:
+        parts.append("Uzupełnij storkę: " + "; ".join(content) + ".")
+    return " ".join(parts) or None
+
+
 @dataclass
 class StatusOption:
     status: ArtifactStatus
@@ -92,10 +115,8 @@ def options(session: Session, artifact: Artifact, membership: Membership) -> lis
         reason = None
         if membership.role.level < role.level:
             reason = "wymaga roli co najmniej „" + ("kontrybutor" if role == C else "analityk") + "”"
-        elif target == S.approved:
-            problems = readiness_problems(session, artifact)
-            if problems:
-                reason = "Storka " + " i ".join(problems) + "."
+        elif target in GATED:
+            reason = gate_reason(session, artifact, target)
         result.append(StatusOption(target, STATUS_LABEL_PL[target.value], reason is None, reason))
     return result
 
@@ -117,10 +138,9 @@ def change_status(
         )
     if membership.role.level < transitions[target].level:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Ta zmiana statusu wymaga wyższej roli.")
-    if target == S.approved:
-        problems = readiness_problems(session, artifact)
-        if problems:
-            raise HTTPException(status.HTTP_409_CONFLICT, "Nie można zatwierdzić: storka " + " i ".join(problems) + ".")
+    if target in GATED and (reason := gate_reason(session, artifact, target)):
+        verb = "zatwierdzić" if target == S.approved else "przekazać do weryfikacji"
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Nie można {verb}: " + reason[:1].lower() + reason[1:])
     before = artifact.status
     artifact.status = target
     label_before, label_after = STATUS_LABEL_PL[before.value], STATUS_LABEL_PL[target.value]

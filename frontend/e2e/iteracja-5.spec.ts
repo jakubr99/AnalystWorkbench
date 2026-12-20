@@ -22,10 +22,10 @@ test("brakujące powiązanie z komponentem, odrzucenie i przywrócenie sugestii 
   await page.locator(".item[data-key='B-02']").click();
   const drawer = drawerOf(page);
   await drawer.getByRole("button", { name: "Edytuj" }).click();
-  const ac = drawer.getByLabel("Kryteria akceptacji (jedno w linii)");
+  const ac = page.getByLabel("Kryteria akceptacji (jedno w linii)"); // kreator storki (iteracja 9)
   await ac.fill(`${await ac.inputValue()}\nIntegracja z systemem centralnym.`);
-  await drawer.getByRole("button", { name: "Zapisz" }).click();
-  await expect(page.getByRole("status")).toContainText("Zapisano wersję");
+  await page.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.locator(".toast")).toContainText("Zapisano wersję");
   await drawer.getByRole("button", { name: "Zamknij" }).click();
 
   await nav(page).getByRole("link", { name: /Biblioteka/ }).click();
@@ -52,40 +52,39 @@ test("brakujące powiązanie z komponentem, odrzucenie i przywrócenie sugestii 
   await expect(page.getByRole("article", { name: "Brakujące powiązanie z T-KLIENT-BANKU" })).toBeVisible();
 });
 
-test("edycja storki: przyciski przepływu po prawej, okno zamyka tylko „Anuluj” (uwagi 42, 44)", async ({ page }) => {
+test("edycja storki: przyciski przepływu po prawej, wyjście z kreatora pyta o niezapisane zmiany (uwagi 42, 44)", async ({ page }) => {
   await loginAs(page, "analityk.b@bank.example.com");
   await page.goto("/");
   await settle(page);
   await page.locator(".item[data-key='B-01']").click();
   const drawer = drawerOf(page);
-  await drawer.getByRole("button", { name: "Edytuj" }).click();
   const bar = drawer.getByLabel("Przepływ statusu");
   const barBox = (await bar.boundingBox())!;
   const cancelBox = (await bar.getByRole("button", { name: "Anuluj storkę" }).boundingBox())!;
   expect(cancelBox.x + cancelBox.width).toBeGreaterThan(barBox.x + barBox.width - 40); // wyrównany do prawej
   await shot(page, "03-edycja-przyciski");
 
-  // niezapisane zmiany: zamknięcie panelu pyta o potwierdzenie
-  await drawer.getByLabel("Tytuł").fill("Weryfikacja danych klienta — zmiana robocza");
+  // niezapisane zmiany w kreatorze (iteracja 9): „Anuluj” pyta o potwierdzenie
+  await drawer.getByRole("button", { name: "Edytuj" }).click();
+  await page.getByLabel("Tytuł").fill("Weryfikacja danych klienta — zmiana robocza");
   const confirm = page.getByRole("alertdialog");
-  await drawer.getByRole("button", { name: "Zamknij" }).click();
-  await expect(confirm).toContainText("Niezapisane zmiany");
+  await page.getByRole("button", { name: "Anuluj", exact: true }).click();
+  await expect(confirm).toContainText("Odrzucić zmiany?");
   await confirm.getByRole("button", { name: "Wróć do edycji" }).click();
-  await expect(drawer).toBeVisible();
-  await drawer.getByRole("button", { name: "Anuluj", exact: true }).click();
-  await confirm.getByRole("button", { name: "Zamknij bez zapisywania" }).click();
+  await expect(page.getByLabel("Tytuł")).toHaveValue("Weryfikacja danych klienta — zmiana robocza");
+  await page.getByRole("button", { name: "Anuluj", exact: true }).click();
+  await confirm.getByRole("button", { name: "Odrzuć zmiany" }).click();
   await expect(drawer.getByRole("button", { name: "Edytuj" })).toBeVisible();
+  await expect(drawer.getByRole("heading", { name: /Weryfikacja danych klienta$/ })).toBeVisible();
   await drawer.getByRole("button", { name: "Zamknij" }).click();
 
-  // okno tworzenia: kliknięcie obok nie zamyka
+  // nowa storka: wyjście linkiem z nawigacji pyta, szkic zostaje w przeglądarce
   await page.getByRole("button", { name: "+ Dodaj user story" }).click();
-  const dialog = page.getByRole("dialog", { name: "Nowy artefakt" });
-  await dialog.getByLabel("Tytuł").fill("Storka w trakcie pisania");
-  await page.mouse.click(15, 450);
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Anuluj" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Zamknij bez zapisywania" }).click();
-  await expect(dialog).toHaveCount(0);
+  await page.getByLabel("Tytuł").fill("Storka w trakcie pisania");
+  await nav(page).getByRole("link", { name: /Biblioteka/ }).click();
+  await expect(confirm).toContainText("Storka nie jest zapisana");
+  await confirm.getByRole("button", { name: "Wyjdź bez zapisywania" }).click();
+  await expect(page).toHaveURL(/\/biblioteka/);
 });
 
 test("historia: „rozwiń” pokazuje pełną treść skróconego wpisu (uwaga 43)", async ({ page }) => {
@@ -162,11 +161,11 @@ test("odrzucanie sugestii: jedna karta na storkę i regułę, ponowne odrzucenie
   await page.locator(".item[data-key='B-01']").click();
   const drawer = drawerOf(page);
   await drawer.getByRole("button", { name: "Edytuj" }).click();
-  const ac = drawer.getByLabel("Kryteria akceptacji (jedno w linii)");
+  const ac = page.getByLabel("Kryteria akceptacji (jedno w linii)"); // kreator storki (iteracja 9)
   // dwa podobne kryteria jednej storki — wcześniej dawały dwie karty z tym samym odciskiem
   await ac.fill(`${await ac.inputValue()}\nOkres kredytowania 15 miesięcy\nOkres kredytowania: 15 miesięcy.`);
-  await drawer.getByRole("button", { name: "Zapisz" }).click();
-  await expect(page.getByRole("status")).toContainText("Zapisano wersję");
+  await page.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.locator(".toast")).toContainText("Zapisano wersję");
   await drawer.getByRole("button", { name: "Zamknij" }).click();
 
   await nav(page).getByRole("link", { name: /Biblioteka/ }).click();
@@ -214,22 +213,23 @@ test("edytor tekstu: kolumny tabeli można dodawać i usuwać (uwaga 48)", async
   await page.locator(".item[data-key='B-03']").click();
   const drawer = drawerOf(page);
   await drawer.getByRole("button", { name: "Edytuj" }).click();
-  const editor = drawer.getByRole("textbox", { name: "Treść" });
+  const form = page.locator(".story-editor"); // kreator storki (iteracja 9)
+  const editor = form.getByRole("textbox", { name: "Treść" });
   await editor.click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.press("Enter");
-  await drawer.getByRole("button", { name: "Wstaw tabelę" }).click();
+  await form.getByRole("button", { name: "Wstaw tabelę" }).click();
   const headers = editor.locator("table tr").first().locator("th");
   await expect(headers).toHaveCount(3);
   await page.keyboard.type("Parametr");
-  await drawer.getByRole("button", { name: "Dodaj kolumnę" }).click();
+  await form.getByRole("button", { name: "Dodaj kolumnę" }).click();
   await expect(headers).toHaveCount(4);
-  await drawer.getByRole("button", { name: "Usuń kolumnę" }).click();
-  await drawer.getByRole("button", { name: "Usuń kolumnę" }).click();
+  await form.getByRole("button", { name: "Usuń kolumnę" }).click();
+  await form.getByRole("button", { name: "Usuń kolumnę" }).click();
   await expect(headers).toHaveCount(2);
   await shot(page, "09-usuwanie-kolumny");
-  await drawer.getByRole("button", { name: "Zapisz" }).click();
-  await expect(page.getByRole("status")).toContainText("Zapisano wersję");
+  await form.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.locator(".toast")).toContainText("Zapisano wersję");
   await expect(drawer.locator(".rich table tr").first().locator("th")).toHaveCount(2);
 });
 

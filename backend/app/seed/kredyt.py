@@ -23,6 +23,7 @@ from app.models import (
     RelationType,
     Role,
     StoryQuestion,
+    StoryTemplate,
     Team,
     TeamMember,
     User,
@@ -31,6 +32,7 @@ from app.models import (
 from app.services import artifacts as svc
 from app.services import audit
 from app.services import questions as qsvc
+from app.services import story_templates as tsvc
 from app.services.team import sync_workspace_access
 
 SLUG = "kredyty-detaliczne"
@@ -314,6 +316,7 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
         project = session.scalar(select(Project).where(Project.workspace_id == existing.id, Project.key == "KRED"))
         if project:
             _ensure_library(session, existing, project, people, lead)
+        _ensure_templates(session, existing, lead)
         return None
 
     ws = Workspace(name="Departament Kredytów Detalicznych", slug=SLUG)
@@ -354,11 +357,123 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
             status_=ArtifactStatus(STORY_STATUS[key]),
         )
     _ensure_library(session, ws, project, people, lead)
+    _ensure_templates(session, ws, lead)
     audit.record(
         session, workspace_id=ws.id, actor=lead, action="seed.loaded", entity_type="workspace", entity_id=ws.id,
         summary="Załadowano dane przykładowe: proces „Wniosek kredytowy online”",
     )  # fmt: skip
     return ws
+
+
+_STORY = "<h2>Historia użytkownika</h2><p>Jako {rola} chcę {cel}, aby {korzyść}.</p>"
+
+# Startowe szablony storek (iteracja 9, Z-7): nazwa, kiedy używać, szkielet, wymagane sekcje, kryteria,
+# min. liczba kryteriów, min. liczba słów treści, sugerowane powiązania. Pola do uzupełnienia w {nawiasach}.
+TEMPLATES = [
+    (
+        "Formularz / ekran",
+        "Nowy ekran albo formularz w kanale klienta: pola, walidacje, przejścia między krokami.",
+        _STORY + "<h2>Kontekst</h2><p>{gdzie w procesie jest ekran, co go poprzedza}</p>"
+        "<h2>Pola i walidacje</h2><ul><li>{pole} — {format} — {wymagalność}</li></ul>",
+        ["Kontekst", "Pola i walidacje"],
+        [
+            "Ekran wyświetla pola: {lista pól}.",
+            "Gdy {warunek}, Wnioskodawca przechodzi do kroku {krok}.",
+            "Gdy pole {pole} jest niepoprawne, wyświetlany jest komunikat „{komunikat}” i nie można przejść dalej.",
+        ],
+        3,
+        25,
+        ["T-WNIOSKODAWCA"],
+    ),
+    (
+        "Integracja z systemem",
+        "Wymiana danych z systemem wewnętrznym lub zewnętrznym (BIK, core banking, scoring).",
+        _STORY + "<h2>Kontekst</h2><p>{po co integracja, w którym kroku procesu}</p>"
+        "<h2>System i interfejs</h2><p>{system, operacja, dane wejściowe i wyjściowe}</p>"
+        "<h2>Obsługa błędów</h2><p>{co się dzieje przy braku odpowiedzi lub błędzie systemu}</p>",
+        ["Kontekst", "System i interfejs", "Obsługa błędów"],
+        [
+            "System {system} zwraca {dane} w czasie nie dłuższym niż {czas} s.",
+            "Wynik jest zapisywany we wniosku wraz z datą zapytania.",
+            "Gdy {system} nie odpowiada w ciągu {czas} s, {zachowanie}.",
+        ],
+        3,
+        30,
+        [],
+    ),
+    (
+        "Zmiana parametru biznesowego",
+        "Zmiana limitu, progu lub innego parametru (najpierw sprawdź, czy jest już regułą w bibliotece).",
+        _STORY + "<h2>Parametr</h2><p>{nazwa, obecna i nowa wartość, zakres}</p>"
+        "<h2>Właściciel parametru</h2><p>{kto zatwierdza zmianę i od kiedy obowiązuje}</p>",
+        ["Parametr", "Właściciel parametru"],
+        ["Parametr {nazwa} ma wartość {wartość} od {data}.", "Wartość spoza zakresu {zakres} jest odrzucana."],
+        2,
+        20,
+        [],
+    ),
+    (
+        "Raport",
+        "Zestawienie lub eksport danych dla biznesu, ryzyka albo audytu.",
+        _STORY + "<h2>Odbiorca i cel</h2><p>{kto korzysta z raportu i jaką decyzję podejmuje}</p>"
+        "<h2>Dane i filtry</h2><p>{kolumny, filtry, sortowanie}</p><h2>Częstotliwość</h2><p>{kiedy i jak dostarczany}</p>",
+        ["Odbiorca i cel", "Dane i filtry", "Częstotliwość"],
+        [
+            "Raport zawiera kolumny: {kolumny}.",
+            "Raport jest dostępny {kiedy}.",
+            "Gdy brak danych za okres, raport pokazuje komunikat „{komunikat}”.",
+        ],
+        3,
+        25,
+        [],
+    ),
+    (
+        "Powiadomienie",
+        "Wiadomość do klienta lub pracownika (SMS, e-mail, push) po zdarzeniu w procesie.",
+        _STORY + "<h2>Zdarzenie wyzwalające</h2><p>{co powoduje wysłanie}</p>"
+        "<h2>Kanał i treść</h2><p>{kanał, odbiorca, treść, zgody wymagane do wysyłki}</p>",
+        ["Zdarzenie wyzwalające", "Kanał i treść"],
+        [
+            "Po {zdarzenie} {odbiorca} otrzymuje {kanał} w ciągu {czas} min.",
+            "Gdy wysyłka się nie powiedzie, {zachowanie}.",
+        ],
+        2,
+        20,
+        [],
+    ),
+    (
+        "Obsługa błędu",
+        "Zachowanie systemu w sytuacji wyjątkowej: niedostępność, błąd danych, przekroczony czas.",
+        _STORY + "<h2>Sytuacja błędu</h2><p>{kiedy występuje}</p><h2>Zachowanie systemu</h2><p>{co system robi}</p>"
+        "<h2>Komunikat dla użytkownika</h2><p>{treść komunikatu i dalsze kroki}</p>",
+        ["Sytuacja błędu", "Zachowanie systemu", "Komunikat dla użytkownika"],
+        ["Gdy {sytuacja}, system {zachowanie}.", "Użytkownik widzi komunikat „{komunikat}”."],
+        2,
+        20,
+        [],
+    ),
+]
+
+
+def _ensure_templates(session: Session, ws: Workspace, lead: User) -> None:
+    """Dodaje brakujące szablony startowe (po nazwie) — bezpieczne przy ponownym uruchomieniu."""
+    have = set(session.scalars(select(StoryTemplate.name).where(StoryTemplate.workspace_id == ws.id)))
+    for name, description, body, sections, criteria, min_criteria, min_words, links in TEMPLATES:
+        if name in have:
+            continue
+        tsvc.create_template(
+            session,
+            workspace_id=ws.id,
+            actor=lead,
+            name=name,
+            description=description,
+            body=body,
+            required_sections=sections,
+            criteria=criteria,
+            min_criteria=min_criteria,
+            min_body_words=min_words,
+            suggested_links=links,
+        )
 
 
 def _ensure_library(session: Session, ws: Workspace, project: Project, people: dict, lead: User) -> None:

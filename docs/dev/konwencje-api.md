@@ -101,6 +101,21 @@ Routery `sources` (tag „Źródła”), `ai`, `proposals` (tag „Propozycje”
 
 Akcje audytu: `source.created`, `source.archived`, `ai_operation.queued`, `ai_operation.finished`, `ai_operation.failed`, `proposal.accepted`, `proposal.edited`, `proposal.rejected`, `proposal.superseded`. Zmiana artefaktu po akceptacji zapisuje też zwykły wpis `artifact.*` z `origin=ai`.
 
+## Szablony storek i asystent (iteracja 9, ADR-23)
+
+Router `story_templates` (tag „Szablony i asystent storki”); uprawnienia szablonu przez `load_story_template` w `api/deps.py` (obcy → 404).
+
+| Ścieżka | Rola | Zakres |
+|---|---|---|
+| `GET /workspaces/{id}/story-templates` (`include_archived`) | czytelnik | lista; pole `used_by` — liczba storek używających szablonu |
+| `POST /workspaces/{id}/story-templates` | lider zespołu (`owner`) | nowy szablon (201); nazwa zajęta w przestrzeni → 409 |
+| `GET /story-templates/{id}` | czytelnik | szczegóły |
+| `PATCH /story-templates/{id}` | lider zespołu | zmiana; `archived: true/false` = wycofanie / przywrócenie |
+| `POST /projects/{id}/story-check` | czytelnik | sprawdzenie szkicu bez zapisu: lista gotowości (`gate` review / approval), uwagi, powiązania, podobne storki, pytania kroku; storka spoza projektu → 422 |
+
+- **Kody:** przejście storki do „do weryfikacji” lub „zatwierdzona” z brakami względem szablonu → **409** „Nie można przekazać do weryfikacji: uzupełnij storkę: …” (zatwierdzenie analogicznie, dodatkowo DoR); `GET …/status-options` pokazuje przejście jako niedostępne z powodem. Zapis treści szkicu nigdy nie jest blokowany.
+- **Audyt:** `story_template.created`, `story_template.updated`, `story_template.archived`, `story_template.restored`.
+
 ## Po każdej zmianie API
 
 ```bash
