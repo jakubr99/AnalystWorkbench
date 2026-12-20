@@ -52,7 +52,25 @@ EXAMPLES = {
         "Refinement zespołu deweloperskiego (2026-12-12)",
         "Nietestowalne kryteria, rozbieżność z Jirą, rozmowy poboczne do pominięcia.",
     ),
+    # Zestaw testowy oceny ekstrakcji (ADR-24) — kopia examples/kredyt-gotowkowy/ocena-ekstrakcji/.
+    "07-warsztat-weryfikacja-danych-klienta.md": (
+        "Zestaw testowy: warsztat weryfikacji danych klienta (2026-12-15)",
+        "Transkrypt z Worda (Markdown). Wiele propozycji liczb, które nie są decyzjami — sprawdza status ustaleń.",
+    ),
+    "08-warsztat-podpis-umowy-zmiana-decyzji.md": (
+        "Zestaw testowy: podpis umowy, decyzja zmieniana w trakcie (2026-12-16)",
+        "Decyzja podjęta, odwołana i przywrócona z warunkami; propozycja bez odpowiedzi — sprawdza chronologię.",
+    ),
 }
+EVAL_DIR = Path(__file__).resolve().parents[1] / "integrations" / "mock_data" / "ocena"
+EVAL_EXAMPLES = ("07-warsztat-weryfikacja-danych-klienta.md", "08-warsztat-podpis-umowy-zmiana-decyzji.md")
+
+
+def example_path(name: str) -> Path:
+    """Plik przykładowego transkryptu: baza transkryptów Teams albo zestaw testowy oceny ekstrakcji."""
+    return (EVAL_DIR if name in EVAL_EXAMPLES else EXAMPLES_DIR) / name
+
+
 _MEDIA = {".vtt": "text/vtt", ".srt": "application/x-subrip", ".txt": "text/plain", ".md": "text/markdown"}
 
 
@@ -264,14 +282,14 @@ def list_examples(session: Session, project: Project) -> list[ExampleFile]:
     return [
         ExampleFile(name, title, desc, loaded.get(f"examples/{name}"))
         for name, (title, desc) in EXAMPLES.items()
-        if (EXAMPLES_DIR / name).is_file()
+        if example_path(name).is_file()
     ]
 
 
 def load_example(session: Session, project: Project, *, actor: User, name: str, process_id: uuid.UUID | None) -> Source:
-    if name not in EXAMPLES or not (EXAMPLES_DIR / name).is_file():
+    if name not in EXAMPLES or not example_path(name).is_file():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie ma takiego przykładowego transkryptu.")
-    data = (EXAMPLES_DIR / name).read_bytes()
+    data = example_path(name).read_bytes()
     return create_source(
         session,
         project,

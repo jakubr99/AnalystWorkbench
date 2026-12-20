@@ -1,4 +1,5 @@
-"""Kontekst dla modelu z grafu wymagań — skrypt (ADR-15). Bez pełnej treści storek: klucz, tytuł, krok.
+"""Kontekst dla modelu z grafu wymagań — skrypt (ADR-15). Storki: klucz, tytuł, krok i obecne kryteria akceptacji
+(żeby aktualizacja mogła wskazać zmienione kryterium zamiast przepisywać storkę, ADR-24); bez opisu.
 
 Ten sam obiekt służy walidacji wyniku: kody kroków, klucze artefaktów i storek, które model może wskazać.
 """
@@ -37,6 +38,7 @@ class ExtractionContext:
     process: Process | None
     steps: dict[str, ProcessStep] = field(default_factory=dict)  # kod → krok
     artifacts: dict[str, Artifact] = field(default_factory=dict)  # klucz → artefakt (storki i biblioteka)
+    criteria: dict[str, list[str]] = field(default_factory=dict)  # klucz storki → obecne kryteria akceptacji
     text: str = ""
 
     def step_code(self, step_id: uuid.UUID | None) -> str | None:
@@ -68,10 +70,18 @@ def build_context(session: Session, source: Source) -> ExtractionContext:
         .where(Artifact.project_id == project.id, Artifact.type == ArtifactType.story, Artifact.status.not_in(closed))
         .order_by(Artifact.key)
     ).all()
-    lines.append("Storki (klucz · krok · tytuł):")
+    lines.append("Storki (klucz · krok · tytuł; pod spodem obecne kryteria akceptacji):")
     for a in stories:
         ctx.artifacts[a.key] = a
         lines.append(f"- {a.key} · {ctx.step_code(a.step_id) or '—'} · {a.title}")
+        version = session.scalar(
+            select(ArtifactVersion).where(
+                ArtifactVersion.artifact_id == a.id, ArtifactVersion.version == a.current_version
+            )
+        )
+        criteria = [str(c) for c in ((version.attributes or {}) if version else {}).get("acceptance_criteria") or []]
+        ctx.criteria[a.key] = criteria
+        lines += [f"    • {c}" for c in criteria]
     library = session.scalars(
         select(Artifact)
         .where(

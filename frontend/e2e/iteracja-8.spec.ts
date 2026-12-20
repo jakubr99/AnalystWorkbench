@@ -67,7 +67,7 @@ test("transkrypt warsztatu → propozycje AI → decyzje analityka → storka z 
   await expect(page).toHaveTitle(/^Propozycje \(8\) — Analyst Workbench$/);
   const update = card(page, "Prezentacja oferty");
   await expect(update).toContainText("możliwa aktualizacja");
-  await expect(update.locator(".diff-text ins").first()).toBeVisible();
+  await expect(update.locator(".upd-list ins, .diff-text ins").first()).toBeVisible();
   await shot(page, "04-skrzynka-propozycji");
 
   // akceptacja nowej storki z wybranym krokiem

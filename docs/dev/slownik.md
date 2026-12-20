@@ -115,6 +115,11 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Decyzja o propozycji | `ProposalStatus`, `proposal.accepted/edited/rejected/superseded` | zaakceptowana, zaakceptowana z poprawką („Popraw i akceptuj”), odrzucona (z powodem), nieaktualna |
 | Pochodzenie | `artifact_versions.proposal_id`, `GET /artifacts/{id}/provenance`, `Origin.ai` | sekcja „Pochodzenie” w panelu artefaktu, znacznik AI w historii |
 | Podobny element | `payload.similar_to` | podpowiedź „podobny element” na karcie propozycji |
+| Status ustalenia (ADR-24) | `FINDING_STATUSES`, `payload.finding_status`, `FINDING_STATUS_LABEL_PL` | potwierdzone, propozycja, założenie, otwarte, odrzucone (chip na karcie propozycji) |
+| Pewność odczytu | `Proposal.confidence`, „confidence” w wyniku skilla | „pewność odczytu N%” — jak pewnie model odczytał wypowiedź; to nie to samo co status ustalenia |
+| Przebieg ustaleń | `decision_log` w wyniku skilla i `result_summary` | „Przebieg ustaleń” przy źródle: temat, stanowisko, status, cytat; pokazuje też decyzje zmienione w trakcie spotkania |
+| Zestaw testowy | `examples/…/ocena-ekstrakcji/`, `ai/evaluate.py`, `result_summary.evaluation` | „Zestaw testowy: …” przy imporcie, „Ocena na zestawie testowym” przy źródle |
+| Wymyślone wymaganie | sekcja `zakazane` w `*-oczekiwane.json`, miara `wymyslone_wymagania` | „wymyślone wymagania” w ocenie — treść, której rozmowa nie uzasadnia |
 
 ## Pojęcia planowane (jeszcze nie w kodzie)
 

@@ -1,0 +1,89 @@
+{
+  "note": "Przykład błędnego wyniku (napisany ręcznie) — przyjęta pierwsza zmiana decyzji, usunięty e-mail bez zgody, założenie jako fakt, duplikat storki.",
+  "output": {
+    "decision_log": [
+      {
+        "topic": "Sposób podpisu",
+        "statement": "Podpis przez autoryzację w aplikacji",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-007",
+        "quote": "zmieniamy: podpis przez autoryzację w aplikacji zamiast kodu SMS"
+      }
+    ],
+    "proposals": [
+      {
+        "ref": "N-01",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S6",
+        "status": "confirmed",
+        "title": "Podpis umowy w aplikacji",
+        "body": "Jako Kredytobiorca chcę podpisać umowę autoryzacją w aplikacji.",
+        "acceptance_criteria": [
+          {
+            "text": "Umowa jest podpisywana przez autoryzację w aplikacji mobilnej.",
+            "fragment": "F-007",
+            "quote": "zmieniamy: podpis przez autoryzację w aplikacji zamiast kodu SMS",
+            "replaces": null
+          },
+          {
+            "text": "Umowa nie jest wysyłana e-mailem — jest dostępna w aplikacji.",
+            "fragment": "F-007",
+            "quote": "zmieniamy: podpis przez autoryzację w aplikacji zamiast kodu SMS",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-007",
+            "quote": "zmieniamy: podpis przez autoryzację w aplikacji zamiast kodu SMS"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-02",
+        "kind": "update_artifact",
+        "artifact_type": "story",
+        "target_key": "C-01",
+        "story_ref": null,
+        "step": "S6",
+        "status": "confirmed",
+        "title": "Zawarcie umowy i wypłata",
+        "body": null,
+        "acceptance_criteria": [
+          {
+            "text": "Prowizja jest księgowana w dniu wypłaty środków.",
+            "fragment": "F-025",
+            "quote": "Zakładam, że w dniu wypłaty środków",
+            "replaces": "Księgowana jest prowizja."
+          }
+        ],
+        "removed_criteria": [
+          {
+            "text": "Umowa jest wysyłana e-mailem.",
+            "fragment": "F-010",
+            "quote": "może w ogóle przestańmy wysyłać umowę mailem?"
+          }
+        ],
+        "question": null,
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-010",
+            "quote": "może w ogóle przestańmy wysyłać umowę mailem?"
+          }
+        ],
+        "confidence": 0.9
+      }
+    ],
+    "not_extracted": [],
+    "assumptions": []
+  }
+}

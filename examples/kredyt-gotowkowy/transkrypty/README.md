@@ -38,3 +38,7 @@ Transkrypty mają sprawdzać skill w warunkach zbliżonych do prawdziwych, dlate
 - **Skill (iteracja 8):** wejście = jeden plik + projekt i proces (KRED, „Wniosek kredytowy online”) + bieżący model (storki, biblioteka, pytania). Wynik porównuj z `oczekiwane-wyniki.md`: kompletność (czy znaleziono pozycje z listy), precyzja (czy nie dodano pozycji z kolumny „Nie wyciągać”), poprawne przypisanie do istniejących pytań i storek.
 - **Aplikacja (symulacja integracji):** te same pliki są dostępne w zakładce *Integracje → Teams* jako „nagrania spotkań” — z podglądem podzielonym na wypowiedzi i pobraniem pliku. Kopia w `backend/app/integrations/mock_data/teams/` (obraz Docker zawiera tylko katalog `backend/`); test `test_integrations.py::test_transkrypty_zgodne_z_przykladami` pilnuje, żeby obie kopie były identyczne.
 - **Zmiana transkryptu:** edytuj plik tutaj, skopiuj do `backend/app/integrations/mock_data/teams/`, zaktualizuj `oczekiwane-wyniki.md` i ten opis.
+
+## Zestaw testowy oceny ekstrakcji
+
+Dwa dodatkowe transkrypty (07 i 08) wraz z plikami oczekiwań do automatycznej oceny jakości ekstrakcji (ADR-24) są w osobnym katalogu: [`../ocena-ekstrakcji/`](../ocena-ekstrakcji/README.md).

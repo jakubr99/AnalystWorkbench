@@ -18,6 +18,10 @@ import {
   formatTokens,
   SOURCE_KIND_LABEL,
   formatDate,
+  FINDING_STATUS_HINT,
+  FINDING_STATUS_LABEL,
+  FINDING_STATUS_TONE,
+  type FindingStatus,
   pluralPl,
   PROPOSAL_KIND_LABEL,
   PROPOSAL_STATUS_LABEL,
@@ -30,6 +34,8 @@ import { confirmDiscard } from "../lib/unsaved";
 import { TypePill } from "./Avatar";
 
 type Question = { text?: string; addressees?: string[]; priority?: string };
+/** Kryterium z cytatem (ADR-24); `replaces` — zastępowane kryterium celu aktualizacji. */
+type Evidence = { text: string; seq: number; quote: string; replaces?: string | null };
 type Payload = {
   title?: string;
   body?: string | null;
@@ -37,6 +43,12 @@ type Payload = {
   rationale?: string;
   question?: Question;
   similar_to?: { id: string; key: string; title: string };
+  finding_status?: FindingStatus;
+  criteria_evidence?: Evidence[];
+  criteria_removed?: Evidence[];
+  criteria_dropped?: { text: string; reason: string }[];
+  warnings?: string[];
+  converted_from?: { artifact_type?: string | null; status?: string } | null;
 };
 type Step = { id: string; label: string };
 
@@ -81,10 +93,33 @@ export function Citations({ citations, sourceId }: { citations: Schemas["Citatio
 function confidenceLabel(c?: number | null) {
   if (c == null) return null;
   const pct = Math.round(c * 100);
-  const tone = c >= 0.75 ? "ok" : c >= 0.5 ? "" : "warn";
+  const tone = c >= 0.75 ? "" : "warn";
   return (
-    <span className={`chip ${tone}`} title="Pewność modelu — szacunek, nie gwarancja">
-      pewność {pct}%
+    <span className={`chip ${tone}`} title="Pewność odczytu — jak pewnie model zrozumiał wypowiedź. Nie mówi, czy biznes to zatwierdził.">
+      pewność odczytu {pct}%
+    </span>
+  );
+}
+
+/** Status ustalenia w rozmowie — najważniejsza informacja dla analityka, osobno od pewności modelu. */
+export function FindingChip({ status }: { status?: FindingStatus | null }) {
+  if (!status) return null;
+  return (
+    <span className={`chip finding ${FINDING_STATUS_TONE[status]}`} title={FINDING_STATUS_HINT[status]}>
+      {FINDING_STATUS_LABEL[status]}
+    </span>
+  );
+}
+
+/** Krótki cytat przy kryterium z odnośnikiem do fragmentu źródła. */
+function CiteLink({ e, sourceId }: { e: Evidence; sourceId: string | null }) {
+  const { workspaceId, projectId } = useParams();
+  const id = `F-${String(e.seq).padStart(3, "0")}`;
+  return (
+    <span className="crit-cite small muted">
+      {" "}
+      — „{e.quote}” ·{" "}
+      {sourceId && workspaceId && projectId ? <Link to={fragmentLink(workspaceId, projectId, sourceId, e.seq)}>{id}</Link> : id}
     </span>
   );
 }
@@ -92,21 +127,83 @@ function confidenceLabel(c?: number | null) {
 const asText = (title?: string, body?: string | null, ac?: string[]) =>
   [title, body, ...(ac ?? []).map((x) => `• ${x}`)].filter(Boolean).join("\n");
 
-/** Różnica: bieżąca treść elementu → treść zaproponowana przez model. */
-function UpdateDiff({ p }: { p: Proposal }) {
-  const t = p.target;
-  if (!t) return null;
-  const pl = payloadOf(p);
-  const parts = wordDiff(
-    asText(t.title, t.body, t.acceptance_criteria),
-    asText(pl.title ?? t.title, pl.body ?? t.body, pl.acceptance_criteria?.length ? pl.acceptance_criteria : t.acceptance_criteria),
-  );
+/** Różnica słowo po słowie — dla propozycji sprzed ADR-24 (bez kryteriów z cytatem) i dla tytułu i opisu. */
+function WordDiff({ before, after, label }: { before: string; after: string; label: string }) {
+  const parts = wordDiff(before, after);
   return (
-    <p className="diff-text" aria-label={`Proponowana zmiana ${t.key}`}>
+    <p className="diff-text" aria-label={label}>
       {parts.map((x, i) =>
         x.kind === "same" ? <span key={i}>{x.text} </span> : x.kind === "del" ? <del key={i}>{x.text} </del> : <ins key={i}>{x.text} </ins>,
       )}
     </p>
+  );
+}
+
+/** Aktualizacja: co zmienia ta rozmowa (z cytatami), a co jest obecną treścią elementu, której nie omawiano. */
+function UpdateChanges({ p }: { p: Proposal }) {
+  const t = p.target;
+  if (!t) return null;
+  const pl = payloadOf(p);
+  if (!pl.criteria_evidence) {
+    return (
+      <WordDiff
+        label={`Proponowana zmiana ${t.key}`}
+        before={asText(t.title, t.body, t.acceptance_criteria)}
+        after={asText(pl.title ?? t.title, pl.body ?? t.body, pl.acceptance_criteria?.length ? pl.acceptance_criteria : t.acceptance_criteria)}
+      />
+    );
+  }
+  const replaced = pl.criteria_evidence.filter((e) => e.replaces);
+  const added = pl.criteria_evidence.filter((e) => !e.replaces);
+  const removed = pl.criteria_removed ?? [];
+  const touched = new Set([...replaced.map((e) => e.replaces), ...removed.map((e) => e.text)]);
+  const kept = t.acceptance_criteria.filter((c) => !touched.has(c));
+  const titleChanged = !!pl.title && pl.title !== t.title;
+  const bodyChanged = !!pl.body && pl.body !== t.body;
+  const nothing = !titleChanged && !bodyChanged && !replaced.length && !added.length && !removed.length;
+  return (
+    <div className="update-changes" aria-label={`Proponowana zmiana ${t.key}`}>
+      <p className="small upd-h">Zmiany z tej rozmowy</p>
+      {(titleChanged || bodyChanged) && (
+        <WordDiff label={`Zmiana treści ${t.key}`} before={asText(t.title, t.body)} after={asText(pl.title ?? t.title, pl.body ?? t.body)} />
+      )}
+      {(replaced.length > 0 || added.length > 0 || removed.length > 0) && (
+        <ul className="small upd-list" aria-label="Zmienione kryteria akceptacji">
+          {replaced.map((e, i) => (
+            <li key={`r${i}`} className="upd-replaced">
+              <span className="upd-tag">zmienione</span> <del>{e.replaces}</del> → <ins>{e.text}</ins>
+              <CiteLink e={e} sourceId={p.source_id} />
+            </li>
+          ))}
+          {added.map((e, i) => (
+            <li key={`a${i}`} className="upd-added">
+              <span className="upd-tag">dodane</span> <ins>{e.text}</ins>
+              <CiteLink e={e} sourceId={p.source_id} />
+            </li>
+          ))}
+          {removed.map((e, i) => (
+            <li key={`d${i}`} className="upd-removed">
+              <span className="upd-tag">usuwane</span> <del>{e.text}</del>
+              <CiteLink e={e} sourceId={p.source_id} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {nothing && <p className="small muted">Bez zmian w kryteriach.</p>}
+      {kept.length > 0 && (
+        <details className="upd-kept">
+          <summary className="small">
+            Bez zmian — obecna treść {t.key} ({kept.length} {pluralPl(kept.length, "kryterium", "kryteria", "kryteriów")}), nie omawiana na
+            spotkaniu
+          </summary>
+          <ul className="small">
+            {kept.map((c, i) => (
+              <li key={i}>{c}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }
 
@@ -167,6 +264,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
         {p.artifact_type && <TypePill type={p.artifact_type} label={TYPE_LABEL[p.artifact_type]} />}
         {p.kind === "new_question" && <TypePill type="question" label="Pytanie" />}
         <b className="proposal-title">{title}</b>
+        <FindingChip status={pl.finding_status} />
         {confidenceLabel(p.confidence)}
         {!pending && <span className={`chip ${PROPOSAL_STATUS_TONE[p.status]}`}>{PROPOSAL_STATUS_LABEL[p.status]}</span>}
       </header>
@@ -202,17 +300,28 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
               zostanie oznaczona jako nieaktualna.
             </div>
           )}
-          <UpdateDiff p={p} />
+          <UpdateChanges p={p} />
         </>
       ) : (
         <>
           {pl.body && <p className="proposal-body">{pl.body}</p>}
-          {!!pl.acceptance_criteria?.length && (
+          {pl.criteria_evidence?.length ? (
             <ul className="small proposal-ac" aria-label="Kryteria akceptacji">
-              {pl.acceptance_criteria.map((x, i) => (
-                <li key={i}>{x}</li>
+              {pl.criteria_evidence.map((e, i) => (
+                <li key={i}>
+                  {e.text}
+                  <CiteLink e={e} sourceId={p.source_id} />
+                </li>
               ))}
             </ul>
+          ) : (
+            !!pl.acceptance_criteria?.length && (
+              <ul className="small proposal-ac" aria-label="Kryteria akceptacji">
+                {pl.acceptance_criteria.map((x, i) => (
+                  <li key={i}>{x}</li>
+                ))}
+              </ul>
+            )
           )}
           {pl.question && (
             <p className="small">
@@ -224,6 +333,28 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
         </>
       )}
 
+      {pending && !!pl.warnings?.length && (
+        <ul className="notice small proposal-warnings" aria-label="Uwagi walidacji">
+          {pl.warnings.map((w, i) => (
+            <li key={i}>{w}</li>
+          ))}
+        </ul>
+      )}
+      {!!pl.criteria_dropped?.length && (
+        <details className="small dropped-criteria">
+          <summary>
+            Usunięte przez walidację: {pl.criteria_dropped.length}{" "}
+            {pluralPl(pl.criteria_dropped.length, "kryterium", "kryteria", "kryteriów")} bez pokrycia w źródle
+          </summary>
+          <ul>
+            {pl.criteria_dropped.map((d, i) => (
+              <li key={i}>
+                {d.text} <span className="muted">— {d.reason}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {pl.rationale && (
         <p className="small muted">
           <b>Uzasadnienie modelu:</b> {pl.rationale}
