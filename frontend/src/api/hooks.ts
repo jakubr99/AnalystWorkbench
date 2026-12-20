@@ -837,8 +837,8 @@ export function useAnalyzeSource(projectId: string) {
 export function useSetMaskPeople(sourceId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (people: string[]) =>
-      unwrap(api.PUT("/api/v1/sources/{source_id}/mask-people", { params: { path: { source_id: sourceId } }, body: { people } })),
+    mutationFn: (body: { people: string[]; terms: string[] }) =>
+      unwrap(api.PUT("/api/v1/sources/{source_id}/mask-people", { params: { path: { source_id: sourceId } }, body })),
     onSuccess: () =>
       Promise.all([
         qc.invalidateQueries({ queryKey: ["source", sourceId] }),
