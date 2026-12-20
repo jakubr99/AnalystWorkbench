@@ -116,3 +116,23 @@ def test_stare_zrodlo_bez_propozycji_dzielone_ponownie(owner, project):
     for person in PEOPLE:
         assert person not in blob and person.split()[1] not in blob
     assert "\\[" not in blob and "**" not in blob
+
+
+def test_lista_uczestnikow_z_rolami_i_dowolne_wartosci_do_maskowania(owner, project):
+    """Lista punktowana „Uczestnicy:” daje same nazwiska (bez ról i nagłówka „Transkrypt”); analityk może
+    zamaskować dowolną wartość (znacznik [DANE-n])."""
+    text = (
+        "Transkrypt spotkania Teams\nCzas: 48 minut\nUczestnicy:\n"
+        "- Marta Zielińska — Analityk biznesowy (BA), prowadzi spotkanie\n"
+        "- Piotr Nowak — Product Owner (PO)\nTranskrypt\n"
+        "[09:00:04] Marta: Rozmawiamy o projekcie Orzeł z firmą Alfa Sp. z o.o.\n"
+        "[09:00:31] Piotr: Orzeł startuje w styczniu.\n"
+    )
+    preview = owner.post(f"/projects/{project['id']}/sources/analyze-text", 200, json={"text": text}).json()
+    assert preview["people_to_mask"] == ["Marta Zielińska", "Piotr Nowak"]
+    source = owner.post(f"/projects/{project['id']}/sources/text", 201, json={"text": text}).json()
+    owner.put(f"/sources/{source['id']}/mask-people", 200, json={"people": [], "terms": ["Orzeł", "Alfa Sp. z o.o."]})
+    after = owner.get(f"/sources/{source['id']}/masked-preview", 200).json()
+    blob = " ".join(f["text"] for f in after["fragments"])
+    assert "Orzeł" not in blob and "Alfa" not in blob and after["replacements"]["DANE"] == 2
+    assert after["terms"] == ["Orzeł", "Alfa Sp. z o.o."]

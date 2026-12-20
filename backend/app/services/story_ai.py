@@ -94,7 +94,7 @@ QUALITY_STATUS = (
 )
 _GHERKIN = re.compile(r"(?<!\w)(zakładając|gdy|wtedy)(?!\w)", re.IGNORECASE)
 _SYSTEM_ROLE = re.compile(r"(?<!\w)jako\s+system(?!\w)", re.IGNORECASE)
-_MASK_TOKEN = re.compile(r"\[(?:PESEL|NRB|DOWOD|EMAIL|TELEFON|OSOBA)-\d+\]")
+_MASK_TOKEN = re.compile(r"\[(?:PESEL|NRB|DOWOD|EMAIL|TELEFON|OSOBA|DANE)-\d+\]")
 TODO = "{do uzupełnienia}"
 _PERSON_NAME = re.compile(r"^[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+(?:[ -][A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+)+$")
 

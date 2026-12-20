@@ -715,6 +715,7 @@ class MaskedPreviewOut(BaseModel):
     # Osoby maskowane w tym źródle i podpowiedzi: pary słów z wielkiej litery w treści, których lista nie obejmuje.
     people: list[str] = []
     suggestions: list[str] = []
+    terms: list[str] = []  # dowolne wartości dopisane ręcznie
 
 
 class SourceSampleOut(BaseModel):
@@ -742,6 +743,11 @@ class MaskPeopleIn(BaseModel):
     """Osoby dopisane ręcznie do maskowania (imię i nazwisko), gdy skrypt ich nie rozpoznał."""
 
     people: list[Annotated[str, Field(min_length=1, max_length=120)]] = Field(max_length=200)
+    terms: list[Annotated[str, Field(min_length=1, max_length=120)]] | None = Field(
+        default=None,
+        max_length=200,
+        description="Dowolne wartości do zamaskowania (nazwa firmy, numer itp.); pominięte — bez zmian",
+    )
 
 
 class ExampleSourceOut(BaseModel):

@@ -168,7 +168,7 @@ def set_mask_people(source_id: uuid.UUID, body: MaskPeopleIn, session: SessionDe
     source = load_source(session, user, source_id, Role.analyst)
     if source.archived:
         raise HTTPException(status.HTTP_409_CONFLICT, "Źródło jest wycofane — nie można go zmieniać.")
-    svc.set_extra_people(session, source, body.people, actor=user)
+    svc.set_extra_people(session, source, body.people, actor=user, terms=body.terms)
     return _out(session, [source])[0]
 
 
@@ -228,7 +228,11 @@ def masked_preview(source_id: uuid.UUID, session: SessionDep, user: UserDep):
     people = [p for p in svc.people_to_mask(source.meta) if len(p.split()) >= 2]
     suggestions = name_suggestions([f.text for f in source.fragments], people)
     return MaskedPreviewOut(
-        fragments=fragments, replacements=masker.replacements, people=people, suggestions=suggestions
+        fragments=fragments,
+        replacements=masker.replacements,
+        people=people,
+        suggestions=suggestions,
+        terms=svc.terms_to_mask(source.meta),
     )
 
 
