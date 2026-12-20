@@ -1,6 +1,6 @@
 # Iteracja 11 — zakres: drugi dostawca AI, routing modeli i pomiar
 
-> Status: **propozycja do akceptacji Jakuba** (2026-12-16). Dokument nie zawiera kodu. Powstał pod nieobecność Jakuba, więc każda decyzja zmieniająca zakres jest zapisana jako założenie **Z11-n** z rekomendacją (sekcja 9). Kod zaczynamy pisać dopiero po akceptacji i po zielonym CI iteracji 10 (PR #33).
+> Status: **zaakceptowany przez Jakuba 2026-12-20** razem z założeniami Z11-1…Z11-7 według rekomendacji (propozycja z 2026-12-16). Dokument nie zawiera kodu. Powstał pod nieobecność Jakuba, więc każda decyzja zmieniająca zakres jest zapisana jako założenie **Z11-n** z rekomendacją (sekcja 9). Iteracja 10 jest w wersji 0.11.0, więc można zaczynać kod.
 >
 > Punkt wyjścia: plan całości [`iteracje-8-plus.md`](iteracje-8-plus.md), sekcja „Iteracja 11”. Tamten opis powstał, zanim Gemini zaczął działać przez adapter zgodny z OpenAI. Ten dokument zawęża go do tego, czego jeszcze brakuje.
 
@@ -72,7 +72,7 @@ Ręcznie, poza CI: jedno porównanie Flash i Flash-Lite na Gemini, raport w PR.
   - `GET /projects/{id}/ai-usage?days=30` (lider zespołu);
   - `POST …/extract` i akcje asystenta przyjmują `provider_slot: "secondary"`.
 - Uprawnienia: panel „Zużycie AI” widzi lider zespołu i administrator. Analityk widzi tylko licznik nad przyciskami.
-- ADR-26 „Routing modeli i zapasowy dostawca”: status „proponowana”. ADR-24 i ADR-25 są zajęte przez PR 31 i PR #33.
+- ADR-26 „Routing modeli i zapasowy dostawca”: status „przyjęta” przy starcie kodu iteracji 11 (założenia zaakceptowane 2026-12-20). ADR-24 i ADR-25 są zajęte przez PR 31 i PR #33.
 
 ## 6. Pomiar: co i jak liczymy
 
