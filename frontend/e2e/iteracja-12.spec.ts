@@ -86,7 +86,7 @@ test("lider: sprinty projektu — kolejne sprinty, zmiana celu, zamknięcie prze
   // Zamknięcie pustego sprintu przed datą końca — ostrzeżenie w oknie potwierdzenia, potem stan „zamknięty”.
   const s11 = list.locator('[data-sprint-row="11"]');
   await s11.getByRole("button", { name: "Zamknij sprint" }).click();
-  await expect(s11.getByRole("region", { name: "Zamknięcie Sprint 11" })).toContainText("Wszystkie storki sprintu są gotowe");
+  await expect(s11.getByRole("region", { name: "Zamknięcie: Sprint 11" })).toContainText("Wszystkie storki sprintu są gotowe");
   await s11.getByRole("button", { name: "Zatwierdź zamknięcie" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Zamknij sprint" }).click();
   await expect(s11).toContainText("zamknięty");
@@ -103,7 +103,7 @@ test("lider: okno zamknięcia przeterminowanego sprintu z decyzją dla niegotowy
   await page.getByRole("tab", { name: /Sprinty/ }).click();
   const s4 = page.locator('[data-sprint-row="4"]');
   await s4.getByRole("button", { name: "Zamknij sprint" }).click();
-  const region = s4.getByRole("region", { name: "Zamknięcie Sprint 4" });
+  const region = s4.getByRole("region", { name: "Zamknięcie: Sprint 4" });
   await expect(region.locator('li[data-key="A-03"] select')).toHaveValue("move");
   await region.getByLabel("Decyzja dla A-03").selectOption("unassign");
   await shot(page, "06-zamkniecie-sprintu");
@@ -129,6 +129,14 @@ test("analityk: moje terminy i znaczki terminów na tablicy", async ({ page }) =
   await expect(page.locator('[data-list="due_soon"] tr[data-key="B-02"]')).toBeVisible();
   await expect(page.locator('[data-list="due_soon"] tr[data-key^="A-"]')).toHaveCount(0);
   await shot(page, "08-moje-terminy");
+
+  // Sprinty projektu: analityk widzi listę, ale zarządza nimi tylko lider zespołu.
+  await page.goto(page.url().replace(/\/pulpit.*$/, "/zespol?widok=sprinty"));
+  await settle(page);
+  await expect(page.locator('[data-sprint-row="6"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: "Dodaj sprint", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Zamknij sprint" })).toHaveCount(0);
+  await expect(page.getByRole("form", { name: "Ustawienia planowania" })).toHaveCount(0);
 });
 
 test("storka: sprint z listy i termin ręczny w kreatorze", async ({ page }) => {

@@ -11,7 +11,7 @@ import {
   useUpdatePlanningSettings,
   useUpdateSprint,
 } from "../api/hooks";
-import { dateRange, shortDate, SPRINT_STATE_LABEL, SPRINT_STATE_TONE, STATUS_LABEL } from "../lib/labels";
+import { CLOSE_KEEPS_STATUSES, dateRange, shortDate, SPRINT_STATE_LABEL, SPRINT_STATE_TONE, STATUS_LABEL } from "../lib/labels";
 import { useOpenArtifact } from "../lib/navigation";
 import { confirmDialog } from "./ConfirmDialog";
 
@@ -259,7 +259,7 @@ function CloseSprint({ projectId, sprint, next, onDone }: { projectId: string; s
   const close = useCloseSprint();
   const open = useOpenArtifact();
   const [choice, setChoice] = useState<Record<string, "move" | "unassign">>({});
-  const notReady = (stories.data ?? []).filter((a) => !["approved", "handed_over", "on_hold", "cancelled"].includes(a.status));
+  const notReady = (stories.data ?? []).filter((a) => !CLOSE_KEEPS_STATUSES.includes(a.status));
   const fallback: "move" | "unassign" = next ? "move" : "unassign";
   const early = sprint.state === "active" || sprint.state === "planned";
   const [result, setResult] = useState<string | null>(null);
@@ -280,7 +280,7 @@ function CloseSprint({ projectId, sprint, next, onDone }: { projectId: string; s
   };
 
   return (
-    <div className="panel sprint-close" role="region" aria-label={`Zamknięcie ${sprint.name}`}>
+    <div className="panel sprint-close" role="region" aria-label={`Zamknięcie: ${sprint.name}`}>
       <h3 style={{ marginTop: 0 }}>Zamknij {sprint.name}</h3>
       {stories.isPending ? (
         <p className="muted">Ładowanie storek…</p>
@@ -305,7 +305,7 @@ function CloseSprint({ projectId, sprint, next, onDone }: { projectId: string; s
                   value={choice[a.id] ?? fallback}
                   onChange={(e) => setChoice({ ...choice, [a.id]: e.target.value as "move" | "unassign" })}
                 >
-                  {next && <option value="move">przenieś do {next.name}</option>}
+                  {next && <option value="move">przenieś do następnego ({next.name})</option>}
                   <option value="unassign">zostaw bez sprintu</option>
                 </select>
               </li>
