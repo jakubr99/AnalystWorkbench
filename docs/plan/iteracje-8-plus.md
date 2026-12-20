@@ -121,6 +121,10 @@ Budowana równolegle z tym planem (gałąź `claude/project-thread-4e8s8a`), wi�
 
 PR tej pracy nie zajmuje numeru iteracji („Symulowane integracje i baza transkryptów”, e2e w `frontend/e2e/integracje.spec.ts`, zrzuty w `docs/zrzuty/integracje/`); o wersji decyduje Jakub przy scalaniu.
 
+### Iteracja 12 (propozycja z 2026-12-20) — Sprinty, terminy i pulpit lidera
+
+- Odpowiedź na uwagi 2 i 3 do wersji 0.12.0. Zakres, model danych, lista KPI i założenia Z12-1…Z12-11: [`iteracja-12-sprinty-kpi.md`](iteracja-12-sprinty-kpi.md). Po akceptacji Z12-11 iteracje opisane niżej przesuwają się o jeden numer (integracje = 13, oddanie = 17).
+
 ### Iteracja 12 — Integracje przez skrzynkę propozycji
 
 - **Cel:** jedno miejsce decyzji — to, co przychodzi z Jiry i Confluence, trafia do tej samej skrzynki propozycji co wyniki AI (ADR-02), a strony Confluence i transkrypty Teams zasilają potok ekstrakcji z iteracji 8.
