@@ -170,7 +170,7 @@ test("szablony storek w przestrzeni i widok Zespół na pełną szerokość", as
   await shot(page, "07-zespol-1100", true);
 
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await page.getByRole("link", { name: "Szablony storek" }).click();
+  await page.getByRole("tab", { name: "Szablony storek" }).click();
   await expect(page.getByRole("heading", { name: /Szablony storek/ })).toBeVisible();
   await expect(page.getByRole("article", { name: /Szablon / })).toHaveCount(6);
   await page.getByRole("article", { name: "Szablon Raport" }).getByRole("button", { name: "Zmień" }).click();

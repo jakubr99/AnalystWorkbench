@@ -22,14 +22,12 @@ import { useCtx, useMyRole } from "../lib/context";
 import { ArtifactDrawer } from "./ArtifactDrawer";
 
 /**
- * Zakładka paska sekcji. Na ekranach bez własnej zakładki (np. szablony storek) zaznaczona zostaje ta, z której
- * użytkownik tu przyszedł (`location.state.from`) — wraca się do niej linkiem „Powrót” na ekranie.
+ * Zakładka paska sekcji; `also` — dodatkowe ścieżki, na których zakładka pozostaje zaznaczona (widoki w jej obrębie).
  */
-function Tab({ to, children }: { to: string; children: React.ReactNode }) {
+function Tab({ to, also = [], children }: { to: string; also?: string[]; children: React.ReactNode }) {
   const loc = useLocation();
-  const from = (loc.state as { from?: string } | null)?.from;
-  const path = /\/szablony\/?$/.test(loc.pathname) && from ? from.split("?")[0] : loc.pathname;
-  const active = path === to || path.startsWith(`${to}/`);
+  const path = loc.pathname;
+  const active = [to, ...also].some((t) => path === t || path.startsWith(`${t}/`));
   return (
     <Link to={to} className={active ? "active" : undefined} aria-current={active ? "page" : undefined}>
       {children}
@@ -360,14 +358,14 @@ export function Layout() {
           </div>
           {workspaceId && (
             <nav className="tabs" aria-label="Sekcje">
+              {/* Trzy grupy (iteracja 13, ADR-29): praca codzienna, AI, projekt. Etykiety grup nie są klikalne. */}
+              <span className="tab-group" aria-hidden="true">
+                Praca
+              </span>
               {base && currentProcess && <Tab to={`${base}/proc/${currentProcess}`}>Proces</Tab>}
               {base && (
-<Tab to={`${base}/biblioteka`}>Biblioteka</Tab>
-              )}
-              {base && <Tab to={`${base}/mapa`}>Mapa powiązań</Tab>}
-              {base && (
                 <Tab to={`${base}/pytania`}>
-                  Pytania do biznesu{openQuestions > 0 && <b>{openQuestions}</b>}
+                  Pytania{openQuestions > 0 && <b>{openQuestions}</b>}
                 </Tab>
               )}
               {base && (
@@ -375,14 +373,28 @@ export function Layout() {
                   Do aktualizacji{review.data && review.data.length > 0 && <b>{review.data.length}</b>}
                 </Tab>
               )}
-              {base && <Tab to={`${base}/zrodla`}>Źródła</Tab>}
+              {base && <Tab to={`${base}/integracje`}>Integracje</Tab>}
               {base && (
-                <Tab to={`${base}/propozycje`}>
-                  Propozycje{pendingProposals > 0 && <b>{pendingProposals}</b>}
+                <>
+                  <span className="tab-sep" aria-hidden="true" />
+                  <span className="tab-group" aria-hidden="true">
+                    AI
+                  </span>
+                  <Tab to={`${base}/zrodla`} also={[`${base}/propozycje`]}>
+                    Źródła i propozycje{pendingProposals > 0 && <b>{pendingProposals}</b>}
+                  </Tab>
+                </>
+              )}
+              {base && (leadsProject || isAdmin) && <Tab to={`${base}/zuzycie-ai`}>Zużycie AI</Tab>}
+              <span className="tab-sep" aria-hidden="true" />
+              <span className="tab-group" aria-hidden="true">
+                Projekt
+              </span>
+              {base && (
+                <Tab to={`${base}/biblioteka`} also={[`${base}/mapa`]}>
+                  Biblioteka
                 </Tab>
               )}
-              {base && <Tab to={`${base}/integracje`}>Integracje</Tab>}
-              {base && (leadsProject || isAdmin) && <Tab to={`${base}/zuzycie-ai`}>Zużycie AI</Tab>}
               {base && canEdit(role) && <Tab to={`${base}/pulpit`}>Pulpit</Tab>}
               <Tab to={`${base ?? `/w/${workspaceId}`}/zespol`}>Zespół</Tab>
               <Tab to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</Tab>

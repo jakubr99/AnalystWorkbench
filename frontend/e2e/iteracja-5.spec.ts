@@ -61,8 +61,13 @@ test("edycja storki: przyciski przepływu po prawej, wyjście z kreatora pyta o 
   const drawer = drawerOf(page);
   const bar = drawer.getByLabel("Przepływ statusu");
   const barBox = (await bar.boundingBox())!;
-  const cancelBox = (await bar.getByRole("button", { name: "Anuluj storkę" }).boundingBox())!;
-  expect(cancelBox.x + cancelBox.width).toBeGreaterThan(barBox.x + barBox.width - 40); // wyrównany do prawej
+  // „Anuluj storkę” schowane w menu „Więcej” (iteracja 13, D-09); menu jest wyrównane do prawej
+  await expect(bar.getByRole("button", { name: "Anuluj storkę" })).toBeHidden();
+  const moreBox = (await bar.getByText("Więcej ▾").boundingBox())!;
+  expect(moreBox.x + moreBox.width).toBeGreaterThan(barBox.x + barBox.width - 40);
+  await bar.getByText("Więcej ▾").click();
+  await expect(bar.getByRole("button", { name: "Anuluj storkę" })).toBeVisible();
+  await bar.getByText("Więcej ▾").click();
   await shot(page, "03-edycja-przyciski");
 
   // niezapisane zmiany w kreatorze (iteracja 9): „Anuluj” pyta o potwierdzenie

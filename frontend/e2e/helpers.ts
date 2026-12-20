@@ -12,3 +12,9 @@ export async function settle(page: Page) {
   await page.waitForURL((url) => !/^\/(w\/[^/]+(\/p\/[^/]+)?)?$/.test(url.pathname));
   await page.waitForLoadState("networkidle");
 }
+
+/** Mapa powiązań projektu jest widokiem Biblioteki (iteracja 13): Biblioteka → „Mapa powiązań”. */
+export async function openProjectMap(page: Page) {
+  await page.getByRole("navigation", { name: "Sekcje" }).getByRole("link", { name: "Biblioteka" }).click();
+  await page.getByRole("navigation", { name: "Widoki biblioteki" }).getByRole("link", { name: "Mapa powiązań" }).click();
+}

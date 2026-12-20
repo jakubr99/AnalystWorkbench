@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settle } from "./helpers";
+import { openProjectMap, settle } from "./helpers";
 
 /** Poprawki po teście eksploracyjnym dema (2026-12-15): błędy B1–B10 i usprawnienia QoL 1–13 z raportu. */
 
@@ -157,7 +157,7 @@ test("B9, QoL 9: mapa pokazuje pojęcia bez powiązań, szuka węzła i filtruje
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
   await settle(page);
-  await nav(page).getByRole("link", { name: "Mapa powiązań" }).click();
+  await openProjectMap(page);
   const me = await api(page, "lider@bank.example.com", "get", "/me");
   const projects = await api(page, "lider@bank.example.com", "get", `/workspaces/${me.workspaces[0].id}/projects`);
   const graph = await api(page, "lider@bank.example.com", "get", `/projects/${projects[0].id}/graph`);
@@ -230,7 +230,7 @@ test("QoL 6, 11, 12: objaśnienie sugestii, dodawanie pytania z listy i skrót �
   await settle(page);
   await nav(page).getByRole("link", { name: /Biblioteka/ }).click();
   await expect(page.getByText(/widzisz sugestie dotyczące swoich storek/)).toBeVisible();
-  await nav(page).getByRole("link", { name: /Pytania do biznesu/ }).click();
+  await nav(page).getByRole("link", { name: /^Pytania/ }).click();
   await page.getByRole("button", { name: "+ Dodaj pytanie" }).click();
   await page.getByLabel("Storka, której dotyczy pytanie").selectOption({ index: 1 });
   await page.getByLabel("Pytanie", { exact: true }).fill("Czy limit dotyczy też klientów z jednej rodziny?");

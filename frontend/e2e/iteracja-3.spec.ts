@@ -96,7 +96,7 @@ test("nowe pytanie i widok zbiorczy pytań do biznesu (uwaga 21)", async ({ page
   await expect(drawer.getByRole("article", { name: "Pytanie 1" })).toContainText("adresat: Compliance");
   await drawer.getByRole("button", { name: "Zamknij" }).click();
 
-  await page.getByRole("link", { name: /Pytania do biznesu/ }).click();
+  await page.getByRole("navigation", { name: "Sekcje" }).getByRole("link", { name: /^Pytania/ }).click();
   await expect(page.getByRole("heading", { name: "Pytania do biznesu" })).toBeVisible();
   // iteracja 4: adresaci jako wielowybór, bez grupowania (uwagi 31–32)
   const addressees = page.getByRole("group", { name: "Filtr adresatów" });

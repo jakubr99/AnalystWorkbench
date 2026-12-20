@@ -1,3 +1,4 @@
+import { LibraryViews } from "./Library";
 import { useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
@@ -63,6 +64,7 @@ export function Graph() {
 
   return (
     <>
+      <LibraryViews current="mapa" />
       <h1>Mapa powiązań</h1>
       <p className="lead">
         Storki i elementy biblioteki projektu jako graf. Strzałka prowadzi od elementu zależnego do tego, od czego zależy —

@@ -71,11 +71,11 @@ test("historia zmian (automatyczna) i notatki (ręczne) — uwaga 8", async ({ p
   await expect(drawer.locator(".history")).toContainText("Zmieniono status B-01: szkic → w analizie");
   await expect(drawer.locator(".history")).toContainText("Przeniesiono B-01 ze Sprintu 6 do Sprintu 7");
 
-  await drawer.getByRole("tab", { name: "Notatki" }).click();
+  await drawer.getByRole("group", { name: "Widok historii" }).getByRole("button", { name: /^Notatki/ }).click();
   await drawer.getByLabel("Treść notatki").fill("Uzgodnione z PO 05.12 — czekamy na odpowiedź Compliance w sprawie listy sankcyjnej.");
   await drawer.getByRole("button", { name: "Dodaj notatkę" }).click();
   await expect(drawer.locator(".note")).toContainText("czekamy na odpowiedź Compliance");
-  await drawer.getByRole("tab", { name: "Historia zmian" }).click();
+  await drawer.getByRole("group", { name: "Widok historii" }).getByRole("button", { name: "Zmiany", exact: true }).click();
   await expect(drawer.locator(".h-row").first()).toContainText("Notatka do B-01");
   await shot(page, "04-historia-zmian-i-notatki");
 });

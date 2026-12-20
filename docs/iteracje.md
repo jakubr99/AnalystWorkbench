@@ -19,6 +19,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 10 | Asystent storki II (pomoc AI w edytorze): panel „Pomoc AI” w kreatorze — ocena storki (wynik liczy skrypt), uzupełnienie kryteriów ze statusem ustalenia, redakcja ze szkicu; propozycje do szkicu (przyjmij / popraw / odrzuć), wersja „z pomocą AI”, pamięć wyników, dzienny limit zapytań (ADR-25) | [PR 33](https://github.com/jakubr99/AnalystWorkbench/pull/33) | ✅ połączona 2026-12-20 (wersja 0.11.0) |
 | 11 | Wymienny dostawca AI i zużycie: routing modeli według rodzaju operacji (ekstrakcja — duży, ocena i kryteria — średni, szkic — mały), dzienne limity per model, zapasowy dostawca (np. Mistral, UE) tylko za zgodą analityka, panel „Zużycie AI” dla lidera, test kontraktu adapterów, skrypt porównania modeli (ADR-26) | [PR 38](https://github.com/jakubr99/AnalystWorkbench/pull/38) | ✅ połączona 2026-12-20 (wersja 0.12.0) |
 | 12 | Sprinty, terminy gotowości i pulpit lidera: sprinty projektu z datami i celem, termin gotowości storki (ze sprintu albo ręczny, bez nowej wersji), stany „do zamknięcia” i „przeterminowany”, zamknięcie sprintu przez lidera z decyzją dla niegotowych storek, pulpit lidera z KPI (zakres: zespół, proces, moje terminy) (ADR-27) | [PR 44](https://github.com/jakubr99/AnalystWorkbench/pull/44), [PR 46](https://github.com/jakubr99/AnalystWorkbench/pull/46) | ✅ połączona 2026-12-20 (wersja 0.13.0) |
+| 13 | Dopracowanie (bez nowych funkcji): dane przykładowe z rdzeniem AI i realistycznym planem, pasek zakładek w trzech grupach, „Źródła i propozycje”, mapa w Bibliotece, szablony w Zespole, menu „Więcej” przy storce, panel storki w 4 zakładkach, stan modułów M0–M10 (ADR-29) | [PR 51](https://github.com/jakubr99/AnalystWorkbench/pull/51) (dane i dokumenty, ✅ połączona 2026-12-20), PR 2 (nawigacja i ekrany) | w przeglądzie (wersja 0.14.0 przy zamknięciu iteracji) |
 
 ## Backlog uwag
 
@@ -334,3 +335,17 @@ Bez zmian w modelu danych i API; zmienione: dane przykładowe (`backend/app/seed
 3. **Przewodnik → Moduły**: tabela M0–M10 ze stanem w aplikacji (działa / przykład skilla / poza zakresem).
 
 Zmienna `AWB_SEED_AI_DEMO` (domyślnie `true`) wyłącza przetworzone transkrypty; testy backendu i e2e ustawiają `false` (zaczynają od pustych źródeł), dane demo sprawdza `test_demo_ai_i_plan_od_startu`. Scenariusze `iteracja-2` i `iteracja-12` dostosowano do nowego planu (Sprinty 4–5 zamknięte). Na istniejącej bazie (np. Render) seed dołoży źródła tylko wtedy, gdy projekt nie ma żadnego, i zamknie Sprinty 4–5 tylko gdy skończyły się i nikt ich nie zamknął.
+
+## Iteracja 13, PR 2 — nawigacja i ekrany (2026-12-20, ADR-29) — jak sprawdzić
+
+Bez zmian w modelu danych i API. Układ paska zaakceptował Jakub na makiecie v3 (10 pozycji; Integracje na pasku, Zużycie AI w grupie AI, Biblioteka w grupie Projekt). Zrzuty: `docs/zrzuty/iteracja-13/`.
+
+1. **Pasek:** grupy Praca (Proces, Pytania, Do aktualizacji, Integracje), AI (Źródła i propozycje, Zużycie AI — tylko lider), Projekt (Biblioteka, Pulpit, Zespół, Historia). „Źródła i propozycje” ma licznik propozycji do decyzji i przełącznik Źródła | Propozycje (D-03).
+2. **Biblioteka → Mapa powiązań:** mapa projektu to widok Biblioteki (przełącznik Lista | Mapa powiązań).
+3. **Zespół → Szablony storek:** szablony są zakładką w Zespole jak Sprinty, bez „Powrotu”; dawny adres `/szablony` przekierowuje (D-05), `/przeglad` → `/aktualizacja` (D-06).
+4. **Źródła → „Z Teams (symulacja)”:** jedyna droga do transkryptów; w Integracjach → Teams jest odnośnik do Źródeł (D-04, Z13-3).
+5. **Panel storki:** 4 zakładki (Powiązania z przełącznikiem Lista | Mapa, Pytania do biznesu, Historia zmian z przełącznikiem Zmiany | Wersje | Notatki, Wpływ zmiany); „Wstrzymaj” i „Anuluj storkę” w menu „Więcej” (D-08, D-09).
+6. **Kreator storki:** pola nagłówka w siatce 3×2, bez ucinania (D-10).
+7. **Przewodnik:** opisy modułów skrócone do 2–3 zdań z rozwinięciem „Więcej” (D-20), ADR-29 i iteracja 13.
+
+Nie zrobione celowo: D-07 (kafle kontra chipy na tablicy) — kafle z podświetleniem to świadoma uwaga 102 Jakuba z przeglądu 0.11.0, więc zostają; D-11…D-13, D-15…D-17, D-21 — „przy okazji” / backlog zgodnie z planem.
