@@ -1,4 +1,4 @@
-/** Treść dokumentacji (/przewodnik). Stan wg wersji 0.9.0 i iteracji 9 (w przeglądzie); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
+/** Treść dokumentacji (/przewodnik). Stan wg wersji 0.9.0 i iteracji 10 (w przeglądzie); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
 
 export const SECTIONS = [
   { id: "cel", title: "1. Cel i problem" },
@@ -53,6 +53,7 @@ export const MODULES: Module[] = [
   { id: "kreator", name: "Kreator storki", state: "działa", text: "Osobna strona do tworzenia i edycji storki: duży edytor treści i kryteriów akceptacji, wybór szablonu, kroku i właściciela. Szkic zapisuje się w przeglądarce, więc odświeżenie strony nie gubi pracy. Wpisanie „#” wstawia odwołanie do reguły, pojęcia lub storki. Z odpowiedzi na pytanie do biznesu można utworzyć storkę albo dopisać kryterium." },
   { id: "szablony", name: "Szablony storek", state: "działa", text: "Szablony przestrzeni (np. formularz, integracja, raport): szkielet treści z polami do uzupełnienia, wymagane sekcje, minimalna liczba kryteriów, scenariusz negatywny, minimalna długość treści. Zarządza nimi lider zespołu. Storki z brakami nie da się przekazać do weryfikacji ani zatwierdzić." },
   { id: "podpowiedzi", name: "Podpowiedzi i gotowość storki", state: "działa (bez AI)", text: "Panel obok edytora liczony skryptem na bieżąco: lista gotowości (ta sama, która blokuje przepływ), słowa niejednoznaczne, brak scenariusza negatywnego, „ten warunek wygląda jak R-01 — powiąż” z ostrzeżeniem o różnych wartościach, pojęcia ze słownika, podobne storki i otwarte pytania z kroku." },
+  { id: "pomoc-ai", name: "Pomoc AI w kreatorze", state: "działa (AI w trybie symulacji)", text: "Panel w kreatorze storki z trzema akcjami, każda to świadome kliknięcie i najwyżej jedno zapytanie do modelu. „Oceń storkę (AI)”: ocenę 0–100 liczy skrypt z kodów Q (skrypt sprawdza Q01, Q02, Q03, Q05, Q06 i Q10, model tylko Q04, Q07, Q08, Q09, Q11 i Q12), więc A-01 zawsze dostaje 62 jak w przykładowym wyniku skilla. „Uzupełnij kryteria”: brakujące scenariusze negatywne i brzegowe, każde ze statusem ustalenia (potwierdzone, założenie, otwarte) i odwołaniem do reguły; kryterium bez źródła jest tylko założeniem, nawet jeśli brzmi wiarygodnie, a pewność modelu pokazana jest osobno. „Zredaguj ze szkicu”: notatka lub wklejony mail zamienia się w storkę według szablonu, a to, o czym szkic milczy, zostaje jako {do uzupełnienia}. Wyniki to propozycje „było → jest”: analityk przyjmuje, poprawia lub odrzuca każdą z osobna, a przyjęcie zmienia tylko szkic w przeglądarce. Nowa wersja powstaje dopiero przy „Zapisz”, z opisem np. „zmiana z pomocą AI (2 z 3 propozycji przyjęte)” i odnośnikiem do operacji AI. „Jak widzi model” pokazuje zamaskowane wejście bez zapytania. Nad przyciskami widać licznik „AI dziś: x z y zapytań”. Akcje wymagają roli analityka." },
   { id: "biblioteka", name: "Biblioteka", state: "działa", img: "biblioteka", text: "Reguły, pojęcia i inne elementy współdzielone przez storki, w kategoriach. Skrypt wskazuje kandydatów do biblioteki (powtarzające się fragmenty) i brakujące powiązania." },
   { id: "mapa", name: "Mapa powiązań", state: "działa", img: "mapa", text: "Graf zależności w storce i w projekcie. Relacja jest skierowana: źródło zależy od celu. Służy do analizy wpływu zmiany." },
   { id: "aktualnosc", name: "Do aktualizacji", state: "działa", text: "Gdy zmienia się treść celu relacji, relacja staje się podejrzana, a storka-źródło trafia na listę „Do aktualizacji”, z widokiem „było → jest”. Człowiek potwierdza aktualność albo poprawia storkę." },
@@ -96,6 +97,7 @@ export const INVARIANTS: string[] = [
 
 export const SECURITY: [string, string][] = [
   ["Dane osobowe przed modelem", "Imiona i nazwiska, PESEL, telefon, e-mail, numer rachunku i dowodu są maskowane, zanim tekst trafi do dostawcy AI. Mapa zamian żyje tylko w pamięci operacji; analityk widzi dokładnie to, co zobaczy model. Osoby pominięte przez skrypt (np. odmienione imiona) można dopisać ręcznie przed ekstrakcją (ADR-22)."],
+  ["Oszczędzanie zapytań (ADR-25)", "Darmowy plan ma niski dzienny limit, więc zapytanie to zawsze świadomy wybór. Najpierw bramka skryptowa: pusta storka dostaje odmowę, a ocena storki bez kryteriów kończy się wynikiem skryptu bez modelu. Pamięć wyników: ta sama treść, akcja i wersja skilla zwracają zapisany wynik bez zapytania, a „Uruchom ponownie” robi nowe. Dzienny limit zapytań liczy aplikacja (wszystkie zapytania do dostawcy, także ponowienia i model zapasowy, od 9:00 czasu polskiego), a po jego wyczerpaniu przyciski są wyłączone z komunikatem po polsku. Na darmowym planie najwyżej jedno ponowienie."],
   ["Człowiek w pętli", "AI nie zapisuje do modelu. Wszystko przechodzi przez skrzynkę propozycji z wymaganym cytatem; skrypt odrzuca propozycje bez prawdziwego cytatu, duplikaty i odwołania do nieistniejących elementów, a także kryteria akceptacji bez cytatu; niepotwierdzona reguła lub decyzja nie zostaje regułą, tylko pytaniem do biznesu (ADR-24)."],
   ["Kontrola kosztu", "Szacunek tokenów i kosztu przed uruchomieniem, potwierdzenie powyżej progu, koszt liczy kod z cennika, nie model."],
   ["Wymienny dostawca", "Interfejs AiProvider z adapterami: symulacja (domyślna, bez klucza), Anthropic API i adapter zgodny z OpenAI (np. darmowy plan Google Gemini — tylko dane fikcyjne). Demo i CI nie zależą od zewnętrznej usługi."],
@@ -130,6 +132,7 @@ export const ADRS: [string, string, string][] = [
   ["22", "Mówcy i maskowanie skryptem, podgląd przed importem", "Skrypt rozpoznaje typowe formaty transkryptów i maskuje dane osobowe przed modelem; analityk widzi podgląd i może dopisać osoby; brak twardej blokady."],
   ["23", "Szablony storek wymuszane przed weryfikacją", "Ta sama funkcja skryptu liczy braki względem szablonu w kreatorze i blokuje przekazanie do weryfikacji oraz zatwierdzenie; szkic zapisać można zawsze."],
   ["24", "Jakość ekstrakcji: status ustalenia, cytat przy kryterium, ocena na zestawie testowym", "Status ustalenia (potwierdzone, propozycja, założenie, otwarte, odrzucone) osobno od pewności odczytu; przebieg ustaleń; kryteria z cytatem, aktualizacja jako same zmiany; walidacja skryptem i ocena skryptem na zestawie testowym — mierzymy trafne decyzje i brak wymyślonych wymagań, nie liczbę storek."],
+  ["25", "Asystent AI w edytorze: propozycje do szkicu, pamięć wyników i dzienny limit zapytań", "Przyjęta w iteracji 10 (założenia potwierdzone 2026-12-20). Propozycje trafiają do szkicu, nie do skrzynki; ocenę liczy skrypt; ten sam wynik z pamięci bez zapytania; limit dzienny liczony w aplikacji. Korzysta ze wspólnego słownika statusu ustalenia z ADR-24."],
 ];
 
 export const ITERATIONS: [string, string, string][] = [
@@ -143,8 +146,9 @@ export const ITERATIONS: [string, string, string][] = [
   ["7", "Zespoły i porządki struktury", "Zespoły przypisywane do projektów, wycofywanie projektów i procesów."],
   ["—", "Symulowane integracje (0.8.x)", "Jira, Confluence i Teams za adapterami, baza transkryptów, poprawki po teście dema."],
   ["8", "Źródła i skrzynka propozycji (0.9.0)", "Storki z transkryptów, maskowanie danych osobowych, skrzynka propozycji, dostawca AI, operacje w tle."],
-  ["9", "Asystent storki I (w przeglądzie)", "Kreator storki jako osobna strona, szablony wymuszane przed weryfikacją, podpowiedzi na żywo bez AI, odwołania „#”, storka z odpowiedzi na pytanie."],
+  ["9", "Asystent storki I", "Kreator storki jako osobna strona, szablony wymuszane przed weryfikacją, podpowiedzi na żywo bez AI, odwołania „#”, storka z odpowiedzi na pytanie."],
   ["—", "Jakość ekstrakcji (niewydane, ADR-24)", "Poprawka do iteracji 8: status ustalenia, przebieg ustaleń, kryteria z cytatem, walidacja skryptem, ocena na zestawie testowym (transkrypty 07 i 08)."],
+  ["10", "Asystent storki II", "Pomoc AI w kreatorze: ocena storki (wynik liczy skrypt), uzupełnienie kryteriów ze statusem ustalenia, redakcja ze szkicu, propozycje do szkicu z wersją „z pomocą AI”, pamięć wyników, dzienny limit zapytań, „Jak widzi model”."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
@@ -169,8 +173,7 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
 };
 
 export const PLAN: [string, string][] = [
-  ["10", "Asystent storki II — pomoc AI w edytorze (kryteria akceptacji, ocena, redakcja ze szkicu)."],
-  ["11", "Routing modeli, pomiar zużycia, zestaw referencyjny — rozszerzenie oceny z ADR-24 o progi, porównanie wielu uruchomień i modeli (adapter zgodny z OpenAI już jest — wszedł przed iteracją 9)."],
+  ["11", "Routing modeli, pomiar zużycia, zestaw referencyjny (adapter zgodny z OpenAI już jest — wszedł przed iteracją 9)."],
   ["12", "Integracje przez skrzynkę propozycji (import z Jiry, zmiany w systemie jako propozycje)."],
   ["13–15", "Opcjonalnie: prawdziwe adaptery Jira/Confluence, skille analityczne projektu, tryb MCP."],
   ["16", "Szlif i oddanie."],
@@ -186,7 +189,10 @@ export const GLOSSARY: [string, string][] = [
   ["Definition of Ready", "Warunki, które storka musi spełniać, by ją zatwierdzić."],
   ["Źródło", "Materiał wejściowy (np. transkrypt spotkania) podzielony na fragmenty."],
   ["Propozycja", "Wynik ekstrakcji AI czekający na decyzję człowieka."],
-  ["Status ustalenia", "Czy sprawa z rozmowy jest potwierdzona, jest propozycją, założeniem, pytaniem otwartym czy została odrzucona — osobno od pewności odczytu modelu."],
+  ["Propozycja do szkicu", "Wynik akcji pomocy AI w kreatorze: zmiana „było → jest”, która po przyjęciu zmienia szkic w przeglądarce, a nie bazę."],
+  ["Status ustalenia", "Czy sprawa jest potwierdzona, jest propozycją, założeniem, pytaniem otwartym czy została odrzucona — osobno od pewności odczytu modelu. W kreatorze kryterium bez źródła to zawsze założenie."],
+  ["Pamięć wyników", "Zapisany wynik akcji AI dla tej samej treści: ponowne kliknięcie nie wysyła zapytania."],
+  ["Dzienny limit zapytań", "Liczony w aplikacji limit zapytań do dostawcy AI od 9:00 czasu polskiego; po wyczerpaniu akcje AI są wyłączone."],
   ["Przebieg ustaleń", "Chronologia stanowisk w danej sprawie, z cytatami; pokazuje decyzje zmienione w trakcie spotkania."],
   ["Zestaw testowy", "Transkrypty z plikami oczekiwań, na których skrypt ocenia jakość ekstrakcji (trafne decyzje, ograniczenia, wymyślone wymagania)."],
   ["Skill", "Przenośny opis operacji analitycznej (SKILL.md + wiedza + schemat wyjścia)."],

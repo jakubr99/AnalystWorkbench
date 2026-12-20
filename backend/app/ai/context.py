@@ -4,6 +4,8 @@
 Ten sam obiekt służy walidacji wyniku: kody kroków, klucze artefaktów i storek, które model może wskazać.
 """
 
+import html
+import re
 import uuid
 from dataclasses import dataclass, field
 
@@ -19,6 +21,7 @@ from app.models import (
     Process,
     ProcessStep,
     Project,
+    Relation,
     Source,
     StoryQuestion,
 )
@@ -130,3 +133,117 @@ def user_message(ctx: ExtractionContext, source_block: str) -> str:
         + source_block
         + "\n\nWykonaj ekstrakcję zgodnie ze skillem. Cytuj fragmenty po identyfikatorach F-xxx."
     )
+
+
+# ---------------------------------------------------------------- asystent w edytorze storki (ADR-25)
+
+STORY_LIBRARY_LIMIT = 12
+SIBLINGS_LIMIT = 12
+
+
+@dataclass
+class StoryContext:
+    """Kontekst jednej storki dla modelu: krótki (O-6), bez nazwisk — właściciel jako rola."""
+
+    project: Project
+    step: ProcessStep | None
+    library: dict[str, Artifact] = field(default_factory=dict)  # klucz → reguła, pojęcie, NFR, decyzja
+    library_bodies: dict[str, str] = field(default_factory=dict)
+    siblings: list[str] = field(default_factory=list)
+    questions: list[str] = field(default_factory=list)
+    text: str = ""
+
+
+def story_context(
+    session: Session,
+    *,
+    project: Project,
+    artifact: Artifact | None,
+    step_id: uuid.UUID | None,
+    mentioned_keys: list[str],
+) -> StoryContext:
+    """Krok storki, powiązane i wymienione elementy biblioteki w całości, tytuły storek z kroku, otwarte pytania."""
+
+    step = session.get(ProcessStep, step_id) if step_id else None
+    ctx = StoryContext(project=project, step=step)
+    library: list[Artifact] = []
+    if artifact is not None:
+        linked = session.scalars(
+            select(Artifact)
+            .join(Relation, or_(Relation.target_id == Artifact.id, Relation.source_id == Artifact.id))
+            .where(
+                or_(Relation.source_id == artifact.id, Relation.target_id == artifact.id),
+                Artifact.id != artifact.id,
+                Artifact.type.in_(LIBRARY_TYPES),
+                Artifact.status != ArtifactStatus.archived,
+            )
+            .order_by(Artifact.key)
+        ).all()
+        library += list(dict.fromkeys(linked))
+    if mentioned_keys:
+        library += session.scalars(
+            select(Artifact)
+            .where(
+                Artifact.workspace_id == project.workspace_id,
+                Artifact.key.in_(mentioned_keys),
+                Artifact.type.in_(LIBRARY_TYPES),
+                Artifact.status != ArtifactStatus.archived,
+                or_(Artifact.project_id == project.id, Artifact.project_id.is_(None)),
+            )
+            .order_by(Artifact.key)
+        ).all()
+    for a in library[:STORY_LIBRARY_LIMIT]:
+        if a.key in ctx.library:
+            continue
+        ctx.library[a.key] = a
+        body = session.scalar(
+            select(ArtifactVersion.body).where(
+                ArtifactVersion.artifact_id == a.id, ArtifactVersion.version == a.current_version
+            )
+        )
+        ctx.library_bodies[a.key] = _plain(body)
+    if step is not None:
+        closed = (ArtifactStatus.cancelled, ArtifactStatus.archived)
+        ctx.siblings = [
+            f"{k} {t}"
+            for k, t in session.execute(
+                select(Artifact.key, Artifact.title)
+                .where(
+                    Artifact.step_id == step.id,
+                    Artifact.type == ArtifactType.story,
+                    Artifact.status.not_in(closed),
+                    *([Artifact.id != artifact.id] if artifact is not None else []),
+                )
+                .order_by(Artifact.key)
+                .limit(SIBLINGS_LIMIT)
+            ).all()
+        ]
+        ctx.questions = [
+            f"{k} #{n}: {t}"
+            for k, n, t in session.execute(
+                select(Artifact.key, StoryQuestion.number, StoryQuestion.text)
+                .join(Artifact, Artifact.id == StoryQuestion.artifact_id)
+                .where(Artifact.step_id == step.id, StoryQuestion.status.in_(OPEN_QUESTION_STATUSES))
+                .order_by(Artifact.key, StoryQuestion.number)
+            ).all()
+        ]
+    lines = [f"Projekt: {project.name}"]
+    lines.append(f"Krok procesu: {step.code} {step.name}" if step else "Krok procesu: nieprzypisany")
+    lines.append("Powiązane i wymienione elementy biblioteki (klucz · typ · tytuł — treść):")
+    lines += [
+        f"- {k} · {a.type.value} · {a.title}" + (f" — {ctx.library_bodies[k]}" if ctx.library_bodies[k] else "")
+        for k, a in ctx.library.items()
+    ] or ["- brak"]
+    lines.append("Inne storki w tym kroku (klucz tytuł):")
+    lines += [f"- {s}" for s in ctx.siblings] or ["- brak"]
+    lines.append("Otwarte pytania do biznesu w tym kroku:")
+    lines += [f"- {q}" for q in ctx.questions] or ["- brak"]
+    ctx.text = "\n".join(lines)
+    return ctx
+
+
+def _plain(body: str | None, limit: int = 400) -> str:
+    if not body:
+        return ""
+    text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", body))).strip()
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"

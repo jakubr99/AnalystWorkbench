@@ -21,6 +21,7 @@ projects ─── reuse_dismissals
 projects ─── external_links (→ artifacts / processes)
 mock_external_records, mock_system_state   (symulacja systemów zewnętrznych)
 projects ─── sources ─── source_fragments
+ai_operations.artifact_id → artifacts   (asystent w edytorze); artifact_versions.ai_operation_id → ai_operations
 projects ─── ai_operations (source_id → sources) ─── proposals (→ artifacts: cel i wynik)
 artifact_versions.proposal_id → proposals   (pochodzenie wersji z propozycji AI)
 ```
@@ -69,12 +70,14 @@ Zdefiniowane w `models/enums.py` jako `StrEnum`; w bazie to **natywne typy enum 
 | `IntegrationSystem` | jira, confluence, teams | `INTEGRATION_SYSTEM_LABEL_PL`, `labels.ts` `SYSTEM_LABEL` |
 | `LinkDirection` | outbound (wysłane z AWB), inbound (pobrane do AWB) | `labels.ts` |
 | `SourceKind` | transcript, document, note | `SOURCE_KIND_LABEL_PL`, `labels.ts` |
-| `AiOperationKind` | extract_from_source | `AI_OPERATION_KIND_LABEL_PL`, `labels.ts` |
+| `AiOperationKind` | extract_from_source, story_quality (oceń storkę), story_criteria (uzupełnij kryteria), story_draft (storka ze szkicu) — trzy ostatnie to „rodzaje asystenta” (`STORY_AI_KINDS`, ADR-25) | `AI_OPERATION_KIND_LABEL_PL`, `labels.ts` |
 | `AiOperationStatus` | queued → running → succeeded / failed | `AI_OPERATION_STATUS_LABEL_PL`, `labels.ts` |
-| `ProposalKind` | new_artifact, update_artifact („możliwa aktualizacja”), new_question | `PROPOSAL_KIND_LABEL_PL`, `labels.ts` |
+| `ProposalKind` | new_artifact, update_artifact („możliwa aktualizacja”), new_question, draft_change („zmiana w szkicu storki” — z asystenta w edytorze, nie trafia do skrzynki; ADR-25) | `PROPOSAL_KIND_LABEL_PL`, `labels.ts` |
 | `ProposalStatus` | pending → accepted / edited (z poprawką) / rejected / superseded (nieaktualna) | `PROPOSAL_STATUS_LABEL_PL`, `labels.ts`; powody odrzucenia: `PROPOSAL_REJECT_REASONS` (lista w kodzie, nie enum) |
 | `FINDING_STATUSES` (**nie w bazie**, ADR-24) | confirmed, proposed, assumption, open, rejected | `FINDING_STATUS_LABEL_PL` („potwierdzone”, „propozycja”, „założenie”, „otwarte”, „odrzucone”), `labels.ts` `FINDING_STATUS_LABEL`; zapis w `proposals.payload.finding_status` i w przebiegu ustaleń — bez migracji |
 | `SyncStatus` (**nie w bazie** — wyliczany przy odczycie) | synced, local_changes, remote_changes, conflict, unavailable, missing | `SYNC_STATUS_LABEL_PL`, `labels.ts` `SYNC_STATUS_LABEL`, `SYNC_TONE` |
+
+`FINDING_STATUSES` (confirmed, proposed, assumption, open, rejected; `FINDING_STATUS_LABEL_PL`) to wspólny słownik statusu ustalenia (ADR-24, PR 31; w kodzie identyczny): **nie jest kolumną ani enumem w bazie**, zapisuje się w `proposals.payload.finding_status`. Asystent w edytorze używa confirmed / assumption / open.
 
 Słownik adresatów pytań (`QUESTION_ADDRESSEES`) to lista w kodzie, nie enum w bazie — zmiana nie wymaga migracji, ale stare wartości w bazie trzeba przemapować (zob. migracja `adresaci_pytan`).
 
@@ -93,6 +96,7 @@ Słownik adresatów pytań (`QUESTION_ADDRESSEES`) to lista w kodzie, nie enum w
 - **Operacje AI:** operacje `running` porzucone (np. po restarcie; starsze niż 2 × `AWB_AI_TIMEOUT_S`) przechodzą w `failed` z komunikatem po polsku, a `queued` czekają dalej; koszt liczy kod z `AWB_AI_PRICES`, nie model. Mapa maskowania danych osobowych nie jest zapisywana — w propozycjach i artefaktach są wartości już odmaskowane, a model nie widzi oryginału.
 - **Szablon storki (ADR-23):** storka wskazuje szablon w `attributes.template_id` bieżącej wersji (JSONB, bez klucza obcego); zmiana szablonu to zmiana treści, więc nowa wersja. `story_templates.used_by` w odpowiedzi API liczy storki z bieżącą wersją wskazującą szablon. Wymagania szablonu (albo minimum bez szablonu: forma „Jako… chcę… aby…” i co najmniej jedno kryterium) liczy `services/story_assist.checklist()`; braki blokują przejście do `in_review` i `approved`, ale nie zapis treści.
 - **Jakość ekstrakcji (ADR-24, bez migracji — wszystko w JSONB):** `proposals.payload.finding_status` (status ustalenia, niezależny od `confidence` = „pewność odczytu”); `criteria_evidence` (cytat i fragment przy kryterium), `criteria_removed` (usuwane kryteria, tylko z cytatem), `criteria_dropped` (kryteria odrzucone przez walidator, np. bez cytatu), `warnings` (np. limit kryteriów, storka/NFR niepotwierdzone), `converted_from` (reguła/decyzja zamieniona na pytanie). Aktualizacja storki w payloadzie to same zmiany; scalenie z obecnymi kryteriami robi walidator (zastąpienie w miejscu przez `replaces`). `ai_operations.result_summary`: `decision_log` (przebieg ustaleń: temat, stanowisko, status, `final`, fragment, cytat), `decision_log_dropped`, `by_status`, `criteria_dropped`, `converted`, `evaluation` (skrót oceny, tylko dla źródeł z zestawu testowego). Propozycje o statusie „odrzucone” nie tworzą propozycji — zostają tylko w przebiegu.
+- **Asystent w edytorze (ADR-25, migracja `asystent_ai_w_edytorze`):** `ai_operations` zyskuje `artifact_id` (storka; puste przy nowej), `input` (JSONB: szkic i parametry akcji), `input_hash` (sha256 — odcisk do pamięci wyników: treść + kontekst + akcja + wersja skilla) i `requests` (liczba zapytań do dostawcy z ponowieniami i modelem zapasowym; podstawa dziennego limitu). `artifact_versions.ai_operation_id` (`SET NULL`) wskazuje ostatnią operację użytą przy zapisie. Propozycje `draft_change` zapisują się w `proposals` (wspólny współczynnik akceptacji), ale rozpatruje je edytor (`draft-decision`), a skrzynka i jej licznik je pomijają. Ocena 0–100 jest w `result_summary` operacji, liczona skryptem. Doba limitu: od ostatniej godziny `AWB_AI_DAILY_RESET_HOUR` czasu `Europe/Warsaw` (zależność `tzdata`).
 - **Status domyślny:** storka `draft`, pozostałe typy `active`.
 - **Definition of Ready:** storki z niezamkniętymi pytaniami (`OPEN_QUESTION_STATUSES`) lub `review_required` nie można zatwierdzić; dodatkowo przekazanie do weryfikacji i zatwierdzenie wymagają spełnienia wymagań szablonu (zob. wyżej).
 

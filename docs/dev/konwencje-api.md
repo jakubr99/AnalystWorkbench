@@ -116,6 +116,20 @@ Router `story_templates` (tag „Szablony i asystent storki”); uprawnienia sza
 - **Kody:** przejście storki do „do weryfikacji” lub „zatwierdzona” z brakami względem szablonu → **409** „Nie można przekazać do weryfikacji: uzupełnij storkę: …” (zatwierdzenie analogicznie, dodatkowo DoR); `GET …/status-options` pokazuje przejście jako niedostępne z powodem. Zapis treści szkicu nigdy nie jest blokowany.
 - **Audyt:** `story_template.created`, `story_template.updated`, `story_template.archived`, `story_template.restored`.
 
+## Asystent AI w edytorze (iteracja 10, ADR-25)
+
+Wejście `StoryAssistIn` to szkic z edytora (także niezapisany: `title`, `body`, `acceptance_criteria`, `artifact_id`, szablon), a dla „Zredaguj ze szkicu” `sketch`; `force` omija pamięć wyników. Akcje wymagają roli **analityka** (jak edycja w kreatorze).
+
+| Ścieżka | Rola | Zakres |
+|---|---|---|
+| `POST /projects/{id}/story-assist/{action}` (`action` = quality / criteria / draft) | analityk | akcja AI na szkicu. 200 + `cached: true` — wynik z pamięci (bez zapytania) albo wynik skryptu bez modelu; 202 — operacja w tle (odpytuj `GET /story-assist/{operation_id}`); 422 — bramka (pusta storka, brak szkicu); 429 — dzienny limit |
+| `POST /projects/{id}/story-assist/{action}/preview` | analityk | „Jak widzi model”: zamaskowane wejście, bez zapytania |
+| `GET /story-assist/{operation_id}` | analityk | stan i wynik (ocena, propozycje) |
+| `POST /proposals/{id}/draft-decision` `{decision: accepted / edited / rejected, text, reason}` | analityk | decyzja o propozycji `draft_change`; zmienia status propozycji, nie treść storki; 422 dla propozycji ze skrzynki, 409 dla rozpatrzonej |
+| `GET /ai/usage/today` | każdy zalogowany | `used`, `limit`, `remaining`, `blocked`, `resets_at`, `free_plan` |
+
+Zapis storki (`POST …/artifacts`, `PATCH /artifacts/{id}`) przyjmuje opcjonalne `ai_proposal_ids` — wtedy opis zmiany dostaje dopisek „zmiana z pomocą AI (n z m propozycji przyjęte)”, a wersja `ai_operation_id`. Audyt: `ai_operation.queued`, `ai_operation.finished`, `ai_operation.failed`, decyzje o propozycjach. Błąd limitu (429) ma komunikat po polsku z godziną odnowienia; limit konfiguruje `AWB_AI_DAILY_REQUEST_LIMIT` (puste = bez limitu) i `AWB_AI_DAILY_RESET_HOUR` (domyślnie 9). Dostawca liczy swoje zapytania (`requests`), a na darmowym planie (`AWB_AI_FREE_PLAN`) ponawia najwyżej raz.
+
 ## Po każdej zmianie API
 
 ```bash

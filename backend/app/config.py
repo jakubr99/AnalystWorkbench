@@ -63,6 +63,11 @@ class Settings(BaseSettings):
     # Limit zapytań (429) i chwilowa niedostępność (5xx): ile ponowień i najdłuższe czekanie na jedno (sekundy).
     ai_retries: int = 2
     ai_retry_max_wait_s: int = 60
+    # Dzienny limit zapytań do dostawcy liczony w aplikacji (ADR-25): wszystkie zapytania, także ponowienia i model
+    # zapasowy. Puste = bez limitu; na demo z darmowym Gemini np. 20. Doba liczy się od `ai_daily_reset_hour`
+    # czasu polskiego (darmowy plan Google resetuje się o północy czasu pacyficznego, czyli ok. 9:00 w Polsce).
+    ai_daily_request_limit: int | None = None
+    ai_daily_reset_hour: int = 9
     # Głębokość rozumowania modelu (output_config.effort) i serwerowy model zapasowy przy odmowie.
     ai_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     ai_refusal_fallback: bool = True
@@ -86,6 +91,11 @@ class Settings(BaseSettings):
     skills_dir: str = str(Path(__file__).resolve().parents[2] / "skills")
     # Baza przykładowych transkryptów do „Wczytaj przykładowy transkrypt” (Z8-7). W produkcji wyłączona.
     demo_materials: bool = True
+
+    @field_validator("ai_daily_request_limit", mode="before")
+    @classmethod
+    def _empty_limit(cls, v):
+        return None if v in ("", None) else v
 
     @field_validator("database_url")
     @classmethod

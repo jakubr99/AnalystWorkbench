@@ -43,6 +43,8 @@ class OpenAiCompatProvider:
         self.settings = settings
         self.transport = transport
         self.sleep = sleep
+        # Liczba zapytań HTTP wysłanych przez ten obiekt (z ponowieniami i modelem zapasowym) — dzienny limit (ADR-25).
+        self.requests_made = 0
 
     def model_for(self, tier: Tier) -> str:
         return tier_model(self.settings, tier)
@@ -150,7 +152,10 @@ class OpenAiCompatProvider:
         while True:
             log.info("Dostawca AI: zapytanie do modelu %s (próba %s)", body["model"], attempt + 1)
             resp = client.post("chat/completions", headers=self.headers(), json=body)
-            if resp.status_code not in RETRY_STATUSES or attempt >= self.settings.ai_retries:
+            self.requests_made += 1
+            # Darmowy plan (ADR-25): najwyżej jedno ponowienie — każde zjada dzienną pulę zapytań.
+            retries = min(self.settings.ai_retries, 1) if self.settings.ai_free_plan else self.settings.ai_retries
+            if resp.status_code not in RETRY_STATUSES or attempt >= retries:
                 return resp
             wait = _retry_after(resp, attempt)
             if wait > self.settings.ai_retry_max_wait_s or (resp.status_code == 429 and _daily_quota(resp)):

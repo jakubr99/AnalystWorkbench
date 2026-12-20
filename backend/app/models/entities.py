@@ -248,6 +248,10 @@ class ArtifactVersion(Base):
     proposal_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("proposals.id", ondelete="SET NULL", use_alter=True), index=True
     )
+    # Wersja zapisana w edytorze z przyjętymi propozycjami asystenta AI (ADR-25) — ostatnia użyta operacja.
+    ai_operation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("ai_operations.id", ondelete="SET NULL", use_alter=True), index=True
+    )
 
 
 class ArtifactNote(Base):
@@ -590,6 +594,12 @@ class AiOperation(Base):
     )
     requested_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     source_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"), index=True)
+    # Asystent w edytorze (ADR-25): storka (pusta przy nowej), wejście (szkic) i jego odcisk do pamięci wyników.
+    artifact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("artifacts.id", ondelete="SET NULL"), index=True)
+    input: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, server_default="{}", nullable=False)
+    input_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    # Zapytania do dostawcy razem z ponowieniami i modelem zapasowym — podstawa dziennego limitu (ADR-25).
+    requests: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
     skill: Mapped[str] = mapped_column(String(80), nullable=False)
     skill_version: Mapped[str | None] = mapped_column(String(64))
     provider: Mapped[str | None] = mapped_column(String(40))

@@ -1,0 +1,38 @@
+{
+  "$comment": "Wynik skilla ba-story-quality w trybie aplikacji (jedna storka w edytorze, ADR-25). Ocenę 0–100 liczy skrypt z kodów — model jej nie podaje. Czyta go backend/app/services/story_ai.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["findings", "fixes", "open_points"],
+  "properties": {
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["check", "quote", "comment"],
+        "properties": {
+          "check": {"type": "string", "enum": ["Q04", "Q07", "Q08", "Q09", "Q11", "Q12"]},
+          "quote": {"type": "string", "description": "Dosłowny fragment storki albo „brak”"},
+          "comment": {"type": "string"}
+        }
+      }
+    },
+    "fixes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target", "index", "before", "after", "check", "rationale"],
+        "properties": {
+          "target": {"type": "string", "enum": ["criterion", "body", "title"]},
+          "index": {"type": ["integer", "null"], "description": "Numer kryterium od 1; null dla nowego kryterium, treści i tytułu"},
+          "before": {"type": ["string", "null"], "description": "Dosłowny fragment przed zmianą; null dla nowego kryterium"},
+          "after": {"type": "string"},
+          "check": {"type": ["string", "null"], "description": "Kod sprawdzenia, którego dotyczy poprawka (Q01–Q12)"},
+          "rationale": {"type": "string"}
+        }
+      }
+    },
+    "open_points": {"type": "array", "items": {"type": "string"}}
+  }
+}

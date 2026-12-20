@@ -1533,6 +1533,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/story-assist/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Akcja asystenta AI na szkicu storki: oceń, uzupełnij kryteria, zredaguj ze szkicu */
+        post: operations["run_action_api_v1_projects__project_id__story_assist__action__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/story-assist/{action}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Jak widzi model: zamaskowane wejście akcji, bez zapytania */
+        post: operations["preview_action_api_v1_projects__project_id__story_assist__action__preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/story-assist/{operation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wynik akcji asystenta AI */
+        get: operations["get_result_api_v1_story_assist__operation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}/draft-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decyzja o propozycji asystenta w edytorze (zmienia szkic, nie bazę) */
+        post: operations["draft_decision_api_v1_proposals__proposal_id__draft_decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/usage/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zapytania do AI dziś i dzienny limit */
+        get: operations["usage_today_api_v1_ai_usage_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1596,7 +1681,7 @@ export interface components {
          * AiOperationKind
          * @enum {string}
          */
-        AiOperationKind: "extract_from_source";
+        AiOperationKind: "extract_from_source" | "story_quality" | "story_criteria" | "story_draft";
         /** AiOperationOut */
         AiOperationOut: {
             /**
@@ -1613,6 +1698,13 @@ export interface components {
             status: components["schemas"]["AiOperationStatus"];
             /** Source Id */
             source_id: string | null;
+            /** Artifact Id */
+            artifact_id?: string | null;
+            /**
+             * Requests
+             * @default 0
+             */
+            requests: number;
             /** Skill */
             skill: string;
             /** Skill Version */
@@ -1680,6 +1772,28 @@ export interface components {
             /** Demo Materials */
             demo_materials: boolean;
         };
+        /** AiUsageTodayOut */
+        AiUsageTodayOut: {
+            /** Used */
+            used: number;
+            /** Limit */
+            limit: number | null;
+            /** Remaining */
+            remaining: number | null;
+            /** Blocked */
+            blocked: boolean;
+            /**
+             * Resets At
+             * Format: date-time
+             */
+            resets_at: string;
+            /** Resets At Label */
+            resets_at_label: string;
+            /** Provider */
+            provider: string;
+            /** Free Plan */
+            free_plan: boolean;
+        };
         /** ArtifactCreate */
         ArtifactCreate: {
             type: components["schemas"]["ArtifactType"];
@@ -1709,6 +1823,11 @@ export interface components {
             change_note?: string | null;
             /** Category */
             category?: string | null;
+            /**
+             * Ai Proposal Ids
+             * @description Przyjęte w edytorze propozycje asystenta AI (pochodzenie, ADR-25)
+             */
+            ai_proposal_ids?: string[] | null;
             /**
              * Link Story Ids
              * @description Storki, które mają od razu korzystać z nowego elementu biblioteki
@@ -1837,6 +1956,11 @@ export interface components {
             category?: string | null;
             /** Change Note */
             change_note?: string | null;
+            /**
+             * Ai Proposal Ids
+             * @description Przyjęte w edytorze propozycje asystenta AI (pochodzenie, ADR-25)
+             */
+            ai_proposal_ids?: string[] | null;
         };
         /** AuditOut */
         AuditOut: {
@@ -1954,6 +2078,21 @@ export interface components {
              * @default true
              */
             has_access: boolean;
+        };
+        /** DraftDecisionIn */
+        DraftDecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "accepted" | "edited" | "rejected";
+            /**
+             * Text
+             * @description Poprawiona treść przy „popraw”
+             */
+            text?: string | null;
+            /** Reason */
+            reason?: string | null;
         };
         /** ExampleLoadIn */
         ExampleLoadIn: {
@@ -2642,7 +2781,7 @@ export interface components {
          * ProposalKind
          * @enum {string}
          */
-        ProposalKind: "new_artifact" | "update_artifact" | "new_question";
+        ProposalKind: "new_artifact" | "update_artifact" | "new_question" | "draft_change";
         /** ProposalOut */
         ProposalOut: {
             /**
@@ -3292,6 +3431,76 @@ export interface components {
             position?: number | null;
         };
         /**
+         * StoryAssistIn
+         * @description Szkic z edytora (także niezapisany) i — dla „Zredaguj ze szkicu” — wklejona notatka.
+         */
+        StoryAssistIn: {
+            /** Artifact Id */
+            artifact_id?: string | null;
+            /** Template Id */
+            template_id?: string | null;
+            /** Step Id */
+            step_id?: string | null;
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /** Body */
+            body?: string | null;
+            /**
+             * Acceptance Criteria
+             * @default []
+             */
+            acceptance_criteria: string[];
+            /** Sketch */
+            sketch?: string | null;
+            /**
+             * Extra People
+             * @description Osoby do maskowania dopisane przez analityka
+             * @default []
+             */
+            extra_people: string[];
+            /**
+             * Force
+             * @description Uruchom ponownie mimo wyniku w pamięci (zużywa zapytanie)
+             * @default false
+             */
+            force: boolean;
+        };
+        /** StoryAssistOut */
+        StoryAssistOut: {
+            operation: components["schemas"]["AiOperationOut"];
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "quality" | "criteria" | "draft";
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            /**
+             * Proposals
+             * @default []
+             */
+            proposals: components["schemas"]["ProposalOut"][];
+        };
+        /** StoryAssistPreviewOut */
+        StoryAssistPreviewOut: {
+            /** Skill */
+            skill: string;
+            /** User Message */
+            user_message: string;
+            /** Replacements */
+            replacements: {
+                [key: string]: number;
+            };
+            /** Estimated Input Tokens */
+            estimated_input_tokens: number;
+        };
+        /**
          * StoryCheckIn
          * @description Szkic storki do sprawdzenia na żywo — nic nie jest zapisywane.
          */
@@ -3606,6 +3815,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Ai Operation Id */
+            ai_operation_id?: string | null;
         };
         /** WorkspaceCreate */
         WorkspaceCreate: {
@@ -7369,6 +7580,188 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoryCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_action_api_v1_projects__project_id__story_assist__action__post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                action: "quality" | "criteria" | "draft";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryAssistIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryAssistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_action_api_v1_projects__project_id__story_assist__action__preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                action: "quality" | "criteria" | "draft";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoryAssistIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryAssistPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_result_api_v1_story_assist__operation_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                operation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoryAssistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_decision_api_v1_proposals__proposal_id__draft_decision_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    usage_today_api_v1_ai_usage_today_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageTodayOut"];
                 };
             };
             /** @description Validation Error */

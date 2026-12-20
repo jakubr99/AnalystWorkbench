@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import type { Artifact, ArtifactSummary, Process, Schemas, StoryCheck, StoryTemplate } from "../api/client";
+import type { Artifact, ArtifactSummary, Process, Proposal, Schemas, StoryCheck, StoryTemplate } from "../api/client";
 import {
   useArtifact,
   useArtifacts,
   useCreateArtifact,
+  useCreateQuestion,
   useCreateRelation,
   useCreateStoryTemplate,
   useMe,
@@ -17,6 +18,7 @@ import {
 } from "../api/hooks";
 import { confirmDialog } from "../components/ConfirmDialog";
 import { RichEditor } from "../components/RichText";
+import { StoryAiPanel, type DraftChange } from "../components/StoryAi";
 import { StatusChip } from "../components/Status";
 import { person, useMyRole } from "../lib/context";
 import { acceptanceCriteria, canEdit, KEY_PREFIX, nextKey, RELATION_LABEL, TYPE_LABEL } from "../lib/labels";
@@ -37,6 +39,7 @@ type Fields = {
   templateId: string;
   note: string;
   links: PendingLink[];
+  aiProposals: string[]; // przyjęte propozycje asystenta AI — pochodzenie wersji przy zapisie (ADR-25)
 };
 type Draft = Fields & { baseVersion: number | null; savedAt: number };
 
@@ -147,6 +150,7 @@ function StoryForm(props: {
         templateId: typeof attrs.template_id === "string" ? attrs.template_id : "",
         note: question ? `Kryterium z odpowiedzi na pytanie #${question.number}` : "",
         links: [],
+        aiProposals: [],
       };
     }
     const fromQuestion = question && source;
@@ -164,6 +168,7 @@ function StoryForm(props: {
       templateId: "",
       note: "",
       links: fromQuestion ? [{ id: source.id, key: source.key, title: source.title, type: "derived_from" }] : [],
+      aiProposals: [],
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -174,6 +179,8 @@ function StoryForm(props: {
     return d && !question ? d : null;
   });
   const [fields, setFields] = useState<Fields>(() => (restored ? { ...initial, ...restored } : initial));
+  const latest = useRef(fields);
+  latest.current = fields;
   const [editorKey, setEditorKey] = useState(0);
   const [showRestored, setShowRestored] = useState(!!restored);
   const [savedAt, setSavedAt] = useState<number | null>(restored?.savedAt ?? null);
@@ -289,6 +296,36 @@ function StoryForm(props: {
   );
   const check = useStoryCheck(projectId, checkInput);
 
+  // Przyjęcie propozycji asystenta AI zmienia tylko szkic; wersja powstaje przy „Zapisz” (ADR-25).
+  const applyProposal = (p: Proposal, text?: string, dryRun = false): boolean => {
+    const c = p.payload as unknown as DraftChange;
+    const value = text ?? c.after;
+    const cur = latest.current;
+    const next: Fields = { ...cur, aiProposals: [...cur.aiProposals, p.id] };
+    const norm = (x: string) => x.trim().replace(/\.$/, "").toLowerCase();
+    if (c.field === "criterion") {
+      const ac = lines(cur.ac);
+      if (c.op === "add") ac.push(value);
+      else {
+        const i = ac.findIndex((l) => norm(l) === norm(c.before ?? ""));
+        if (i < 0) return false;
+        ac[i] = value;
+      }
+      next.ac = ac.join("\n");
+    } else if (c.field === "title") next.title = value;
+    else if (c.op === "replace_all") next.body = value;
+    else {
+      if (!c.before || !cur.body.includes(c.before)) return false;
+      next.body = cur.body.replace(c.before, value);
+    }
+    if (dryRun) return true;
+    latest.current = next;
+    setFields(next);
+    if (c.field === "body") setEditorKey((k) => k + 1);
+    return true;
+  };
+  const askQuestion = useCreateQuestion(a?.id ?? "");
+
   const save = async () => {
     const attributes: Record<string, unknown> = { ...attrs };
     if (criteria.length) attributes.acceptance_criteria = criteria;
@@ -306,6 +343,7 @@ function StoryForm(props: {
         step_id: fields.stepId || null,
         owner_id: fields.ownerId || null,
         change_note: fields.note.trim() || null,
+        ai_proposal_ids: fields.aiProposals,
       });
     } else {
       saved = await create.mutateAsync({
@@ -318,6 +356,7 @@ function StoryForm(props: {
         owner_id: fields.ownerId || null,
         step_id: fields.stepId || null,
         link_story_ids: [],
+        ai_proposal_ids: fields.aiProposals,
       });
     }
     for (const l of fields.links) await relate.mutateAsync({ source_id: saved.id, target_id: l.id, type: l.type });
@@ -514,6 +553,20 @@ function StoryForm(props: {
             </p>
           )}
         </form>
+        <div className="assist-col">
+        <StoryAiPanel
+          projectId={projectId}
+          draft={{
+            artifact_id: a?.id ?? null,
+            template_id: fields.templateId || null,
+            step_id: fields.stepId || null,
+            title: fields.title,
+            body: fields.body || null,
+            acceptance_criteria: criteria,
+          }}
+          apply={applyProposal}
+          onAskQuestion={a ? async (text) => void (await askQuestion.mutateAsync({ text, addressees: ["Biznes/Produkt"], priority: "sredni" })) : undefined}
+        />
         <AssistPanel
           check={check.data}
           loading={check.isFetching}
@@ -525,6 +578,7 @@ function StoryForm(props: {
           onOpen={(id) => open(id)}
           templatesHref={`/w/${workspaceId}/p/${projectId}/szablony`}
         />
+        </div>
       </div>
     </div>
   );

@@ -224,9 +224,19 @@ SOURCE_KIND_LABEL_PL = {"transcript": "transkrypt", "document": "dokument", "not
 
 class AiOperationKind(StrEnum):
     extract_from_source = "extract_from_source"  # ekstrakcja propozycji ze źródła (skill ba-transcript-extract)
+    # Asystent AI w edytorze storki (iteracja 10, ADR-25): propozycje zmian do szkicu, nie do bazy.
+    story_quality = "story_quality"  # oceń storkę (ba-story-quality, jedna storka)
+    story_criteria = "story_criteria"  # uzupełnij kryteria akceptacji (ba-story-assist, tryb criteria)
+    story_draft = "story_draft"  # zredaguj storkę ze szkicu (ba-story-assist, tryb draft)
 
 
-AI_OPERATION_KIND_LABEL_PL = {"extract_from_source": "ekstrakcja ze źródła"}
+AI_OPERATION_KIND_LABEL_PL = {
+    "extract_from_source": "ekstrakcja ze źródła",
+    "story_quality": "ocena storki",
+    "story_criteria": "uzupełnienie kryteriów akceptacji",
+    "story_draft": "storka ze szkicu",
+}
+STORY_AI_KINDS = (AiOperationKind.story_quality, AiOperationKind.story_criteria, AiOperationKind.story_draft)
 
 
 class AiOperationStatus(StrEnum):
@@ -243,6 +253,7 @@ class ProposalKind(StrEnum):
     new_artifact = "new_artifact"  # nowa storka, reguła, pojęcie…
     update_artifact = "update_artifact"  # nowa wersja istniejącego artefaktu
     new_question = "new_question"  # pytanie do biznesu w storce
+    draft_change = "draft_change"  # zmiana w szkicu storki z edytora (ADR-25) — nie trafia do skrzynki
 
 
 # Status ustalenia w rozmowie (ADR-24) — osobno od pewności odczytu modelu. Nie jest kolumną w bazie:
@@ -261,6 +272,7 @@ PROPOSAL_KIND_LABEL_PL = {
     "new_artifact": "nowy element",
     "update_artifact": "możliwa aktualizacja",
     "new_question": "pytanie do biznesu",
+    "draft_change": "zmiana w szkicu storki",
 }
 
 

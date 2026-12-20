@@ -25,6 +25,7 @@ from app.ai.validate import check, parse_output
 from app.config import get_settings
 from app.db import utcnow
 from app.models import AiOperation, AiOperationKind, AiOperationStatus, Origin, Source, User
+from app.models.enums import STORY_AI_KINDS
 from app.services import audit
 from app.services.proposals import decision_log_out, save_proposals
 from app.services.sources import masked_fragments, masker_for
@@ -156,6 +157,9 @@ def enqueue_extraction(session: Session, source: Source, *, actor: User, confirm
         info = estimate(session, source)
     except AiError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
+    from app.services.story_ai import ensure_quota  # dzienny limit zapytań wspólny dla wszystkich operacji (ADR-25)
+
+    ensure_quota(session)
     if info["too_long"]:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -226,6 +230,11 @@ def _fail(session: Session, op: AiOperation, message: str) -> None:
     op.status = AiOperationStatus.failed
     op.error = message
     op.finished_at = utcnow()
+    if op.kind in STORY_AI_KINDS:
+        from app.services.story_ai import _fail as story_fail
+
+        story_fail(session, op, message)
+        return
     source_title = session.scalar(select(Source.title).where(Source.id == op.source_id)) or "—"
     audit.record(
         session,
@@ -242,6 +251,10 @@ def _fail(session: Session, op: AiOperation, message: str) -> None:
 
 def run_operation(session: Session, op: AiOperation) -> AiOperation:
     """Wykonuje potok dla operacji w stanie „w toku”. Błąd → „błąd” z komunikatem po polsku, bez propozycji."""
+    if op.kind in STORY_AI_KINDS:
+        from app.services import story_ai  # asystent w edytorze storki (ADR-25); lokalnie — unikamy importu cyklicznego
+
+        return story_ai.run(session, op)
     settings = get_settings()
     source = session.get(Source, op.source_id) if op.source_id else None
     if source is None:
@@ -250,6 +263,7 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
     usage = AiUsage()
     latency = 0
     retries = 0
+    provider = None
     try:
         # Metadane operacji poza punktem zapisu — po błędzie modelu zostają w zapisie operacji.
         prepared, masker, ctx = prepare_extraction(session, source)
@@ -295,16 +309,16 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
             decision_log = decision_log_out(session, source, result, masker)
     except AiError as exc:
         log.warning("Operacja AI %s zakończona błędem: %s", op.id, exc)
-        _fill_usage(op, usage, latency, settings)
+        _fill_usage(op, usage, latency, settings, provider)
         _fail(session, op, str(exc))
         return op
     except Exception:  # noqa: BLE001 — operacja w tle nie może zawiesić wątku roboczego
         log.exception("Operacja AI %s zakończona wyjątkiem", op.id)
-        _fill_usage(op, usage, latency, settings)
+        _fill_usage(op, usage, latency, settings, provider)
         _fail(session, op, "Nieoczekiwany błąd podczas ekstrakcji — spróbuj ponownie; szczegóły w logu aplikacji.")
         return op
 
-    _fill_usage(op, usage, latency, settings)
+    _fill_usage(op, usage, latency, settings, provider)
     log.info("Operacja AI %s: gotowe, %s propozycji, %s ms", op.id, len(saved), latency)
     op.status = AiOperationStatus.succeeded
     op.finished_at = utcnow()
@@ -345,7 +359,8 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
     return op
 
 
-def _fill_usage(op: AiOperation, usage: AiUsage, latency: int, settings) -> None:
+def _fill_usage(op: AiOperation, usage: AiUsage, latency: int, settings, provider=None) -> None:
+    op.requests = getattr(provider, "requests_made", 0) if provider is not None else 0
     op.input_tokens = usage.input_tokens
     op.output_tokens = usage.output_tokens
     op.cache_read_tokens = usage.cache_read_tokens
@@ -389,5 +404,6 @@ def fail_stale(session: Session) -> int:
         .with_for_update(skip_locked=True)
     ).all()
     for op in stale:
-        _fail(session, op, "Operacja została przerwana (np. restart aplikacji) — uruchom ekstrakcję ponownie.")
+        again = "uruchom akcję asystenta ponownie" if op.kind in STORY_AI_KINDS else "uruchom ekstrakcję ponownie"
+        _fail(session, op, f"Operacja została przerwana (np. restart aplikacji) — {again}.")
     return len(stale)

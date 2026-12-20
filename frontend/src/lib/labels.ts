@@ -204,6 +204,9 @@ export const SOURCE_KIND_LABEL: Record<Schemas["SourceKind"], string> = {
 
 export const AI_OPERATION_KIND_LABEL: Record<Schemas["AiOperationKind"], string> = {
   extract_from_source: "ekstrakcja ze źródła",
+  story_quality: "ocena storki",
+  story_criteria: "uzupełnienie kryteriów akceptacji",
+  story_draft: "storka ze szkicu",
 };
 
 export const AI_OPERATION_STATUS_LABEL: Record<Schemas["AiOperationStatus"], string> = {
@@ -217,6 +220,7 @@ export const PROPOSAL_KIND_LABEL: Record<Schemas["ProposalKind"], string> = {
   new_artifact: "nowy element",
   update_artifact: "możliwa aktualizacja",
   new_question: "pytanie do biznesu",
+  draft_change: "zmiana w szkicu storki",
 };
 
 export const PROPOSAL_STATUS_LABEL: Record<Schemas["ProposalStatus"], string> = {

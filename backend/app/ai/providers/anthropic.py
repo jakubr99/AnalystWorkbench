@@ -64,6 +64,7 @@ class AnthropicProvider:
                 timeout=self.settings.ai_timeout_s,
                 transport=self.transport,
             ) as client:
+                self.requests_made = getattr(self, "requests_made", 0) + 1
                 resp = client.post("/v1/messages", headers=self.headers(), json=body)
         except httpx.TimeoutException as exc:
             raise AiError("Model nie odpowiedział w wyznaczonym czasie — spróbuj ponownie później.") from exc

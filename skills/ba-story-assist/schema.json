@@ -1,0 +1,38 @@
+{
+  "$comment": "Wynik skilla ba-story-assist (tryby criteria i draft, ADR-25). Wszystkie pola wymagane, brak wartości = null. Czyta go backend/app/services/story_ai.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "role", "goal", "benefit", "sections", "criteria", "missing"],
+  "properties": {
+    "title": {"type": ["string", "null"]},
+    "role": {"type": ["string", "null"]},
+    "goal": {"type": ["string", "null"]},
+    "benefit": {"type": ["string", "null"]},
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "text"],
+        "properties": {"name": {"type": "string"}, "text": {"type": ["string", "null"]}}
+      }
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "kind", "status", "source_refs", "confidence", "rationale"],
+        "properties": {
+          "text": {"type": "string"},
+          "kind": {"type": "string", "enum": ["negatywny", "brzegowy", "z_reguly", "pozytywny"]},
+          "status": {"type": "string", "enum": ["confirmed", "assumption", "open"]},
+          "source_refs": {"type": "array", "items": {"type": "string"}},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "rationale": {"type": "string"}
+        }
+      }
+    },
+    "missing": {"type": "array", "items": {"type": "string"}}
+  }
+}

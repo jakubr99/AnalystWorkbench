@@ -83,6 +83,20 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Podpowiedzi | `story_assist.assess()`, `POST /projects/{id}/story-check` | panel podpowiedzi obok kreatora; „Powiąż: <relacja> <klucz>” |
 | Odwołanie „#” | `components/RichText.tsx` (odnośnik `?a=<id>`) | wpisanie „#” w treści |
 
+## Asystent AI w edytorze (iteracja 10, ADR-25)
+
+| Pojęcie | W kodzie | W interfejsie |
+|---|---|---|
+| Pomoc AI w kreatorze | `components/StoryAi.tsx`, `services/story_ai.py`, `POST /projects/{id}/story-assist/{action}`, skill `ba-story-assist` | panel „Pomoc AI”: „Oceń storkę (AI)”, „Uzupełnij kryteria”, „Zredaguj ze szkicu” |
+| Ocena storki | `story_ai.score()`, `AiOperationKind.story_quality`, kody Q01–Q12 | „62/100”, uwagi z dopiskiem „skrypt” albo „AI”, „sam skrypt: 70” |
+| Propozycja do szkicu | `ProposalKind.draft_change`, `POST /proposals/{id}/draft-decision` | „zmiana w szkicu storki”: Przyjmij / Popraw / Odrzuć („przyjęta do szkicu”) |
+| Status ustalenia | `FINDING_STATUSES` (`payload.finding_status`), osobno od pewności | potwierdzone (wynika z R-01) / założenie (do potwierdzenia z biznesem) / otwarte; zob. ADR-24 w PR 31 |
+| Wersja z pomocą AI | `artifact_versions.ai_operation_id`, `ai_proposal_ids` przy zapisie | „zmiana z pomocą AI (2 z 3 propozycji przyjęte)” |
+| Pamięć wyników | `ai_operations.input_hash`, `cached`, pole `force` | „treść się nie zmieniła, bez nowego zapytania”, „Uruchom ponownie” |
+| Dzienny limit zapytań | `AWB_AI_DAILY_REQUEST_LIMIT`, `AWB_AI_DAILY_RESET_HOUR`, `ai_operations.requests`, `GET /ai/usage/today`, 429 | „AI dziś: x z y zapytań”, „Limit darmowego AI na dziś wyczerpany, wróci o 09:00” |
+| Bramka skryptowa | `story_ai.gate()` | odmowa przy pustej storce; ocena bez kryteriów bez modelu |
+| Pole do uzupełnienia | stała `TODO` = `{do uzupełnienia}` | miejsce, o którym szkic milczy |
+
 ## Źródła, propozycje i AI (iteracja 8, ADR-19, ADR-20)
 
 | Pojęcie | W kodzie | W interfejsie |
