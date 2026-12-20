@@ -249,6 +249,27 @@ class AiOperationStatus(StrEnum):
 AI_OPERATION_STATUS_LABEL_PL = {"queued": "w kolejce", "running": "w toku", "succeeded": "zakończona", "failed": "błąd"}
 
 
+class AiTier(StrEnum):
+    """Poziom modelu (ADR-26): rodzaj operacji → poziom → model z konfiguracji."""
+
+    small = "small"
+    medium = "medium"
+    large = "large"
+
+
+AI_TIER_LABEL_PL = {"small": "mały", "medium": "średni", "large": "duży"}
+
+
+class AiProviderSlot(StrEnum):
+    """Dostawca operacji (ADR-26): główny albo zapasowy — zapasowy tylko po zgodzie analityka."""
+
+    primary = "primary"
+    secondary = "secondary"
+
+
+AI_PROVIDER_SLOT_LABEL_PL = {"primary": "główny", "secondary": "zapasowy"}
+
+
 class ProposalKind(StrEnum):
     new_artifact = "new_artifact"  # nowa storka, reguła, pojęcie…
     update_artifact = "update_artifact"  # nowa wersja istniejącego artefaktu

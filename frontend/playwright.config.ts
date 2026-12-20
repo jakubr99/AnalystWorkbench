@@ -34,6 +34,10 @@ export default defineConfig({
       AWB_SEED_ON_START: "true",
       AWB_FRONTEND_DIST: "../frontend/dist",
       AWB_AUTH_MODE: "dev",
+      // Zapasowy dostawca AI (ADR-26) w symulacji — scenariusz „limit wyczerpany → zapasowy za zgodą analityka”.
+      AWB_AI_SECONDARY_PROVIDER: "simulated",
+      AWB_AI_SECONDARY_MODEL: "mistral-small-latest",
+      AWB_AI_SECONDARY_LABEL: "Mistral, UE",
     },
   },
 });

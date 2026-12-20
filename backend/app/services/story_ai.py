@@ -15,7 +15,6 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
 from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
@@ -24,10 +23,10 @@ from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.ai import routing
 from app.ai.context import StoryContext, story_context
-from app.ai.provider import AiError, AiRequest, AiUsage, cost_of, estimate_tokens, get_provider
+from app.ai.provider import AiError, AiRequest, AiUsage, cost_of, estimate_tokens
 from app.ai.skills import SkillNotFound, load_skill
-from app.config import get_settings
 from app.db import utcnow
 from app.models import (
     AiOperation,
@@ -46,7 +45,7 @@ from app.models import (
     User,
 )
 from app.models.enums import AI_OPERATION_KIND_LABEL_PL, STORY_AI_KINDS
-from app.services import audit
+from app.services import ai_usage, audit
 from app.services.content import sanitize_html
 from app.services.masking import Masker
 from app.services.story_assist import _AMBIGUOUS, _KEY, _NEGATIVE, _STORY_FORM, _words, to_text
@@ -140,59 +139,10 @@ def draft_from_input(session: Session, data: dict[str, Any]) -> Draft:
     )
 
 
-# ---------------------------------------------------------------- dzienny limit (O-4)
+# ---------------------------------------------------------------- dzienny limit (O-4) — liczy `ai_usage` (ADR-26)
 
-
-def day_start(now: datetime | None = None) -> datetime:
-    """Początek „doby limitu”: ostatnia godzina resetu czasu polskiego (domyślnie 9:00 — północ w Kalifornii)."""
-    local = (now or utcnow()).astimezone(TIMEZONE)
-    start = local.replace(hour=get_settings().ai_daily_reset_hour, minute=0, second=0, microsecond=0)
-    if local < start:
-        start -= timedelta(days=1)
-    return start
-
-
-def usage_today(session: Session) -> dict[str, Any]:
-    """Zapytania do dostawcy od początku doby limitu: zakończone operacje + po jednym na każdą w toku."""
-    settings = get_settings()
-    start = day_start()
-    done = session.scalar(
-        select(func.coalesce(func.sum(AiOperation.requests), 0)).where(
-            AiOperation.created_at >= start, AiOperation.status.not_in(ACTIVE)
-        )
-    )
-    active = session.scalar(
-        select(func.count())
-        .select_from(AiOperation)
-        .where(
-            AiOperation.status.in_(ACTIVE),
-            AiOperation.provider != SCRIPT_PROVIDER,
-            AiOperation.created_at >= start,
-        )
-    )
-    used = int(done or 0) + int(active or 0)
-    limit = settings.ai_daily_request_limit
-    resets = start + timedelta(days=1)
-    return {
-        "used": used,
-        "limit": limit,
-        "remaining": None if limit is None else max(0, limit - used),
-        "blocked": limit is not None and used >= limit,
-        "resets_at": resets,
-        "resets_at_label": resets.strftime("%H:%M"),
-        "provider": settings.ai_provider,
-        "free_plan": settings.ai_free_plan,
-    }
-
-
-def ensure_quota(session: Session) -> None:
-    info = usage_today(session)
-    if info["blocked"]:
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            f"Limit darmowego AI na dziś wyczerpany ({info['used']} z {info['limit']} zapytań). "
-            f"Wróci o {info['resets_at_label']}. Podpowiedzi skryptu w panelu działają dalej.",
-        )
+day_start = ai_usage.day_start
+usage_today = ai_usage.usage_today
 
 
 # ---------------------------------------------------------------- ocena skryptem (Q01, Q02, Q03, Q05, Q06, Q10)
@@ -359,7 +309,7 @@ def prepare(
     request = AiRequest(
         skill=skill.name,
         skill_version=skill.version,
-        tier="medium",
+        tier=routing.tier_for(kind),
         system=skill.system_prompt(),
         user=user,
         output_schema=skill.schema,
@@ -402,6 +352,7 @@ def request_action(
     draft: Draft,
     actor: User,
     force: bool = False,
+    provider_slot: str = "primary",
 ) -> tuple[AiOperation, bool]:
     """Bramka → pamięć wyników → (wynik skryptu albo) operacja w kolejce. Zwraca operację i znacznik „z pamięci”."""
     gate(kind, draft)
@@ -479,15 +430,11 @@ def request_action(
         )
         return op, False
 
-    ensure_quota(session)
-    settings = get_settings()
-    provider = None
-    try:
-        provider = get_provider()
-    except AiError:
-        provider = None
-    op.provider = settings.ai_provider
-    op.model = provider.model_for("medium") if provider else None
+    ai_usage.ensure_quota(session, kind, provider_slot)
+    op.tier = prepared.request.tier
+    op.provider_slot = provider_slot
+    op.provider = routing.settings_for(provider_slot).ai_provider
+    op.model = routing.model_for(kind, provider_slot)
     session.add(op)
     session.flush()
     audit.record(
@@ -497,8 +444,14 @@ def request_action(
         action="ai_operation.queued",
         entity_type="ai_operation",
         entity_id=op.id,
-        summary=f"Uruchomiono asystenta AI ({label}) dla {what}",
-        data={"project_id": str(project.id), "artifact_id": str(artifact.id) if artifact else None},
+        summary=f"Uruchomiono asystenta AI ({label}) dla {what}"
+        + (" u zapasowego dostawcy AI (za zgodą analityka)" if provider_slot == "secondary" else ""),
+        data={
+            "project_id": str(project.id),
+            "artifact_id": str(artifact.id) if artifact else None,
+            "model": op.model,
+            "provider_slot": provider_slot,
+        },
     )
     return op, False
 
@@ -744,7 +697,8 @@ def _usage(op: AiOperation, usage: AiUsage, latency: int, provider) -> None:
     op.cache_write_tokens = usage.cache_write_tokens
     op.latency_ms = latency
     op.requests = getattr(provider, "requests_made", 0) if provider is not None else 0
-    op.cost = 0.0 if op.provider == "simulated" else (cost_of(op.model, usage) if op.model else None)
+    settings = routing.settings_for(op.provider_slot.value)
+    op.cost = 0.0 if op.provider == "simulated" else (cost_of(op.model, usage, settings) if op.model else None)
 
 
 def run(session: Session, op: AiOperation) -> AiOperation:
@@ -755,7 +709,9 @@ def run(session: Session, op: AiOperation) -> AiOperation:
     try:
         draft = draft_from_input(session, op.input or {})
         prepared = prepare(session, project, artifact, op.kind, draft)
-        provider = get_provider()
+        if op.tier:  # poziom ustalony przy zleceniu — zmiana konfiguracji nie przenosi operacji z kolejki (ADR-26)
+            prepared.request.tier = op.tier.value
+        provider = routing.provider_for(op.provider_slot.value)
         op.provider = provider.name
         op.model = provider.model_for(prepared.request.tier)
         op.skill_version = prepared.request.skill_version

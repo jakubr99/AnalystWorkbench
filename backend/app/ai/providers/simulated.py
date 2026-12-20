@@ -13,7 +13,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from app.ai.provider import AiRequest, AiResponse, AiUsage, Tier, estimate_tokens
+from app.ai.provider import AiRequest, AiResponse, AiUsage, Tier, estimate_tokens, explicit_tier_model
 from app.config import Settings
 
 RECORDINGS = Path(__file__).resolve().parents[1] / "recordings"
@@ -145,7 +145,8 @@ class SimulatedProvider:
         self.settings = settings
 
     def model_for(self, tier: Tier) -> str:
-        return "symulacja"
+        """Model z konfiguracji poziomu (routing w testach, ADR-26), a bez niej — „symulacja”."""
+        return explicit_tier_model(self.settings, tier) or "symulacja"
 
     def complete(self, request: AiRequest) -> AiResponse:
         self.requests_made = getattr(self, "requests_made", 0) + 1
@@ -157,12 +158,14 @@ class SimulatedProvider:
             usage = AiUsage(
                 input_tokens=estimate_tokens(request.system + request.user), output_tokens=estimate_tokens(raw)
             )
-            return AiResponse(content=content, raw_text=raw, usage=usage, model=MODEL_HEURISTIC, latency_ms=0)
+            model = explicit_tier_model(self.settings, request.tier) or MODEL_HEURISTIC
+            return AiResponse(content=content, raw_text=raw, usage=usage, model=model, latency_ms=0)
         recorded = recording_for(request.skill, request.meta.get("content_sha256"))
         if recorded is not None:
             content, model = recorded["output"], MODEL_RECORDING
         else:
             content, model = heuristic(request.meta.get("fragments", {})), MODEL_HEURISTIC
+        model = explicit_tier_model(self.settings, request.tier) or model
         raw = json.dumps(content, ensure_ascii=False)
         usage = AiUsage(input_tokens=estimate_tokens(request.system + request.user), output_tokens=estimate_tokens(raw))
         return AiResponse(content=content, raw_text=raw, usage=usage, model=model, latency_ms=0)

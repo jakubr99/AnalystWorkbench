@@ -16,17 +16,18 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ai import routing
 from app.ai.context import build_context, fragments_block, user_message
 from app.ai.evaluate import evaluate, expected_for
 from app.ai.evaluate import summary as evaluation_summary
-from app.ai.provider import AiError, AiRequest, AiUsage, cost_of, estimate_tokens, get_provider
+from app.ai.provider import AiError, AiRequest, AiUsage, cost_of, estimate_tokens
 from app.ai.skills import SkillNotFound, load_skill
 from app.ai.validate import check, parse_output
 from app.config import get_settings
 from app.db import utcnow
 from app.models import AiOperation, AiOperationKind, AiOperationStatus, Origin, Source, User
 from app.models.enums import STORY_AI_KINDS
-from app.services import audit
+from app.services import ai_usage, audit
 from app.services.proposals import decision_log_out, save_proposals
 from app.services.sources import masked_fragments, masker_for
 
@@ -56,7 +57,7 @@ def prepare_extraction(session: Session, source: Source) -> tuple[Prepared, obje
     request = AiRequest(
         skill=skill.name,
         skill_version=skill.version,
-        tier="large",
+        tier=routing.tier_for(AiOperationKind.extract_from_source),
         system=skill.system_prompt(),
         user=user_message(ctx, fragments_block(source, rows)),
         output_schema=skill.schema,
@@ -91,14 +92,14 @@ def _calibration(session: Session, model: str | None) -> tuple[list[float], list
     return ratios, [op.output_tokens or 0 for op in ops]
 
 
-def estimate(session: Session, source: Source) -> dict:
+def estimate(session: Session, source: Source, provider_slot: str = "primary") -> dict:
     """Szacunek przed uruchomieniem. Bez historii: znaki ÷ 4 i typowe wyjście; z historią tego modelu — korekta
     o medianę stosunku rzeczywistość/szacunek i zakres wyjścia z poprzednich operacji (z rozumowaniem)."""
-    settings = get_settings()
-    provider = get_provider_safe()
+    settings = routing.settings_for(provider_slot)  # zapasowy bez konfiguracji → AiError
     prepared, _, _ = prepare_extraction(session, source)
     base = prepared.estimated_tokens
-    model = provider.model_for("large") if provider else None
+    tier = prepared.request.tier
+    model = routing.model_for(AiOperationKind.extract_from_source, provider_slot)
     simulated = settings.ai_provider == "simulated"
     ratios, outputs = ([], []) if simulated else _calibration(session, model)
     if ratios:
@@ -116,7 +117,7 @@ def estimate(session: Session, source: Source) -> dict:
     if simulated:
         cost = 0.0
     elif model:
-        cost = cost_of(model, AiUsage(input_tokens=tokens, output_tokens=out))
+        cost = cost_of(model, AiUsage(input_tokens=tokens, output_tokens=out), settings)
     # Jedno zapytanie; drugie, gdy wynik nie przejdzie walidacji schematu (jedno ponowienie w potoku).
     requests = (0, 0) if simulated else (1, 2)
     return {
@@ -130,6 +131,8 @@ def estimate(session: Session, source: Source) -> dict:
         "estimated_cost": cost,
         "provider": settings.ai_provider,
         "model": model,
+        "tier": tier,
+        "provider_slot": provider_slot,
         "too_long": tokens > settings.ai_max_input_tokens,
         "needs_confirmation": settings.ai_provider != "simulated"
         and not settings.ai_free_plan
@@ -138,14 +141,9 @@ def estimate(session: Session, source: Source) -> dict:
     }
 
 
-def get_provider_safe():
-    try:
-        return get_provider()
-    except AiError:
-        return None
-
-
-def enqueue_extraction(session: Session, source: Source, *, actor: User, confirm: bool) -> AiOperation:
+def enqueue_extraction(
+    session: Session, source: Source, *, actor: User, confirm: bool, provider_slot: str = "primary"
+) -> AiOperation:
     if source.archived:
         raise HTTPException(status.HTTP_409_CONFLICT, "Źródło jest wycofane — nie można uruchomić ekstrakcji.")
     running = session.scalar(
@@ -153,13 +151,12 @@ def enqueue_extraction(session: Session, source: Source, *, actor: User, confirm
     )
     if running:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ekstrakcja tego źródła już trwa — poczekaj na wynik.")
+    # Dzienny limit: model ekstrakcji i wszystkie zapytania głównego dostawcy (ADR-25, ADR-26).
+    ai_usage.ensure_quota(session, AiOperationKind.extract_from_source, provider_slot)
     try:
-        info = estimate(session, source)
+        info = estimate(session, source, provider_slot)
     except AiError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
-    from app.services.story_ai import ensure_quota  # dzienny limit zapytań wspólny dla wszystkich operacji (ADR-25)
-
-    ensure_quota(session)
     if info["too_long"]:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -184,6 +181,8 @@ def enqueue_extraction(session: Session, source: Source, *, actor: User, confirm
         estimated_input_tokens=info["base_input_tokens"],  # szacunek bez korekty — podstawa kalibracji
         provider=info["provider"],
         model=info["model"],
+        tier=info["tier"],
+        provider_slot=provider_slot,
     )
     session.add(op)
     session.flush()
@@ -194,8 +193,14 @@ def enqueue_extraction(session: Session, source: Source, *, actor: User, confirm
         action="ai_operation.queued",
         entity_type="ai_operation",
         entity_id=op.id,
-        summary=f"Uruchomiono ekstrakcję ze źródła „{source.title}”",
-        data={"project_id": str(source.project_id), "source_id": str(source.id)},
+        summary=f"Uruchomiono ekstrakcję ze źródła „{source.title}”"
+        + (" u zapasowego dostawcy AI (za zgodą analityka)" if provider_slot == "secondary" else ""),
+        data={
+            "project_id": str(source.project_id),
+            "source_id": str(source.id),
+            "model": op.model,
+            "provider_slot": provider_slot,
+        },
     )
     return op
 
@@ -267,7 +272,9 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
     try:
         # Metadane operacji poza punktem zapisu — po błędzie modelu zostają w zapisie operacji.
         prepared, masker, ctx = prepare_extraction(session, source)
-        provider = get_provider()
+        if op.tier:  # poziom ustalony przy zleceniu (ADR-26)
+            prepared.request.tier = op.tier.value
+        provider = routing.provider_for(op.provider_slot.value)
         op.skill_version = prepared.request.skill_version
         op.provider = provider.name
         op.model = provider.model_for(prepared.request.tier)
@@ -369,7 +376,7 @@ def _fill_usage(op: AiOperation, usage: AiUsage, latency: int, settings, provide
     if op.provider == "simulated":
         op.cost = 0.0
     elif op.model:
-        op.cost = cost_of(op.model, usage, settings)
+        op.cost = cost_of(op.model, usage, routing.settings_for(op.provider_slot.value, settings))
         if op.cost is None:
             log.warning("Brak ceny dla modelu %s w AWB_AI_PRICES — koszt operacji pusty", op.model)
 

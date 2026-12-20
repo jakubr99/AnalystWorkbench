@@ -43,11 +43,14 @@ class Settings(BaseSettings):
     # zgodny z OpenAI — https://api.openai.com/v1 (dla Gemini: https://generativelanguage.googleapis.com/v1beta/openai/).
     ai_base_url: str | None = None
     ai_api_version: str = "2026-10-21"
-    # Modele per poziom operacji: small (proste klasyfikacje), medium, large (ekstrakcja ze źródeł).
-    ai_model_small: str = "claude-haiku-5-5"
-    ai_model_medium: str = "claude-sonnet-5-5"
-    ai_model_large: str = "claude-opus-5-5"
-    # Jeden model dla wszystkich poziomów (wygodne przy darmowym planie z jednym modelem); nadpisuje AI_MODEL_*.
+    # Routing modeli (ADR-26): rodzaj operacji → poziom (small / medium / large) → model. Domyślne przypisanie
+    # rodzajów do poziomów jest w kodzie (`app/ai/routing.py`); `AWB_AI_TIER_OF` nadpisuje je, np.
+    # {"story_draft": "medium"}. Model poziomu: `AWB_AI_MODEL_SMALL/MEDIUM/LARGE`, a gdy pusty — `AWB_AI_MODEL`
+    # (jeden model dla wszystkich poziomów), a gdy i ten pusty — domyślny model Anthropic poziomu.
+    ai_tier_of: dict[str, Literal["small", "medium", "large"]] = {}
+    ai_model_small: str | None = None
+    ai_model_medium: str | None = None
+    ai_model_large: str | None = None
     ai_model: str | None = None
     # Adapter zgodny z OpenAI: sposób wymuszenia JSON — "json_schema" (schemat skilla, structured outputs)
     # albo "json_object" (sam JSON, schemat w prompcie — dla dostawców bez obsługi schematu).
@@ -68,6 +71,23 @@ class Settings(BaseSettings):
     # czasu polskiego (darmowy plan Google resetuje się o północy czasu pacyficznego, czyli ok. 9:00 w Polsce).
     ai_daily_request_limit: int | None = None
     ai_daily_reset_hour: int = 9
+    # Dzienny limit zapytań dla każdego modelu osobno (ADR-26) — darmowe plany liczą limit per model, np.
+    # {"gemini-2.5-flash": 20, "gemini-2.5-flash-lite": 500}. Wyczerpany limit blokuje tylko ten model.
+    # `AWB_AI_DAILY_REQUEST_LIMIT` zostaje górną granicą dla wszystkich zapytań do głównego dostawcy.
+    ai_daily_request_limits: dict[str, int] = {}
+    # Zapasowy dostawca (ADR-26, Z11-1): drugi zestaw ustawień w tym samym adapterze. Używany tylko po zgodzie
+    # analityka, gdy limit głównego modelu się wyczerpie — nic nie trafia do nowego dostawcy po cichu.
+    # Puste `AWB_AI_SECONDARY_PROVIDER` = bez zapasowego. "simulated" — do testów i demo bez klucza.
+    ai_secondary_provider: Literal["simulated", "anthropic", "openai"] | None = None
+    ai_secondary_base_url: str | None = None
+    ai_secondary_api_key: str | None = None
+    # Jeden model zapasowego dostawcy dla wszystkich poziomów (np. "mistral-small-latest").
+    ai_secondary_model: str | None = None
+    ai_secondary_free_plan: bool = False
+    # Nazwa pokazywana analitykowi, np. "Mistral, UE". Puste = nazwa z adresu albo dostawcy.
+    ai_secondary_label: str | None = None
+    # Sposób wymuszenia JSON u zapasowego dostawcy; puste = jak `AWB_AI_JSON_MODE`.
+    ai_secondary_json_mode: Literal["json_schema", "json_object"] | None = None
     # Głębokość rozumowania modelu (output_config.effort) i serwerowy model zapasowy przy odmowie.
     ai_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
     ai_refusal_fallback: bool = True
@@ -77,6 +97,9 @@ class Settings(BaseSettings):
         "claude-sonnet-5-5": {"input": 2.0, "output": 10.0, "cache_read": 0.10, "cache_write": 2.5},
         "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125},
     }
+    # Ceny modeli spoza tabeli wyżej, dopisywane do niej (np. Gemini, Mistral) — podstawa szacunku „gdyby był płatny”
+    # w panelu „Zużycie AI” przy darmowym planie (ADR-26). Ceny zmieniają się: sprawdź je u dostawcy.
+    ai_extra_prices: dict[str, dict[str, float]] = {}
     # Limit tokenów wejścia jednego wywołania i próg, powyżej którego uruchomienie wymaga potwierdzenia kosztu.
     ai_max_input_tokens: int = 60000
     ai_confirm_above_tokens: int = 20000
@@ -92,9 +115,23 @@ class Settings(BaseSettings):
     # Baza przykładowych transkryptów do „Wczytaj przykładowy transkrypt” (Z8-7). W produkcji wyłączona.
     demo_materials: bool = True
 
-    @field_validator("ai_daily_request_limit", mode="before")
+    @field_validator(
+        "ai_daily_request_limit",
+        "ai_model_small",
+        "ai_model_medium",
+        "ai_model_large",
+        "ai_model",
+        "ai_secondary_provider",
+        "ai_secondary_base_url",
+        "ai_secondary_api_key",
+        "ai_secondary_model",
+        "ai_secondary_label",
+        "ai_secondary_json_mode",
+        mode="before",
+    )
     @classmethod
-    def _empty_limit(cls, v):
+    def _empty_none(cls, v):
+        """Pusta zmienna środowiskowa (np. w panelu Rendera) = brak wartości."""
         return None if v in ("", None) else v
 
     @field_validator("database_url")

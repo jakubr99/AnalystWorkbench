@@ -8,6 +8,7 @@ import {
   useStoryAssistResult,
   type StoryAiAction,
 } from "../api/hooks";
+import { ModelChip, SecondaryOffer } from "./AiRouting";
 import { FINDING_STATUS_HINT, FINDING_STATUS_LABEL, FINDING_STATUS_TONE, REJECT_REASONS, type FindingStatus } from "../lib/labels";
 
 /** Zmiana proponowana przez asystenta (payload propozycji `draft_change`, ADR-25). */
@@ -47,6 +48,7 @@ const ACTIONS: { action: StoryAiAction; label: string; hint: string }[] = [
   { action: "criteria", label: "Uzupełnij kryteria", hint: "Brakujące scenariusze: negatywne, brzegowe i wynikające z powiązanych reguł." },
   { action: "draft", label: "Zredaguj ze szkicu", hint: "Notatka w punktach albo mail → storka w wybranym szablonie." },
 ];
+const KIND: Record<StoryAiAction, Schemas["AiOperationKind"]> = { quality: "story_quality", criteria: "story_criteria", draft: "story_draft" };
 const ACTION_LABEL: Record<StoryAiAction, string> = { quality: "Ocena storki", criteria: "Nowe kryteria akceptacji", draft: "Storka ze szkicu" };
 const SEVERITY_TONE: Record<string, string> = { krytyczna: "danger", wysoka: "danger", średnia: "warn", niska: "" };
 const SCORE_TONE = (score: number) => (score >= 85 ? "ok" : score >= 50 ? "warn" : "danger");
@@ -75,15 +77,20 @@ export function StoryAiPanel(props: {
 
   const u = usage.data;
   const blocked = !!u?.blocked;
-  const body = (action: StoryAiAction, force = false): Schemas["StoryAssistIn"] => ({
+  // Routing (ADR-26): każda akcja ma swój model; wyczerpany limit jednego modelu blokuje tylko jego akcje.
+  const route = (a: StoryAiAction) => u?.routes?.find((r) => r.kind === KIND[a]);
+  const blockedFor = (a: StoryAiAction) => route(a)?.blocked ?? blocked;
+  const modelBlocked = !blocked ? (u?.routes ?? []).filter((r) => r.blocked && r.kind !== "extract_from_source") : [];
+  const body = (action: StoryAiAction, force = false, secondary = false): Schemas["StoryAssistIn"] => ({
     ...props.draft,
     sketch: action === "draft" ? sketch : null,
     extra_people: people.split(",").map((p) => p.trim()).filter(Boolean),
     force,
+    provider_slot: secondary ? "secondary" : "primary",
   });
-  const start = (action: StoryAiAction, force = false) =>
+  const start = (action: StoryAiAction, force = false, secondary = false) =>
     run.mutate(
-      { action, body: body(action, force) },
+      { action, body: body(action, force, secondary) },
       {
         onSuccess: (data) => {
           setShown(null);
@@ -112,6 +119,11 @@ export function StoryAiPanel(props: {
         <p className="error small" role="alert">
           Limit darmowego AI na dziś wyczerpany, wróci o {u?.resets_at_label}. Podpowiedzi skryptu poniżej działają dalej.
         </p>
+      ) : modelBlocked.length > 0 ? (
+        <p className="error small" role="alert">
+          {[...new Set(modelBlocked.map((r) => r.model))].map((m) => `Limit modelu ${m} na dziś wyczerpany`).join("; ")}, wróci o{" "}
+          {u?.resets_at_label}. Pozostałe akcje działają na swoich modelach.
+        </p>
       ) : (
         <p className="small muted" style={{ marginTop: 0 }}>
           Jedno kliknięcie = najwyżej jedno zapytanie. Wynik to propozycje — nic nie trafi do storki bez Twojej decyzji.
@@ -127,11 +139,19 @@ export function StoryAiPanel(props: {
               type="button"
               className="btn sm"
               title={a.hint}
-              disabled={blocked || run.isPending}
+              disabled={(blockedFor(a.action) && !(a.action === "draft" && u?.secondary && !u.secondary.blocked)) || run.isPending}
               onClick={() => (a.action === "draft" ? setSketchOpen((o) => !o) : start(a.action))}
             >
               {a.label}
             </button>
+            {route(a.action)?.model && (
+              <span className="small muted" title="Model wybrany dla tej akcji (routing według rodzaju operacji)">
+                {route(a.action)?.model} · poziom {route(a.action)?.tier_label}
+              </span>
+            )}
+            {a.action !== "draft" && blockedFor(a.action) && (
+              <SecondaryOffer secondary={u?.secondary} what="Storkę" disabled={run.isPending} onConfirm={() => start(a.action, false, true)} />
+            )}
             {a.action !== "draft" && (
               <button type="button" className="btn link small" onClick={() => showInput(a.action)} disabled={preview.isPending}>
                 Jak widzi model
@@ -151,9 +171,12 @@ export function StoryAiPanel(props: {
             <input type="text" value={people} onChange={(e) => setPeople(e.target.value)} placeholder="np. Jan Kowalski, Anna Nowak" />
           </label>
           <div className="row" style={{ gap: 8 }}>
-            <button type="button" className="btn sm pri" disabled={blocked || run.isPending || !sketch.trim()} onClick={() => start("draft")}>
+            <button type="button" className="btn sm pri" disabled={blockedFor("draft") || run.isPending || !sketch.trim()} onClick={() => start("draft")}>
               Zredaguj storkę
             </button>
+            {blockedFor("draft") && (
+              <SecondaryOffer secondary={u?.secondary} what="Szkic" disabled={run.isPending || !sketch.trim()} onConfirm={() => start("draft", false, true)} />
+            )}
             <button type="button" className="btn link small" disabled={!sketch.trim() || preview.isPending} onClick={() => showInput("draft")}>
               Jak widzi model
             </button>
@@ -228,6 +251,7 @@ function AiResult(props: {
       <h3>
         {ACTION_LABEL[props.action]}
         {op.provider === "skrypt" ? <span className="chip">skrypt</span> : <span className="chip ai">AI</span>}
+        <ModelChip op={op} />
       </h3>
       {(op.status === "queued" || op.status === "running") && (
         <p className="small muted" role="status">

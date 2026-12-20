@@ -18,6 +18,8 @@
 - Adapter zgodny z OpenAI: `test_ai_openai_compat.py` (fałszywe odpowiedzi HTTP, bez prawdziwego wywołania: tryby `json_schema`/`json_object`, ponowienia przy 429/5xx, limit dzienny, domyślne adresy, koszt 0 w darmowym planie).
 - Uruchomienie: `uv run pytest` (cały zestaw), `uv run pytest tests/test_x.py -k nazwa` (wybrane).
 
+- Iteracja 11: `test_iteration11.py` (routing modeli, limity per model, zapasowy dostawca i zgoda, panel `ai-usage` z uprawnieniami) oraz **test kontraktu adapterów** na nagraniach w `backend/tests/data/kontrakt-dostawcow/` (`gemini.json`, `mistral.json`, `openai.json`): wzorcowe odpowiedzi w formacie dostawców, nie prawdziwe wywołania — sprawdzają, że adapter poprawnie czyta odpowiedź, tokeny i błędy. **Porównanie modeli (`app.ai.compare`) nigdy nie działa w CI** (koszt, limity, niestabilność); uruchamia je ręcznie człowiek, zob. `docs/pomiary/README.md`.
+
 ## End-to-end (`frontend/e2e/`)
 
 - Playwright startuje prawdziwy backend na porcie 8765: migracje od zera, dane przykładowe (`AWB_SEED_ON_START`), zbudowany front. Wymaga `npm run build` przed uruchomieniem.
@@ -29,6 +31,7 @@
 - **Zrzuty ekranu:** `AWB_SCREENSHOTS=<repo>/docs/zrzuty/iteracja-N npx playwright test e2e/iteracja-N.spec.ts --trace off` — funkcja `shot()` zapisuje tylko, gdy katalog kończy się na `iteracja-N`. Skala 2×.
 - Źródła w Markdown: `zrodla-markdown.spec.ts` (podgląd przed importem z ostrzeżeniami, wypowiedzi, czat i notatki, maskowanie uczestników).
 - Scenariusz iteracji 9: `iteracja-9.spec.ts` (kreator, szkic po odświeżeniu, szablon, blokada weryfikacji, odwołanie „#”, storka z odpowiedzi, szablony, ekran Zespół); zrzuty w `docs/zrzuty/iteracja-9/`. Scenariusze edycji storek z wcześniejszych iteracji korzystają z kreatora (adres `/storka/:id/edycja`).
+- Scenariusz iteracji 11: `iteracja-11.spec.ts` (model i poziom przy akcji, limit modelu, zgoda na zapasowego dostawcę, ekstrakcja po limicie, panel „Zużycie AI” lidera); `playwright.config.ts` ustawia `AWB_AI_SECONDARY_*` na zapasowego dostawcę w symulacji; zrzuty w `docs/zrzuty/iteracja-11/`.
 - Scenariusz iteracji 10: `iteracja-10.spec.ts` (A-01: ocena 62, wynik z pamięci, kryteria ze statusem, przyjmij / popraw / odrzuć, zapis „z pomocą AI”; nowa storka ze szkicu i „Jak widzi model”; blokada po wyczerpaniu limitu — odpowiedź `/ai/usage/today` podstawiona w teście); zrzuty w `docs/zrzuty/iteracja-10/`. Test przewodnika (`przewodnik.spec.ts`) liczy wiersze ADR — przy nowym ADR zmień liczbę.
 - Scenariusz iteracji 8: `iteracja-8.spec.ts` (przykładowy transkrypt → „Jak widzi model” → ekstrakcja → skrzynka propozycji: akceptuj, popraw, odrzuć, zbiorczo → Pochodzenie w panelu storki); działa w trybie symulacji AI (domyślnym), więc nie potrzeba klucza. Zrzuty: `docs/zrzuty/iteracja-8/`.
 - Jakość ekstrakcji: `zrodla-ocena-ekstrakcji.spec.ts` (przebieg ustaleń i ocena przy źródle, statusy i zmiany w aktualizacji w skrzynce); zrzuty: `docs/zrzuty/jakosc-ekstrakcji/`.

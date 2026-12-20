@@ -1,0 +1,70 @@
+Projekt: Cyfrowy kredyt gotówkowy (KRED)
+Proces: Wniosek kredytowy online
+Kroki procesu:
+- S1 Identyfikacja klienta
+- S2 Zgody i oświadczenia
+- S3 Weryfikacja zdolności kredytowej
+- S4 Decyzja kredytowa
+- S5 Prezentacja oferty
+- S6 Zawarcie umowy
+- S7 Wypłata środków
+Storki (klucz · krok · tytuł; pod spodem obecne kryteria akceptacji):
+- A-01 · S1 · Rozpoczęcie wniosku online
+    • Wnioskodawca jest zalogowany do aplikacji mobilnej.
+    • Formularz wniosku ładuje się szybko.
+    • Wnioskodawca wybiera kwotę od 1 000 do 50 000 zł.
+    • Wnioskodawca wybiera okres od 6 do 60 miesięcy.
+- A-02 · S1 · Dane osobowe Wnioskodawcy
+    • Dane osobowe są uzupełniane z danych banku.
+    • Numer PESEL jest walidowany (11 cyfr, suma kontrolna).
+    • Wnioskodawca może edytować adres korespondencyjny.
+- A-03 · S2 · Zgody i oświadczenia
+    • Wyświetlane są zgody: na przetwarzanie danych, na zapytanie do BIK, marketingowa.
+    • Zgody wymagane muszą być zaznaczone, aby przejść dalej.
+- A-04 · S5 · Prezentacja oferty
+    • Oferta jest prezentowana zgodnie z decyzją kredytową.
+    • Wnioskodawca może zmienić kwotę w ramach limitu 50 000 zł.
+    • Wyświetlany jest przycisk „Akceptuję”.
+- B-01 · S3 · Weryfikacja danych klienta
+    • Numer PESEL jest walidowany.
+    • Klient jest wyszukiwany w bazie klientów banku.
+    • Klient jest sprawdzany na liście sankcyjnej.
+- B-02 · S3 · Scoring klienta
+    • Wykonywane jest zapytanie do BIK.
+    • Scoring jest wyliczany według modelu.
+    • Wynik jest zapisany.
+- B-03 · S4 · Decyzja kredytowa
+    • Decyzja jest pozytywna, gdy scoring ≥ próg (R-02).
+    • W pozostałych przypadkach decyzja jest negatywna.
+    • Maksymalna kwota kredytu online dla Klienta wynosi 80 000 zł.
+    • Decyzja jest wyświetlana szybko i intuicyjnie.
+- C-01 · S6 · Zawarcie umowy i wypłata
+    • Generowana jest umowa w formacie PDF.
+    • Umowa jest podpisywana kodem SMS.
+    • W systemie centralnym tworzony jest rachunek kredytowy.
+    • Środki są wypłacane na rachunek Kredytobiorcy.
+    • Umowa jest wysyłana e-mailem.
+    • Księgowana jest prowizja.
+    • Tworzony jest harmonogram spłat.
+- C-02 · S7 · Harmonogram spłat
+    • Harmonogram jest tworzony według rat równych.
+    • Harmonogram jest dostępny w aplikacji mobilnej.
+Biblioteka (klucz · typ · tytuł):
+- R-01 · rule · Maksymalna kwota kredytu w kanale online wynosi 50 000 zł.
+- R-02 · rule · Próg scoringu dla decyzji pozytywnej jest parametrem konfigurowalnym przez Departament Ryzyka.
+- R-03 · rule · Okres kredytowania w kanale online: od 6 do 60 miesięcy.
+- T-KLIENT-BANKU · term · Klient banku
+- T-KREDYTOBIORCA · term · Kredytobiorca
+- T-RRSO · term · RRSO
+- T-WNIOSKODAWCA · term · Wnioskodawca
+- NFR-01 · nfr · Czas wyświetlenia formularza wniosku
+- NFR-02 · nfr · Rejestrowanie zgód klienta do celów audytu
+Otwarte pytania do biznesu (storka #numer: treść):
+- A-01 #1: Czy wniosek online jest dostępny tylko dla obecnych klientów banku, czy także dla nowych? Jak wtedy przebiega weryfikacja tożsamości?
+- A-03 #1: Które zgody są obowiązkowe, a które dobrowolne? Co, gdy klient nie udzieli zgody związanej z BIK?
+- B-02 #1: Skąd pochodzą dane o dochodach i zobowiązaniach do oceny zdolności?
+- B-02 #2: Jak ma się zachować proces, gdy BIK jest niedostępny lub nie odpowie na czas?
+- B-03 #1: Czy istnieje ścieżka decyzji manualnej i kto ją podejmuje?
+- C-01 #1: Jakie dokumenty przekazujemy klientowi przed zawarciem umowy?
+- C-01 #2: Jakim mechanizmem klient zawiera umowę i czy spełnia on wymogi silnego uwierzytelnienia?
+Adresaci pytań (słownik): Biznes/Produkt, Ryzyko, Compliance, Prawny, IT/Architektura, Bezpieczeństwo, Operacje, Dane/Raportowanie
