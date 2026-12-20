@@ -140,9 +140,24 @@ test("historia: „rozwiń” pokazuje pełny wpis i różnicę treści (uwaga 2
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
   await settle(page);
+  // Test nie zależy od innych plików (podział na części w CI się zmienia): sam wprowadza zmianę treści C-02.
+  const headers = { "X-User-Email": "lider@bank.example.com" };
+  const me = await (await page.request.get("/api/v1/me", { headers })).json();
+  const projects = await (await page.request.get(`/api/v1/workspaces/${me.workspaces[0].id}/projects`, { headers })).json();
+  const stories = await (await page.request.get(`/api/v1/projects/${projects[0].id}/artifacts?type=story`, { headers })).json();
+  const c02 = stories.find((a: { key: string }) => a.key === "C-02");
+  const res = await page.request.patch(`/api/v1/artifacts/${c02.id}`, { headers, data: { body: `${c02.body ?? ""}<p>Zmiana testowa treści.</p>` } });
+  expect(res.ok()).toBeTruthy();
   await nav(page).getByRole("link", { name: "Historia" }).click();
   await page.getByRole("group", { name: "Filtr historii" }).getByRole("button", { name: "Treść" }).click();
-  const row = page.locator(".h-row", { hasText: "C-02" }).first();
+  // Wpis o C-02 z różnicą treści może leżeć poza pierwszą stroną (kolejność plików w CI zmienia liczbę wpisów).
+  const row = page.locator(".h-row", { hasText: "C-02" }).filter({ has: page.getByRole("button", { name: /^(rozwiń|zwiń)$/ }) }).first();
+  for (let i = 0; i < 8 && (await row.count()) === 0; i++) {
+    const more = page.getByRole("button", { name: "Pokaż starsze" });
+    if (!(await more.isVisible())) break;
+    await more.click();
+    await page.waitForLoadState("networkidle");
+  }
   await row.getByRole("button", { name: "rozwiń" }).click();
   await expect(row.locator(".diff")).toBeVisible();
   await expect(row.getByRole("button", { name: "zwiń" })).toBeVisible();
