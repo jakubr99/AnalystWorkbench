@@ -22,6 +22,10 @@ _PARTICIPANTS = re.compile(
     r"^(?:Uczestnicy|Obecni|Participants|Organizator|Organizatorka|Prowadzący|Prowadząca|Organizer)\s*:\s*(.+)$",
     re.IGNORECASE,
 )
+_PARTICIPANTS_HEADING = re.compile(
+    r"^(?:Uczestnicy|Obecni|Participants)\s*:\s*$",
+    re.IGNORECASE,
+)
 # „[10:00:04] Imię Nazwisko (rola): tekst” — po zdjęciu znaczników Markdown.
 _TS_SPEAKER = re.compile(rf"^\[?({_TIME})\]?\s+([^:\[\]]{{1,80}}?)\s*:\s*(.*)$")
 _ROLE = re.compile(r"^(.*?)\s*\(([^)]{1,60})\)\s*$")
@@ -111,23 +115,48 @@ def detect_format(filename: str | None, content: str) -> str:
     return "paragraphs"
 
 
+_NAME_SEPARATOR = re.compile(r"\s+[—–-]\s+|\s*[:|]\s+")
+
+
+def _participant_name(item: str) -> str:
+    """Z pozycji listy uczestników („Marta Zielińska — Analityk biznesowy (BA), prowadzi spotkanie”) zostaje samo
+    imię i nazwisko: bez roli po myślniku, nawiasów i dopisków po przecinku."""
+    item = re.sub(r"\([^)]*\)", "", _BULLET.sub("", item.strip()))
+    item = _NAME_SEPARATOR.split(item, maxsplit=1)[0]
+    return item.split(",")[0].strip()
+
+
 def _header_meta(lines: list[str]) -> dict:
     meta: dict = {}
     # Wpis „Klucz: wartość” bywa złamany na kilka wierszy (eksport z Worda) — sklejamy go przed rozpoznaniem.
+    # Lista punktowana pod „Uczestnicy:” to osobne pozycje (każda: osoba — rola), a nie ciąg dalszy jednego wpisu.
     entries: list[str] = []
+    participants_bullets: list[str] = []
+    in_list = False
     for raw in lines:
         line = unmarkdown(raw).strip().lstrip("#").strip()
-        if entries and line and not _HEADER_KEY.match(line):
-            entries[-1] = f"{entries[-1]} {line}"
-        elif line:
-            entries.append(line)
+        if not line:
+            continue
+        if _PARTICIPANTS_HEADING.match(line):
+            in_list = True
+        elif in_list and _BULLET.match(line):
+            participants_bullets.append(line)
+        else:
+            in_list = False  # wiersz spoza listy (np. nagłówek „Transkrypt”) kończy listę uczestników
+            if entries and not _HEADER_KEY.match(line):
+                entries[-1] = f"{entries[-1]} {line}"
+            else:
+                entries.append(line)
+    known = meta.setdefault("participants", [])
     for line in entries:
         if m := _PARTICIPANTS.match(line):
-            names = [p.strip() for p in re.split(r",|;", re.sub(r"\([^)]*\)", "", m.group(1)))]
-            known = meta.setdefault("participants", [])
+            names = [_participant_name(p) for p in re.split(r",|;", re.sub(r"\([^)]*\)", "", m.group(1)))]
             known.extend(n for n in names if n and n not in known)
         if "date" not in meta and (d := _DATE.search(line)):
             meta["date"] = d.group(1)
+    known.extend(n for n in (_participant_name(b) for b in participants_bullets) if n and n not in known)
+    if not known:
+        del meta["participants"]
     return meta
 
 

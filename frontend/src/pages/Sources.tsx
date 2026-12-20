@@ -279,6 +279,11 @@ function ImportPreview({ analyze }: { analyze: ReturnType<typeof useAnalyzeSourc
         </p>
       ))}
       {a.sample.length > 0 && (
+        <p className="small muted" style={{ margin: "8px 0 0" }}>
+          Podgląd pierwszych {a.sample.length} z {a.fragment_count} fragmentów — pełną treść zobaczysz po dodaniu źródła.
+        </p>
+      )}
+      {a.sample.length > 0 && (
         <ol className="fragments" style={{ marginTop: 8 }}>
           {a.sample.map((f) => (
             <li key={f.seq}>

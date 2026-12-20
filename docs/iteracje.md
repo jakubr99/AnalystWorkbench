@@ -306,3 +306,11 @@ Uwagi Jakuba 114–122 (bez podbicia wersji, bez migracji bazy; ADR-28); pełny 
 114. Szablon: wymagane sekcje to nagłówki szkieletu, podgląd „Co sprawdzi Gotowość”, ostrożniejsze domyślne wymagania nowego szablonu; serwer odrzuca wymaganą sekcję spoza szkieletu. 115. Pasek: Biblioteka bez licznika, licznik Pytań w kolorze. 116. Źródła: własny przycisk „Wybierz plik…” z nazwą pliku. 117. Integracje: filtry „Do podjęcia” (domyślny) i „Zsynchronizowane (historia)”. 118. Historia synchronizacji z zakresem różnic także po synchronizacji. 119. „Zużycie AI”: okres „od początku”. 120. Kandydaci do biblioteki domyślnie zwinięci. 121. Lider procesu bez roli lidera zespołu, uprawnienia tylko w swoim procesie (ADR-28). 122. Wybór, co i gdzie publikować w Confluence — backlog.
 
 **Jak sprawdzić:** jako lider (`lider@bank.example.com`) Zespół → „Szablony storek” → „+ Nowy szablon”: zamień szkielet na własny tekst z polami w klamrach — znika wymaganie sekcji, podgląd pokazuje dokładnie to, co sprawdzi Gotowość; potem „Dodaj user story” z tym szablonem. Zespół → „Procesy i ich liderzy” → zmień lidera procesu na analityka: w składzie zespołu zostaje „analityk”. Integracje → domyślnie „Do podjęcia”; „Zsynchronizowane (historia)” → „Historia synchronizacji” przy powiązaniu. Zużycie AI → „od początku”. Biblioteka → kandydaci zwinięci. Źródła → „Wybierz plik…”.
+
+## Poprawki po scaleniu PR 43 (2026-12-20) — jak sprawdzić
+
+Uwagi Jakuba 123–124 (bez migracji bazy; nowe pole `terms` w `PUT /sources/{id}/mask-people`, `terms` w podglądzie maskowania).
+
+123. „Zużycie AI”: okres 7/30/90 dni nie sięga przed założenie projektu (data „od” = data założenia, gdy projekt jest młodszy). 124. Maskowanie: lista uczestników z rolami (`- Imię Nazwisko — rola`) daje same nazwiska, bez ról i nagłówka „Transkrypt”; podgląd przed importem mówi „pierwszych 5 z N fragmentów”; analityk może zamaskować dowolną wartość (znacznik `[DANE-n]`).
+
+**Jak sprawdzić:** Zespół/projekt → „Zużycie AI”: przy 7/30/90 dni „od” nie wcześniejsze niż założenie projektu. Źródła → wklej transkrypt z listą „Uczestnicy:” w punktach → „Do zamaskowania” zawiera same nazwiska; otwórz źródło → „Jak widzi model” → „Inne zamaskowane wartości” → dopisz np. nazwę firmy (Enter).

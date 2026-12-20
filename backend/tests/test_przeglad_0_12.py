@@ -137,3 +137,10 @@ def test_lider_procesu_ma_uprawnienia_tylko_w_swoim_procesie(owner, as_user, wor
     assert any(c["kind"] == "repeated" for c in owner.get(url, 200).json())
     assert any(c["kind"] == "repeated" for c in anna.get(url, 200).json())
     assert not any(c["kind"] == "repeated" for c in as_user(JAN).get(url, 200).json())
+
+
+def test_okres_zuzycia_nie_siega_przed_zalozenie_projektu(owner, project):
+    """Projekt młodszy niż 7/30/90 dni: „od” to data założenia, nie data sprzed istnienia projektu."""
+    for days in (7, 30, 90):
+        data = owner.get(f"/projects/{project['id']}/ai-usage?days={days}", 200).json()
+        assert data["since"] == project["created_at"]
