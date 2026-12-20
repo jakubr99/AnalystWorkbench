@@ -29,6 +29,7 @@ const MASK_LABEL: Record<string, string> = {
   EMAIL: "e-maile",
   NRB: "numery rachunków",
   DOWOD: "dowody osobiste",
+  DANE: "wartości wskazane ręcznie",
 };
 
 /** Źródło: fragmenty (także „jak widzi model”), uruchomienie ekstrakcji i propozycje z tego źródła. */
@@ -443,7 +444,7 @@ function Fragments({ s, editable }: { s: SourceData; editable: boolean }) {
       </div>
       {masked && (
         <div className="notice b" role="note">
-          Tak treść trafia do modelu: dane osobowe są zastąpione znacznikami (np. [OSOBA-1], [PESEL-1]). Po odpowiedzi modelu znaczniki
+          Tak treść trafia do modelu: dane osobowe są zastąpione znacznikami (np. [OSOBA-1], [PESEL-1], [DANE-1]). Po odpowiedzi modelu znaczniki
           wracają do oryginalnych wartości — tylko w pamięci serwera, nic nie jest zapisywane.
           {preview.data && (
             <>
@@ -487,15 +488,21 @@ function MaskPeople({ s, preview }: { s: SourceData; preview?: MaskedPreview }) 
   const save = useSetMaskPeople(s.id);
   const extra = (s.meta.extra_people as string[] | undefined) ?? [];
   const detected = (preview?.people ?? []).filter((p) => !extra.includes(p));
+  const terms = (s.meta.extra_terms as string[] | undefined) ?? [];
   const [value, setValue] = useState("");
-  const update = (next: string[]) => save.mutate(next);
+  const [termValue, setTermValue] = useState("");
+  const update = (next: string[]) => save.mutate({ people: next, terms });
+  const updateTerms = (next: string[]) => save.mutate({ people: extra, terms: next });
+  const split = (raw: string) => raw.split(/[,;\n]/).map((p) => p.trim().replace(/\s+/g, " ")).filter(Boolean);
   const add = (raw: string) => {
-    const names = raw
-      .split(/[,;\n]/)
-      .map((p) => p.trim().replace(/\s+/g, " "))
-      .filter((p) => p && !extra.includes(p) && !detected.includes(p));
+    const names = split(raw).filter((p) => !extra.includes(p) && !detected.includes(p));
     if (names.length) update([...extra, ...names]);
     setValue("");
+  };
+  const addTerm = (raw: string) => {
+    const next = split(raw).filter((p) => !terms.includes(p));
+    if (next.length) updateTerms([...terms, ...next]);
+    setTermValue("");
   };
   return (
     <section className="mask-people" aria-label="Osoby do zamaskowania">
@@ -518,7 +525,7 @@ function MaskPeople({ s, preview }: { s: SourceData; preview?: MaskedPreview }) 
           type="text"
           aria-label="Dodaj osobę do zamaskowania"
           value={value}
-          placeholder="Dopisz imię i nazwisko, Enter"
+          placeholder="Dopisz imię i nazwisko osoby, Enter"
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === ",") {
@@ -527,6 +534,31 @@ function MaskPeople({ s, preview }: { s: SourceData; preview?: MaskedPreview }) 
             }
           }}
           onBlur={() => value.trim() && add(value)}
+        />
+      </div>
+      <div className="chips">
+        <span className="small muted">Inne zamaskowane wartości:</span>
+        {terms.map((t) => (
+          <span key={t} className="chip brand" title="Wskazana ręcznie — każde wystąpienie zamienia się na [DANE-n]">
+            {t}
+            <button type="button" className="chip-x" aria-label={`Usuń ${t}`} disabled={save.isPending} onClick={() => updateTerms(terms.filter((x) => x !== t))}>
+              ×
+            </button>
+          </span>
+        ))}
+        <input
+          type="text"
+          aria-label="Dodaj dowolną wartość do zamaskowania"
+          value={termValue}
+          placeholder="Dowolna wartość (firma, projekt, numer), Enter"
+          onChange={(e) => setTermValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === ",") {
+              e.preventDefault();
+              addTerm(termValue);
+            }
+          }}
+          onBlur={() => termValue.trim() && addTerm(termValue)}
         />
       </div>
       {!!preview?.suggestions.length && (

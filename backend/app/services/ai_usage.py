@@ -221,8 +221,9 @@ def _round(v: float | None) -> float | None:
 
 
 def project_usage(session: Session, project: Project, days: int, *, show_subjects: bool = True) -> dict[str, Any]:
-    """`days` = 0 — cały okres od założenia projektu (uwaga 9 z przeglądu 0.12.0)."""
-    since = project.created_at if days == 0 else utcnow() - timedelta(days=days)
+    """`days` = 0 — cały okres od założenia projektu (uwaga 9 z przeglądu 0.12.0). Okres nie sięga przed założenie
+    projektu: gdy projekt jest młodszy niż wybrane 7/30/90 dni, „od” to data jego założenia (uwaga 0.12.1)."""
+    since = project.created_at if days == 0 else max(utcnow() - timedelta(days=days), project.created_at)
     ops = session.scalars(
         select(AiOperation)
         .where(AiOperation.project_id == project.id, AiOperation.created_at >= since)

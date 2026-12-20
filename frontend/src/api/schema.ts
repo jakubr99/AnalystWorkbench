@@ -2759,6 +2759,11 @@ export interface components {
         MaskPeopleIn: {
             /** People */
             people: string[];
+            /**
+             * Terms
+             * @description Dowolne wartości do zamaskowania (nazwa firmy, numer itp.); pominięte — bez zmian
+             */
+            terms?: string[] | null;
         };
         /**
          * MaskedPreviewOut
@@ -2781,6 +2786,11 @@ export interface components {
              * @default []
              */
             suggestions: string[];
+            /**
+             * Terms
+             * @default []
+             */
+            terms: string[];
         };
         /** MeOut */
         MeOut: {
