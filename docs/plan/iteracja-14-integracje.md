@@ -1,6 +1,6 @@
 # Iteracja 14 — integracje Jira, Confluence i Teams przez skrzynkę propozycji (propozycja zakresu)
 
-**Stan:** propozycja do akceptacji Jakuba (założenia Z14-1…Z14-13). Bez kodu. **Data:** 2026-12-20. **Baza:** `main` po iteracji 13 (0.14.0, PR 53).
+**Stan:** przyjęta — Jakub 2026-12-20 23:54: Z14-8 w wariancie „tylko źródło”, pozostałe założenia i rekomendacje backlogu zgodnie z rekomendacją, z jedną zmianą: uwagi 88 i 94 → iteracja 16, uwaga 95 → iteracja 18. Kod — iteracja 14, dwa PR. **Data:** 2026-12-20. **Baza:** `main` po iteracji 13 (0.14.0, PR 53).
 **Wykonał:** Claude, model Opus 5.5. **Agenci pomocniczy:** nie używano (sam dokument planu, bez zmian w kodzie).
 
 Źródła planu: sekcja 11 dokumentu głównego (wiersz 14), `docs/plan/iteracje-8-plus.md` (opis „Iteracja 12 — Integracje przez skrzynkę propozycji”, po przesunięciu = 14, i „Iteracja 13 — Prawdziwe adaptery”, po przesunięciu = 15), ADR-04, ADR-13, ADR-20, ADR-21, backlog (`docs/iteracje.md`). Zasada Jakuba z 2026-12-20: nie dokładamy pomysłów spoza planu, zaplanowanego rozwoju nie obcinamy — ten zakres to dokładnie to, co było w planie, plus uwaga 122 przypisana do tej iteracji.
@@ -123,7 +123,7 @@ Pakiet B jakości ekstrakcji (uwaga 126) — decyzja „przy planie iteracji 14�
 
 ## 7. Wszystkie otwarte wpisy backlogu (`docs/iteracje.md`, stan na `main` 0.14.0)
 
-Wpisy, które nie są „zrobione” ani „odrzucone”. Rekomendacja — propozycja, decyduje Jakub. Statusy w tabeli backlogu zmienimy po akceptacji.
+Wpisy, które nie są „zrobione” ani „odrzucone”. Rekomendacja — propozycja, decyduje Jakub. Statusy w tabeli backlogu zmienione według tej kolumny po akceptacji Jakuba (2026-12-20).
 
 | # | Wpis (skrót) | Stan dziś | Rekomendacja |
 |---|---|---|---|
@@ -140,12 +140,12 @@ Wpisy, które nie są „zrobione” ani „odrzucone”. Rekomendacja — propo
 | 82 | Progi oceny ekstrakcji | nowa (Jakub, po teście zestawu 09) | zostaje dla Jakuba — wymaga testu na Gemini (razem z 90) |
 | 84 | Eksport ocen z aplikacji | po oddaniu | bez zmian |
 | 87 | Pytania do biznesu dla storki z kryterium-założenia | po oddaniu | bez zmian |
-| 88 | Poprawka storki po zmianie reguły (AI) | po oddaniu | bez zmian |
+| 88 | Poprawka storki po zmianie reguły (AI) | po oddaniu | **iteracja 16** (decyzja Jakuba 2026-12-20 — była w pierwotnym planie iteracji 10) |
 | 89 | Podział storki, scenariusze testowe z AC, reguły jakości zespołu… | scenariusze — iteracja 16, reszta po oddaniu | bez zmian |
 | 90 | Ręczny test na prawdziwym Gemini i faktyczny limit | nowa (Jakub) | przed oddaniem — **warto zrobić w tym samym kroku co zmienne z uwagi 97** |
 | 92 | Ewaluacje skilli gap/quality/consistency | iteracja 16 | bez zmian |
-| 94 | „Zaproponuj regułę (AI)” | po oddaniu | bez zmian |
-| 95 | Opis adapterów Bedrock i Vertex | po oddaniu | bez zmian |
+| 94 | „Zaproponuj regułę (AI)” | po oddaniu | **iteracja 16** (decyzja Jakuba 2026-12-20 — była w pierwotnym planie iteracji 11) |
+| 95 | Opis adapterów Bedrock i Vertex | po oddaniu | **iteracja 18** — akapit w dokumencie, bez kodu (decyzja Jakuba 2026-12-20) |
 | 96 | Porównanie Flash i Flash-Lite (Jakub, z kluczem) | nowa (Jakub) | przed oddaniem; wynik do przewodnika w iteracji 18 |
 | 97 | Zmienne Rendera dla routingu modeli (Jakub) | nowa (Jakub) | przed oddaniem — **odnośnik w sekcji 3, p. 7** (ten sam panel co Atlassian) |
 | 99 | Zapasowy dostawca AI na demo (Mistral) | backlog | bez zmian — **tylko odnośnik** w sekcji 3, p. 7; decyzja Jakuba, czy ustawić przed oddaniem |
@@ -153,6 +153,6 @@ Wpisy, które nie są „zrobione” ani „odrzucone”. Rekomendacja — propo
 | 126 | Pakiet B: „powiąż z istniejącym” i pytania procesu bez storki | po oddaniu albo po iteracji 14 | **po oddaniu** — zmienia model propozycji równolegle z ADR-30; po iteracji 14 lepiej domknąć zaplanowane 15–18 |
 | 127 | Pakiet C: trzy wywołania modelu | po oddaniu | bez zmian |
 | 130 | Decyzja o zamrożeniu zakresu, iteracja 13 | przyjęta | **zamknąć jako zrobione** — iteracja 13 scalona (0.14.0) |
-| 131 | Plan iteracji 14 (ten dokument) | nowa | po akceptacji: „przyjęta”, kod — iteracja 14 |
+| 131 | Plan iteracji 14 (ten dokument) | nowa | przyjęta 2026-12-20, kod — iteracja 14 |
 
 Po iteracji 14 zostają zaplanowane: 15 (adaptery), 16 (skille), 17 (MCP), 18 (oddanie). Wpisy dla Jakuba przed oddaniem: 82, 90, 96, 97 i decyzja w sprawie 99.
