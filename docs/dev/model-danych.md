@@ -34,7 +34,7 @@ artifact_versions.proposal_id → proposals   (pochodzenie wersji z propozycji A
 | `team_members` | PK (`team_id`, `user_id`) | `role`: viewer / contributor / analyst / owner (lider zespołu); zespół musi mieć co najmniej jednego lidera |
 | `memberships` | PK (`workspace_id`, `user_id`) | **Pochodna** (ADR-18): członkowie zespołów projektów przestrzeni z najwyższą rolą; zmienia ją tylko `services/team.sync_workspace_access`. Nadal używana przez kontrolę uprawnień |
 | `projects` | (`workspace_id`, `key`) | `key` np. `KRED`; `archived` — wycofany; `team_id` → `teams` (`SET NULL`) — zespół projektu (ADR-18) |
-| `processes`, `process_steps` | krok: (`process_id`, `code`) | Kroki uporządkowane `position`; `processes.lead_id` → `users` (`SET NULL`) — lider procesu (ADR-17), w zespole projektu ma rolę `owner`; `processes.archived` — proces wycofany (ADR-18) |
+| `processes`, `process_steps` | krok: (`process_id`, `code`) | Kroki uporządkowane `position`; `processes.lead_id` → `users` (`SET NULL`) — lider procesu (ADR-17, ADR-28), w zespole projektu ma rolę co najmniej `analyst` (wskazanie nie nadaje `owner`); `processes.archived` — proces wycofany (ADR-18) |
 | `artifacts` | (`workspace_id`, `key`); (`workspace_id`, `source_system`, `external_id`) unikalny, gdy `external_id` niepusty | Stan bieżący węzła grafu: `type`, `status`, `owner_id`, `step_id`, `category`, `current_version`, `review_required` |
 | `artifact_versions` | (`artifact_id`, `version`) | Treść: `title`, `body` (HTML), `attributes` (JSONB, np. `acceptance_criteria`, `sprint`), `origin`, `change_note`, `proposal_id` → `proposals` (wersja powstała z zaakceptowanej propozycji — pochodzenie) |
 | `artifact_notes` | — | Ręczne notatki, niezależne od wersji |

@@ -722,3 +722,15 @@ mark.diff-del, .diff-del { background: light-dark(#fecaca, #7f1d1d); color: inhe
   .assist-col { position: static; max-height: none; overflow: visible; }
 }
 .model-chip { display: inline-flex; gap: 4px; align-items: center; margin-right: 6px; }
+
+/* Wybór pliku (uwaga 5 z przeglądu 0.12.0): własny przycisk i nazwa pliku zamiast systemowego pola. */
+.file-pick { display: grid; gap: 4px; font-weight: 600; font-size: 13px; color: var(--mut); }
+.file-pick-box { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 10px 4px 4px; background: var(--surface); border: 1px dashed var(--rule-strong); border-radius: 8px; font-weight: 400; font-size: 14px; color: var(--ink); }
+.file-pick-box:hover { border-color: var(--brand); }
+.sync-events { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sync-events > li { border-left: 3px solid var(--rule-strong); padding-left: 10px; }
+.sync-history .sync-diff { background: var(--surface); }
+.template-sections { border: 1px solid var(--rule); border-radius: 8px; padding: 6px 12px 10px; margin: 0; display: grid; gap: 4px; }
+.template-sections legend { font-size: 13px; font-weight: 600; padding: 0 4px; }
+.template-summary { background: var(--surface-2); border-radius: 8px; padding: 8px 12px; }
+.template-summary ul { margin: 4px 0 0; padding-left: 18px; }

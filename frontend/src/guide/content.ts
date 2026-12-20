@@ -73,7 +73,7 @@ export const ROLES: [string, string, string][] = [
   ["Kontrybutor", "Dodaje notatki i wpisy w wątkach pytań.", "Nie edytuje storek ani statusów."],
   ["Analityk", "Tworzy i edytuje storki w kreatorze (z szablonem) i bibliotekę, zmienia statusy, zadaje pytania, obsługuje „Do aktualizacji”.", "Nie zmienia składu zespołu."],
   ["Lider zespołu", "Wszystko co analityk, plus skład zespołu, role jego członków i szablony storek przestrzeni.", "Nie zakłada przestrzeni, projektów ani zespołów."],
-  ["Lider procesu", "Członek zespołu projektu prowadzący proces; zmienia kroki swojego procesu. Dopóki prowadzi proces, nie można go usunąć z zespołu ani zdegradować.", "Nie jest osobnym kontem — to lider zespołu przypisany do procesu."],
+  ["Lider procesu", "Członek zespołu projektu prowadzący proces; zmienia kroki tylko swojego procesu i widzi propozycje do biblioteki ze storek tego procesu. Dopóki prowadzi proces, nie można go usunąć z zespołu ani obniżyć mu roli poniżej analityka.", "Nie jest osobnym kontem ani rolą w zespole — to analityk (lub lider zespołu) przypisany do procesu; wskazanie nie daje uprawnień lidera zespołu (ADR-28)."],
   ["Administrator systemu", "Zakłada przestrzenie, projekty, procesy i zespoły, wskazuje liderów.", "Celowo nie ma dostępu do treści wymagań."],
 ];
 
@@ -135,6 +135,7 @@ export const ADRS: [string, string, string][] = [
   ["24", "Jakość ekstrakcji: status ustalenia, cytat przy kryterium, ocena na zestawie testowym", "Status ustalenia (potwierdzone, propozycja, założenie, otwarte, odrzucone) osobno od pewności odczytu; przebieg ustaleń; kryteria z cytatem, aktualizacja jako same zmiany; walidacja skryptem i ocena skryptem na zestawie testowym — mierzymy trafne decyzje i brak wymyślonych wymagań, nie liczbę storek."],
   ["25", "Asystent AI w edytorze: propozycje do szkicu, pamięć wyników i dzienny limit zapytań", "Przyjęta w iteracji 10 (założenia potwierdzone 2026-12-20). Propozycje trafiają do szkicu, nie do skrzynki; ocenę liczy skrypt; ten sam wynik z pamięci bez zapytania; limit dzienny liczony w aplikacji. Korzysta ze wspólnego słownika statusu ustalenia z ADR-24."],
   ["26", "Routing modeli, limity per model i zapasowy dostawca za zgodą analityka", "Przyjęta w iteracji 11 (założenia Z11-1…Z11-7 zaakceptował Jakub 2026-12-20). Rodzaj operacji → poziom (mały, średni, duży) → model z konfiguracji; dzienny limit osobno dla każdego modelu; zapasowy dostawca (np. Mistral, UE) tylko po zgodzie analityka; panel „Zużycie AI” dla lidera liczony skryptem; test kontraktu adapterów i ręczne porównanie modeli poza CI."],
+  ["28", "Uprawnienia lidera procesu tylko w jego procesie", "Zmienia ADR-17/18 (uwaga 11 z przeglądu 0.12.0, wybór Jakuba 2026-12-20): wskazanie lidera procesu nie podnosi roli w zespole do lidera zespołu — wymaga co najmniej analityka. Lider procesu zmienia kroki i widzi propozycje do biblioteki tylko w swoim procesie; skład zespołu, szablony i panel „Zużycie AI” zostają przy liderze zespołu."],
 ];
 
 export const ITERATIONS: [string, string, string][] = [

@@ -16,7 +16,7 @@ import {
   useSystemInfo,
   useTeams,
 } from "../api/hooks";
-import { formatDate, LIBRARY_TYPES, OPEN_QUESTION, ROLE_LABEL } from "../lib/labels";
+import { formatDate, OPEN_QUESTION, ROLE_LABEL } from "../lib/labels";
 import { useTheme, type Theme } from "../lib/theme";
 import { useCtx, useMyRole } from "../lib/context";
 import { ArtifactDrawer } from "./ArtifactDrawer";
@@ -256,7 +256,6 @@ export function Layout() {
   }, [urlWorkspaceId, urlProjectId, memberOfUrl]);
   const processes = useProcesses(projectId);
   const review = useArtifacts(projectId, { review_required: true });
-  const library = useArtifacts(projectId, { type: LIBRARY_TYPES });
   const questions = useProjectQuestions(projectId);
   const proposalCount = useProposalCount(projectId);
   const pendingProposals = proposalCount.data ?? 0;
@@ -361,14 +360,12 @@ export function Layout() {
             <nav className="tabs" aria-label="Sekcje">
               {base && currentProcess && <Tab to={`${base}/proc/${currentProcess}`}>Proces</Tab>}
               {base && (
-                <Tab to={`${base}/biblioteka`}>
-                  Biblioteka{library.data && <span className="count">{library.data.length}</span>}
-                </Tab>
+<Tab to={`${base}/biblioteka`}>Biblioteka</Tab>
               )}
               {base && <Tab to={`${base}/mapa`}>Mapa powiązań</Tab>}
               {base && (
                 <Tab to={`${base}/pytania`}>
-                  Pytania do biznesu{openQuestions > 0 && <span className="count">{openQuestions}</span>}
+                  Pytania do biznesu{openQuestions > 0 && <b>{openQuestions}</b>}
                 </Tab>
               )}
               {base && (

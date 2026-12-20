@@ -75,19 +75,21 @@ def test_lead_assignment_rules(owner, as_user, structure, lead_team):
     pid, wid, tid = process["id"], ws["id"], lead_team["id"]
     lead = as_user(LEAD)
 
-    # analityk wskazany jako lider procesu awansuje na lidera zespołu
-    anna = lead.put(f"/teams/{tid}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"}).json()
+    # ADR-28: lider procesu NIE dostaje roli lidera zespołu — kontrybutor awansuje tylko na analityka
+    anna = lead.put(f"/teams/{tid}/members", 200, json={"email": "anna@bank.example.com", "role": "contributor"}).json()
     anna_id = anna["user"]["id"]
     lead.put(f"/processes/{pid}/lead", 200, json={"user_id": anna_id})
     last = lead.get(f"/workspaces/{wid}/audit?action=process", 200).json()[0]
-    assert "analityk → lider zespołu" in last["summary"] and last["data"]["lead_id"][0] is not None
+    assert "kontrybutor → analityk" in last["summary"] and last["data"]["lead_id"][0] is not None
     roles = {m["user"]["email"]: m["role"] for m in owner.get(f"/workspaces/{wid}/members", 200).json()}
-    assert roles == {LEAD: "owner", "anna@bank.example.com": "owner"}
+    assert roles == {LEAD: "owner", "anna@bank.example.com": "analyst"}
 
-    # lidera procesu nie da się usunąć z zespołu ani zdegradować — najpierw zmiana lidera procesu
+    # lidera procesu nie da się usunąć z zespołu ani zdegradować poniżej analityka — najpierw zmiana lidera procesu
     r = lead.delete(f"/teams/{tid}/members/{anna_id}", 409)
     assert "Wniosek o kartę" in r.json()["detail"]
-    lead.put(f"/teams/{tid}/members", 409, json={"user_id": anna_id, "role": "analyst"})
+    lead.put(f"/teams/{tid}/members", 409, json={"user_id": anna_id, "role": "contributor"})
+    lead.put(f"/teams/{tid}/members", 200, json={"user_id": anna_id, "role": "owner"})
+    lead.put(f"/teams/{tid}/members", 200, json={"user_id": anna_id, "role": "analyst"})
 
     # lider procesu tylko z zespołu projektu; zwykły analityk nie wskazuje liderów; proces bez lidera
     stranger = as_user("obcy@bank.example.com").get("/me", 200).json()["user"]["id"]

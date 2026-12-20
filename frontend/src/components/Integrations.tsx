@@ -39,21 +39,17 @@ function DiffText({ lines, kind }: { lines: Piece[][]; kind: "add" | "del" }) {
   );
 }
 
-/** Różnice treści AWB ↔ system (tylko pola, które się różnią). */
-export function SyncDiff({ link }: { link: ExternalLink }) {
-  if (!link.diff.length) return null;
-  const where = SYSTEM_LOCATIVE[link.system];
+type Diff = ExternalLink["diff"][number];
+
+/** Wiersze różnic AWB ↔ system (pole po polu, kolorem zmienione słowa). */
+function DiffRows({ diff, where }: { diff: Diff[]; where: string }) {
   return (
-    <details className="sync-diff" aria-label="Różnice między AWB a systemem">
-      <summary>
-        <b>Różnice między AWB a {where}</b>
-        <span className="small muted"> — {link.diff.map((d) => d.label).join(", ")} · kliknij, aby rozwinąć</span>
-      </summary>
+    <>
       <p className="small muted diff-legend">
         Kolorem zaznaczono słowa, które różnią się między wersjami: <span className="diff-del">usunięte lub zmienione</span> po lewej,{" "}
         <span className="diff-add">dodane lub zmienione</span> po prawej.
       </p>
-      {link.diff.map((d) => {
+      {diff.map((d) => {
         if (d.awb_html != null && d.remote_html != null) {
           const { left, right } = htmlDiff(d.awb_html, d.remote_html);
           return (
@@ -85,6 +81,69 @@ export function SyncDiff({ link }: { link: ExternalLink }) {
           </div>
         );
       })}
+    </>
+  );
+}
+
+/** Różnice treści AWB ↔ system (tylko pola, które się różnią). */
+export function SyncDiff({ link }: { link: ExternalLink }) {
+  if (!link.diff.length) return null;
+  const where = SYSTEM_LOCATIVE[link.system];
+  return (
+    <details className="sync-diff" aria-label="Różnice między AWB a systemem">
+      <summary>
+        <b>Różnice między AWB a {where}</b>
+        <span className="small muted"> — {link.diff.map((d) => d.label).join(", ")} · kliknij, aby rozwinąć</span>
+      </summary>
+      <DiffRows diff={link.diff} where={where} />
+    </details>
+  );
+}
+
+/**
+ * Historia synchronizacji powiązania (uwaga 7 z przeglądu 0.12.0): kto, kiedy, w którą stronę i jaki zakres różnic
+ * przeniesiono. Zakres zostaje dostępny także wtedy, gdy powiązanie jest już zsynchronizowane.
+ */
+export function SyncHistory({ link }: { link: ExternalLink }) {
+  const history = link.history ?? [];
+  if (!history.length) return null;
+  const where = SYSTEM_LOCATIVE[link.system];
+  return (
+    <details className="sync-diff sync-history" aria-label="Historia synchronizacji">
+      <summary>
+        <b>Historia synchronizacji</b>
+        <span className="small muted">
+          {" "}
+          — {history.length} {history.length === 1 ? "wpis" : history.length < 5 ? "wpisy" : "wpisów"} · ostatnio{" "}
+          {formatDate(history[0].occurred_at)}
+        </span>
+      </summary>
+      <ol className="sync-events">
+        {history.map((e, i) => (
+          <li key={i}>
+            <div className="row small">
+              <b>{formatDate(e.occurred_at)}</b>
+              <span className="chip">{e.label}</span>
+              {e.actor && <span className="muted">{e.actor}</span>}
+            </div>
+            <p className="small muted" style={{ margin: "2px 0" }}>
+              {e.summary}
+            </p>
+            {e.diff.length > 0 ? (
+              <details className="sync-diff" aria-label={`Zakres synchronizacji z ${formatDate(e.occurred_at)}`}>
+                <summary className="small">
+                  Zakres synchronizacji — {e.diff.map((d) => d.label).join(", ")} (stan przed synchronizacją)
+                </summary>
+                <DiffRows diff={e.diff} where={where} />
+              </details>
+            ) : (
+              <p className="small muted" style={{ margin: 0 }}>
+                Bez porównania — to początek powiązania, wcześniej nie było wersji do zestawienia.
+              </p>
+            )}
+          </li>
+        ))}
+      </ol>
     </details>
   );
 }
@@ -98,12 +157,11 @@ export function SyncActions({ link, editable, onDone }: { link: ExternalLink; ed
   const loc = SYSTEM_LOCATIVE[link.system];
   const run = (direction: "push" | "pull", force = false) => {
     setError(null);
-    sync.mutate(
-      { id: link.id, direction, force },
-      {
-        onSuccess: () => onDone(direction === "push" ? `Wysłano zmiany do ${gen} (${link.external_id}).` : `Przyjęto zmiany z ${gen} (${link.external_id}).`),
-        onError: (e) => setError(e.message),
-      },
+    // mutateAsync, nie mutate z wywołaniami zwrotnymi: po synchronizacji wiersz znika z listy „Do podjęcia”
+    // (przegląd 0.12.0, uwaga 6), a wywołania zwrotne mutate nie działają po odmontowaniu komponentu.
+    sync.mutateAsync({ id: link.id, direction, force }).then(
+      () => onDone(direction === "push" ? `Wysłano zmiany do ${gen} (${link.external_id}).` : `Przyjęto zmiany z ${gen} (${link.external_id}).`),
+      (e: Error) => setError(e.message),
     );
   };
   const canPull = link.subject_type === "artifact";
@@ -188,6 +246,7 @@ export function ArtifactIntegrations({ a, editable, onDone }: { a: Artifact; edi
           </div>
           {link.message && <p className="small error">{link.message}</p>}
           <SyncDiff link={link} />
+          <SyncHistory link={link} />
           <div className="row">
             <SyncActions link={link} editable={editable} onDone={onDone} />
             <span className="small muted">ostatnia synchronizacja {formatDate(link.last_synced_at)}</span>

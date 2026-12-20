@@ -44,7 +44,7 @@ test("Integracje: Confluence publikuje bieżący proces, potwierdzenia są w okn
   await page.getByRole("tab", { name: /Confluence/ }).click();
   await expect(page.getByLabel("Proces do opublikowania")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Opublikuj specyfikację procesu „Wniosek kredytowy online”/ })).toBeVisible();
-  await expect(page.getByText(/Wymagają uwagi” to powiązania/)).toBeVisible();
+  await expect(page.getByText(/Do podjęcia” to powiązania/)).toBeVisible();
   await shot(page, "03-integracje-confluence");
   await page.getByRole("tab", { name: /Teams/ }).click();
   await expect(page.getByText(/Transkrypty nie są dodawane ręcznie/)).toBeVisible();

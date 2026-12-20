@@ -15,7 +15,7 @@ import {
   useUnlink,
 } from "../api/hooks";
 import { confirmDialog } from "../components/ConfirmDialog";
-import { RemoteState, SimulationBadge, SyncActions, SyncChip, SyncDiff } from "../components/Integrations";
+import { RemoteState, SimulationBadge, SyncActions, SyncChip, SyncDiff, SyncHistory } from "../components/Integrations";
 import { RichContent } from "../components/RichText";
 import { canEdit, DIRECTION_LABEL, formatDate, SYSTEM_GENITIVE, SYSTEM_LABEL, SYSTEM_LOCATIVE, TYPE_LABEL } from "../lib/labels";
 import { useMyRole } from "../lib/context";
@@ -110,32 +110,39 @@ function LinksSection({ projectId, editable, onDone }: { projectId: string; edit
   const links = useIntegrationLinks(projectId);
   const unlink = useUnlink();
   const open = useOpenArtifact();
-  const [filter, setFilter] = useState<"all" | "attention">("all");
+  // Uwaga 6 z przeglądu 0.12.0: domyślnie to, co wymaga decyzji; zsynchronizowane osobno, jako historia.
+  const [filter, setFilter] = useState<"attention" | "synced">("attention");
   const all = links.data ?? [];
   const attention = all.filter((l) => l.sync_status !== "synced");
-  const visible = filter === "all" ? all : attention;
+  const synced = all.filter((l) => l.sync_status === "synced");
+  const visible = filter === "attention" ? attention : synced;
   return (
     <section aria-label="Powiązania i synchronizacja">
       <h2>Powiązania i synchronizacja</h2>
       <div className="filters">
-        <button className={`f${filter === "all" ? " on" : ""}`} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
-          Wszystkie<span className="n">{all.length}</span>
-        </button>
         <button className={`f${filter === "attention" ? " on" : ""}`} aria-pressed={filter === "attention"} onClick={() => setFilter("attention")}>
-          Wymagają uwagi<span className="n">{attention.length}</span>
+          Do podjęcia<span className="n">{attention.length}</span>
+        </button>
+        <button className={`f${filter === "synced" ? " on" : ""}`} aria-pressed={filter === "synced"} onClick={() => setFilter("synced")}>
+          Zsynchronizowane (historia)<span className="n">{synced.length}</span>
         </button>
         {links.isFetching && <span className="small muted">Sprawdzanie stanu w systemach…</span>}
       </div>
       <p className="small muted hint">
-        „Wymagają uwagi” to powiązania, które nie są zsynchronizowane: ktoś zmienił treść po stronie systemu zewnętrznego
-        albo w AWB, wystąpił konflikt (zmiany po obu stronach) lub system nie odpowiedział. Takie powiązanie rozstrzygasz
-        przyciskami przy nim: przyjmij zmiany, wyślij wersję z AWB albo nadpisz.
+        {filter === "attention"
+          ? "„Do podjęcia” to powiązania, które nie są zsynchronizowane: ktoś zmienił treść po stronie systemu zewnętrznego albo w AWB, wystąpił konflikt (zmiany po obu stronach) lub system nie odpowiedział. Takie powiązanie rozstrzygasz przyciskami przy nim: przyjmij zmiany, wyślij wersję z AWB albo nadpisz."
+          : "Powiązania zgodne z systemem zewnętrznym. W „Historii synchronizacji” przy każdym z nich zobaczysz, kto, kiedy i jaki zakres różnic przeniósł."}
       </p>
       {links.isError && <p className="error">{links.error.message}</p>}
       {links.data && all.length === 0 && (
         <p className="empty">
           Brak powiązań. Przekaż zatwierdzoną storkę do Jiry (przycisk w panelu storki), zaimportuj zgłoszenie z Jiry albo
           opublikuj rejestr pytań w Confluence.
+        </p>
+      )}
+      {links.data && all.length > 0 && visible.length === 0 && (
+        <p className="empty">
+          {filter === "attention" ? "Nic do podjęcia — wszystkie powiązania są zsynchronizowane." : "Żadne powiązanie nie jest jeszcze zsynchronizowane."}
         </p>
       )}
       <div className="ext-links">
@@ -182,6 +189,7 @@ function LinkRow(props: { link: ExternalLink; editable: boolean; onDone: (m: str
       </div>
       {link.message && <p className="small error">{link.message}</p>}
       <SyncDiff link={link} />
+      <SyncHistory link={link} />
       <div className="row">
         <SyncActions link={link} editable={props.editable} onDone={props.onDone} />
         <span className="spacer" />

@@ -37,10 +37,10 @@ export function ReuseCandidates({
   const nDismissed = dismissed.data?.length ?? 0;
   if (!items.length && !nDismissed) return null;
   return (
-    <details className="reuse" open>
+    <details className="reuse">
       <summary>
         Kandydaci do biblioteki <span className={`chip ${items.length ? "warn" : ""}`}>{items.length}</span>
-        <span className="muted small"> — wykryte automatycznie w kryteriach akceptacji storek (bez AI)</span>
+        <span className="muted small"> — wykryte automatycznie w kryteriach akceptacji storek (bez AI) · kliknij, aby rozwinąć</span>
       </summary>
       {items.length === 0 && <p className="muted small">Brak nowych sugestii.</p>}
       {items.map((c) => (

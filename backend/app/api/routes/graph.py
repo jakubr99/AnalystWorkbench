@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
 
 from app.api.deps import SessionDep, UserDep, _get_or_404, load_artifact, load_project, require_role
-from app.models import ReuseDismissal, Role, User
+from app.models import ProcessStep, ReuseDismissal, Role, User
 from app.schemas import (
     ArtifactSummary,
     GraphEdge,
@@ -20,6 +20,7 @@ from app.schemas import (
 )
 from app.services import audit
 from app.services import graph as svc
+from app.services import team as team_svc
 
 KIND_LABEL = {
     "repeated": "ten sam warunek w kilku storkach",
@@ -65,12 +66,19 @@ def project_graph(project_id: uuid.UUID, session: SessionDep, user: UserDep):
 
 
 def _visible_candidates(session, project, user) -> list[svc.ReuseCandidate]:
-    """Lider widzi wszystkie propozycje; pozostali tylko te z własnych storek (owner_id). Odrzucenia są osobiste."""
+    """Lider zespołu widzi wszystkie propozycje; lider procesu — także te ze storek swojego procesu (ADR-28);
+    pozostali tylko te z własnych storek (owner_id). Odrzucenia są osobiste."""
     membership = require_role(session, user, project.workspace_id, Role.viewer)
     found = svc.reuse_candidates(session, project.id, project.workspace_id, user.id)
     if membership.role == Role.owner:
         return found
-    return [c for c in found if any(o.story.owner_id == user.id for o in c.occurrences)]
+    led = team_svc.led_process_ids(session, user.id, project.id)
+    led_steps = set(session.scalars(select(ProcessStep.id).where(ProcessStep.process_id.in_(led)))) if led else set()
+
+    def visible(story) -> bool:
+        return story.owner_id == user.id or (story.step_id is not None and story.step_id in led_steps)
+
+    return [c for c in found if any(visible(o.story) for o in c.occurrences)]
 
 
 @router.get(
