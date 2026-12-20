@@ -79,6 +79,8 @@
 
 ### Iteracja 10 — Asystent storki II: pomoc AI w edytorze
 
+> **Zakres do akceptacji (2026-12-16):** [`iteracja-10-zakres.md`](iteracja-10-zakres.md) — zawężenie do trzech akcji must have przy darmowym Gemini (około 20 zapytań dziennie), założenia Z10-1…Z10-10.
+
 - **Cel:** tam, gdzie potrzebny jest język, analityk prosi AI o konkretną pomoc przy **tej** storce i dostaje propozycję zmiany do zaakceptowania (różnice „było → jest”, ADR-02), a nie gotowy tekst wklejony bez kontroli.
 - **Zakres** (przyciski w edytorze storki; każda akcja = skill w potoku z iteracji 8, kontekst z grafu: krok procesu, sąsiednie storki, powiązane reguły i pojęcia, otwarte pytania):
   - **„Uzupełnij kryteria akceptacji”** — brakujące scenariusze, w tym negatywne i brzegowe, w formacie Gherkin lub punktów (must-have);
