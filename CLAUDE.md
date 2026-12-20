@@ -33,7 +33,8 @@ Ten plik jest krótki celowo: zasady, których nie wolno złamać, i mapa, gdzie
   Wersję (3 miejsca) i `CHANGELOG.md` podbijamy **raz, przy zamknięciu iteracji** — nie w każdym PR (każdy podbity numer powoduje konflikty z równoległymi PR).
   Lokalnie uruchamiaj **tylko testy e2e dotknięte zmianą** (`npx playwright test <plik>`); pełny zestaw zostaw CI, które i tak sprawdza wszystko przed scaleniem. Pełne e2e lokalnie tylko przed zgłoszeniem PR iteracji do przeglądu.
   Użytkownik jest analitykiem i dopiero uczy się gita — wyjaśniaj kroki prosto.
-- **Decyzje architektoniczne zapisuj jako kolejne ADR** w dokumencie; zaktualizuj sekcję 11 po każdym etapie.
+- **Decyzje architektoniczne zapisuj jako kolejne ADR** w dokumencie; zaktualizuj sekcję 11 po każdym etapie. **Numer ADR rezerwuj na starcie pracy**: sprawdź ostatni numer na `main` i w otwartych PR (zob. `recenzent-spojnosci`, punkt 9) — dwa równoległe PR nie mogą użyć tego samego numeru.
+- **Jedna praca z kodem iteracji naraz.** Dopóki PR iteracji czeka na przegląd, kolejną iterację budujemy na jego gałęzi albo robimy plany i dokumenty (nie zderzają się). Duże iteracje dzielimy na dwa PR: (1) backend + API + testy, (2) ekran + e2e + zrzuty.
 - **Interfejs:** żadnych okien przeglądarkowych (`window.confirm`/`alert`/`prompt`) — potwierdzenia przez `confirmDialog` z `frontend/src/components/ConfirmDialog.tsx`. Komunikaty błędów dla użytkownika po polsku i w języku biznesu (nie komunikaty Pydantic ani wyrażenia regularne).
 - **Najpierw skrypt, potem model** (ADR-15): deterministyczny kod wszędzie, gdzie się da; model językowy tylko tam, gdzie potrzebny jest język lub ocena.
 
@@ -66,7 +67,7 @@ Szczegóły kroków w `docs/dev/architektura.md`. Miejsca, które **muszą zmien
 
 | Agent | Model | Kiedy wywołać |
 |---|---|---|
-| `weryfikator` | haiku | Przed PR do przeglądu: wszystkie testy, build, e2e, Docker → lista błędów. Nie poprawia kodu |
+| `weryfikator` | haiku | Tryb **szybki** (domyślny): lint, testy backendu, kontrakt, build, e2e dotknięte zmianą. Tryb **pełny** przed PR iteracji: + całe e2e i Docker. Lista błędów, nie poprawia kodu |
 | `recenzent-spojnosci` | opus | Przed PR i po zmianie modelu/API: diff względem niezmienników i listy kontrolnej. Tylko czyta |
 | `dokumentalista` | sonnet | Koniec iteracji, uwagi z przeglądu, zmiana modelu/API: `iteracje.md`, CHANGELOG, sekcja 11, `docs/dev`. Pliki `.md` i treść przewodnika (`frontend/src/guide/`) |
 
@@ -90,13 +91,9 @@ Gdy zmieniasz skill lub dane przykładowe, sprawdź, czy wyniki w `examples/.../
 
 ## Polecenia w sesji Claude Code (chmura)
 
-Każda sesja startuje w nowym kontenerze. Baza:
+Każda sesja startuje w nowym kontenerze. Środowisko przygotowuje **`scripts/dev-setup.sh`** (PostgreSQL 16 + pgvector, rola `awb`/`awb`, bazy `awb` i `awb_test` z rozszerzeniem `vector`, `uv sync`, `npm ci`). W sesji w chmurze uruchamia go sam hook `SessionStart` z `.claude/settings.json`; skrypt jest idempotentny, więc można go wywołać ręcznie w każdej chwili.
 
-```bash
-pg_ctlcluster 16 main start || (apt-get install -y postgresql-16-pgvector && pg_ctlcluster 16 main start)
-```
-
-Jeśli baz jeszcze nie ma: rola `awb`/`awb` z CREATEDB, bazy `awb` i `awb_test`, w obu `CREATE EXTENSION vector` (jako postgres).
+Ustawienia Claude Code w repozytorium (`.claude/settings.json`): zezwolenia na polecenia z tabeli niżej i edycję dokumentacji, pytanie przed zmianą CI i plików wdrożenia, zakaz force push; hook `PostToolUse` (`.claude/hooks/format-after-edit.sh`) formatuje każdy zmieniony plik (`ruff` dla Pythona, `eslint --fix` dla TypeScriptu).
 
 | Co | Polecenie (katalog) |
 |---|---|
@@ -106,6 +103,6 @@ Jeśli baz jeszcze nie ma: rola `awb`/`awb` z CREATEDB, bazy `awb` i `awb_test`,
 | Kontrakt API | `AWB_FRONTEND_DIST=/nonexistent uv run python -m app.export_openapi ../frontend/src/api/openapi.json` (`backend/`), potem `npm run api:types` (`frontend/`) |
 | Front | `npm ci`, `npm run build`, `npx eslint src e2e` (`frontend/`) |
 | E2E | `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test --trace off` (`frontend/`, po `npm run build`) |
-| Obraz | `dockerd` w tle, potem `docker build --network host .` (katalog główny). Nie dodawaj certyfikatów proxy do Dockerfile |
+| Obraz | `dockerd` w tle, potem `docker build --network host .` (katalog główny). Nie dodawaj certyfikatów proxy do Dockerfile. **W sesji w chmurze budowa zwykle nie przechodzi** (instalacja pakietów w obrazie nie ma dostępu przez proxy) — jedna próba, potem obraz sprawdza CI |
 
-Testy muszą przechodzić na prawdziwym PostgreSQL — bez mockowania bazy. Przed PR do przeglądu: backend, front, obraz Docker i e2e muszą przechodzić.
+Testy muszą przechodzić na prawdziwym PostgreSQL — bez mockowania bazy. Przed PR do przeglądu: backend, front, obraz Docker i e2e muszą przechodzić (obraz i pełne e2e — co najmniej w CI).

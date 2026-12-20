@@ -114,6 +114,8 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 88 | 2026-12-16 | Poprawka storki po zmianie reguły („Do aktualizacji”: propozycja zmiany kryteriów albo „bez wpływu”) | iteracja 10 | nowa (backlog) |
 | 89 | 2026-12-16 | Podział storki, scenariusze testowe z kryteriów, reguły jakości zespołu, storka z odpowiedzi na pytanie w wersji AI, jedno zapytanie „oceń i uzupełnij” | iteracja 10 | nowa (backlog, „Później”) |
 | 90 | 2026-12-16 | Ręczny test na prawdziwym Gemini (po jednej akcji każdego rodzaju) i sprawdzenie faktycznego dziennego limitu klucza w AI Studio; do czasu testu limit w aplikacji jest przybliżeniem | iteracja 10 | nowa |
+| 91 | 2026-12-20 | Przegląd współpracy i harnessu (`docs/przeglady/2026-12-16-wspolpraca-i-harness.md`, PR 32): Jakub przyjął wszystkie propozycje H1–H8. Zrobione: skrypt startu środowiska i hook `SessionStart`, zezwolenia w `.claude/settings.json`, formatowanie po edycji, tryb szybki `weryfikatora`, nowe punkty `recenzenta` (numer ADR, przewodnik, wersja), krok „po scaleniu” `dokumentalisty`, zasady w `CLAUDE.md` (rezerwacja ADR, jedna iteracja z kodem naraz, podział dużych PR, Docker w CI) | Jakub (akceptacja PR 32) | zrobiona (ten PR) |
+| 92 | 2026-12-20 | H7: ewaluacje dla skilli `ba-gap-discovery`, `ba-story-quality`, `ba-consistency-check` wzorem zestawu z ADR-24 — `schema.json` wyniku, oczekiwane wyniki dla `examples/kredyt-gotowkowy/` i skrypt oceny; zgodnie z propozycją razem z iteracją, która podłącza te skille do aplikacji | Jakub (akceptacja PR 32) | zaplanowana (iteracja podłączająca skille) |
 
 ## Iteracja 9 — jak sprawdzić
 
