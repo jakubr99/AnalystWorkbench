@@ -2,7 +2,7 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
-## Niewydane — iteracja 12: sprinty, terminy gotowości i pulpit lidera (2026-12-20, ADR-27)
+## 0.13.0 — iteracja 12: sprinty, terminy gotowości i pulpit lidera (2026-12-20, ADR-27)
 
 - **Sprinty z datami (PR 1):** sprint to byt projektu z numerem, nazwą, datami i celem (API: `/projects/{id}/sprints`, kolejne sprinty bez przerw, kontrola nakładania się dat). Po dacie końca sprint jest „do zamknięcia” albo „przeterminowany”, a zamknięcie zatwierdza lider zespołu z decyzją o niegotowych storkach.
 - **Sprint i termin storki bez nowej wersji:** zmiana sprintu nie tworzy wersji treści ani „Do aktualizacji”; w historii wpis „Przeniesiono A-03 ze Sprintu 7 do Sprintu 8”. Termin gotowości = start sprintu minus bufor (dni robocze) albo termin ręczny. W kreatorze, oknie dodawania i panelu storki pole „Sprint” to lista sprintów projektu, obok „Termin gotowości”; na wierszach znaczek terminu.
@@ -10,16 +10,17 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 - **Ekrany (PR 2):** Zespół → zakładka „Sprinty — {projekt}”: lista sprintów ze stanem i paskiem gotowości, dodawanie sprintu i kilku kolejnych naraz, zmiana dat i celu, usunięcie pustego sprintu, zamknięcie z decyzją dla każdej niegotowej storki (wcześniejsze zamknięcie — z potwierdzeniem), ponowne otwarcie, ustawienia planowania (długość sprintu, bufor, „zbliża się termin”, limit pracy w toku). Nowa zakładka „Pulpit” (od roli analityka): kafle KPI z rozwijanymi listami, tabela obłożenia z „ponad limit”, mapa obłożenia na sprinty, filtry proces / analityk / sprint; lider procesu widzi swój proces, analityk „Moje terminy”. Przewodnik: moduł „Sprinty i pulpit lidera”, ADR-27, iteracja 12, przesunięty plan.
 - **Migracja:** liczby sprintu z treści storek → sprinty bez dat (lider uzupełnia daty); dane demo dostają daty względem dnia uruchomienia.
 
-## Niewydane — poprawki po przeglądzie 0.12.0 (2026-12-20, ADR-28)
+## 0.12.2 — poprawki po przeglądzie 0.12.0 (2026-12-20, ADR-28)
 
 - **Szablony storek:** wymagane sekcje wybiera się spośród nagłówków szkieletu; podgląd „Co sprawdzi Gotowość” pokazuje wszystkie wymagania przed zapisem; nowy szablon domyślnie wymaga 1 kryterium i nie wymaga scenariusza negatywnego; serwer odrzuca (422) wymaganą sekcję spoza szkieletu.
 - **Lider procesu (ADR-28):** wskazanie nie nadaje roli lidera zespołu (wystarczy analityk); uprawnienia — kroki i kandydaci do biblioteki — tylko w jego procesie.
 - **Integracje:** filtry „Do podjęcia” (domyślny) i „Zsynchronizowane (historia)”; przy powiązaniu „Historia synchronizacji” z zakresem różnic także po synchronizacji (API: pole `history`).
 - **Zużycie AI:** okres „od początku” (`days=0`).
 - **Interfejs:** Biblioteka bez licznika na pasku, licznik pytań w kolorze; własny przycisk „Wybierz plik…” w Źródłach; kandydaci do biblioteki domyślnie zwinięci.
+- **Poprawki po scaleniu PR 43 (PR 45, uwagi 123–124):** okres w „Zużyciu AI” nie sięga przed założenie projektu; maskowanie: lista uczestników z rolami daje same nazwiska, podgląd „pierwszych 5 z N fragmentów”, analityk może zamaskować dowolną wartość (`[DANE-n]`).
 - Zapis przeglądu: `docs/przeglady/2026-12-20-przeglad-0.12.0.md`.
 
-## Niewydane — poprawki UI po przeglądzie 0.11.0 (2026-12-20)
+## 0.12.1 — poprawki UI po przeglądzie 0.11.0 (2026-12-20)
 
 - **Integracje:** różnice AWB ↔ system w powiązaniach są domyślnie zwinięte w belkę do rozwinięcia.
 - **Kafelki statystyk na tablicy procesu:** każdy ma ramkę na hover, wybrany jest podświetlony, ponowne kliknięcie zdejmuje filtr; usunięto zbędny opis widoku.
