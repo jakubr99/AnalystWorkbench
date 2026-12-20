@@ -245,6 +245,18 @@ class ProposalKind(StrEnum):
     new_question = "new_question"  # pytanie do biznesu w storce
 
 
+# Status ustalenia w rozmowie (ADR-24) — osobno od pewności odczytu modelu. Nie jest kolumną w bazie:
+# zapisywany w treści propozycji (`payload.finding_status`) i w przebiegu ustaleń operacji.
+FINDING_STATUSES = ("confirmed", "proposed", "assumption", "open", "rejected")
+FINDING_STATUS_LABEL_PL = {
+    "confirmed": "potwierdzone",
+    "proposed": "propozycja",
+    "assumption": "założenie",
+    "open": "otwarte",
+    "rejected": "odrzucone",
+}
+
+
 PROPOSAL_KIND_LABEL_PL = {
     "new_artifact": "nowy element",
     "update_artifact": "możliwa aktualizacja",

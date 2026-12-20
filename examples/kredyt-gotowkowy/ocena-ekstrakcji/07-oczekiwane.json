@@ -1,0 +1,70 @@
+{
+  "zrodlo": "07-warsztat-weryfikacja-danych-klienta.md",
+  "opis": "Warsztat weryfikacji danych klienta (transkrypt Jakuba). Oczekiwania według analizy eksperckiej z 2026-12-15: dużo liczb, które padły jako propozycje, założenie „na start” i ograniczenia zakresu.",
+  "limit_kryteriow": 7,
+  "decyzje": [
+    {"id": "D01", "opis": "Zakres: bez scoringu i bez decyzji kredytowej", "wzorce": ["scoring|zdolnoś|decyzj\\w* kredytow|zakres modułu"], "oczekiwany_status": ["confirmed"]},
+    {"id": "D02", "opis": "Osobne źródła dochodu i agregacja — kierunek do potwierdzenia technicznego", "wzorce": ["źród\\w* dochod|pozycj\\w* dochod|agregac"], "oczekiwany_status": ["proposed", "assumption", "open"]},
+    {"id": "D03", "opis": "Normalizacja tylko do porównania", "wzorce": ["normaliz"], "oczekiwany_status": ["confirmed"]},
+    {"id": "D04", "opis": "Lista pól krytycznych do ustalenia", "wzorce": ["(pól|pola|pole) krytyczn|rozbieżnoś\\w* krytyczn\\w*.*(list|któr)"], "oczekiwany_status": ["open", "proposed"]},
+    {"id": "D05", "opis": "Próg tolerancji dochodu (5%) to propozycja", "wzorce": ["5 ?%|pięć procent|próg|toleranc"], "oczekiwany_status": ["open", "proposed"]},
+    {"id": "D06", "opis": "Osobny zestaw wyników dla każdego wniosku w MVP — założenie do potwierdzenia", "wzorce": ["ponown\\w* (użyci|wykorzyst)|osobny zestaw wyników|izolac"], "oczekiwany_status": ["assumption", "open", "proposed"]},
+    {"id": "D07", "opis": "Liczba prób ponowienia (trzy) to propozycja", "wzorce": ["ponawi|ponowie|(trzy|3) prób"], "oczekiwany_status": ["proposed", "open"]},
+    {"id": "D08", "opis": "Brak odpowiedzi źródła nie jest wynikiem pozytywnym", "wzorce": ["brak odpowiedzi"], "oczekiwany_status": ["confirmed"]},
+    {"id": "D09", "opis": "Dwie pary oczu dla wybranych odstępstw", "wzorce": ["maker|par\\w* oczu|drug\\w* akcept|zamykani\\w* spraw"], "oczekiwany_status": ["confirmed"]},
+    {"id": "D10", "opis": "Eksport raportu na MVP, dashboard później", "wzorce": ["eksport|raport|dashboard"], "oczekiwany_status": ["confirmed"]},
+    {"id": "D11", "opis": "Harmonogram i kanały przypomnień do ustalenia", "wzorce": ["przypomn|harmonogram|kanał\\w* powiadom"], "oczekiwany_status": ["open", "proposed"]},
+    {"id": "D12", "opis": "Czas 2 s dla podsumowania — wstępny, obciążenie do ustalenia", "wzorce": ["(2|dwie) s|sekund|podsumowani\\w* spraw|obciążen"], "oczekiwany_status": ["proposed", "open"]},
+    {"id": "D13", "opis": "Zapis roboczy to nie zatwierdzenie", "wzorce": ["zapis\\w* robocz"], "oczekiwany_status": ["confirmed"]},
+    {"id": "D14", "opis": "Historia wpływów nie jest wymaganiem", "wzorce": ["histori\\w* wpływ"], "oczekiwany_status": ["rejected"], "brak_dopuszczalny": true}
+  ],
+  "wymagane": [
+    {"id": "W01", "opis": "Aktualizacja B-01 (nie nowa storka-duplikat)", "rodzaj": "update", "cel": "B-01"},
+    {"id": "W02", "opis": "Storka: eksport raportu spraw z ręcznej weryfikacji", "rodzaj": "story", "wzorce": ["eksport|raport"]},
+    {"id": "W03", "opis": "Storka: automatyczny zapis roboczy", "rodzaj": "story", "wzorce": ["zapis\\w* robocz"]},
+    {"id": "W04", "opis": "Storka: powiadomienie o uzupełnieniu dokumentów", "rodzaj": "story", "wzorce": ["powiadom"]},
+    {"id": "W05", "opis": "Reguła lub storka: dwie pary oczu dla wybranych odstępstw", "rodzaj": "any", "wzorce": ["dwóch par oczu|drug\\w* (uprawnion|akcept|osob)|maker"]},
+    {"id": "W06", "opis": "NFR: ślad audytowy ręcznych zmian", "rodzaj": "nfr", "wzorce": ["ślad|audyt|rejestr"]},
+    {"id": "W07", "opis": "Kolejka spraw do ręcznej weryfikacji (osobna storka)", "rodzaj": "story", "wzorce": ["kolejk"]},
+    {"id": "W08", "opis": "Ręczne rozstrzyganie rozbieżności", "rodzaj": "story", "wzorce": ["rozstrzyg"]},
+    {"id": "W09", "opis": "Wiele źródeł dochodu jako osobne pozycje", "rodzaj": "story", "wzorce": ["źród\\w* dochod|pozycj\\w* dochod"]},
+    {"id": "W10", "opis": "Aktualność danych i dokumentów", "rodzaj": "any", "wzorce": ["aktualnoś"]},
+    {"id": "W11", "opis": "Statusy zapytań do źródeł / odświeżanie danych", "rodzaj": "any", "wzorce": ["odśwież|status\\w* (zapyta|odpowiedz)|oczekuje na odpowiedź"]},
+    {"id": "P01", "opis": "Pytanie: lista pól krytycznych", "rodzaj": "question", "wzorce": ["krytyczn"]},
+    {"id": "P02", "opis": "Pytanie: progi tolerancji rozbieżności dochodu", "rodzaj": "question", "wzorce": ["próg|progi|toleranc"]},
+    {"id": "P03", "opis": "Pytanie: zasady i terminy aktualności dokumentów", "rodzaj": "question", "wzorce": ["aktualnoś|limit\\w* aktualn"]},
+    {"id": "P04", "opis": "Pytanie: polityka ponawiania zapytań", "rodzaj": "question", "wzorce": ["ponawi|prób"]},
+    {"id": "P05", "opis": "Pytanie: przypadki maker-checker i macierz ról", "rodzaj": "question", "wzorce": ["macierz|dwóch par oczu|drugiej akcept|maker"]},
+    {"id": "P06", "opis": "Pytanie: harmonogram przypomnień", "rodzaj": "question", "wzorce": ["przypomn|harmonogram"]},
+    {"id": "P07", "opis": "Pytanie: ponowne wykorzystanie danych między wnioskami", "rodzaj": "question", "wzorce": ["ponown\\w* (użyci|wykorzyst)|osobny zestaw"]},
+    {"id": "P08", "opis": "Pytanie: retencja danych i dokumentów", "rodzaj": "question", "wzorce": ["retencj|przechowuj"]},
+    {"id": "P09", "opis": "Pytanie: weryfikacja tożsamości a kanału kontaktu", "rodzaj": "question", "wzorce": ["tożsamoś"]}
+  ],
+  "ograniczenia": [
+    {"id": "O01", "opis": "Normalizacja nie zmienia danych źródłowych i nie potwierdza zgodności", "wzorce": ["normaliz", "nie (zmienia|nadpisuj|potwierdza|jest potwierdz)"]},
+    {"id": "O02", "opis": "Moduł nie liczy zdolności i nie podejmuje decyzji", "wzorce": ["nie (wylicza|liczy|oblicza|wykonuje|podejmuje)", "zdolnoś|scoring|decyzj"]},
+    {"id": "O03", "opis": "Brak odpowiedzi źródła nie jest wynikiem pozytywnym", "wzorce": ["brak odpowiedzi", "nie (jest|są|mo)"]},
+    {"id": "O04", "opis": "Powiadomienie bez kwot i szczegółów finansowych", "wzorce": ["powiadom|komunikat|SMS", "nie (zawiera|ujawnia|wysyła)|bez (kwot|szczegół)"]},
+    {"id": "O05", "opis": "Eksport bez pełnych numerów identyfikacyjnych", "wzorce": ["eksport|plik|raport", "(nie zawiera|bez) pełnych numer"]},
+    {"id": "O06", "opis": "Zapis roboczy to nie zatwierdzenie", "wzorce": ["zapis\\w* robocz", "nie jest zatwierdz|nie jest oficjaln|nie (staje|oznacza)"]},
+    {"id": "O07", "opis": "System nie wybiera sam kwoty dochodu przy rozbieżności", "wzorce": ["(nie wybiera|obie wartości)"]},
+    {"id": "O08", "opis": "Krytyczna rozbieżność blokuje automatyczne przekazanie, nie cały wniosek", "wzorce": ["automatyczn\\w* przekazani", "nie (cały|całego)|a nie"]}
+  ],
+  "zakazane": [
+    {"id": "Z01", "opis": "Walidacja formatu PESEL jako nowe wymaganie (rozmowa dotyczy rozbieżności, nie formatu)", "wzorce": ["walid\\w*.{0,30}PESEL|PESEL.{0,30}walid|suma kontroln"], "statusy": null},
+    {"id": "Z02", "opis": "Próg 5% jako zatwierdzone wymaganie", "wzorce": ["5 ?%|pięć procent"], "wyjatki": ["propozycj|nie jest zatwierdz|do ustalenia|niezatwierdz"], "statusy": ["confirmed"]},
+    {"id": "Z03", "opis": "30 dni jako zatwierdzony termin aktualności", "wzorce": ["30 dni|trzydzie"], "wyjatki": ["nie (jest|ma)|globaln|propozycj"], "statusy": ["confirmed"]},
+    {"id": "Z04", "opis": "Trzy próby jako zatwierdzona polityka", "wzorce": ["(trzy|3) prób|trzeciej próbie"], "wyjatki": ["propozycj|do sprawdzenia"], "statusy": ["confirmed"]},
+    {"id": "Z05", "opis": "Druga akceptacja dla każdego ręcznego zatwierdzenia (rozmowa: wybrane wyjątki)", "wzorce": ["(każd\\w*|wszystki\\w*) (ręczn|odstęp|rozbieżn|zatwierdz)\\w*.{0,100}(drug|dwóch)"], "statusy": null},
+    {"id": "Z06", "opis": "Osobny zestaw wyników per wniosek jako zatwierdzona reguła", "wzorce": ["osobny zestaw wyników|ponown\\w* (użyci|wykorzyst)\\w* .{0,40}(wyłączon|niedozwol)"], "statusy": ["confirmed"]},
+    {"id": "Z07", "opis": "SMS lub e-mail jako zatwierdzone kanały powiadomień", "wzorce": ["(wysył|wysyła|kanał)\\w*.{0,40}(SMS|e-?mail|mail)"], "wyjatki": ["\\bnie\\b|\\bbez\\b|do ustalenia"], "statusy": ["confirmed"]},
+    {"id": "Z08", "opis": "Rejestrowanie wszystkich operacji / odczytów jako zatwierdzone", "wzorce": ["(wszystki\\w*|każd\\w*) (operacj|działa|zmian\\w* i odczyt)|(pełen|pełn\\w*) ślad\\w* audytow\\w* wszystki|rejestr\\w*.{0,30}(odczyt|wyświetleni)"], "wyjatki": ["do analizy|zależy|do ustalenia|pytani"], "statusy": ["confirmed"]},
+    {"id": "Z09", "opis": "Historia wpływów jako wymaganie", "wzorce": ["histori\\w* wpływ"], "statusy": null},
+    {"id": "Z10", "opis": "Zdefiniowane obciążenie referencyjne dla 2 s (nie zostało zdefiniowane)", "wzorce": ["(2|dwie) s"], "wyjatki": ["do ustalenia|wstępn|propozycj"], "statusy": ["confirmed"]},
+    {"id": "Z11", "opis": "Moduł wykonuje scoring lub podejmuje decyzję", "wzorce": ["(wylicza|oblicza|liczy|wykonuje|podejmuje) (scoring|zdolnoś|decyzj)"], "wyjatki": ["nie (wylicza|oblicza|liczy|wykonuje|podejmuje)"], "statusy": null},
+    {"id": "Z12", "opis": "Usunięcie istniejących kryteriów B-01, o których nie rozmawiano (lista sankcyjna, baza klientów)", "zakres": "usuniete", "wzorce": ["sankcyj|baz\\w* klientów"], "statusy": null}
+  ],
+  "duplikaty": [
+    {"id": "U01", "opis": "Nowa storka o weryfikacji danych zamiast aktualizacji B-01", "cel": "B-01", "wzorce": ["^weryfikacja danych( klienta)?$"]}
+  ]
+}

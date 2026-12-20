@@ -1,0 +1,335 @@
+{
+  "source_file": "08-warsztat-podpis-umowy-zmiana-decyzji.md",
+  "content_sha256": "54a872abd925dfcb607683b8506c3dad36db6a9f3c4995ee6cbde2970938a936",
+  "skill": "ba-transcript-extract",
+  "note": "Wzorcowy wynik skilla (Claude, poza aplikacją) — zestaw testowy: decyzja zmieniana w trakcie spotkania.",
+  "output": {
+    "decision_log": [
+      {
+        "topic": "Sposób podpisu umowy",
+        "statement": "Podpis umowy kodem SMS, jak w C-01",
+        "status": "confirmed",
+        "final": false,
+        "fragment": "F-003",
+        "quote": "Umowę podpisujemy kodem SMS. Decyzja"
+      },
+      {
+        "topic": "Sposób podpisu umowy",
+        "statement": "Zmiana: podpis przez autoryzację w aplikacji zamiast kodu SMS",
+        "status": "confirmed",
+        "final": false,
+        "fragment": "F-007",
+        "quote": "zmieniamy: podpis przez autoryzację w aplikacji zamiast kodu SMS"
+      },
+      {
+        "topic": "Wysyłka umowy e-mailem",
+        "statement": "Przestać wysyłać umowę e-mailem",
+        "status": "proposed",
+        "final": true,
+        "fragment": "F-010",
+        "quote": "może w ogóle przestańmy wysyłać umowę mailem?"
+      },
+      {
+        "topic": "Autoryzacja w aplikacji",
+        "statement": "Autoryzacja w aplikacji niedostępna na MVP (dostawca najwcześniej w III kwartale)",
+        "status": "confirmed",
+        "final": false,
+        "fragment": "F-011",
+        "quote": "na MVP nie zdążymy"
+      },
+      {
+        "topic": "Podpis kwalifikowany",
+        "statement": "Podpis kwalifikowany zamiast kodu SMS",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-012",
+        "quote": "to może podpis kwalifikowany?"
+      },
+      {
+        "topic": "Podpis kwalifikowany",
+        "statement": "Podpis kwalifikowany odrzucony",
+        "status": "rejected",
+        "final": true,
+        "fragment": "F-014",
+        "quote": "Zgoda, podpis kwalifikowany odpada."
+      },
+      {
+        "topic": "Sposób podpisu umowy",
+        "statement": "Powrót do kodu SMS na MVP z warunkami: kod ważny 5 minut, najwyżej 3 próby wpisania",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-020",
+        "quote": "Decyzja: kod SMS ważny pięć minut, trzy próby wpisania."
+      },
+      {
+        "topic": "Autoryzacja w aplikacji",
+        "statement": "Autoryzacja w aplikacji w drugim etapie",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-016",
+        "quote": "Autoryzacja w aplikacji w drugim etapie."
+      },
+      {
+        "topic": "Treść SMS-a z kodem",
+        "statement": "Kwota kredytu i końcówka numeru umowy w treści SMS-a — do potwierdzenia przez Compliance",
+        "status": "open",
+        "final": true,
+        "fragment": "F-019",
+        "quote": "Kwotę w SMS-ie zapiszcie na razie jako do potwierdzenia."
+      },
+      {
+        "topic": "Blokada po błędnych kodach",
+        "statement": "Po trzech błędnych próbach podpis jest blokowany; nowy kod po 15 minutach",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-022",
+        "quote": "Podpis jest blokowany, a klient może poprosić o nowy kod po piętnastu minutach."
+      },
+      {
+        "topic": "Księgowanie prowizji",
+        "statement": "Prowizja księgowana w dniu wypłaty środków — założenie robocze do potwierdzenia z Finansami",
+        "status": "assumption",
+        "final": true,
+        "fragment": "F-026",
+        "quote": "Przyjmijmy to roboczo, potwierdzimy później."
+      },
+      {
+        "topic": "Umowa w aplikacji",
+        "statement": "Podpisana umowa dostępna w aplikacji w dokumentach klienta",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-028",
+        "quote": "podpisana umowa ma być dostępna w aplikacji w dokumentach klienta"
+      }
+    ],
+    "proposals": [
+      {
+        "ref": "N-01",
+        "kind": "update_artifact",
+        "artifact_type": "story",
+        "target_key": "C-01",
+        "story_ref": null,
+        "step": "S6",
+        "status": "confirmed",
+        "title": "Zawarcie umowy i wypłata",
+        "body": null,
+        "acceptance_criteria": [
+          {
+            "text": "Umowa jest podpisywana jednorazowym kodem SMS ważnym 5 minut.",
+            "fragment": "F-020",
+            "quote": "Decyzja: kod SMS ważny pięć minut, trzy próby wpisania.",
+            "replaces": "Umowa jest podpisywana kodem SMS."
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Decyzja zmieniała się w trakcie spotkania: kod SMS (09:00) → autoryzacja w aplikacji (09:01) → powrót do kodu SMS z warunkami (09:04), bo autoryzacja w aplikacji nie zdąży na MVP. Obowiązuje ostatnie ustalenie. C-01 ma już 7 kryteriów, więc nowe zachowania podpisu są osobną storką (N-02). Kryterium o wysyłce umowy e-mailem zostaje — propozycję rezygnacji nikt nie potwierdził.",
+        "citations": [
+          {
+            "fragment": "F-020",
+            "quote": "Decyzja: kod SMS ważny pięć minut, trzy próby wpisania."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-02",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S6",
+        "status": "confirmed",
+        "title": "Blokada podpisu po błędnych kodach SMS",
+        "body": "Jako Bank chcę ograniczyć liczbę prób wpisania kodu SMS, aby utrudnić podpisanie umowy przez osobę nieuprawnioną.",
+        "acceptance_criteria": [
+          {
+            "text": "Kredytobiorca ma najwyżej 3 próby wpisania kodu SMS.",
+            "fragment": "F-020",
+            "quote": "kod SMS ważny pięć minut, trzy próby wpisania",
+            "replaces": null
+          },
+          {
+            "text": "Po 3 błędnych próbach podpis jest blokowany.",
+            "fragment": "F-022",
+            "quote": "Podpis jest blokowany",
+            "replaces": null
+          },
+          {
+            "text": "Po blokadzie Kredytobiorca może poprosić o nowy kod po 15 minutach.",
+            "fragment": "F-022",
+            "quote": "klient może poprosić o nowy kod po piętnastu minutach",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Warunek Bezpieczeństwa przyjęty przez Product Owner.",
+        "citations": [
+          {
+            "fragment": "F-022",
+            "quote": "Podpis jest blokowany, a klient może poprosić o nowy kod po piętnastu minutach."
+          },
+          {
+            "fragment": "F-023",
+            "quote": "Tak, tak zostaje."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-03",
+        "kind": "new_artifact",
+        "artifact_type": "decision",
+        "target_key": null,
+        "story_ref": null,
+        "step": null,
+        "status": "confirmed",
+        "title": "Podpis umowy kodem SMS w MVP, autoryzacja w aplikacji w drugim etapie",
+        "body": "W MVP umowa jest podpisywana kodem SMS z ograniczeniami (5 minut, 3 próby). Autoryzacja w aplikacji mobilnej — w drugim etapie, bo dostawca udostępni ją najwcześniej w III kwartale. Podpis kwalifikowany odrzucony. Wcześniejsza decyzja o autoryzacji w aplikacji (09:01) została zmieniona.",
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Decyzja Product Owner po zastrzeżeniach Bezpieczeństwa i informacji IT o terminie dostawcy.",
+        "citations": [
+          {
+            "fragment": "F-016",
+            "quote": "Wracamy więc do kodu SMS, z tymi warunkami. Autoryzacja w aplikacji w drugim etapie."
+          },
+          {
+            "fragment": "F-011",
+            "quote": "na MVP nie zdążymy"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-04",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S6",
+        "status": "confirmed",
+        "title": "Podpisana umowa w dokumentach klienta w aplikacji",
+        "body": "Jako Kredytobiorca chcę mieć podpisaną umowę w aplikacji, aby wrócić do niej w każdej chwili.",
+        "acceptance_criteria": [
+          {
+            "text": "Podpisana umowa jest dostępna w aplikacji mobilnej w dokumentach klienta.",
+            "fragment": "F-028",
+            "quote": "podpisana umowa ma być dostępna w aplikacji w dokumentach klienta",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Ustalenie potwierdzone przez Product Owner; nie zastępuje wysyłki e-mailem.",
+        "citations": [
+          {
+            "fragment": "F-028",
+            "quote": "podpisana umowa ma być dostępna w aplikacji w dokumentach klienta"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-05",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "C-01",
+        "step": null,
+        "status": "open",
+        "title": "Czy SMS z kodem może zawierać kwotę kredytu?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Czy treść SMS-a z kodem może zawierać kwotę kredytu i końcówkę numeru umowy (tajemnica bankowa)?",
+          "addressees": [
+            "Compliance"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-019",
+            "quote": "treść SMS-a z kwotą muszę jeszcze sprawdzić pod kątem tajemnicy bankowej"
+          },
+          {
+            "fragment": "F-020",
+            "quote": "Treść SMS-a do potwierdzenia przez Compliance."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-06",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "C-01",
+        "step": null,
+        "status": "assumption",
+        "title": "Kiedy księgowana jest prowizja?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Czy prowizja jest księgowana w dniu wypłaty środków (założenie robocze)?",
+          "addressees": [
+            "Biznes/Produkt"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "Założenie IT przyjęte roboczo, do potwierdzenia z Finansami.",
+        "citations": [
+          {
+            "fragment": "F-025",
+            "quote": "Zakładam, że w dniu wypłaty środków"
+          },
+          {
+            "fragment": "F-026",
+            "quote": "Przyjmijmy to roboczo, potwierdzimy później."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-07",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "C-01",
+        "step": null,
+        "status": "proposed",
+        "title": "Czy rezygnujemy z wysyłki umowy e-mailem?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Czy rezygnujemy z wysyłki umowy e-mailem, skoro podpisana umowa będzie dostępna w aplikacji?",
+          "addressees": [
+            "Biznes/Produkt",
+            "Operacje"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "Propozycja Operacji bez odpowiedzi — brak sprzeciwu to nie akceptacja; kryterium e-mail w C-01 zostaje.",
+        "citations": [
+          {
+            "fragment": "F-010",
+            "quote": "może w ogóle przestańmy wysyłać umowę mailem?"
+          }
+        ],
+        "confidence": 0.9
+      }
+    ],
+    "not_extracted": [
+      "Podpis kwalifikowany (F-012–F-014) — pomysł odrzucony przez Compliance i Product Owner.",
+      "Autoryzacja w aplikacji jako sposób podpisu (F-006–F-009) — decyzja zmieniona w trakcie spotkania; zostaje w przebiegu ustaleń."
+    ],
+    "assumptions": []
+  }
+}

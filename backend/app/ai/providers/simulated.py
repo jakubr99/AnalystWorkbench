@@ -3,7 +3,8 @@
 (a) **Nagrania** — gdy skrót treści źródła odpowiada transkryptowi z bazy przykładów, zwraca zapisany wynik
     skilla (`recordings/<skill>/*.json`, z prawdziwymi cytatami). Nagrania przygotowano skillem poza aplikacją.
 (b) **Heurystyka skryptowa** dla innych źródeł: zdania z „musi / powinien / chcemy / klient może” → storki,
-    zdania pytające → pytania, „X to Y” → pojęcia; zawsze z cytatem i niską pewnością.
+    zdania pytające → pytania, „X to Y” → pojęcia; zawsze z cytatem, niską pewnością i statusem „propozycja”
+    (heurystyka nie odróżnia decyzji od propozycji).
 Zużycie liczone szacunkiem (znaki / 4), koszt 0, model „symulacja”.
 """
 
@@ -77,9 +78,14 @@ def heuristic(fragments: dict[int, str]) -> dict:
                 "target_key": None,
                 "story_ref": None,
                 "step": step,
+                "status": extra.get("status", "proposed"),
                 "title": title,
                 "body": extra.get("body"),
-                "acceptance_criteria": extra.get("acceptance_criteria", []),
+                "acceptance_criteria": [
+                    {"text": c, "fragment": f"F-{seq:03d}", "quote": sentence, "replaces": None}
+                    for c in extra.get("acceptance_criteria", [])
+                ],
+                "removed_criteria": [],
                 "question": extra.get("question"),
                 "rationale": extra.get("rationale", "Tryb symulacji: propozycja z wzorca językowego, bez modelu."),
                 "citations": [{"fragment": f"F-{seq:03d}", "quote": sentence}],
@@ -102,6 +108,7 @@ def heuristic(fragments: dict[int, str]) -> dict:
                     seq,
                     sentence,
                     step,
+                    status="open",
                     question={"text": sentence, "addressees": [_addressee(sentence)], "priority": "sredni"},
                     rationale="Tryb symulacji: zdanie pytające w źródle, bez odpowiedzi w tym fragmencie.",
                 )
@@ -120,8 +127,12 @@ def heuristic(fragments: dict[int, str]) -> dict:
                 counts["term"] += 1
                 add("new_artifact", "term", seq, sentence, None, body=m.group(2))
     return {
+        "decision_log": [],
         "proposals": proposals,
-        "not_extracted": ["Tryb symulacji: heurystyka nie rozpoznaje decyzji, sprzeczności ani aktualizacji."],
+        "not_extracted": [
+            "Tryb symulacji: heurystyka nie rozpoznaje decyzji, ich statusu, sprzeczności ani aktualizacji — "
+            "wszystkie propozycje mają status „propozycja”."
+        ],
         "assumptions": ["Wynik symulowany — do sprawdzenia przez analityka albo ponownej ekstrakcji modelem."],
     }
 

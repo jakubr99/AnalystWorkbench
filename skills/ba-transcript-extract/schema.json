@@ -2,16 +2,33 @@
   "$comment": "Wynik skilla ba-transcript-extract. Schemat zgodny z trybem ścisłym structured outputs: wszystkie pola wymagane, brak wartości = null; ten sam plik czyta walidator aplikacji (backend/app/ai/validate.py).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["proposals", "not_extracted", "assumptions"],
+  "required": ["decision_log", "proposals", "not_extracted", "assumptions"],
   "properties": {
+    "decision_log": {
+      "type": "array",
+      "description": "Przebieg ustaleń w kolejności z rozmowy: każde stanowisko w sprawie, także zmienione lub odrzucone później",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["topic", "statement", "status", "final", "fragment", "quote"],
+        "properties": {
+          "topic": {"type": "string", "description": "Krótka nazwa sprawy, ta sama dla kolejnych stanowisk w tej sprawie"},
+          "statement": {"type": "string", "description": "Co ustalono albo zaproponowano w tym momencie rozmowy"},
+          "status": {"type": "string", "enum": ["confirmed", "proposed", "assumption", "open", "rejected"]},
+          "final": {"type": "boolean", "description": "true dla ostatniego, obowiązującego stanowiska w tej sprawie"},
+          "fragment": {"type": "string", "description": "Identyfikator fragmentu źródła: F-001…"},
+          "quote": {"type": "string", "description": "Dosłowny cytat z tego fragmentu"}
+        }
+      }
+    },
     "proposals": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "ref", "kind", "artifact_type", "target_key", "story_ref", "step", "title", "body",
-          "acceptance_criteria", "question", "rationale", "citations", "confidence"
+          "ref", "kind", "artifact_type", "target_key", "story_ref", "step", "status", "title", "body",
+          "acceptance_criteria", "removed_criteria", "question", "rationale", "citations", "confidence"
         ],
         "properties": {
           "ref": {"type": "string", "description": "Identyfikator w obrębie wyniku: N-01, N-02…"},
@@ -24,9 +41,42 @@
           "target_key": {"type": ["string", "null"], "description": "Klucz aktualizowanego artefaktu (A-01, R-01) dla update_artifact"},
           "story_ref": {"type": ["string", "null"], "description": "Dla new_question: klucz istniejącej storki albo ref propozycji storki z tego wyniku"},
           "step": {"type": ["string", "null"], "description": "Kod kroku procesu (S1…), jeśli da się go wskazać"},
+          "status": {
+            "type": "string",
+            "enum": ["confirmed", "proposed", "assumption", "open", "rejected"],
+            "description": "Status ustalenia w rozmowie (nie pewność modelu): potwierdzone, propozycja, założenie, otwarte, odrzucone"
+          },
           "title": {"type": "string"},
-          "body": {"type": ["string", "null"], "description": "Treść elementu (zwykły tekst); dla update_artifact pełna nowa treść"},
-          "acceptance_criteria": {"type": "array", "items": {"type": "string"}, "description": "Dla storki: pełna lista kryteriów (przy aktualizacji — po zmianie)"},
+          "body": {"type": ["string", "null"], "description": "Treść elementu (zwykły tekst); przy aktualizacji null = bez zmiany treści"},
+          "acceptance_criteria": {
+            "type": "array",
+            "description": "Nowa storka: wszystkie kryteria. Aktualizacja: tylko kryteria dodane lub zmienione w tej rozmowie",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["text", "fragment", "quote", "replaces"],
+              "properties": {
+                "text": {"type": "string"},
+                "fragment": {"type": "string", "description": "Fragment, z którego wynika kryterium: F-001…"},
+                "quote": {"type": "string", "description": "Dosłowny cytat z tego fragmentu"},
+                "replaces": {"type": ["string", "null"], "description": "Przy aktualizacji: dosłowna treść istniejącego kryterium, które to zastępuje"}
+              }
+            }
+          },
+          "removed_criteria": {
+            "type": "array",
+            "description": "Aktualizacja: istniejące kryteria do usunięcia — tylko gdy rozmowa wprost je znosi",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["text", "fragment", "quote"],
+              "properties": {
+                "text": {"type": "string", "description": "Dosłowna treść istniejącego kryterium"},
+                "fragment": {"type": "string"},
+                "quote": {"type": "string"}
+              }
+            }
+          },
           "question": {
             "type": ["object", "null"],
             "additionalProperties": false,
@@ -37,7 +87,7 @@
               "priority": {"type": "string", "enum": ["krytyczny", "wysoki", "sredni", "niski"]}
             }
           },
-          "rationale": {"type": "string", "description": "Dlaczego ta propozycja wynika ze źródła"},
+          "rationale": {"type": "string", "description": "Dlaczego ta propozycja wynika ze źródła i dlaczego ma taki status"},
           "citations": {
             "type": "array",
             "items": {
@@ -50,7 +100,7 @@
               }
             }
           },
-          "confidence": {"type": "number", "description": "Pewność 0.0–1.0"}
+          "confidence": {"type": "number", "description": "Pewność odczytu 0.0–1.0 — czy model dobrze zrozumiał wypowiedź; nie mówi, czy biznes to zatwierdził"}
         }
       }
     },

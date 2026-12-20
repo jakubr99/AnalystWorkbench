@@ -1,0 +1,1202 @@
+{
+  "source_file": "07-warsztat-weryfikacja-danych-klienta.md",
+  "content_sha256": "d4d85db61e1d75a9b01fd0165be1b60b0182c47cda84d5cddeba27cc7f9603fd",
+  "skill": "ba-transcript-extract",
+  "note": "Wzorcowy wynik skilla (Claude, poza aplikacją) według analizy eksperckiej — zestaw testowy oceny ekstrakcji.",
+  "output": {
+    "decision_log": [
+      {
+        "topic": "Zakres modułu",
+        "statement": "Moduł przygotowuje i weryfikuje dane; bez scoringu i bez decyzji kredytowej",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-011",
+        "quote": "Nie liczymy zdolności i nie podejmujemy decyzji kredytowej."
+      },
+      {
+        "topic": "Zakres weryfikowanych pól",
+        "statement": "Weryfikować wszystkie pola wniosku",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-020",
+        "quote": "To może po prostu weryfikujmy wszystkie."
+      },
+      {
+        "topic": "Zakres weryfikowanych pól",
+        "statement": "Nie wszystkie pola; rozdzielić typy weryfikacji: identyfikacja, kontakt, dane finansowe",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-022",
+        "quote": "Czyli potrzebujemy rozdzielić typy weryfikacji. Identyfikacja, kontakt, dane finansowe?"
+      },
+      {
+        "topic": "Historia wpływów",
+        "statement": "Historia wpływów nie jest wymaganiem",
+        "status": "rejected",
+        "final": true,
+        "fragment": "F-018",
+        "quote": "Nie wpisujmy tego jako wymagania tylko dlatego, że może się kiedyś przydać."
+      },
+      {
+        "topic": "Źródła dochodu",
+        "statement": "Osobne pozycje dochodu, agregacja na potrzeby obecnego interfejsu silnika — kierunek do potwierdzenia technicznego",
+        "status": "proposed",
+        "final": true,
+        "fragment": "F-032",
+        "quote": "Zapisuję jako kierunek: osobne źródła dochodu, agregacja na potrzeby obecnego interfejsu do silnika. Do potwierdzenia technicznego."
+      },
+      {
+        "topic": "Normalizacja znaków",
+        "statement": "Normalizować tekst i uznać problem za rozwiązany",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-034",
+        "quote": "No to normalizujemy tekst i po problemie."
+      },
+      {
+        "topic": "Normalizacja znaków",
+        "statement": "Normalizacja tylko na potrzeby porównania; bez zmiany danych źródłowych i bez potwierdzania zgodności",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-035",
+        "quote": "Możemy normalizować na potrzeby porównania, ale nie możemy po cichu zmieniać danych źródłowych"
+      },
+      {
+        "topic": "Wyniki porównania",
+        "statement": "Wyniki: zgodne, potencjalna rozbieżność, niezgodne",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-036",
+        "quote": "Potrzebujemy wyników: zgodne, potencjalna rozbieżność, niezgodne."
+      },
+      {
+        "topic": "Krytyczna rozbieżność",
+        "statement": "Krytyczna rozbieżność zatrzymuje automatyczne przekazanie do oceny; ręczne rozstrzygnięcie z uzasadnieniem i historią",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-042",
+        "quote": "Czyli krytyczna rozbieżność zatrzymuje automatyczne przekazanie."
+      },
+      {
+        "topic": "Lista pól krytycznych",
+        "statement": "PESEL i data urodzenia jako pola krytyczne",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-044",
+        "quote": "To chyba oczywiste, PESEL i data urodzenia."
+      },
+      {
+        "topic": "Lista pól krytycznych",
+        "statement": "Lista pól krytycznych do ustalenia z właścicielami procesu",
+        "status": "open",
+        "final": true,
+        "fragment": "F-046",
+        "quote": "lista pól krytycznych --- do ustalenia"
+      },
+      {
+        "topic": "Próg tolerancji dochodu",
+        "statement": "Próg 5% różnicy dochodu",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-048",
+        "quote": "To ustawmy 5%."
+      },
+      {
+        "topic": "Próg tolerancji dochodu",
+        "statement": "Próg to propozycja — wymaga analizy danych historycznych i zatwierdzenia przez ryzyko",
+        "status": "open",
+        "final": true,
+        "fragment": "F-053",
+        "quote": "Potrzebujemy analizy danych historycznych i zatwierdzenia przez ryzyko."
+      },
+      {
+        "topic": "Kwota dochodu przy rozbieżności",
+        "statement": "Pokazywać najniższą wartość",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-056",
+        "quote": "Najniższą wartość. Bezpieczniej."
+      },
+      {
+        "topic": "Kwota dochodu przy rozbieżności",
+        "statement": "Pokazywać obie wartości, źródła i okresy; system sam nie wybiera kwoty",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-057",
+        "quote": "Nie chcę, żeby system sam wybierał kwotę."
+      },
+      {
+        "topic": "Dokument nieczytelny",
+        "statement": "Rozdzielić „brak dokumentu” i „dokument nieczytelny”",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-064",
+        "quote": "Rozdzielamy „brak dokumentu\" i „dokument nieczytelny\"."
+      },
+      {
+        "topic": "Aktualność dokumentów",
+        "statement": "Dokument starszy niż 30 dni jest nieważny",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-068",
+        "quote": "Dajmy 30 dni. Dokument starszy niż 30 dni jest nieważny."
+      },
+      {
+        "topic": "Aktualność dokumentów",
+        "statement": "Reguła aktualności zależy od typu dokumentu i danych; 30 dni nie jest globalne; konkretne limity później",
+        "status": "open",
+        "final": true,
+        "fragment": "F-073",
+        "quote": "Konkretne limity zatwierdzimy później."
+      },
+      {
+        "topic": "Ponawianie zapytań",
+        "statement": "Trzy próby, po trzeciej oznaczenie jako zweryfikowane ręcznie",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-087",
+        "quote": "Ustawmy trzy próby. Po trzeciej oznaczamy jako zweryfikowane ręcznie."
+      },
+      {
+        "topic": "Brak odpowiedzi źródła",
+        "statement": "Brak odpowiedzi to nie wynik weryfikacji — nie oznaczamy jako zweryfikowane",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-088",
+        "quote": "Brak odpowiedzi to nie jest wynik weryfikacji."
+      },
+      {
+        "topic": "Ponawianie zapytań",
+        "statement": "Trzy próby nadal są propozycją — do sprawdzenia ograniczeń dostawcy i odstępów",
+        "status": "proposed",
+        "final": true,
+        "fragment": "F-093",
+        "quote": "Ale to nadal propozycja."
+      },
+      {
+        "topic": "Ponowne użycie danych między wnioskami",
+        "statement": "W MVP każdy wniosek ma osobny zestaw wyników — założenie do formalnego potwierdzenia",
+        "status": "assumption",
+        "final": true,
+        "fragment": "F-101",
+        "quote": "To wydaje się bezpiecznym założeniem na start, ale potwierdźmy je formalnie."
+      },
+      {
+        "topic": "Zamykanie spraw z kolejki",
+        "statement": "Każdy pracownik operacji może zamknąć sprawę",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-104",
+        "quote": "Każdy pracownik operacji powinien móc zamknąć sprawę."
+      },
+      {
+        "topic": "Zamykanie spraw z kolejki",
+        "statement": "Uprawnienia zależą od roli; zasada dwóch par oczu dla wybranych wyjątków",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-109",
+        "quote": "Okej, maker-checker dla wybranych przypadków."
+      },
+      {
+        "topic": "Lista przypadków maker-checker",
+        "statement": "Lista przypadków i macierz ról do ustalenia",
+        "status": "open",
+        "final": true,
+        "fragment": "F-110",
+        "quote": "Lista przypadków i macierz ról pozostają do ustalenia."
+      },
+      {
+        "topic": "Rejestrowanie odczytu danych",
+        "statement": "Czy rejestrować samo wyświetlenie — zależy od analizy bezpieczeństwa",
+        "status": "open",
+        "final": true,
+        "fragment": "F-114",
+        "quote": "To zależy od analizy bezpieczeństwa i wymagań audytowych."
+      },
+      {
+        "topic": "Raport ręcznej weryfikacji",
+        "statement": "Eksport dla kierownika na MVP, dashboard później",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-118",
+        "quote": "Dobra, eksport na MVP."
+      },
+      {
+        "topic": "Przypomnienia dla klienta",
+        "statement": "Przypomnienie po trzech dniach",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-123",
+        "quote": "Po trzech dniach."
+      },
+      {
+        "topic": "Przypomnienia dla klienta",
+        "statement": "Harmonogram i kanały powiadomień do ustalenia",
+        "status": "open",
+        "final": true,
+        "fragment": "F-128",
+        "quote": "harmonogram i kanały do ustalenia"
+      },
+      {
+        "topic": "Czas otwarcia podsumowania",
+        "statement": "Dwie sekundy dla podsumowania sprawy; obciążenie do ustalenia z IT",
+        "status": "proposed",
+        "final": true,
+        "fragment": "F-133",
+        "quote": "Obciążenie ustalimy z IT."
+      },
+      {
+        "topic": "Zapis roboczy",
+        "statement": "Automatyczny zapis roboczy komentarzy i danych ręcznych; zapis roboczy to nie zatwierdzenie",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-138",
+        "quote": "Nie każda zmiana ma od razu stawać się oficjalnym wynikiem."
+      },
+      {
+        "topic": "Liczby z rozmowy",
+        "statement": "5%, 30 dni, trzy próby i przypomnienie po trzech dniach nie są zatwierdzonymi wymaganiami",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-150",
+        "quote": "Nie wpisujmy tych wartości jako zatwierdzonych wymagań."
+      }
+    ],
+    "proposals": [
+      {
+        "ref": "N-01",
+        "kind": "update_artifact",
+        "artifact_type": "story",
+        "target_key": "B-01",
+        "story_ref": null,
+        "step": "S3",
+        "status": "confirmed",
+        "title": "Weryfikacja danych klienta",
+        "body": "Jako pracownik weryfikacji chcę widzieć dane z wniosku i zatwierdzonych źródeł z ich pochodzeniem, datami i wynikiem porównania, aby przekazać do oceny dane sprawdzone.",
+        "acceptance_criteria": [
+          {
+            "text": "Dla każdej danej widać jej źródło, datę i wynik porównania.",
+            "fragment": "F-141",
+            "quote": "pokazać ich pochodzenie, daty i wyniki porównania",
+            "replaces": null
+          },
+          {
+            "text": "Wynik porównania ma jedną z wartości: zgodne, potencjalna rozbieżność, niezgodne.",
+            "fragment": "F-036",
+            "quote": "Potrzebujemy wyników: zgodne, potencjalna rozbieżność, niezgodne.",
+            "replaces": null
+          },
+          {
+            "text": "Normalizacja tekstu (np. polskie znaki) służy tylko porównaniu — nie zmienia danych źródłowych i nie jest potwierdzeniem zgodności.",
+            "fragment": "F-035",
+            "quote": "nie możemy po cichu zmieniać danych źródłowych i traktować tego jako potwierdzenia zgodności",
+            "replaces": null
+          },
+          {
+            "text": "Moduł nie wylicza zdolności kredytowej i nie podejmuje decyzji kredytowej.",
+            "fragment": "F-011",
+            "quote": "Nie liczymy zdolności i nie podejmujemy decyzji kredytowej.",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Zakres ustalony na początku spotkania: przygotowanie i weryfikacja danych bez scoringu. B-01 opisywała weryfikację z perspektywy systemu scoringowego. Kryteriów o wyszukiwaniu w bazie i liście sankcyjnej nie omawiano — zostają bez zmian. Pozostałe tematy (dochody, rozbieżności, statusy źródeł) są osobnymi storkami, żeby B-01 nie przekroczyła 7 kryteriów.",
+        "citations": [
+          {
+            "fragment": "F-004",
+            "quote": "Bez scoringu, bez decyzji."
+          },
+          {
+            "fragment": "F-141",
+            "quote": "pokazać ich pochodzenie, daty i wyniki porównania"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-02",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "status": "proposed",
+        "title": "Osobne pozycje źródeł dochodu",
+        "body": "Jako pracownik weryfikacji chcę widzieć każde źródło dochodu jako osobną pozycję, aby nie tracić informacji o jego rodzaju i potwierdzeniu.",
+        "acceptance_criteria": [
+          {
+            "text": "Każda pozycja dochodu ma rodzaj, kwotę, walutę, częstotliwość, okres i źródło potwierdzenia.",
+            "fragment": "F-029",
+            "quote": "każda pozycja dochodu będzie osobnym rekordem: rodzaj, kwota, waluta, częstotliwość, okres i źródło potwierdzenia",
+            "replaces": null
+          },
+          {
+            "text": "Suma dochodów jest wyliczana tylko na potrzeby obecnego interfejsu do silnika decyzyjnego.",
+            "fragment": "F-032",
+            "quote": "agregacja na potrzeby obecnego interfejsu do silnika",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Ryzyko potwierdziło potrzebę osobnych pozycji, ale całość zapisano jako kierunek do potwierdzenia technicznego (wpływ na integrację z silnikiem) — dlatego status „propozycja” i pytanie N-03.",
+        "citations": [
+          {
+            "fragment": "F-032",
+            "quote": "Zapisuję jako kierunek: osobne źródła dochodu"
+          }
+        ],
+        "confidence": 0.85
+      },
+      {
+        "ref": "N-03",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-02",
+        "step": null,
+        "status": "open",
+        "title": "Czy interfejs silnika przyjmie dochód zagregowany z osobnych pozycji?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Czy obecny interfejs do silnika decyzyjnego przyjmie dochód zagregowany z osobnych pozycji bez przebudowy silnika w MVP?",
+          "addressees": [
+            "IT/Architektura"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "Kierunek zapisano jako wymagający potwierdzenia technicznego.",
+        "citations": [
+          {
+            "fragment": "F-031",
+            "quote": "sprawdźmy wpływ na integrację"
+          },
+          {
+            "fragment": "F-032",
+            "quote": "Do potwierdzenia technicznego."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-04",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "status": "confirmed",
+        "title": "Ręczne rozstrzygnięcie rozbieżności",
+        "body": "Jako uprawniony pracownik chcę rozstrzygnąć rozbieżność danych z uzasadnieniem, aby sprawa mogła przejść dalej bez utraty historii.",
+        "acceptance_criteria": [
+          {
+            "text": "Krytyczna rozbieżność blokuje automatyczne przekazanie do oceny, a nie cały wniosek.",
+            "fragment": "F-040",
+            "quote": "Blokada automatycznego przekazania do oceny, nie całego wniosku.",
+            "replaces": null
+          },
+          {
+            "text": "Rozbieżność niekrytyczna (np. literówka w nazwisku) nie blokuje wniosku — trafia do pracownika do wyjaśnienia.",
+            "fragment": "F-038",
+            "quote": "To powinno trafić do pracownika do wyjaśnienia.",
+            "replaces": null
+          },
+          {
+            "text": "Ręczne rozstrzygnięcie może wykonać tylko uprawniony pracownik.",
+            "fragment": "F-042",
+            "quote": "Ręczne rozstrzygnięcie jest możliwe dla uprawnionego pracownika",
+            "replaces": null
+          },
+          {
+            "text": "Rozstrzygnięcie wymaga uzasadnienia — nie ma akceptacji „mimo wszystko” bez powodu.",
+            "fragment": "F-041",
+            "quote": "I musi być powód rozstrzygnięcia.",
+            "replaces": null
+          },
+          {
+            "text": "Przy rozbieżności dochodu pracownik widzi obie wartości, ich źródła i okresy; system sam nie wybiera kwoty.",
+            "fragment": "F-057",
+            "quote": "Nie chcę, żeby system sam wybierał kwotę.",
+            "replaces": null
+          },
+          {
+            "text": "Ręczna zmiana wartości nie nadpisuje poprzedniej — zostaje w historii z uzasadnieniem.",
+            "fragment": "F-060",
+            "quote": "Nie nadpisujemy poprzedniej wartości.",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Ustalenie podsumowane przez analityczkę i potwierdzone przez Ryzyko; propozycja „najniższej wartości” została odrzucona.",
+        "citations": [
+          {
+            "fragment": "F-042",
+            "quote": "Ręczne rozstrzygnięcie jest możliwe dla uprawnionego pracownika, z uzasadnieniem i historią."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-05",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-04",
+        "step": null,
+        "status": "open",
+        "title": "Które rozbieżności są krytyczne?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Które pola i rozbieżności są krytyczne, czyli zatrzymują automatyczne przekazanie do oceny?",
+          "addressees": [
+            "Biznes/Produkt",
+            "Ryzyko"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "Propozycja „PESEL i data urodzenia” nie została przyjęta; listę potwierdzą właściciele procesu.",
+        "citations": [
+          {
+            "fragment": "F-045",
+            "quote": "Nie wpisujmy listy na podstawie intuicji."
+          },
+          {
+            "fragment": "F-046",
+            "quote": "lista pól krytycznych --- do ustalenia"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-06",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-04",
+        "step": null,
+        "status": "open",
+        "title": "Jaki próg tolerancji rozbieżności dochodu?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Jaki próg tolerancji rozbieżności dochodu przyjąć (zależnie od kwoty i rodzaju źródła)? Propozycja 5% nie jest zatwierdzona.",
+          "addressees": [
+            "Ryzyko"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "5% padło jako propozycja; Ryzyko wymaga analizy danych historycznych.",
+        "citations": [
+          {
+            "fragment": "F-052",
+            "quote": "Czyli próg 5% traktujemy jako propozycję, nie decyzję?"
+          },
+          {
+            "fragment": "F-053",
+            "quote": "Potrzebujemy analizy danych historycznych i zatwierdzenia przez ryzyko."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-07",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "status": "confirmed",
+        "title": "Aktualność i stan dokumentów",
+        "body": "Jako pracownik weryfikacji chcę znać daty i stan każdego dokumentu, aby ocenić jego aktualność według typu dokumentu.",
+        "acceptance_criteria": [
+          {
+            "text": "Dla dokumentu zapisywane są osobno: data wystawienia, okres danych, data pozyskania i data ważności (jeśli występuje).",
+            "fragment": "F-071",
+            "quote": "Trzeba rozdzielić datę wystawienia, okres danych, datę pozyskania i datę ważności, jeśli występuje.",
+            "replaces": null
+          },
+          {
+            "text": "Reguła aktualności zależy od typu dokumentu i danych — nie ma jednego terminu dla wszystkich dokumentów.",
+            "fragment": "F-074",
+            "quote": "30 dni nie jest globalne.",
+            "replaces": null
+          },
+          {
+            "text": "Stan „dokument nieczytelny” jest oddzielny od „brak dokumentu”.",
+            "fragment": "F-064",
+            "quote": "Rozdzielamy „brak dokumentu\" i „dokument nieczytelny\".",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Propozycja 30 dni dla wszystkich dokumentów została odrzucona; limity dla typów dokumentów są otwarte (N-08).",
+        "citations": [
+          {
+            "fragment": "F-072",
+            "quote": "reguła aktualności zależy od typu dokumentu i danych"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-08",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-07",
+        "step": null,
+        "status": "open",
+        "title": "Jakie limity aktualności dla typów dokumentów?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Jakie limity aktualności obowiązują dla poszczególnych typów dokumentów i danych?",
+          "addressees": [
+            "Ryzyko"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-073",
+            "quote": "Konkretne limity zatwierdzimy później."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-09",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "status": "confirmed",
+        "title": "Statusy zapytań do źródeł zewnętrznych",
+        "body": "Jako pracownik weryfikacji chcę widzieć status każdego zapytania do źródła zewnętrznego, aby odróżnić wynik weryfikacji od problemu technicznego.",
+        "acceptance_criteria": [
+          {
+            "text": "Zapytanie ma jeden ze statusów: oczekuje na odpowiedź, błąd techniczny, brak danych w źródle, wynik niejednoznaczny, wymaga ponowienia, zweryfikowano.",
+            "fragment": "F-090",
+            "quote": "Rozdzielmy statusy: oczekuje na odpowiedź, błąd techniczny, brak danych w źródle, wynik niejednoznaczny, wymaga ponowienia, zweryfikowano.",
+            "replaces": null
+          },
+          {
+            "text": "Brak odpowiedzi i wynik niejednoznaczny nie są wynikiem pozytywnym.",
+            "fragment": "F-142",
+            "quote": "wynik niejednoznaczny i brak odpowiedzi nie mogą być traktowane jako sukces",
+            "replaces": null
+          },
+          {
+            "text": "Po wyczerpaniu prób status pozostaje nierozstrzygnięty, a sprawa trafia do kolejki operacyjnej.",
+            "fragment": "F-094",
+            "quote": "po wyczerpaniu prób status pozostaje nierozstrzygnięty, nie pozytywny",
+            "replaces": null
+          },
+          {
+            "text": "Zmiana danych niefinansowych (np. telefonu) nie powoduje ponownego zapytania o zobowiązania.",
+            "fragment": "F-081",
+            "quote": "Zmiana telefonu nie ma znaczenia dla zobowiązań.",
+            "replaces": null
+          },
+          {
+            "text": "Ręczne odświeżenie danych jest dostępne tylko dla określonych ról i z limitem.",
+            "fragment": "F-083",
+            "quote": "Tylko dla określonych ról i z limitem.",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Propozycja „po trzeciej próbie oznaczamy jako zweryfikowane” została odrzucona przez Ryzyko i Compliance.",
+        "citations": [
+          {
+            "fragment": "F-090",
+            "quote": "Rozdzielmy statusy: oczekuje na odpowiedź, błąd techniczny, brak danych w źródle, wynik niejednoznaczny, wymaga ponowienia, zweryfikowano."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-10",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-09",
+        "step": null,
+        "status": "open",
+        "title": "Jaka polityka ponawiania zapytań do źródeł?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Ile prób (propozycja: 3) i w jakich odstępach ponawiamy zapytanie do źródła, biorąc pod uwagę ograniczenia dostawcy?",
+          "addressees": [
+            "IT/Architektura"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-093",
+            "quote": "Musimy sprawdzić ograniczenia dostawcy i odstępy między próbami."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-11",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-09",
+        "step": null,
+        "status": "open",
+        "title": "Kiedy odświeżać dane zewnętrzne?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Kiedy system odświeża dane zewnętrzne automatycznie, które role mogą odświeżyć je ręcznie i z jakim limitem?",
+          "addressees": [
+            "Ryzyko",
+            "Operacje"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-084",
+            "quote": "Wartości limitów nie mamy."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-12",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "B-01",
+        "step": null,
+        "status": "assumption",
+        "title": "Czy w MVP każdy wniosek ma osobny zestaw wyników?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Czy potwierdzamy założenie, że w MVP każdy wniosek ma osobny zestaw wyników weryfikacji (bez ponownego użycia danych z innego wniosku)? Na jakich warunkach dane mogą być użyte ponownie po MVP?",
+          "addressees": [
+            "Compliance",
+            "Biznes/Produkt"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "Założenie przyjęte roboczo, wprost do formalnego potwierdzenia — nie reguła.",
+        "citations": [
+          {
+            "fragment": "F-101",
+            "quote": "To wydaje się bezpiecznym założeniem na start, ale potwierdźmy je formalnie."
+          },
+          {
+            "fragment": "F-102",
+            "quote": "Tak, do potwierdzenia."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-13",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "status": "confirmed",
+        "title": "Kolejka spraw do ręcznej weryfikacji",
+        "body": "Jako pracownik operacji chcę widzieć sprawy wymagające wyjaśnienia z powodem i historią, aby je obsłużyć bez czytania całej korespondencji.",
+        "acceptance_criteria": [
+          {
+            "text": "Kolejka pokazuje sprawy wymagające wyjaśnienia z powodem skierowania, źródłami i historią.",
+            "fragment": "F-103",
+            "quote": "Chciałbym widzieć sprawy, które wymagają wyjaśnienia, powód, źródła i historię.",
+            "replaces": null
+          },
+          {
+            "text": "Uprawnienie do zamknięcia sprawy zależy od roli pracownika.",
+            "fragment": "F-105",
+            "quote": "Uprawnienia muszą zależeć od roli.",
+            "replaces": null
+          },
+          {
+            "text": "Sprawa wymagająca drugiej akceptacji ma status „oczekuje na drugą akceptację”.",
+            "fragment": "F-110",
+            "quote": "Potrzebujemy statusu „oczekuje na drugą akceptację\".",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Propozycja, by każdy pracownik mógł zamknąć sprawę, została odrzucona przez Compliance.",
+        "citations": [
+          {
+            "fragment": "F-143",
+            "quote": "Kolejka ręczna, powody skierowania, historia i status drugiej akceptacji dla wybranych przypadków."
+          }
+        ],
+        "confidence": 0.85
+      },
+      {
+        "ref": "N-14",
+        "kind": "new_artifact",
+        "artifact_type": "rule",
+        "target_key": null,
+        "story_ref": null,
+        "step": null,
+        "status": "confirmed",
+        "title": "Zasada dwóch par oczu dla wybranych odstępstw",
+        "body": "Wybrane odstępstwa (np. ręczne zaakceptowanie danych finansowych mimo istotnej rozbieżności) wymagają zatwierdzenia przez drugiego uprawnionego pracownika. System sprawdza, że przygotowujący i zatwierdzający to dwie różne osoby — samo ostrzeżenie nie wystarczy. Lista przypadków i macierz ról do ustalenia (N-15).",
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Zasada dotyczy wybranych wyjątków, nie każdego ręcznego zatwierdzenia.",
+        "citations": [
+          {
+            "fragment": "F-106",
+            "quote": "Dla wybranych wyjątków potrzebujemy zasady dwóch par oczu."
+          },
+          {
+            "fragment": "F-108",
+            "quote": "I system ma sprawdzać, czy to dwie różne osoby."
+          },
+          {
+            "fragment": "F-109",
+            "quote": "maker-checker dla wybranych przypadków"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-15",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-13",
+        "step": null,
+        "status": "open",
+        "title": "Które odstępstwa wymagają drugiej akceptacji?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Które przypadki wymagają zasady dwóch par oczu i jaka jest macierz ról (kto przygotowuje, kto zatwierdza)?",
+          "addressees": [
+            "Ryzyko",
+            "Compliance"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-110",
+            "quote": "Lista przypadków i macierz ról pozostają do ustalenia."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-16",
+        "kind": "new_artifact",
+        "artifact_type": "nfr",
+        "target_key": null,
+        "story_ref": null,
+        "step": null,
+        "status": "confirmed",
+        "title": "Ślad audytowy ręcznych zmian i ochrona danych",
+        "body": "Każda ręczna ingerencja w dane i wyniki kontroli jest rejestrowana: kto, kiedy, wartość przed i po, uzasadnienie. Dane są szyfrowane w transmisji i przechowywaniu zgodnie ze standardami organizacji; dostęp oparty o role; separacja środowisk. Zakres przetwarzanych danych ograniczony do potrzebnych do celu. Rejestrowanie samego odczytu danych i dostępu do historii — do analizy bezpieczeństwa (N-17).",
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Rejestrowanie obejmuje działania zmieniające dane i wyniki kontroli — nie wszystkie operacje użytkownika.",
+        "citations": [
+          {
+            "fragment": "F-112",
+            "quote": "I każda ręczna ingerencja musi mieć ślad."
+          },
+          {
+            "fragment": "F-114",
+            "quote": "Na pewno działania zmieniające dane i wyniki kontroli."
+          },
+          {
+            "fragment": "F-134",
+            "quote": "Dostęp oparty o role, retencja, separacja środowisk."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-17",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "B-01",
+        "step": null,
+        "status": "open",
+        "title": "Czy rejestrować odczyt danych i dostęp do historii?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Czy rejestrujemy także samo wyświetlenie danych i dostęp do historii zmian?",
+          "addressees": [
+            "Bezpieczeństwo",
+            "Compliance"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-114",
+            "quote": "To zależy od analizy bezpieczeństwa i wymagań audytowych."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-18",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "status": "confirmed",
+        "title": "Eksport raportu spraw z ręcznej weryfikacji",
+        "body": "Jako kierownik chcę pobrać raport spraw z ręcznej weryfikacji, aby wiedzieć, ile ich jest, z jakich powodów i ile trwa obsługa.",
+        "acceptance_criteria": [
+          {
+            "text": "Eksport zawiera liczbę spraw skierowanych do ręcznej weryfikacji, przyczyny skierowania i czas obsługi.",
+            "fragment": "F-115",
+            "quote": "ile spraw trafia do ręcznej weryfikacji, z jakich powodów i ile czasu zajmuje obsługa",
+            "replaces": null
+          },
+          {
+            "text": "Eksport jest dostępny tylko dla uprawnionych ról.",
+            "fragment": "F-120",
+            "quote": "Zapisuję eksport raportowy z kontrolą uprawnień i minimalizacją danych.",
+            "replaces": null
+          },
+          {
+            "text": "Eksport nie zawiera pełnych numerów identyfikacyjnych.",
+            "fragment": "F-119",
+            "quote": "Nie chcę pełnych numerów identyfikacyjnych w pliku",
+            "replaces": null
+          },
+          {
+            "text": "Dashboard nie wchodzi w zakres MVP.",
+            "fragment": "F-145",
+            "quote": "bez dashboardu na start",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Raport potwierdzony w rozmowie i na czacie; dashboard odłożony.",
+        "citations": [
+          {
+            "fragment": "F-118",
+            "quote": "Dobra, eksport na MVP."
+          },
+          {
+            "fragment": "F-170",
+            "quote": "Potwierdzam."
+          }
+        ],
+        "confidence": 0.95
+      },
+      {
+        "ref": "N-19",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "status": "confirmed",
+        "title": "Powiadomienie klienta o uzupełnieniu dokumentów",
+        "body": "Jako Wnioskodawca chcę dostać powiadomienie, gdy brakuje dokumentu albo jest nieczytelny, aby uzupełnić wniosek.",
+        "acceptance_criteria": [
+          {
+            "text": "Powiadomienie odróżnia brak dokumentu od dokumentu nieczytelnego (prośba o lepszą kopię).",
+            "fragment": "F-063",
+            "quote": "Potrzebuje komunikatu, żeby wysłał lepszą kopię",
+            "replaces": null
+          },
+          {
+            "text": "Powiadomienie nie zawiera kwot ani szczegółów finansowych.",
+            "fragment": "F-065",
+            "quote": "powiadomienie nie powinno ujawniać kwot ani szczegółów finansowych",
+            "replaces": null
+          },
+          {
+            "text": "Treść mówi o potrzebie uzupełnienia informacji, a nie o niezgodności danych.",
+            "fragment": "F-127",
+            "quote": "Komunikat raczej o potrzebie uzupełnienia informacji.",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Potrzeba potwierdzona; kanały (SMS, e-mail) i harmonogram przypomnień nie zostały zatwierdzone — pytanie N-20.",
+        "citations": [
+          {
+            "fragment": "F-128",
+            "quote": "Czyli automatyczne powiadomienia są potrzebą"
+          }
+        ],
+        "confidence": 0.85
+      },
+      {
+        "ref": "N-20",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-19",
+        "step": null,
+        "status": "open",
+        "title": "Jakie kanały i harmonogram przypomnień?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Jakie kanały powiadomień, harmonogram przypomnień (dni robocze czy kalendarzowe; propozycja: po 3 dniach), maksymalna liczba przypomnień i moment zakończenia komunikacji?",
+          "addressees": [
+            "Biznes/Produkt",
+            "Compliance"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-128",
+            "quote": "harmonogram i kanały do ustalenia"
+          },
+          {
+            "fragment": "F-126",
+            "quote": "Do tego maksymalna liczba przypomnień, preferowany kanał, treść i moment zakończenia komunikacji."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-21",
+        "kind": "new_artifact",
+        "artifact_type": "nfr",
+        "target_key": null,
+        "story_ref": null,
+        "step": null,
+        "status": "proposed",
+        "title": "Czas otwarcia podsumowania sprawy",
+        "body": "Wstępnie: podsumowanie sprawy otwiera się w czasie do 2 s. Obciążenie referencyjne i sposób pomiaru do ustalenia z IT (N-22).",
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Wartość padła, ale bez warunków pomiaru — wstępne wymaganie z parametrami do ustalenia.",
+        "citations": [
+          {
+            "fragment": "F-131",
+            "quote": "Dwie sekundy maksymalnie."
+          },
+          {
+            "fragment": "F-133",
+            "quote": "Obciążenie ustalimy z IT."
+          }
+        ],
+        "confidence": 0.85
+      },
+      {
+        "ref": "N-22",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "B-01",
+        "step": null,
+        "status": "open",
+        "title": "Przy jakim obciążeniu mierzyć czas podsumowania?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Przy jakim obciążeniu i jak mierzymy czas otwarcia podsumowania sprawy (wstępnie 2 s)?",
+          "addressees": [
+            "IT/Architektura"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-133",
+            "quote": "Obciążenie ustalimy z IT."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-23",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S3",
+        "status": "confirmed",
+        "title": "Automatyczny zapis roboczy w sprawie",
+        "body": "Jako pracownik weryfikacji chcę, aby moje komentarze i ręcznie uzupełnione dane zapisywały się automatycznie, aby nie stracić pracy.",
+        "acceptance_criteria": [
+          {
+            "text": "Komentarze i dane uzupełniane ręcznie są zapisywane automatycznie jako wersja robocza.",
+            "fragment": "F-137",
+            "quote": "przynajmniej komentarzy i danych uzupełnianych ręcznie",
+            "replaces": null
+          },
+          {
+            "text": "Zamknięcie przeglądarki nie powoduje utraty zapisanej pracy.",
+            "fragment": "F-135",
+            "quote": "nie może tego stracić",
+            "replaces": null
+          },
+          {
+            "text": "Zapis roboczy nie jest zatwierdzeniem ani oficjalnym wynikiem weryfikacji.",
+            "fragment": "F-138",
+            "quote": "Nie każda zmiana ma od razu stawać się oficjalnym wynikiem.",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Compliance wprost oddzieliła zapis roboczy od zatwierdzenia.",
+        "citations": [
+          {
+            "fragment": "F-136",
+            "quote": "Czyli automatyczny zapis roboczy?"
+          },
+          {
+            "fragment": "F-137",
+            "quote": "Tak, przynajmniej komentarzy i danych uzupełnianych ręcznie."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-24",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-23",
+        "step": null,
+        "status": "open",
+        "title": "Kiedy następuje zapis roboczy?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Kiedy dokładnie następuje zapis roboczy, co dzieje się przy utracie połączenia i czy zapisane dane wracają po ponownym otwarciu sprawy?",
+          "addressees": [
+            "Operacje",
+            "IT/Architektura"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "Rozmowa nie określiła szczegółów zapisu — nie dopowiadam ich w kryteriach.",
+        "citations": [
+          {
+            "fragment": "F-136",
+            "quote": "Czyli automatyczny zapis roboczy?"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-25",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "B-01",
+        "step": null,
+        "status": "open",
+        "title": "Które kontrole potwierdzają tożsamość, a które kanał kontaktu?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Które kontrole potwierdzają tożsamość, a które tylko poprawność kanału kontaktu (telefon, e-mail)?",
+          "addressees": [
+            "Compliance"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-021",
+            "quote": "Telefon i mail możemy potwierdzić jako kanał kontaktu, ale to nie jest potwierdzenie tożsamości."
+          },
+          {
+            "fragment": "F-022",
+            "quote": "potrzebujemy rozdzielić typy weryfikacji"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-26",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "B-01",
+        "step": null,
+        "status": "open",
+        "title": "Jak długo przechowujemy dane i historię?",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Jak długo przechowujemy dane, dokumenty, wyniki weryfikacji i historię zmian (retencja)?",
+          "addressees": [
+            "Compliance"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-153",
+            "quote": "Zakres danych, podstawy i retencja po mojej stronie"
+          }
+        ],
+        "confidence": 0.9
+      }
+    ],
+    "not_extracted": [
+      "Historia wpływów (F-017, F-018) — Compliance wprost zastrzegła, by nie wpisywać jej jako wymagania.",
+      "Termin backlogu na piątek (F-156, F-157) — sprawa organizacyjna.",
+      "Właściciele otwartych tematów (F-151–F-155) — informacja organizacyjna; adresaci pytań wynikają z niej."
+    ],
+    "assumptions": [
+      "Wszystkie nowe storki przypisano do kroku S3 (weryfikacja), bo dotyczą przygotowania danych do oceny."
+    ]
+  }
+}

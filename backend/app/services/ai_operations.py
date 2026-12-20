@@ -17,6 +17,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.context import build_context, fragments_block, user_message
+from app.ai.evaluate import evaluate, expected_for
+from app.ai.evaluate import summary as evaluation_summary
 from app.ai.provider import AiError, AiRequest, AiUsage, cost_of, estimate_tokens, get_provider
 from app.ai.skills import SkillNotFound, load_skill
 from app.ai.validate import check, parse_output
@@ -24,7 +26,7 @@ from app.config import get_settings
 from app.db import utcnow
 from app.models import AiOperation, AiOperationKind, AiOperationStatus, Origin, Source, User
 from app.services import audit
-from app.services.proposals import save_proposals
+from app.services.proposals import decision_log_out, save_proposals
 from app.services.sources import masked_fragments, masker_for
 
 log = logging.getLogger(__name__)
@@ -281,8 +283,16 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
             op.model = response.model
             if error:
                 raise AiError(f"Model zwrócił wynik niezgodny ze schematem także po ponowieniu ({error[:300]}).")
-            result = check(out, prepared.masked, ctx)
+            # Źródło z zestawu testowego → ocena wyniku modelu przed walidacją (ADR-24); bez dodatkowych zapytań.
+            expected = expected_for(source.content_sha256)
+            evaluation = (
+                evaluation_summary(evaluate(out.model_dump(), expected, existing_criteria=ctx.criteria))
+                if expected
+                else None
+            )
+            result = check(out, prepared.masked, ctx, max_criteria=settings.ai_max_story_criteria)
             saved = save_proposals(session, op, source, ctx, result, masker)
+            decision_log = decision_log_out(session, source, result, masker)
     except AiError as exc:
         log.warning("Operacja AI %s zakończona błędem: %s", op.id, exc)
         _fill_usage(op, usage, latency, settings)
@@ -305,7 +315,14 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
         "retries": retries,
         "not_extracted": result.not_extracted,
         "assumptions": result.assumptions,
+        "decision_log": decision_log,
+        "decision_log_dropped": result.decision_log_dropped,
+        "by_status": _by_status(saved),
+        "criteria_dropped": sum(len(p.payload.get("criteria_dropped") or []) for p in saved),
+        "converted": sum(1 for p in saved if p.payload.get("converted_from")),
     }
+    if evaluation:
+        op.result_summary["evaluation"] = evaluation
     by_kind: dict[str, int] = {}
     for p in saved:
         label = p.artifact_type.value if p.artifact_type and p.kind.value != "update_artifact" else p.kind.value
@@ -340,6 +357,14 @@ def _fill_usage(op: AiOperation, usage: AiUsage, latency: int, settings) -> None
         op.cost = cost_of(op.model, usage, settings)
         if op.cost is None:
             log.warning("Brak ceny dla modelu %s w AWB_AI_PRICES — koszt operacji pusty", op.model)
+
+
+def _by_status(saved) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for p in saved:
+        status = p.payload.get("finding_status") or "proposed"
+        counts[status] = counts.get(status, 0) + 1
+    return counts
 
 
 def run_next_operation(session: Session) -> AiOperation | None:

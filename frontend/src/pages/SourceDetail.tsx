@@ -3,8 +3,20 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { AiOperation, SourceDetail as SourceData } from "../api/client";
 import { useAiOperation, useAiStatus, useArchiveSource, useExtractionEstimate, useMaskedPreview, useMe, useSetMaskPeople, useSource, useStartExtraction } from "../api/hooks";
 import { confirmDialog } from "../components/ConfirmDialog";
-import { ProposalList } from "../components/Proposals";
-import { AI_OPERATION_KIND_LABEL, AI_OPERATION_STATUS_LABEL, canEdit, formatClock, formatCost, formatDate, formatTokens, pluralPl, SOURCE_KIND_LABEL } from "../lib/labels";
+import { FindingChip, ProposalList } from "../components/Proposals";
+import {
+  AI_OPERATION_KIND_LABEL,
+  AI_OPERATION_STATUS_LABEL,
+  canEdit,
+  FINDING_STATUS_LABEL,
+  type FindingStatus,
+  formatClock,
+  formatCost,
+  formatDate,
+  formatTokens,
+  pluralPl,
+  SOURCE_KIND_LABEL,
+} from "../lib/labels";
 import { useMyRole } from "../lib/context";
 import { SourceState } from "./Sources";
 
@@ -132,7 +144,34 @@ function Extraction({ s }: { s: SourceData }) {
   );
 }
 
+/** Wpis przebiegu ustaleń (ADR-24): stanowisko w sprawie w chwili rozmowy; `final` — obowiązuje na koniec spotkania. */
+type DecisionEntry = {
+  topic: string;
+  statement: string;
+  status: FindingStatus;
+  final: boolean;
+  seq: number;
+  quote: string;
+  speaker?: string | null;
+  start_ms?: number | null;
+};
+
+/** Ocena wyniku na zestawie testowym (skrypt backend/app/ai/evaluate.py). */
+type Evaluation = {
+  zrodlo: string;
+  wynik: number | null;
+  spelnione: number;
+  wszystkie: number;
+  miary: Record<string, string | number | Record<string, number>>;
+  niespelnione: { sekcja: string; id: string; opis: string }[];
+};
+
 type Summary = {
+  decision_log?: DecisionEntry[];
+  by_status?: Partial<Record<FindingStatus, number>>;
+  criteria_dropped?: number;
+  converted?: number;
+  evaluation?: Evaluation;
   proposed?: number;
   dropped?: number;
   dropped_items?: { ref: string; title: string; reason: string }[];
@@ -178,9 +217,22 @@ function OperationResult({ op }: { op: AiOperation }) {
             {" "}
             — {sum.proposed ?? 0} {pluralPl(sum.proposed ?? 0, "propozycja", "propozycje", "propozycji")}
             {!!sum.dropped && `, ${sum.dropped} odrzucone przez walidację`}
+            {!!sum.criteria_dropped && `, ${sum.criteria_dropped} ${pluralPl(sum.criteria_dropped, "kryterium", "kryteria", "kryteriów")} bez cytatu usunięte`}
+            {!!sum.converted && `, ${sum.converted} niepotwierdzone reguły zamienione na pytania`}
           </>
         )}
       </p>
+      {op.status === "succeeded" && sum.by_status && Object.keys(sum.by_status).length > 0 && (
+        <p className="small" style={{ margin: "4px 0 0" }} aria-label="Propozycje według statusu ustalenia">
+          Status ustaleń:{" "}
+          {(Object.entries(sum.by_status) as [FindingStatus, number][]).map(([k, n], i) => (
+            <span key={k}>
+              {i > 0 && " · "}
+              {FINDING_STATUS_LABEL[k]} {n}
+            </span>
+          ))}
+        </p>
+      )}
       {op.status === "failed" && op.error && <p className="error" style={{ margin: "4px 0 0" }}>{op.error}</p>}
       {(op.status === "succeeded" || (op.status === "failed" && tokens > 0)) && (
         <p className="small muted" style={{ margin: "4px 0 0" }}>
@@ -192,6 +244,8 @@ function OperationResult({ op }: { op: AiOperation }) {
           {op.finished_at && ` · ${formatDate(op.finished_at)}`}
         </p>
       )}
+      {sum.evaluation && <EvaluationResult e={sum.evaluation} />}
+      {!!sum.decision_log?.length && <DecisionLog log={sum.decision_log} sourceId={op.source_id} />}
       {!!sum.dropped_items?.length && (
         <details className="small">
           <summary>Odrzucone przez walidację ({sum.dropped_items.length})</summary>
@@ -225,6 +279,95 @@ function OperationResult({ op }: { op: AiOperation }) {
         </details>
       )}
     </div>
+  );
+}
+
+/** Przebieg ustaleń: sprawy w kolejności z rozmowy, z historią zmienianych stanowisk (wcześniejsze są wyszarzone). */
+function DecisionLog({ log, sourceId }: { log: DecisionEntry[]; sourceId: string | null }) {
+  const { workspaceId, projectId } = useParams();
+  const topics: [string, DecisionEntry[]][] = [];
+  for (const e of log) {
+    const found = topics.find(([t]) => t === e.topic);
+    if (found) found[1].push(e);
+    else topics.push([e.topic, [e]]);
+  }
+  const changed = topics.filter(([, es]) => es.length > 1).length;
+  return (
+    <details className="small decision-log">
+      <summary>
+        Przebieg ustaleń ({topics.length} {pluralPl(topics.length, "sprawa", "sprawy", "spraw")}
+        {changed > 0 && `, w ${changed} stanowisko zmieniało się w trakcie`})
+      </summary>
+      <ol aria-label="Przebieg ustaleń">
+        {topics.map(([topic, entries]) => (
+          <li key={topic}>
+            <b>{topic}</b>
+            <ul>
+              {entries.map((e, i) => {
+                const fid = `F-${String(e.seq).padStart(3, "0")}`;
+                return (
+                  <li key={i} className={e.final ? "dl-final" : "dl-earlier"}>
+                    <FindingChip status={e.status} /> {e.statement}
+                    {!e.final && <span className="muted"> (wcześniejsze stanowisko)</span>}
+                    <span className="muted">
+                      {" "}
+                      — {e.start_ms != null && `${formatClock(e.start_ms)} `}
+                      {e.speaker && `${e.speaker}, `}„{e.quote}” ·{" "}
+                      {sourceId && workspaceId && projectId ? (
+                        <Link to={`/w/${workspaceId}/p/${projectId}/zrodla/${sourceId}#${fid}`}>{fid}</Link>
+                      ) : (
+                        fid
+                      )}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+const EVAL_LABEL: Record<string, string> = {
+  trafne_decyzje: "Trafne decyzje",
+  wymyslone_wymagania: "Wymyślone wymagania",
+  zachowane_ograniczenia: "Zachowane ograniczenia",
+  wymagane_elementy: "Wymagane elementy",
+  duplikaty: "Duplikaty zamiast aktualizacji",
+  kryteria_bez_cytatu: "Kryteria bez cytatu",
+  storki_ponad_limit: "Storki ponad limit kryteriów",
+};
+
+/** Ocena wyniku modelu na zestawie testowym — tylko dla transkryptów z zestawu (ten sam skrót treści). */
+function EvaluationResult({ e }: { e: Evaluation }) {
+  const pct = Math.round((e.wynik ?? 0) * 100);
+  return (
+    <details className="small eval-result" open>
+      <summary>
+        <b>
+          Ocena na zestawie testowym: {e.spelnione}/{e.wszystkie} ({pct}%)
+        </b>{" "}
+        <span className="muted">— wynik modelu przed walidacją, porównany z oczekiwaniami z analizy eksperckiej</span>
+      </summary>
+      <div className="eval-metrics">
+        {Object.entries(EVAL_LABEL).map(([k, label]) => (
+          <span key={k} className="chip">
+            {label}: {String(e.miary[k] ?? "—")}
+          </span>
+        ))}
+      </div>
+      {e.niespelnione.length > 0 && (
+        <ul aria-label="Niespełnione oczekiwania">
+          {e.niespelnione.map((n) => (
+            <li key={n.id}>
+              <b>{n.id}</b> {n.opis}
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
   );
 }
 

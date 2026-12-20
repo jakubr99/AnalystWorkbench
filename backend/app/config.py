@@ -77,6 +77,8 @@ class Settings(BaseSettings):
     ai_confirm_above_tokens: int = 20000
     ai_max_output_tokens: int = 16000
     ai_timeout_s: int = 180
+    # Najwięcej kryteriów akceptacji w storce z ekstrakcji — powyżej ostrzeżenie „rozważ podział” (ADR-24).
+    ai_max_story_criteria: int = 7
     # Wątek roboczy wykonujący operacje AI w tle (ADR-20). W testach wyłączony — test woła run_next_operation.
     ai_worker: bool = True
     ai_worker_interval_s: float = 1.0

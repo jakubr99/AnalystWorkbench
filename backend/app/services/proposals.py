@@ -77,10 +77,30 @@ def save_proposals(
             {
                 "title": p.title,
                 "body": p.body,
-                "acceptance_criteria": p.acceptance_criteria,
                 "rationale": p.rationale,
             }
         )
+        if checked.merged is not None:
+            payload["acceptance_criteria"] = masker.unmask(checked.merged)  # aktualizacja: pełna lista po zmianie
+        elif p.kind == "update_artifact":
+            payload["acceptance_criteria"] = []  # kryteria celu bez zmian
+        else:
+            payload["acceptance_criteria"] = masker.unmask([c.text for c in checked.criteria])
+        payload["finding_status"] = p.status
+        payload["criteria_evidence"] = [
+            {"text": masker.unmask(c.text), "seq": c.seq, "quote": masker.unmask(c.quote), "replaces": c.replaces}
+            for c in checked.criteria
+        ]
+        if checked.removed:
+            payload["criteria_removed"] = [
+                {"text": c.text, "seq": c.seq, "quote": masker.unmask(c.quote)} for c in checked.removed
+            ]
+        if checked.criteria_dropped:
+            payload["criteria_dropped"] = masker.unmask(checked.criteria_dropped)
+        if checked.warnings:
+            payload["warnings"] = masker.unmask(checked.warnings)
+        if checked.converted_from:
+            payload["converted_from"] = checked.converted_from
         if p.question is not None:
             payload["question"] = masker.unmask(p.question.model_dump())
         target = ctx.artifacts.get((p.target_key or "").strip()) if p.kind == "update_artifact" else None
@@ -116,6 +136,23 @@ def save_proposals(
         saved.append(proposal)
     session.flush()
     return saved
+
+
+def decision_log_out(session: Session, source: Source, result: ValidationResult, masker: Masker) -> list[dict]:
+    """Przebieg ustaleń do podsumowania operacji: odmaskowany, z mówcą i czasem fragmentu (ADR-24)."""
+    rows = {
+        seq: (speaker, start_ms)
+        for seq, speaker, start_ms in session.execute(
+            select(SourceFragment.seq, SourceFragment.speaker, SourceFragment.start_ms).where(
+                SourceFragment.source_id == source.id
+            )
+        ).all()
+    }
+    out = []
+    for e in result.decision_log:
+        speaker, start_ms = rows.get(e["seq"], (None, None))
+        out.append({**masker.unmask(e), "speaker": speaker, "start_ms": start_ms})
+    return out
 
 
 # ---------------------------------------------------------------- decyzje
@@ -262,7 +299,8 @@ def accept(
         if content.get("body"):
             changes["body"] = text_to_html(content["body"])
         criteria = [c for c in content.get("acceptance_criteria") or [] if str(c).strip()]
-        if criteria:
+        # pusta lista też jest zmianą, gdy rozmowa wprost usunęła kryteria (ADR-24)
+        if criteria or (proposal.payload or {}).get("criteria_removed"):
             changes["attributes"] = {**(cur.attributes or {}), "acceptance_criteria": criteria}
         if step_id and target.type == ArtifactType.story and step_id != target.step_id and edited:
             changes["step_id"] = step_id

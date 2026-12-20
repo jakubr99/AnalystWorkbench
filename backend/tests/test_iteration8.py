@@ -20,7 +20,7 @@ from app.seed.kredyt import seed
 from app.services import ai_operations
 from app.services.masking import Masker, pesel_checksum_ok
 from app.services.parsing import parse
-from app.services.sources import EXAMPLES, EXAMPLES_DIR
+from app.services.sources import EXAMPLES, EXAMPLES_DIR, example_path
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -61,9 +61,11 @@ def extract_example(api, project, process, name):
 
 @pytest.mark.parametrize("name", sorted(EXAMPLES))
 def test_przyklady_dziela_sie_na_fragmenty_z_mowca_i_czasem(name):
-    parsed = parse(name, (EXAMPLES_DIR / name).read_text(encoding="utf-8"))
+    parsed = parse(name, example_path(name).read_text(encoding="utf-8"))
     assert len(parsed.fragments) >= 15
-    assert all(f.speaker and f.start_ms is not None and f.text for f in parsed.fragments)
+    # Transkrypt z Worda (zestaw testowy oceny) ma też metryczkę i notatki — fragmenty bez mówcy i czasu.
+    spoken = [f for f in parsed.fragments if f.start_ms is not None] if name.endswith(".md") else parsed.fragments
+    assert len(spoken) >= 15 and all(f.speaker and f.start_ms is not None and f.text for f in spoken)
     assert [f.seq for f in parsed.fragments] == list(range(1, len(parsed.fragments) + 1))
 
 
@@ -150,14 +152,14 @@ def test_walidacja_odrzuca_zmyslone_cytaty_i_nieznane_kroki():
 def test_skill_i_nagrania_sa_spojne_z_przykladami():
     skill = load_skill("ba-transcript-extract")
     assert len(skill.version) == 12 and "Zasady ekstrakcji" in skill.system_prompt()
-    assert skill.schema["required"] == ["proposals", "not_extracted", "assumptions"]
+    assert skill.schema["required"] == ["decision_log", "proposals", "not_extracted", "assumptions"]
     # Kopia schematu i opisu skilla jest w repozytorium w jednym miejscu (skills/), nagrania wskazują istniejące pliki.
     assert (ROOT / "skills" / "ba-transcript-extract" / "schema.json").is_file()
     for path in (RECORDINGS / "ba-transcript-extract").glob("*.json"):
         data = json.loads(path.read_text(encoding="utf-8"))
         import hashlib
 
-        assert hashlib.sha256((EXAMPLES_DIR / data["source_file"]).read_bytes()).hexdigest() == data["content_sha256"]
+        assert hashlib.sha256(example_path(data["source_file"]).read_bytes()).hexdigest() == data["content_sha256"]
         ExtractionOut.model_validate(data["output"])
 
 
@@ -316,7 +318,7 @@ def test_uprawnienia_zrodel_i_propozycji(owner, project, process, add_member, as
 def test_ekstrakcja_z_nagrania_i_decyzje(demo):
     analyst, project, process, keys = demo
     examples = analyst.get(f"/projects/{project['id']}/sources/examples", 200).json()
-    assert len(examples) == 6 and examples[0]["loaded_source_id"] is None
+    assert len(examples) == 8 and examples[0]["loaded_source_id"] is None
     source, op = extract_example(analyst, project, process, "01-warsztat-produkt-kanal-cyfrowy.vtt")
     assert op["status"] == "succeeded" and op["model"] == "symulacja (nagranie)" and op["cost"] == 0
     assert op["result_summary"]["proposed"] == 8 and op["result_summary"]["dropped"] == 1  # zmyślony cytat N-09
