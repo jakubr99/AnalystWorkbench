@@ -266,4 +266,4 @@ Poprawka do iteracji 8, poza numeracją iteracji (wersja 0.10.1), bez migracji b
 3. Propozycje: chip statusu ustalenia (potwierdzone / propozycja / założenie / otwarte) i „pewność odczytu N%”; aktualizacja storki jako „Zmiany z tej rozmowy” (zmienione, dodane, usuwane z cytatem) i zwinięte „Bez zmian — obecna treść …”; ostrzeżenie przy storce ponad limit kryteriów.
 4. CLI (katalog `backend/`): `uv run python -m app.ai.evaluate WYNIK.json OCZEKIWANE.json --md` — opis w `examples/kredyt-gotowkowy/ocena-ekstrakcji/README.md`.
 
-**Do backlogu:** 77 (progi oceny), 78 (porównanie wielu uruchomień Gemini), 79 (eksport ocen).
+**Do backlogu:** 82 (progi oceny), 83 (porównanie wielu uruchomień Gemini), 84 (eksport ocen).
