@@ -1,6 +1,6 @@
 # Jakość ekstrakcji ze źródeł — pakiet A (plan, bez kodu)
 
-> Status: **zaakceptowany przez Jakuba 2026-12-20** (wybór „pakiet A po iteracji 12”), **zrealizowany** w tym samym PR co plan (po scaleniu iteracji 12), bez migracji i bez dodatkowych wywołań modelu. Odstępstwo od planu: A9 zrealizowano jako pole `existing_hint` (zob. niżej), a nie `backlog_action`. Pakiety B i C są w backlogu (uwagi 126–127 w `docs/iteracje.md`).
+> Status: **zaakceptowany przez Jakuba 2026-12-20** (wybór „pakiet A po iteracji 12”), **zrealizowany** w PR 49 (po scaleniu iteracji 12; plan scalony wcześniej w PR 47), bez migracji i bez dodatkowych wywołań modelu. Odstępstwo od planu: A9 zrealizowano jako pole `existing_hint` (zob. niżej), a nie `backlog_action`. Pakiety B i C są w backlogu (uwagi 126–127 w `docs/iteracje.md`).
 
 ## 1. Skąd ten plan
 
