@@ -2,6 +2,17 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.14.0 — iteracja 13: dopracowanie (2026-12-20, ADR-29)
+
+Bez nowych funkcji, bez migracji bazy i zmian API (decyzja Jakuba: dopracować to, co już jest; zaplanowany rozwój zostaje).
+
+- **Dane przykładowe (PR 51):** dwa transkrypty przetworzone z nagrań symulacji (bez zapytań do modelu), propozycje do decyzji (dwie przyjęte, z pochodzeniem w storce), operacje w „Zużyciu AI”; Sprinty 4–5 zamknięte z historią przeniesień, trwa Sprint 6 (B-01 i A-04 po terminie), praca w analizie w Sprincie 7; pytania mają realny wiek. Zmienna `AWB_SEED_AI_DEMO` (domyślnie `true`).
+- **Stan modułów (PR 51):** tabela „moduł M0–M10 → stan w aplikacji” (działa / przykład skilla / poza zakresem) w dokumencie głównym i w Przewodniku.
+- **Nawigacja (PR 52):** pasek w trzech grupach — Praca (Proces, Pytania, Do aktualizacji, Integracje), AI (Źródła i propozycje, Zużycie AI), Projekt (Biblioteka, Pulpit, Zespół, Historia); 10 pozycji u lidera zamiast 12. „Źródła i propozycje” to jedna zakładka z przełącznikiem; mapa powiązań to widok Biblioteki; szablony storek to zakładka w Zespole (dawne adresy `/szablony` i `/przeglad` przekierowują); transkrypty tylko przez Źródła → „Z Teams (symulacja)”, w Integracjach → Teams jest odnośnik.
+- **Panel storki (PR 52):** cztery zakładki (Powiązania z przełącznikiem Lista | Mapa, Pytania do biznesu, Historia zmian z przełącznikiem Zmiany | Wersje | Notatki, Wpływ zmiany); „Wstrzymaj” i „Anuluj storkę” w menu „Więcej”; nagłówek kreatora storki w siatce 3×2.
+- **Przewodnik:** skrócone opisy modułów z rozwinięciem „Więcej”, ADR-29, iteracja 13.
+- Celowo bez zmian: kafle statystyk na tablicy (uwaga 102 z przeglądu 0.11.0).
+
 ## 0.13.0 — iteracja 12: sprinty, terminy gotowości i pulpit lidera (2026-12-20, ADR-27)
 
 - **Sprinty z datami (PR 1):** sprint to byt projektu z numerem, nazwą, datami i celem (API: `/projects/{id}/sprints`, kolejne sprinty bez przerw, kontrola nakładania się dat). Po dacie końca sprint jest „do zamknięcia” albo „przeterminowany”, a zamknięcie zatwierdza lider zespołu z decyzją o niegotowych storkach.
