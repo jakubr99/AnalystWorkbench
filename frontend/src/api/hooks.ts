@@ -442,7 +442,7 @@ export function useAdminUpdateWorkspace() {
   });
 }
 
-/** Lider procesu (ADR-17/18): administrator lub lider zespołu wybiera go spośród zespołu projektu. */
+/** Lider procesu (ADR-17/18/28): administrator lub lider zespołu wybiera go spośród zespołu projektu. */
 export function useSetProcessLead() {
   const refresh = useRefreshStructure();
   return useMutation({

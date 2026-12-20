@@ -162,7 +162,7 @@ Klucze i liczby zostaną dopasowane do `seed/kredyt.py` przy kodzie (sekcja „S
 - `GET/POST /projects/{id}/sprints`, `PATCH/DELETE /sprints/{id}`, `POST /projects/{id}/sprints/generate` (kolejne N sprintów), `PATCH /projects/{id}/planning-settings`.
 - `PATCH /artifacts/{id}` przyjmuje `sprint_id` i `due_date` (bez nowej wersji); `ArtifactOut` zwraca `sprint`, `due`, `due_source`, `due_state`. Filtr listy: `sprint_id`, `due_state`.
 - `GET /projects/{id}/dashboard?process_id=&owner_id=&sprint_id=` — wszystkie KPI jednym zapytaniem, każdy z listą identyfikatorów storek do rozwinięcia.
-- Uprawnienia: sprinty i ustawienia — `require_project_team_lead` (lider zespołu projektu, administrator). Pulpit pełny — lider zespołu projektu i liderzy procesów (dla liderów procesów domyślny filtr = ich proces); „Moje terminy” — od analityka; administrator bez dostępu do treści (ADR-16) nie widzi pulpitu.
+- Uprawnienia: sprinty i ustawienia — `require_project_team_lead` (lider zespołu projektu, administrator). Pulpit pełny — lider zespołu projektu; lider procesu widzi pulpit **tylko dla storek swojego procesu** (zgodnie z ADR-28: uprawnienia lidera procesu tylko w jego procesie, filtr procesu zablokowany); „Moje terminy” — od analityka; administrator bez dostępu do treści (ADR-16) nie widzi pulpitu.
 - `POST /sprints/{id}/close` (z decyzją dla niegotowych storek) i `POST /sprints/{id}/reopen`.
 - Audyt: `sprint.created/updated/deleted/closed/reopened`, `project.planning_settings_changed`, `artifact.planning_changed`.
 - Testy backendu: nakładanie sprintów, wyliczanie terminu (bufor w dniach roboczych, weekend), stany terminu, brak nowej wersji przy zmianie sprintu, migracja w górę i w dół z istniejącymi liczbami, każdy KPI na małym zbiorze z kontrolowanymi datami audytu, uprawnienia (404/403).
@@ -181,7 +181,7 @@ Jakub przyjął wszystkie założenia według rekomendacji, z wyjątkiem Z12-2, 
 | Z12-2 | **Rozstrzygnięte przez Jakuba 2026-12-20:** zamknięcie sprintu zatwierdza lider; po dacie końca sprint z niegotowymi storkami ma stan „przeterminowany” (sekcja 4.1) | — | (pierwotna rekomendacja: stan wyłącznie z dat, bez zamykania — odrzucona) |
 | Z12-3 | Migracja zamienia dzisiejsze liczby na sprinty **bez dat**; lider uzupełnia daty (pulpit pokazuje „sprinty bez dat”) | Tak: nie zgadujemy dat | Migracja zgaduje daty (np. 14 dni wstecz od dziś) — ryzyko fałszywych terminów |
 | Z12-4 | Dni robocze = pon–pt, bez kalendarza świąt | Tak w tej iteracji | Kalendarz świąt polskich w konfiguracji — później |
-| Z12-5 | Pulpit pełny widzi lider zespołu i liderzy procesów; analityk tylko „Moje terminy” | Tak: obłożenie osób to informacja dla lidera | Cały zespół widzi wszystko (pełna przejrzystość jak tablica Scrum) |
+| Z12-5 | Pulpit pełny widzi lider zespołu, lider procesu — tylko dla swojego procesu (doprecyzowane po ADR-28); analityk tylko „Moje terminy” | Tak: obłożenie osób to informacja dla lidera | Cały zespół widzi wszystko (pełna przejrzystość jak tablica Scrum) |
 | Z12-6 | Obłożenie liczymy w **liczbie storek** z limitem `wip_limit`, bez wyceny pracochłonności | Tak w tej iteracji | Pole „rozmiar analizy” S/M/L (wagi 1/2/3) jako pole planowania — dokładniejsze, ale kolejna rzecz do wypełniania; propozycja do backlogu |
 | Z12-7 | Miary per analityk (KPI 11) pokazujemy bez rankingu i sortowania „najgorszy pierwszy” | Tak | Ranking — odradzam |
 | Z12-8 | Termin ręczny ma pierwszeństwo przed wyliczonym ze sprintu | Tak | Tylko termin ze sprintu — prościej, ale bez wyjątków (np. storka potrzebna wcześniej do wyceny) |

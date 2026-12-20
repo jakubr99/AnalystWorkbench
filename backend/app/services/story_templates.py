@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.models import StoryTemplate, User
 from app.services import audit
 from app.services.content import sanitize_html
+from app.services.story_assist import sections, to_text
 
 FIELDS = (
     "name",
@@ -51,9 +52,25 @@ def _check_name(session: Session, workspace_id: uuid.UUID, name: str, exclude: u
         raise HTTPException(status.HTTP_409_CONFLICT, f"Szablon „{name}” już istnieje w tej przestrzeni.")
 
 
+def _check_sections(body: str | None, required: list[str]) -> None:
+    """Wymagana sekcja musi być nagłówkiem w szkielecie treści (przegląd 0.12.0, uwaga 1) — inaczej szablon wymagałby
+    czegoś, czego analityk po wstawieniu szkieletu nie widzi. Szablon bez szkieletu może wymagać dowolnych sekcji."""
+    if not body or not required:
+        return
+    missing = [name for name, content in sections(to_text(body), required).items() if content is None]
+    if missing:
+        listed = ", ".join(f"„{n}”" for n in missing)
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Wymagana sekcja {listed} nie występuje w szkielecie treści. Dodaj ją do szkieletu jako nagłówek "
+            "albo usuń z wymaganych sekcji.",
+        )
+
+
 def create_template(session: Session, *, workspace_id: uuid.UUID, actor: User | None, **data: Any) -> StoryTemplate:
     name = data["name"].strip()
     _check_name(session, workspace_id, name)
+    _check_sections(sanitize_html(data.get("body")), _clean_list(data.get("required_sections")))
     template = StoryTemplate(
         workspace_id=workspace_id,
         name=name,
@@ -106,6 +123,8 @@ def update_template(
         diff.append({"field": field, "label": LABELS[field], "before": before, "after": value})
     if not diff:
         return template
+    if {"body", "required_sections"} & {d["field"] for d in diff}:
+        _check_sections(template.body, template.required_sections)
     session.flush()
     archived = next((d for d in diff if d["field"] == "archived"), None)
     if archived and len(diff) == 1:

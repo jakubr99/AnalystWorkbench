@@ -8330,13 +8330,13 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 365,
-              "minimum": 1,
-              "description": "Okres w dniach",
+              "maximum": 3650,
+              "minimum": 0,
+              "description": "Okres w dniach; 0 — od początku projektu",
               "default": 30,
               "title": "Days"
             },
-            "description": "Okres w dniach"
+            "description": "Okres w dniach; 0 — od początku projektu"
           },
           {
             "name": "x-user-email",
@@ -11561,6 +11561,14 @@
             "type": "string",
             "format": "date-time",
             "title": "Last Synced At"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/SyncEventOut"
+            },
+            "type": "array",
+            "title": "History",
+            "default": []
           }
         },
         "type": "object",
@@ -15824,6 +15832,56 @@
           "remote"
         ],
         "title": "SyncDiffOut"
+      },
+      "SyncEventOut": {
+        "properties": {
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Occurred At"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "diff": {
+            "items": {
+              "$ref": "#/components/schemas/SyncDiffOut"
+            },
+            "type": "array",
+            "title": "Diff",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "occurred_at",
+          "action",
+          "label",
+          "actor",
+          "summary"
+        ],
+        "title": "SyncEventOut",
+        "description": "Synchronizacja z historii powiązania: kiedy, kto, w którą stronę i jaki zakres różnic przeniesiono."
       },
       "SyncStatus": {
         "type": "string",

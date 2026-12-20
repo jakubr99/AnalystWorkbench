@@ -129,16 +129,29 @@ function FileForm({ projectId }: { projectId: string }) {
         — w kolejnych wersjach.
       </p>
       <div className="row">
-        <label style={{ flex: 1 }}>
-          Plik
-          <input ref={input} type="file" accept=".vtt,.srt,.txt,.md" onChange={(e) => {
-              const f = e.target.files?.[0] ?? null;
-              setFile(f);
-              if (f) analyze.mutate({ file: f });
-              else analyze.reset();
-            }}
-          />
-        </label>
+        {/* Własny przycisk zamiast systemowego „Wybierz plik / Nie wybrano pliku” (przegląd 0.12.0, uwaga 5). */}
+        <div className="file-pick" style={{ flex: 1 }}>
+          <span className="file-pick-label">Plik</span>
+          <div className="file-pick-box">
+            <button type="button" className="btn sm" onClick={() => input.current?.click()}>
+              {file ? "Zmień plik…" : "Wybierz plik…"}
+            </button>
+            <span className={file ? "" : "muted"}>{file ? `${file.name} · ${Math.max(1, Math.round(file.size / 1024))} KB` : "nie wybrano pliku"}</span>
+            <input
+              ref={input}
+              type="file"
+              className="sr-only"
+              aria-label="Plik"
+              accept=".vtt,.srt,.txt,.md"
+              onChange={(e) => {
+                const f = e.target.files?.[0] ?? null;
+                setFile(f);
+                if (f) analyze.mutate({ file: f });
+                else analyze.reset();
+              }}
+            />
+          </div>
+        </div>
         <label style={{ flex: 1 }}>
           Tytuł (opcjonalnie)
           <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="domyślnie z nazwy pliku" />

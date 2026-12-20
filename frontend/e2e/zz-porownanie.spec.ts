@@ -20,7 +20,7 @@ test("porównanie strony z Confluence zachowuje tabelę i koloruje różnice", a
   await expect(page.getByRole("status")).toContainText("Zaimportowano stronę");
   await preview.getByRole("button", { name: "Symuluj zmianę w Confluence" }).click();
   const row = page.getByRole("region", { name: "Powiązania i synchronizacja" }).locator(".ext-link").filter({ hasText: "Słownik pojęć" });
-  const diff = row.locator(".sync-diff");
+  const diff = row.locator('[aria-label="Różnice między AWB a systemem"]');
   await diff.locator("> summary").click(); // różnice są domyślnie zwinięte
   await expect(diff.locator("table").first()).toBeVisible(); // tabela jest tabelą, nie tekstem
   await expect(diff.locator("table")).toHaveCount(2);

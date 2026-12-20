@@ -2442,6 +2442,11 @@ export interface components {
              * Format: date-time
              */
             last_synced_at: string;
+            /**
+             * History
+             * @default []
+             */
+            history: components["schemas"]["SyncEventOut"][];
         };
         /**
          * ExternalLinkRef
@@ -3965,6 +3970,30 @@ export interface components {
             awb_html?: string | null;
             /** Remote Html */
             remote_html?: string | null;
+        };
+        /**
+         * SyncEventOut
+         * @description Synchronizacja z historii powiązania: kiedy, kto, w którą stronę i jaki zakres różnic przeniesiono.
+         */
+        SyncEventOut: {
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Action */
+            action: string;
+            /** Label */
+            label: string;
+            /** Actor */
+            actor: string | null;
+            /** Summary */
+            summary: string;
+            /**
+             * Diff
+             * @default []
+             */
+            diff: components["schemas"]["SyncDiffOut"][];
         };
         /**
          * SyncStatus
@@ -7704,7 +7733,7 @@ export interface operations {
     project_ai_usage_api_v1_projects__project_id__ai_usage_get: {
         parameters: {
             query?: {
-                /** @description Okres w dniach */
+                /** @description Okres w dniach; 0 — od początku projektu */
                 days?: number;
             };
             header?: {

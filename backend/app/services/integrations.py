@@ -27,6 +27,7 @@ from app.models import (
     Artifact,
     ArtifactStatus,
     ArtifactType,
+    AuditEvent,
     ExternalLink,
     IntegrationSystem,
     LinkDirection,
@@ -686,6 +687,67 @@ def publish_page(
         replaced_external_id=replaced,
     )  # fmt: skip
     return link
+
+
+SYNC_ACTIONS = {
+    "integration.pushed": "przekazano z AWB",
+    "integration.published": "opublikowano z AWB",
+    "integration.updated": "wysłano zmiany z AWB",
+    "integration.pulled": "przyjęto zmiany do AWB",
+    "integration.imported": "zaimportowano do AWB",
+    "integration.linked": "powiązano",
+}
+HISTORY_LIMIT = 10
+
+
+@dataclass
+class SyncEvent:
+    occurred_at: Any
+    action: str
+    label: str
+    actor: str | None
+    summary: str
+    diff: list[dict[str, Any]]
+
+
+def sync_history(session: Session, links: list[ExternalLink]) -> dict[uuid.UUID, list[SyncEvent]]:
+    """Historia synchronizacji powiązań z dziennika audytu (uwaga 7 z przeglądu 0.12.0): kiedy, kto i jaki zakres
+    różnic przeniesiono. Zakres różnic zapisujemy w dzienniku przy wysyłce i przyjęciu zmian, więc nie znika po
+    synchronizacji. Najnowsze najpierw, najwyżej `HISTORY_LIMIT` na powiązanie."""
+    if not links:
+        return {}
+    session.flush()  # wpis z tego samego żądania (np. właśnie przyjęte zmiany) też ma trafić do historii
+    by_key = {(link.workspace_id, link.system.value, link.external_id): link for link in links}
+    events = session.scalars(
+        select(AuditEvent)
+        .where(
+            AuditEvent.workspace_id.in_({link.workspace_id for link in links}),
+            AuditEvent.action.in_(SYNC_ACTIONS),
+            AuditEvent.data["external_id"].astext.in_({link.external_id for link in links}),
+        )
+        .order_by(AuditEvent.occurred_at.desc(), AuditEvent.id.desc())
+    )
+    names = {}
+    result: dict[uuid.UUID, list[SyncEvent]] = {link.id: [] for link in links}
+    for ev in events:
+        link = by_key.get((ev.workspace_id, ev.data.get("system"), ev.data.get("external_id")))
+        # Ten sam identyfikator mógł być wcześniej powiązany z czymś innym — liczymy tylko od powstania powiązania.
+        if link is None or ev.occurred_at < link.created_at or len(result[link.id]) >= HISTORY_LIMIT:
+            continue
+        if ev.actor_id and ev.actor_id not in names:
+            user = session.get(User, ev.actor_id)
+            names[ev.actor_id] = user.display_name if user else None
+        result[link.id].append(
+            SyncEvent(
+                occurred_at=ev.occurred_at,
+                action=ev.action,
+                label=SYNC_ACTIONS[ev.action],
+                actor=names.get(ev.actor_id),
+                summary=ev.summary,
+                diff=list(ev.data.get("diff") or []),
+            )
+        )
+    return result
 
 
 def unlink(session: Session, link: ExternalLink, *, actor: User) -> None:

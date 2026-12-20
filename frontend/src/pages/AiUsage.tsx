@@ -6,7 +6,8 @@ import { AI_OPERATION_STATUS_LABEL, AI_PROVIDER_SLOT_LABEL, AI_TIER_LABEL, forma
 
 type Acceptance = Schemas["AiAcceptanceOut"];
 
-const PERIODS = [7, 30, 90];
+/** Okresy panelu; 0 — od początku projektu (uwaga 9 z przeglądu 0.12.0). */
+const PERIODS = [7, 30, 90, 0];
 const pct = (v?: number | null) => (v == null ? "—" : `${Math.round(v * 100)}%`);
 const usd = (v?: number | null) => (v == null ? "—" : v === 0 ? "0 USD" : `${v < 0.01 ? v.toFixed(4) : v.toFixed(2)} USD`);
 
@@ -97,10 +98,11 @@ export function AiUsage() {
             <div className="segmented" role="group" aria-label="Okres">
               {PERIODS.map((p) => (
                 <button key={p} type="button" aria-pressed={p === days} onClick={() => setDays(p)}>
-                  {p} dni
+                  {p === 0 ? "od początku" : `${p} dni`}
                 </button>
               ))}
             </div>
+            <span className="small muted">od {formatDate(d.since)}</span>
           </div>
 
           <div className="kpis">

@@ -141,8 +141,9 @@ def upsert_member(team_id: uuid.UUID, body: MemberAdd, session: SessionDep, user
         m = TeamMember(user_id=member.id, role=body.role)
         team.members.append(m)
     else:
-        if m.role == Role.owner and body.role != Role.owner:
+        if body.role.level < svc.PROCESS_LEAD_MIN_ROLE.level:
             svc.keep_process_leads(session, team.id, member.id)
+        if m.role == Role.owner and body.role != Role.owner:
             svc.keep_an_owner(session, team.id)
         m.role = body.role
     svc.sync_team_access(session, team.id)

@@ -29,6 +29,10 @@ async function kred(page: Page) {
 }
 
 const links = (page: Page) => page.getByRole("region", { name: "Powiązania i synchronizacja" });
+/** Filtr listy powiązań (0.12.1): domyślnie „Do podjęcia”, zsynchronizowane osobno jako historia. */
+const showSynced = (page: Page) => links(page).getByRole("button", { name: /^Zsynchronizowane \(historia\)/ }).click();
+const showPending = (page: Page) => links(page).getByRole("button", { name: /^Do podjęcia/ }).click();
+const DIFF = '[aria-label="Różnice między AWB a systemem"]';
 
 test("storka zatwierdzona → Jira, zmiana w Jirze → przyjęcie do AWB", async ({ page }) => {
   await loginAs(page, ANALYST);
@@ -64,6 +68,9 @@ test("storka zatwierdzona → Jira, zmiana w Jirze → przyjęcie do AWB", async
 
   await expect(page.getByRole("note")).toContainText("Nic nie trafia do prawdziwych systemów.");
   const row = links(page).locator("[data-link='KRED-150']");
+  await expect(links(page).getByRole("button", { name: /^Do podjęcia/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(row).toHaveCount(0); // zsynchronizowane nie zaśmiecają listy „Do podjęcia”
+  await showSynced(page);
   await expect(row.locator("[data-sync]")).toHaveText("zsynchronizowane");
   await expect(row).toContainText("status: Do zrobienia");
 
@@ -72,16 +79,27 @@ test("storka zatwierdzona → Jira, zmiana w Jirze → przyjęcie do AWB", async
   const preview = page.getByRole("article", { name: "Podgląd w Jirze" });
   await expect(preview).toContainText("Powiadomienie o decyzji kredytowej");
   await preview.getByRole("button", { name: "Symuluj zmianę w Jirze" }).click();
+  await showPending(page);
   await expect(row.locator("[data-sync]")).toHaveText("zmiany w Jirze");
   await expect(row).toContainText("status: W toku · Sprint 8");
-  await row.locator(".sync-diff > summary").click(); // różnice są domyślnie zwinięte (0.11.1)
-  await expect(row.locator(".sync-diff")).toContainText("Dokument tożsamości klienta musi być ważny.");
-  await expect(row.locator(".sync-diff mark.diff-add").first()).toBeVisible(); // różnice podświetlone kolorem (0.8.3)
+  await row.locator(`${DIFF} > summary`).click(); // różnice są domyślnie zwinięte (0.11.1)
+  await expect(row.locator(DIFF)).toContainText("Dokument tożsamości klienta musi być ważny.");
+  await expect(row.locator(`${DIFF} mark.diff-add`).first()).toBeVisible(); // różnice podświetlone kolorem (0.8.3)
   await shot(page, "02-zmiany-w-jirze");
 
   await row.getByRole("button", { name: "Przyjmij zmiany z Jiry" }).click();
   await expect(page.getByRole("status")).toContainText("Przyjęto zmiany z Jiry (KRED-150).");
+  await showSynced(page);
   await expect(row.locator("[data-sync]")).toHaveText("zsynchronizowane");
+  // Zakres różnic zostaje w historii synchronizacji także po przyjęciu zmian (uwaga 7 z przeglądu 0.12.0).
+  await expect(row.locator(DIFF)).toHaveCount(0);
+  const history = row.getByRole("group", { name: "Historia synchronizacji" });
+  await history.locator("> summary").click();
+  await expect(history.locator(".sync-events > li")).toHaveCount(2);
+  await expect(history.locator(".sync-events > li").first()).toContainText("przyjęto zmiany do AWB");
+  await history.locator(".sync-events > li").first().locator("details > summary").click();
+  await expect(history.locator(".sync-events > li").first()).toContainText("Dokument tożsamości klienta musi być ważny.");
+  await shot(page, "07-historia-synchronizacji");
   await row.getByRole("button", { name: /INT-01/ }).click();
   await expect(drawer.getByText("Dokument tożsamości klienta musi być ważny.")).toBeVisible();
   await expect(drawer.locator(".meta-row")).toContainText("wersja 2");
@@ -102,6 +120,7 @@ test("import z Jiry, publikacja w Confluence, transkrypt z Teams, awaria systemu
   await jira.getByRole("button", { name: "Importuj do AWB jako storkę" }).click();
   await expect(page.getByRole("status")).toContainText("Zaimportowano KRED-147 jako storkę KRED-147.");
   await expect(page.getByRole("listitem").filter({ hasText: "KRED-147" })).toContainText("AWB: KRED-147");
+  await showSynced(page);
   await expect(links(page).locator("[data-link='KRED-147']")).toContainText("pobrane do AWB");
 
   // AWB → Confluence: rejestr pytań do biznesu jako strona.
@@ -126,8 +145,10 @@ test("import z Jiry, publikacja w Confluence, transkrypt z Teams, awaria systemu
   await page.getByRole("button", { name: "Symuluj awarię" }).click();
   await expect(page.locator(".sim-toolbar")).toContainText("niedostępny (symulowana awaria)");
   await expect(page.getByText(/Jira nie odpowiada/).first()).toBeVisible();
+  await showPending(page);
   await expect(links(page).locator("[data-link='KRED-147'] [data-sync]")).toHaveText("system niedostępny");
   await shot(page, "06-awaria-jiry");
   await page.getByRole("button", { name: "Zakończ awarię" }).click();
+  await showSynced(page);
   await expect(links(page).locator("[data-link='KRED-147'] [data-sync]")).toHaveText("zsynchronizowane");
 });

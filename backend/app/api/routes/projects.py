@@ -119,13 +119,13 @@ def update_project(project_id: uuid.UUID, body: ProjectUpdate, session: SessionD
                 )
             old = project.team.name if project.team else "bez zespołu"
             parts.append(f"zespół „{old}” → „{new_team.name}”" if new_team else f"zespół „{old}” → bez zespołu")
-            # Lider procesu ma w zespole projektu rolę lidera (ADR-17/18) — podnosimy ją w nowym zespole.
+            # Lider procesu ma w zespole projektu co najmniej rolę analityka (ADR-28) — podnosimy ją w nowym zespole.
             for proc in session.scalars(
                 select(Process).where(Process.project_id == project.id, Process.lead_id.is_not(None))
             ):
                 previous = team.ensure_leader(session, new_team, proc.lead)
                 if previous:
-                    parts.append(f"{proc.lead.display_name}: {ROLE_LABEL_PL[previous.value]} → lider zespołu")
+                    parts.append(f"{proc.lead.display_name}: {ROLE_LABEL_PL[previous.value]} → analityk")
         else:
             changes.pop("team_id")
     if changes.get("archived") and not project.archived:
@@ -251,7 +251,7 @@ def set_process_lead(process_id: uuid.UUID, body: ProcessLeadSet, session: Sessi
     else:
         summary = f"Proces „{process.name}”: lider — {lead.display_name}"
         if change:
-            summary += f" (rola w zespole: {ROLE_LABEL_PL[change.value]} → lider zespołu)"
+            summary += f" (rola w zespole: {ROLE_LABEL_PL[change.value]} → analityk)"
     audit.record(
         session,
         workspace_id=project.workspace_id,

@@ -22,6 +22,7 @@ from app.schemas import (
     IntegrationSystemOut,
     SimulationOutage,
     SimulationRemoteChange,
+    SyncEventOut,
 )
 from app.services import audit
 from app.services import integrations as svc
@@ -39,8 +40,10 @@ def _subject_label(session, link: ExternalLink) -> str:
     return f"Specyfikacja procesu „{session.get(Process, link.process_id).name}”"
 
 
-def _link_out(session, st: svc.LinkState) -> ExternalLinkOut:
+def _link_out(session, st: svc.LinkState, history: list[svc.SyncEvent] | None = None) -> ExternalLinkOut:
     link, item = st.link, st.item
+    if history is None:
+        history = svc.sync_history(session, [link])[link.id]
     artifact = session.get(Artifact, link.artifact_id) if link.artifact_id else None
     return ExternalLinkOut(
         id=link.id,
@@ -62,6 +65,7 @@ def _link_out(session, st: svc.LinkState) -> ExternalLinkOut:
         remote_fields=item.fields if item else {},
         diff=st.diff,
         last_synced_at=link.last_synced_at,
+        history=[SyncEventOut(**vars(e)) for e in history],
     )
 
 
@@ -165,7 +169,8 @@ def list_links(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     )
     if mode() == "off":
         return []
-    return [_link_out(session, st) for st in svc.states(session, links)]
+    history = svc.sync_history(session, links)
+    return [_link_out(session, st, history[st.link.id]) for st in svc.states(session, links)]
 
 
 @router.get(
@@ -178,7 +183,8 @@ def artifact_links(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
     links = list(session.scalars(select(ExternalLink).where(ExternalLink.artifact_id == artifact.id)))
     if mode() == "off":
         return []
-    return [_link_out(session, st) for st in svc.states(session, links)]
+    history = svc.sync_history(session, links)
+    return [_link_out(session, st, history[st.link.id]) for st in svc.states(session, links)]
 
 
 # ---------------------------------------------------------------- zapis: AWB → system
