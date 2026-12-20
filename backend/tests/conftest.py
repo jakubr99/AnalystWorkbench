@@ -120,6 +120,10 @@ def process(owner, project):
 def make_artifact(owner, project):
     def make(key, type="story", title=None, **extra):
         body = {"type": type, "key": key, "title": title or f"Artefakt {key}", **extra}
+        if type == "story" and "body" not in extra and "attributes" not in extra:
+            # minimum storki bez szablonu (iteracja 9) — inaczej nie da się jej przekazać do weryfikacji
+            body["body"] = f"Jako analityk chcę sprawdzić {key}, aby test przeszedł."
+            body["attributes"] = {"acceptance_criteria": ["Przykładowe kryterium."]}
         return owner.post(f"/projects/{project['id']}/artifacts", 201, json=body).json()
 
     return make

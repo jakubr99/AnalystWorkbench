@@ -41,9 +41,9 @@ test("B1: storka bez kroku jest widoczna w sekcji „Bez kroku” i w KPI", asyn
   await page.goto("/");
   await settle(page);
   await page.getByRole("button", { name: "+ Dodaj user story" }).click();
-  const dialog = page.getByRole("dialog", { name: "Nowy artefakt" });
+  const dialog = page.locator(".story-editor"); // kreator storki (iteracja 9)
   await dialog.getByLabel("Tytuł").fill("Storka bez kroku z testu");
-  await dialog.getByRole("button", { name: "Utwórz" }).click();
+  await dialog.getByRole("button", { name: "Zapisz" }).click();
   await drawerOf(page).getByRole("button", { name: "Zamknij" }).click();
   const section = page.locator("[data-step='bez-kroku']");
   await expect(section).toContainText("Storka bez kroku z testu");
@@ -56,11 +56,11 @@ test("B2, QoL 8: klucz z niedozwolonymi znakami jest odrzucony w formularzu i w 
   await page.goto("/");
   await settle(page);
   await page.getByRole("button", { name: "+ Dodaj user story" }).click();
-  const dialog = page.getByRole("dialog", { name: "Nowy artefakt" });
+  const dialog = page.locator(".story-editor"); // kreator storki (iteracja 9)
   await dialog.getByLabel("Klucz").fill("r 99 / ?");
   await dialog.getByLabel("Tytuł").fill("x");
   await expect(dialog.getByText(/Klucz może zawierać tylko litery/)).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Utwórz" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Zapisz", exact: true })).toBeDisabled();
   await expect(dialog.getByText(/inicjał właściciela/)).toBeVisible();
   await shot(page, "03-klucz-walidacja");
   const res = await page.request.post(`/api/v1/projects/${(await api(page, ANALYST, "get", `/workspaces/${(await api(page, ANALYST, "get", "/me")).workspaces[0].id}/projects`))[0].id}/artifacts`, {

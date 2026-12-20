@@ -870,5 +870,118 @@ class AiStatusOut(BaseModel):
     demo_materials: bool
 
 
+# ---------------------------------------------------------------- szablony storek i asystent (iteracja 9)
+
+SectionName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
+
+
+class StoryTemplateCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    description: str | None = Field(default=None, max_length=2000)
+    body: str | None = Field(default=None, max_length=50000)
+    required_sections: list[SectionName] = Field(default=[], max_length=20)
+    criteria: list[Annotated[str, StringConstraints(max_length=1000)]] = Field(default=[], max_length=30)
+    min_criteria: int = Field(default=1, ge=1, le=30)
+    require_negative: bool = True
+    require_story_form: bool = True
+    min_body_words: int = Field(default=0, ge=0, le=2000)
+    suggested_links: list[Annotated[str, StringConstraints(max_length=40)]] = Field(default=[], max_length=20)
+
+
+class StoryTemplateUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+    description: str | None = Field(default=None, max_length=2000)
+    body: str | None = Field(default=None, max_length=50000)
+    required_sections: list[SectionName] | None = Field(default=None, max_length=20)
+    criteria: list[Annotated[str, StringConstraints(max_length=1000)]] | None = Field(default=None, max_length=30)
+    min_criteria: int | None = Field(default=None, ge=1, le=30)
+    require_negative: bool | None = None
+    require_story_form: bool | None = None
+    min_body_words: int | None = Field(default=None, ge=0, le=2000)
+    suggested_links: list[Annotated[str, StringConstraints(max_length=40)]] | None = Field(default=None, max_length=20)
+    archived: bool | None = None
+
+
+class StoryTemplateOut(ORM):
+    id: uuid.UUID
+    workspace_id: uuid.UUID
+    name: str
+    description: str | None
+    body: str | None
+    required_sections: list[str]
+    criteria: list[str]
+    min_criteria: int
+    require_negative: bool
+    require_story_form: bool
+    min_body_words: int
+    suggested_links: list[str]
+    archived: bool
+    created_at: datetime
+    updated_at: datetime
+    # Ile storek (bieżące wersje) korzysta z szablonu.
+    used_by: int = 0
+
+
+class StoryCheckIn(BaseModel):
+    """Szkic storki do sprawdzenia na żywo — nic nie jest zapisywane."""
+
+    artifact_id: uuid.UUID | None = None
+    template_id: uuid.UUID | None = None
+    step_id: uuid.UUID | None = None
+    title: str = Field(default="", max_length=500)
+    body: str | None = Field(default=None, max_length=200000)
+    acceptance_criteria: list[Annotated[str, StringConstraints(max_length=2000)]] = Field(default=[], max_length=100)
+
+
+class CheckItemOut(BaseModel):
+    code: str
+    label: str
+    ok: bool
+    problem: str
+    gate: Literal["review", "approval"]
+
+
+class HintOut(BaseModel):
+    code: str
+    severity: str
+    message: str
+    quote: str | None = None
+
+
+class LinkSuggestionOut(BaseModel):
+    artifact: ArtifactSummary
+    relation_type: RelationType | None
+    kind: Literal["library_match", "mention", "reference", "template"]
+    reason: str
+    quote: str | None = None
+    value_conflict: list[str] = []
+
+
+class SimilarStoryOut(BaseModel):
+    artifact: ArtifactSummary
+    score: float
+
+
+class StepQuestionOut(BaseModel):
+    id: uuid.UUID
+    number: int
+    text: str
+    status: QuestionStatus
+    story: ArtifactSummary
+
+
+class StoryCheckOut(BaseModel):
+    template_id: uuid.UUID | None
+    template_name: str | None
+    ready_for_review: bool
+    checklist: list[CheckItemOut]
+    hints: list[HintOut]
+    links: list[LinkSuggestionOut]
+    similar: list[SimilarStoryOut]
+    questions: list[StepQuestionOut]
+
+
 SourceOut.model_rebuild()
 SourceDetailOut.model_rebuild()

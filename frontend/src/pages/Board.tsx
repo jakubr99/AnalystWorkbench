@@ -1,10 +1,8 @@
 import { useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { Artifact, Member, Process } from "../api/client";
 import { useArtifacts, useMe, useMembers, useProcesses } from "../api/hooks";
-import { CreateArtifactDialog } from "../components/CreateArtifactDialog";
 import { ArtifactCard, ItemRow } from "../components/ItemRow";
-import { useOpenArtifact } from "../lib/navigation";
 import { useMyRole } from "../lib/context";
 import type { Schemas } from "../api/client";
 import { canEdit, LIBRARY_TYPES, pluralPl, STATUS_LABEL, STORY_STATUSES } from "../lib/labels";
@@ -25,8 +23,13 @@ export function Board() {
   const members = useMembers(workspaceId);
   const role = useMyRole(workspaceId);
   const me = useMe();
-  const open = useOpenArtifact();
-  const [creating, setCreating] = useState<{ stepId?: string } | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+  // „Dodaj user story” otwiera pełnoekranowy kreator (iteracja 9) — osobną stronę z powrotem na tablicę.
+  const setCreating = ({ stepId }: { stepId?: string }) =>
+    navigate(`/w/${workspaceId}/p/${projectId}/storka/nowa${stepId ? `?krok=${stepId}` : ""}`, {
+      state: { from: location.pathname + location.search },
+    });
   const process = processes.data?.find((p) => p.id === processId);
   const view = (VIEWS.some(([v]) => v === params.get("widok")) ? params.get("widok") : "kroki") as View;
   const statusFilter = params.get("status") as Schemas["ArtifactStatus"] | null;
@@ -176,20 +179,6 @@ export function Board() {
         </div>
       )}
 
-      {creating && (
-        <CreateArtifactDialog
-          workspaceId={workspaceId!}
-          projectId={projectId!}
-          processes={[process, ...(processes.data ?? []).filter((p) => p.id !== process.id)]}
-          kind="story"
-          defaultStepId={creating.stepId}
-          onClose={() => setCreating(null)}
-          onCreated={(a) => {
-            setCreating(null);
-            open(a.id);
-          }}
-        />
-      )}
     </>
   );
 }

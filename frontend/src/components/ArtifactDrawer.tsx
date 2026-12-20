@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import type { Artifact, Member, Relation, Schemas, Version } from "../api/client";
 import {
   useAddNote,
@@ -97,6 +97,14 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
   const [tab, setTab] = useState<Tab>("relations");
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+  // komunikat z kreatora storki („Zapisano wersję 3.”) — po powrocie na tablicę z otwartym panelem
+  const savedToast = (location.state as { toast?: string } | null)?.toast;
+  useEffect(() => {
+    if (savedToast) setToast(savedToast);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedToast]);
 
   if (artifact.isPending) return <p className="muted">Ładowanie…</p>;
   if (artifact.isError)
@@ -204,7 +212,11 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
           }}
         />
       ) : (
-        <Content a={a} editable={editable} projectId={projectId ?? undefined} onExtracted={(key) => setToast(`Utworzono regułę ${key} i powiązano ją z ${a.key}.`)} onEdit={() => setEditing(true)} />
+        <Content a={a} editable={editable} projectId={projectId ?? undefined} onExtracted={(key) => setToast(`Utworzono regułę ${key} i powiązano ją z ${a.key}.`)} onEdit={() =>
+          a.type === "story" && projectId
+            ? navigate(`/w/${a.workspace_id}/p/${projectId}/storka/${a.id}/edycja`, { state: { from: location.pathname + location.search } })
+            : setEditing(true)
+        } />
       )}
 
       <Provenance artifactId={a.id} canSee={canNote} />

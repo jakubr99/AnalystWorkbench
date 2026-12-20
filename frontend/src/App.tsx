@@ -14,6 +14,8 @@ import { Questions } from "./pages/Questions";
 import { Review } from "./pages/Review";
 import { SourceDetail } from "./pages/SourceDetail";
 import { Sources } from "./pages/Sources";
+import { StoryEditor } from "./pages/StoryEditor";
+import { Templates } from "./pages/Templates";
 import { Team } from "./pages/Team";
 
 /** Ścieżki aplikacji: przestrzeń (w) → projekt (p) → proces (proc). Panel artefaktu: parametr ?a=<id>. */
@@ -40,6 +42,10 @@ export default function App() {
         <Route path="w/:workspaceId/p/:projectId/zrodla/:sourceId" element={<SourceDetail />} />
         <Route path="w/:workspaceId/p/:projectId/propozycje" element={<Proposals />} />
         <Route path="w/:workspaceId/p/:projectId/proc/:processId" element={<Board />} />
+        <Route path="w/:workspaceId/p/:projectId/storka/nowa" element={<StoryEditor />} />
+        <Route path="w/:workspaceId/p/:projectId/storka/:artifactId/edycja" element={<StoryEditor />} />
+        <Route path="w/:workspaceId/szablony" element={<Templates />} />
+        <Route path="w/:workspaceId/p/:projectId/szablony" element={<Templates />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

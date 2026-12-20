@@ -15,6 +15,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 6 | Odpowiedź na przegląd iteracji 5: panel administracji jako drzewo Przestrzeń → Projekt → Proces, lider przy procesie (ADR-17), liderzy procesów i edycja kroków w „Zespole”, wycofywanie pustych przestrzeni | [PR 9](https://github.com/jakubr99/AnalystWorkbench/pull/9) | ✅ połączona 2026-12-14 |
 | 7 | Odpowiedź na przegląd iteracji 6 (punkty 2, 3, 5 i błąd przełączania użytkownika): zespoły jako osobny byt przypisany do projektów (ADR-18), lider procesu z zespołu projektu, wycofywanie projektów i procesów, usuwanie kroków, okno potwierdzenia | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja 0.8.0) |
 | 8 | Storki z transkryptów: źródła (plik, wklejony tekst, przykładowy transkrypt), maskowanie danych osobowych przed modelem, warstwa dostawcy AI z symulacją i Anthropic API (ADR-19), operacje AI w tle (ADR-20), skill `ba-transcript-extract`, skrzynka propozycji (akceptuj / popraw / odrzuć), pochodzenie w artefakcie | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja 0.9.0) |
+| 9 | Asystent storki I (bez AI): pełnoekranowy kreator storki jako osobna strona z zapisem szkicu, szablony storek przestrzeni (sześć startowych) z wymuszaniem przed weryfikacją (ADR-23), podpowiedzi na żywo, odwołania „#” w edytorze, storka z odpowiedzi na pytanie, szeroki ekran Zespół | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja do podbicia przy zamknięciu) |
 
 ## Backlog uwag
 
@@ -93,14 +94,32 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 69 | 2026-12-15 | Długi transkrypt: dziś źródło ponad limit tokenów jest odrzucane (422) z komunikatem; dzielenie na okna z zakładką i scalanie wyników (Z8-5) | plan iteracji 8 | nowa (backlog) |
 | 70 | 2026-12-15 | Źródła w formatach DOCX i PDF (dziś VTT, SRT, TXT, MD i wklejony tekst; max 2 MB) | plan iteracji 8 | nowa (backlog; PDF/BPMN/OpenAPI — „Później”) |
 | 71 | 2026-12-15 | Filtr historii „człowiek / AI” (znacznik AI przy wpisach już jest) | plan iteracji 8 | nowa (backlog) |
-| 72 | 2026-12-15 | Skrypt oceny jakości ekstrakcji względem `examples/…/transkrypty/oczekiwane-wyniki.md`; nagrania dostawcy symulowanego pokrywają dziś 2 z 6 transkryptów (01 i 05), pozostałe obsługuje heurystyka | plan iteracji 8 | częściowo zrobiona (ADR-24, uwaga 76: skrypt oceny i zestaw 07–08); reszta — iteracja 11 |
+| 72 | 2026-12-15 | Skrypt oceny jakości ekstrakcji względem `examples/…/transkrypty/oczekiwane-wyniki.md`; nagrania dostawcy symulowanego pokrywają dziś 2 z 6 transkryptów (01 i 05), pozostałe obsługuje heurystyka | plan iteracji 8 | częściowo zrobiona (ADR-24, uwaga 81: skrypt oceny i zestaw 07–08); reszta — iteracja 11 |
 | 73 | 2026-12-15 | Odpowiedzi na istniejące pytania do biznesu jako czwarty rodzaj propozycji (dziś są trzy: nowy element, możliwa aktualizacja, pytanie do biznesu) | plan iteracji 8 | nowa (backlog) |
 | 74 | 2026-12-15 | Prośba Jakuba: uruchomić prawdziwe AI bez opłat — adapter API zgodnego z OpenAI przesunięty z iteracji 11 przed iterację 9; wybór: Google Gemini (Flash, darmowy plan AI Studio); w dokumentacji dla prowadzących mają być powody wyboru (ADR-19, przewodnik); w iteracji 11 zostają routing modeli, zestaw referencyjny i panel zużycia | Jakub | zrobiona (zmiana między iteracjami 8 i 9, niewydane) |
 | 75 | 2026-12-15 | Prawdziwy transkrypt Jakuba (MD wyeksportowany z Worda przez pandoc) został źle sparsowany (jeden blok), maskowanie nic nie znalazło, a treść fragmentów była wąska. Poprawione: format „[czas] Osoba (rola): tekst” w Markdown, czat i notatki, maskowanie uczestników, treść na pełną szerokość; **podgląd przed importem** z ostrzeżeniami (bez twardej blokady) i dopisywanie osób do maskowania → ADR-22 (przyjęty 2026-12-15) | Jakub (prawdziwy transkrypt) | zrobiona (ten PR) |
-| 76 | 2026-12-16 | Ekspercka analiza (ChatGPT) wyniku Gemini na transkrypcie Jakuba: ekstrakcja 8/10, gotowość backlogu 6,5/10 (za duża aktualizacja B-01, „do potwierdzenia” zapisane jako reguły, NFR 2 s bez obciążenia, maker-checker dla „każdego”, „pełen ślad audytowy wszystkich zmian”). Zalecenie: optymalizować trafne decyzje, zachowane ograniczenia i brak wymyślonych wymagań, nie liczbę storek. Wdrożone jako poprawka jakości (ADR-24) — zob. sekcja „Poprawka jakości ekstrakcji” niżej | Jakub (analiza ekspercka) | zrobiona (niewydane, do przeglądu) |
-| 77 | 2026-12-16 | Progi oceny: od jakiego wyniku (np. % trafnych decyzji, liczba wymyślonych wymagań) uznajemy ekstrakcję za akceptowalną i blokujemy zmianę modelu lub skilla — dziś ocena tylko pokazuje wynik, bez progu | poprawka jakości (ADR-24) | nowa (do ustalenia z Jakubem; iteracja 11) |
-| 78 | 2026-12-16 | Porównanie wielu uruchomień Gemini na tym samym transkrypcie (zmienność wyniku, ocena średnia i rozrzut) oraz porównanie modeli | poprawka jakości (ADR-24) | nowa (iteracja 11, zestaw referencyjny) |
-| 79 | 2026-12-16 | Eksport ocen (Markdown/JSON z aplikacji, historia ocen w czasie); dziś raport tylko w CLI (`--md`, `--json`) i skrót przy źródle | poprawka jakości (ADR-24) | nowa (backlog) |
+| 76 | 2026-12-15 | Zakres iteracji 9 zaakceptowany w pełnym wymiarze z planu (`docs/plan/iteracje-8-plus.md`): kreator, szablony, podpowiedzi na żywo, odwołania „#”, storka z odpowiedzi na pytanie (bez AI); założenia Z-7 (szablony na poziomie przestrzeni, zarządza lider) i Z-10 (kreator jako osobna strona z adresem) zrealizowane | Jakub | zrobiona (iteracja 9) |
+| 77 | 2026-12-15 | Tworzenie i edycja storki w małym oknie to udręka (powtórzenie uwagi 64) → pełnoekranowa strona `/storka/nowa` i `/storka/:id/edycja`, szkic w przeglądarce, ostrzeżenie przy wyjściu | Jakub | zrobiona (iteracja 9) |
+| 78 | 2026-12-15 | Decyzja: szablony mają być wymuszane — braki względem szablonu (a bez szablonu minimum: forma „Jako… chcę… aby…” i kryterium) blokują „do weryfikacji” i zatwierdzenie; szkic zapisuje się zawsze → ADR-23 | Jakub (20:24) | zrobiona (iteracja 9) |
+| 79 | 2026-12-15 | „Zespół wygląda źle na tym zwężeniu” (ekran ograniczony do 1100 px) → Zespół na pełną szerokość, dwie kolumny (składy zespołów, role i liderzy procesów), poniżej 1200 px jedna kolumna; cofa część uwagi 8 do 0.8.3 | Jakub (21:25) | zrobiona (iteracja 9) |
+| 80 | 2026-12-15 | Pomoc AI w edytorze (uzupełnij kryteria, oceń storkę, zredaguj ze szkicu) — przycisk w kreatorze i panel podpowiedzi są na to przygotowane | plan iteracji 9 | zaplanowana (iteracja 10) |
+| 81 | 2026-12-16 | Ekspercka analiza (ChatGPT) wyniku Gemini na transkrypcie Jakuba: ekstrakcja 8/10, gotowość backlogu 6,5/10 (za duża aktualizacja B-01, „do potwierdzenia” zapisane jako reguły, NFR 2 s bez obciążenia, maker-checker dla „każdego”, „pełen ślad audytowy wszystkich zmian”). Zalecenie: optymalizować trafne decyzje, zachowane ograniczenia i brak wymyślonych wymagań, nie liczbę storek. Wdrożone jako poprawka jakości (ADR-24) — zob. sekcja „Poprawka jakości ekstrakcji” niżej | Jakub (analiza ekspercka) | zrobiona (niewydane, do przeglądu) |
+| 82 | 2026-12-16 | Progi oceny: od jakiego wyniku (np. % trafnych decyzji, liczba wymyślonych wymagań) uznajemy ekstrakcję za akceptowalną i blokujemy zmianę modelu lub skilla — dziś ocena tylko pokazuje wynik, bez progu | poprawka jakości (ADR-24) | nowa (do ustalenia z Jakubem; iteracja 11) |
+| 83 | 2026-12-16 | Porównanie wielu uruchomień Gemini na tym samym transkrypcie (zmienność wyniku, ocena średnia i rozrzut) oraz porównanie modeli | poprawka jakości (ADR-24) | nowa (iteracja 11, zestaw referencyjny) |
+| 84 | 2026-12-16 | Eksport ocen (Markdown/JSON z aplikacji, historia ocen w czasie); dziś raport tylko w CLI (`--md`, `--json`) i skrót przy źródle | poprawka jakości (ADR-24) | nowa (backlog) |
+
+## Iteracja 9 — jak sprawdzić
+
+Zrzuty ekranu: `docs/zrzuty/iteracja-9/` (`01-kreator-podpowiedzi`, `02-kreator-szablon`, `03-blokada-weryfikacji`, `04-odwolanie-hash`, `05-storka-z-odpowiedzi`, `06-zespol-szeroki`, `07-zespol-1100`, `08-szablony`). Scenariusz e2e: `frontend/e2e/iteracja-9.spec.ts`, testy backendu: `backend/tests/test_iteration9.py`. Wersja nie jest jeszcze podbita (podbijamy przy zamknięciu iteracji). Bez AI — wszystko liczy skrypt (ADR-15).
+
+1. Jako analityk (`analityk.a@bank.example.com`) na tablicy kliknij „Dodaj user story” → otwiera się pełnoekranowy kreator. Wybierz szablon (np. „Formularz / ekran”): treść i kryteria dostają szkielet z polami w {nawiasach}. Po prawej panel podpowiedzi: lista „Gotowość”, uwagi (np. „szybko” w kryterium), powiązania z biblioteką.
+2. Wpisz „#” w treści → lista elementów projektu i przestrzeni (strzałki, Enter); wstawiony odnośnik ma klucz, a panel proponuje „Powiąż: …”.
+3. Odśwież stronę w trakcie pisania → baner „Przywrócono niezapisany szkic” z „Odrzuć szkic”. Kliknij link nawigacji przy niezapisanych zmianach → pytanie o potwierdzenie (szkic zostaje).
+4. „Zapisz” → powrót na tablicę z komunikatem „Utworzono storkę …”. Przekaż storkę do weryfikacji z brakami (bez kryterium albo z nieuzupełnionym polem {…}) → 409 z komunikatem „Nie można przekazać do weryfikacji: uzupełnij storkę: …”; po uzupełnieniu przejście działa. „Edytuj” w panelu istniejącej storki prowadzi do tego samego kreatora.
+5. Pytania → pytanie z odpowiedzią → „Dopisz kryterium z odpowiedzi” (kreator edycji z dopisanym kryterium) oraz „Utwórz storkę z odpowiedzi” (kreator nowej storki z powiązaniem „wywodzi się z” po zapisie).
+6. Jako lider (`lider@bank.example.com`): „Szablony storek” (ekran Zespół lub panel podpowiedzi) → lista z liczbą użyć; nowy szablon, zmiana, wycofanie i przywrócenie; w kreatorze „Zapisz jako szablon”. Analityk widzi szablony, ale ich nie zmienia.
+7. Zespół: ekran na pełną szerokość w dwóch kolumnach; zawężenie okna poniżej 1200 px daje jedną kolumnę.
+8. Poza zakresem (backlog): pomoc AI w edytorze (iteracja 10).
 
 ## Iteracja 1 — jak sprawdzić
 
@@ -207,16 +226,16 @@ Jak sprawdzić: w stopce kliknij „Przewodnik” i przejrzyj 11 rozdziałów (s
 
 ## Poprawka jakości ekstrakcji (2026-12-16, niewydane) — jak sprawdzić
 
-Poprawka do iteracji 8, poza numeracją iteracji, bez podbicia wersji i bez migracji bazy (uwaga 76, ADR-24). Zrzuty: `docs/zrzuty/jakosc-ekstrakcji/`, scenariusz e2e: `frontend/e2e/zrodla-ocena-ekstrakcji.spec.ts`, testy: `backend/tests/test_ocena_ekstrakcji.py`.
+Poprawka do iteracji 8, poza numeracją iteracji, bez podbicia wersji i bez migracji bazy (uwaga 81, ADR-24). Zrzuty: `docs/zrzuty/jakosc-ekstrakcji/`, scenariusz e2e: `frontend/e2e/zrodla-ocena-ekstrakcji.spec.ts`, testy: `backend/tests/test_ocena_ekstrakcji.py`.
 
 **Zakres:** status ustalenia osobno od pewności odczytu; przebieg ustaleń (decyzja zmieniona w trakcie spotkania); kryteria akceptacji z cytatem; aktualizacja storki jako zmiany; walidacja skryptowa; ocena na zestawie testowym (CLI i automatycznie po ekstrakcji); dwa nowe transkrypty testowe (07, 08).
 
 **Założenia przyjęte pod nieobecność Jakuba (do potwierdzenia):**
-1. Limit kryteriów w storce z ekstrakcji = 7 (`AWB_AI_MAX_STORY_CRITERIA`) — tymczasowo, do czasu szablonów storek z iteracji 9 (PR 29, niescalony); to ostrzeżenie, nie blokada.
+1. Limit kryteriów w storce z ekstrakcji = 7 (`AWB_AI_MAX_STORY_CRITERIA`) — tymczasowo, do powiązania z szablonami storek z iteracji 9 (scalone; do decyzji, czy limit ma wynikać z szablonu); to ostrzeżenie, nie blokada.
 2. Ocena liczona na surowym wyniku modelu (przed walidacją aplikacji).
 3. Fixture transkryptu 07 to wynik odtworzony z tekstu analizy ChatGPT (nie surowy wynik Gemini) — ocena 56%; transkrypt 08 (warsztat podpisu umowy ze zmienianą decyzją) jest fikcyjny.
 4. Niepotwierdzona reguła lub decyzja zamienia się na pytanie do biznesu „Czy potwierdzić: …?” zamiast cichego odrzucenia.
-5. Numer ADR-23 zostawiono dla PR 29.
+5. Numer ADR-23 należy do iteracji 9 (szablony storek), stąd ADR-24.
 
 **Jak sprawdzić:**
 1. Źródła → „Przykładowe transkrypty” → wczytaj „Zestaw testowy: warsztat weryfikacji danych klienta” i „…podpis umowy, decyzja zmieniana w trakcie” → „Wyodrębnij propozycje”.

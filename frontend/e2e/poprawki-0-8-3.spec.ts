@@ -56,13 +56,14 @@ test("Integracje: Confluence publikuje bieżący proces, potwierdzenia są w okn
   await expect(dialog).toBeHidden();
 });
 
-test("układ: Zespół ma ograniczoną szerokość, tablica procesu — pełną", async ({ page }) => {
+test("układ: Zespół wypełnia szeroki ekran w dwóch kolumnach (iteracja 9), tablica procesu — pełną", async ({ page }) => {
   await page.setViewportSize({ width: 2200, height: 1000 });
   await loginAs(page, "analityk.a@bank.example.com");
   await page.goto("/");
   await settle(page);
   await nav(page).getByRole("link", { name: "Zespół" }).click();
-  const box = (await page.locator(".page-narrow").boundingBox())!;
-  expect(box.width).toBeLessThanOrEqual(1100);
+  // iteracja 9 (uwaga Jakuba): zamiast wąskiej kolumny 1100 px — pełna szerokość, składy zespołów obok ról i procesów
+  const box = (await page.locator(".team-layout").boundingBox())!;
+  expect(box.width).toBeGreaterThan(1800);
   await shot(page, "05-zespol-szerokosc");
 });

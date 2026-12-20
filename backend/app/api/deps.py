@@ -9,7 +9,18 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_session
-from app.models import Artifact, Membership, Process, ProcessStep, Project, Role, Team, TeamMember, User
+from app.models import (
+    Artifact,
+    Membership,
+    Process,
+    ProcessStep,
+    Project,
+    Role,
+    StoryTemplate,
+    Team,
+    TeamMember,
+    User,
+)
 from app.models.enums import ROLE_LABEL_PL
 
 # scope="function": commit sesji wykonuje się przed wysłaniem odpowiedzi. Domyślnie (scope="request")
@@ -156,6 +167,13 @@ def load_artifact(session: Session, user: User, artifact_id: uuid.UUID, minimum:
     artifact = _get_or_404(session, Artifact, artifact_id)
     require_role(session, user, artifact.workspace_id, minimum)
     return artifact
+
+
+def load_story_template(session: Session, user: User, template_id: uuid.UUID, minimum: Role) -> StoryTemplate:
+    """Szablon storki przestrzeni; zmiany — lider zespołu (rola „owner” w przestrzeni)."""
+    template = _get_or_404(session, StoryTemplate, template_id)
+    require_role(session, user, template.workspace_id, minimum)
+    return template
 
 
 def require_project_team_lead(session: Session, user: User, project: Project) -> None:

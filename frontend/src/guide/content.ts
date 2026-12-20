@@ -1,4 +1,4 @@
-/** Treść dokumentacji (/przewodnik). Stan wg wersji 0.9.0; zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
+/** Treść dokumentacji (/przewodnik). Stan wg wersji 0.9.0 i iteracji 9 (w przeglądzie); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
 
 export const SECTIONS = [
   { id: "cel", title: "1. Cel i problem" },
@@ -49,7 +49,10 @@ export interface Module {
 }
 
 export const MODULES: Module[] = [
-  { id: "tablica", name: "Proces (tablica)", state: "działa", img: "tablica", text: "Storki ułożone wg kroków procesu, sprintów lub osi czasu, ze statusem, właścicielem i sygnałami jakości. Przepływ statusów storki ma kontrolę Definition of Ready — zatwierdzenie jest zablokowane, dopóki storka nie spełnia warunków." },
+  { id: "tablica", name: "Proces (tablica)", state: "działa", img: "tablica", text: "Storki ułożone wg kroków procesu, sprintów lub osi czasu, ze statusem, właścicielem i sygnałami jakości. Przepływ statusów storki ma kontrolę Definition of Ready — zatwierdzenie jest zablokowane, dopóki storka nie spełnia warunków, a przekazanie do weryfikacji wymaga zgodności z szablonem (ADR-23). „Dodaj user story” i „Edytuj” prowadzą do kreatora." },
+  { id: "kreator", name: "Kreator storki", state: "działa", text: "Osobna strona do tworzenia i edycji storki: duży edytor treści i kryteriów akceptacji, wybór szablonu, kroku i właściciela. Szkic zapisuje się w przeglądarce, więc odświeżenie strony nie gubi pracy. Wpisanie „#” wstawia odwołanie do reguły, pojęcia lub storki. Z odpowiedzi na pytanie do biznesu można utworzyć storkę albo dopisać kryterium." },
+  { id: "szablony", name: "Szablony storek", state: "działa", text: "Szablony przestrzeni (np. formularz, integracja, raport): szkielet treści z polami do uzupełnienia, wymagane sekcje, minimalna liczba kryteriów, scenariusz negatywny, minimalna długość treści. Zarządza nimi lider zespołu. Storki z brakami nie da się przekazać do weryfikacji ani zatwierdzić." },
+  { id: "podpowiedzi", name: "Podpowiedzi i gotowość storki", state: "działa (bez AI)", text: "Panel obok edytora liczony skryptem na bieżąco: lista gotowości (ta sama, która blokuje przepływ), słowa niejednoznaczne, brak scenariusza negatywnego, „ten warunek wygląda jak R-01 — powiąż” z ostrzeżeniem o różnych wartościach, pojęcia ze słownika, podobne storki i otwarte pytania z kroku." },
   { id: "biblioteka", name: "Biblioteka", state: "działa", img: "biblioteka", text: "Reguły, pojęcia i inne elementy współdzielone przez storki, w kategoriach. Skrypt wskazuje kandydatów do biblioteki (powtarzające się fragmenty) i brakujące powiązania." },
   { id: "mapa", name: "Mapa powiązań", state: "działa", img: "mapa", text: "Graf zależności w storce i w projekcie. Relacja jest skierowana: źródło zależy od celu. Służy do analizy wpływu zmiany." },
   { id: "aktualnosc", name: "Do aktualizacji", state: "działa", text: "Gdy zmienia się treść celu relacji, relacja staje się podejrzana, a storka-źródło trafia na listę „Do aktualizacji”, z widokiem „było → jest”. Człowiek potwierdza aktualność albo poprawia storkę." },
@@ -66,8 +69,8 @@ export const MODULES: Module[] = [
 export const ROLES: [string, string, string][] = [
   ["Czytelnik", "Przegląda procesy, storki, bibliotekę, pytania i historię.", "Nie zmienia treści."],
   ["Kontrybutor", "Dodaje notatki i wpisy w wątkach pytań.", "Nie edytuje storek ani statusów."],
-  ["Analityk", "Tworzy i edytuje storki i bibliotekę, zmienia statusy, zadaje pytania, obsługuje „Do aktualizacji”.", "Nie zmienia składu zespołu."],
-  ["Lider zespołu", "Wszystko co analityk, plus skład zespołu i role jego członków.", "Nie zakłada przestrzeni, projektów ani zespołów."],
+  ["Analityk", "Tworzy i edytuje storki w kreatorze (z szablonem) i bibliotekę, zmienia statusy, zadaje pytania, obsługuje „Do aktualizacji”.", "Nie zmienia składu zespołu."],
+  ["Lider zespołu", "Wszystko co analityk, plus skład zespołu, role jego członków i szablony storek przestrzeni.", "Nie zakłada przestrzeni, projektów ani zespołów."],
   ["Lider procesu", "Członek zespołu projektu prowadzący proces; zmienia kroki swojego procesu. Dopóki prowadzi proces, nie można go usunąć z zespołu ani zdegradować.", "Nie jest osobnym kontem — to lider zespołu przypisany do procesu."],
   ["Administrator systemu", "Zakłada przestrzenie, projekty, procesy i zespoły, wskazuje liderów.", "Celowo nie ma dostępu do treści wymagań."],
 ];
@@ -77,6 +80,7 @@ export const DATA_GROUPS: [string, string][] = [
   ["Treść", "artifacts (stan bieżący węzła) i artifact_versions (treść w wersjach), artifact_notes, files (grafiki w bazie)."],
   ["Graf", "relations (source → target, typ, status ok/suspect, wersja celu w chwili powiązania)."],
   ["Pytania", "story_questions i question_entries (wątek)."],
+  ["Szablony", "story_templates (szablony storek przestrzeni); storka wskazuje szablon w attributes.template_id swojej wersji."],
   ["Źródła i AI", "sources, source_fragments, ai_operations (rejestr i kolejka zadań), proposals; artifact_versions.proposal_id wskazuje pochodzenie wersji. Status ustalenia, cytaty przy kryteriach, przebieg ustaleń i ocena są zapisane w polach JSON (payload propozycji, result_summary operacji) — bez nowych tabel."],
   ["Integracje", "external_links, mock_external_records, mock_system_state (symulacja)."],
   ["Audyt", "audit_events — tylko do dopisywania (wyzwalacz blokuje UPDATE/DELETE)."],
@@ -86,7 +90,7 @@ export const INVARIANTS: string[] = [
   "Treść żyje w wersjach: zmiana tytułu, treści lub atrybutów tworzy nową wersję i propaguje aktualność. Zmiana statusu, kroku, właściciela, kategorii — nie.",
   "Relacja jest skierowana: źródło zależy od celu. Zmiana celu oznacza relację jako podejrzaną, a źródło trafia do „Do aktualizacji”.",
   "Każda zmiana stanu zostawia wpis w dzienniku audytu z podsumowaniem po polsku.",
-  "Statusy i przejścia są zdefiniowane w jednym miejscu; zatwierdzenie storki wymaga Definition of Ready.",
+  "Statusy i przejścia są zdefiniowane w jednym miejscu; zatwierdzenie storki wymaga Definition of Ready, a przekazanie do weryfikacji i zatwierdzenie — zgodności z szablonem (ADR-23).",
   "Jedna transakcja na żądanie: serwisy robią flush, commit wykonuje warstwa sesji.",
 ];
 
@@ -124,7 +128,8 @@ export const ADRS: [string, string, string][] = [
   ["20", "Operacje AI w tle", "Tabela ai_operations jako kolejka, wątek roboczy z SKIP LOCKED, bez nowej infrastruktury."],
   ["21", "Integracje przez adaptery, symulacja na demo", "Reszta aplikacji zna tylko interfejs adaptera; symulacja Jiry, Confluence i Teams pokazuje przepływ w obie strony."],
   ["22", "Mówcy i maskowanie skryptem, podgląd przed importem", "Skrypt rozpoznaje typowe formaty transkryptów i maskuje dane osobowe przed modelem; analityk widzi podgląd i może dopisać osoby; brak twardej blokady."],
-  ["24", "Jakość ekstrakcji: status ustalenia, cytat przy kryterium, ocena na zestawie testowym", "Status ustalenia (potwierdzone, propozycja, założenie, otwarte, odrzucone) osobno od pewności odczytu; przebieg ustaleń; kryteria z cytatem, aktualizacja jako same zmiany; walidacja skryptem i ocena skryptem na zestawie testowym — mierzymy trafne decyzje i brak wymyślonych wymagań, nie liczbę storek. (ADR-23 należy do iteracji 9, jeszcze niescalonej.)"],
+  ["23", "Szablony storek wymuszane przed weryfikacją", "Ta sama funkcja skryptu liczy braki względem szablonu w kreatorze i blokuje przekazanie do weryfikacji oraz zatwierdzenie; szkic zapisać można zawsze."],
+  ["24", "Jakość ekstrakcji: status ustalenia, cytat przy kryterium, ocena na zestawie testowym", "Status ustalenia (potwierdzone, propozycja, założenie, otwarte, odrzucone) osobno od pewności odczytu; przebieg ustaleń; kryteria z cytatem, aktualizacja jako same zmiany; walidacja skryptem i ocena skryptem na zestawie testowym — mierzymy trafne decyzje i brak wymyślonych wymagań, nie liczbę storek."],
 ];
 
 export const ITERATIONS: [string, string, string][] = [
@@ -138,6 +143,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["7", "Zespoły i porządki struktury", "Zespoły przypisywane do projektów, wycofywanie projektów i procesów."],
   ["—", "Symulowane integracje (0.8.x)", "Jira, Confluence i Teams za adapterami, baza transkryptów, poprawki po teście dema."],
   ["8", "Źródła i skrzynka propozycji (0.9.0)", "Storki z transkryptów, maskowanie danych osobowych, skrzynka propozycji, dostawca AI, operacje w tle."],
+  ["9", "Asystent storki I (w przeglądzie)", "Kreator storki jako osobna strona, szablony wymuszane przed weryfikacją, podpowiedzi na żywo bez AI, odwołania „#”, storka z odpowiedzi na pytanie."],
   ["—", "Jakość ekstrakcji (niewydane, ADR-24)", "Poprawka do iteracji 8: status ustalenia, przebieg ustaleń, kryteria z cytatem, walidacja skryptem, ocena na zestawie testowym (transkrypty 07 i 08)."],
 ];
 
@@ -163,7 +169,6 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
 };
 
 export const PLAN: [string, string][] = [
-  ["9", "Asystent storki I — pełnoekranowy kreator, szablony, podpowiedzi na żywo bez AI."],
   ["10", "Asystent storki II — pomoc AI w edytorze (kryteria akceptacji, ocena, redakcja ze szkicu)."],
   ["11", "Routing modeli, pomiar zużycia, zestaw referencyjny — rozszerzenie oceny z ADR-24 o progi, porównanie wielu uruchomień i modeli (adapter zgodny z OpenAI już jest — wszedł przed iteracją 9)."],
   ["12", "Integracje przez skrzynkę propozycji (import z Jiry, zmiany w systemie jako propozycje)."],

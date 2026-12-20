@@ -55,9 +55,10 @@ test("historia zmian (automatyczna) i notatki (ręczne) — uwaga 8", async ({ p
   await page.locator(".item[data-key='B-01']").click();
   const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
   await drawer.getByRole("button", { name: "Edytuj" }).click();
-  await drawer.getByLabel("Sprint").fill("7");
-  await drawer.getByRole("button", { name: "Zapisz" }).click();
-  await expect(page.getByRole("status")).toContainText("Zapisano wersję 2.");
+  const editor = page.locator(".story-editor"); // edycja storki w kreatorze (iteracja 9)
+  await editor.getByLabel("Sprint").fill("7");
+  await editor.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.locator(".toast")).toContainText("Zapisano wersję 2.");
   await drawer.getByRole("button", { name: "Do analizy" }).click();
   await drawer.getByRole("button", { name: /Potwierdź/ }).click();
 

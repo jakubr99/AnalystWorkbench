@@ -306,6 +306,40 @@ class QuestionEntry(Base):
     created_at: Mapped[datetime] = _created()
 
 
+class StoryTemplate(Base):
+    """Szablon storki przestrzeni (iteracja 9): szkielet treści i wymagania, które storka musi spełnić,
+    zanim trafi do weryfikacji i zostanie zatwierdzona. Zarządza nim lider zespołu."""
+
+    __tablename__ = "story_templates"
+    __table_args__ = (UniqueConstraint("workspace_id", "name"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    # Kiedy używać szablonu — podpowiedź przy wyborze.
+    description: Mapped[str | None] = mapped_column(Text)
+    # Szkielet treści (HTML) z polami do uzupełnienia w nawiasach klamrowych, np. „Jako {rola} chcę {cel}…”.
+    body: Mapped[str | None] = mapped_column(Text)
+    # Nagłówki sekcji, które muszą wystąpić w treści i mieć treść.
+    required_sections: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=False)
+    # Domyślne punkty kryteriów akceptacji (szkielet, także z polami do uzupełnienia).
+    criteria: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=False)
+    min_criteria: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    require_negative: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    require_story_form: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    min_body_words: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # Klucze elementów biblioteki, z którymi storka z tego szablonu zwykle się wiąże (np. T-WNIOSKODAWCA).
+    suggested_links: Mapped[list[str]] = mapped_column(JSONB, default=list, nullable=False)
+    archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
 class StoredFile(Base):
     """Plik (np. grafika wklejona w treść storki) przechowywany w bazie — trwały także na hostingu bez dysku."""
 

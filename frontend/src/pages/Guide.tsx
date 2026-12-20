@@ -100,7 +100,7 @@ export function Guide() {
 
         <section id="moduly">
           <h2>3. Moduły</h2>
-          <p>Stan wg wersji 0.9.0. „Symulacja” oznacza, że funkcja działa za wymiennym adapterem, a na demo korzysta z danych przykładowych.</p>
+          <p>Stan wg wersji 0.9.0 i iteracji 9 (w przeglądzie). „Symulacja” oznacza, że funkcja działa za wymiennym adapterem, a na demo korzysta z danych przykładowych.</p>
           {MODULES.map((m) => (
             <div className="guide-module" key={m.id} data-module={m.id}>
               <div>
