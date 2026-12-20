@@ -1,4 +1,4 @@
-"""Zespoły, dostęp do przestrzeni i liderzy procesów (ADR-17, ADR-18).
+"""Zespoły, dostęp do przestrzeni i liderzy procesów (ADR-17, ADR-18, ADR-28).
 
 Zespół zakłada administrator; skład ustala lider zespołu. Projekt ma przypisany jeden zespół, a dostęp do przestrzeni
 (`memberships`) wynika z zespołów jej projektów — najwyższa rola, jaką osoba ma w którymś z nich. Tabela `memberships`
@@ -11,7 +11,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Membership, Process, Project, Role, Team, TeamMember, User
+from app.models import Membership, Process, ProcessStep, Project, Role, Team, TeamMember, User
 
 
 def user_by_email(session: Session, email: str, display_name: str | None) -> User:
@@ -77,10 +77,16 @@ def team_role(session: Session, team_id: uuid.UUID, user_id: uuid.UUID) -> Role 
     return m.role if m else None
 
 
-def ensure_leader(session: Session, team: Team, user: User) -> Role | None | bool:
-    """Lider procesu ma w zespole projektu rolę lidera zespołu.
+# Najniższa rola w zespole projektu, z którą można prowadzić proces (ADR-28): lider procesu pisze storki.
+PROCESS_LEAD_MIN_ROLE = Role.analyst
 
-    Zwraca False, gdy nic się nie zmieniło; poprzednią rolę, gdy ją podniesiono.
+
+def ensure_leader(session: Session, team: Team, user: User) -> Role | None | bool:
+    """Lider procesu ma w zespole projektu co najmniej rolę analityka (ADR-28, zmienia ADR-17/18).
+
+    Wskazanie lidera procesu NIE nadaje roli lidera zespołu — ta obejmuje wszystkie procesy przestrzeni, a lider
+    procesu ma dodatkowe uprawnienia tylko w swoim procesie. Zwraca False, gdy nic się nie zmieniło; poprzednią rolę,
+    gdy ją podniesiono (kontrybutor lub czytelnik → analityk).
     """
     m = session.get(TeamMember, (team.id, user.id))
     if m is None:
@@ -88,8 +94,8 @@ def ensure_leader(session: Session, team: Team, user: User) -> Role | None | boo
             status.HTTP_409_CONFLICT,
             f"{user.display_name} nie należy do zespołu „{team.name}” — najpierw dodaj tę osobę.",
         )
-    if m.role != Role.owner:
-        previous, m.role = m.role, Role.owner
+    if m.role.level < PROCESS_LEAD_MIN_ROLE.level:
+        previous, m.role = m.role, PROCESS_LEAD_MIN_ROLE
         return previous
     return False
 
@@ -107,7 +113,8 @@ def led_processes(session: Session, team_id: uuid.UUID, user_id: uuid.UUID) -> l
 
 
 def keep_process_leads(session: Session, team_id: uuid.UUID, user_id: uuid.UUID) -> None:
-    """Lidera procesu nie można usunąć z zespołu ani odebrać mu roli lidera — najpierw zmień lidera procesu."""
+    """Lidera procesu nie można usunąć z zespołu ani obniżyć mu roli poniżej analityka — najpierw zmień lidera
+    procesu (ADR-28)."""
     names = led_processes(session, team_id, user_id)
     if names:
         listed = ", ".join(f"„{n}”" for n in names)
@@ -133,3 +140,22 @@ def leads_outside(session: Session, project_id: uuid.UUID, team_id: uuid.UUID | 
         for p in procs
         if team_id is None or session.get(TeamMember, (team_id, p.lead_id)) is None
     ]
+
+
+def led_step_ids(session: Session, user_id: uuid.UUID, project_id: uuid.UUID) -> set[uuid.UUID]:
+    """Kroki procesów projektu, które prowadzi dana osoba (ADR-28)."""
+    led = led_process_ids(session, user_id, project_id)
+    if not led:
+        return set()
+    return set(session.scalars(select(ProcessStep.id).where(ProcessStep.process_id.in_(led))))
+
+
+def led_process_ids(session: Session, user_id: uuid.UUID, project_id: uuid.UUID) -> set[uuid.UUID]:
+    """Procesy projektu, które prowadzi dana osoba (ADR-28: uprawnienia lidera procesu dotyczą tylko ich)."""
+    return set(
+        session.scalars(
+            select(Process.id).where(
+                Process.project_id == project_id, Process.lead_id == user_id, Process.archived.is_(False)
+            )
+        )
+    )

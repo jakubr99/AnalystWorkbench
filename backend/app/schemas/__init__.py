@@ -577,6 +577,17 @@ class SyncDiffOut(BaseModel):
     remote_html: str | None = None
 
 
+class SyncEventOut(BaseModel):
+    """Synchronizacja z historii powiązania: kiedy, kto, w którą stronę i jaki zakres różnic przeniesiono."""
+
+    occurred_at: datetime
+    action: str
+    label: str
+    actor: str | None
+    summary: str
+    diff: list[SyncDiffOut] = []
+
+
 class ExternalLinkOut(BaseModel):
     id: uuid.UUID
     project_id: uuid.UUID
@@ -598,6 +609,8 @@ class ExternalLinkOut(BaseModel):
     remote_fields: dict[str, Any] = {}
     diff: list[SyncDiffOut] = []
     last_synced_at: datetime
+    # Historia synchronizacji (najnowsze najpierw) — zakres różnic zostaje dostępny także po synchronizacji.
+    history: list[SyncEventOut] = []
 
 
 class IntegrationImport(BaseModel):
@@ -1175,7 +1188,7 @@ class ProjectAiUsageOut(BaseModel):
     """Panel „Zużycie AI” (lider zespołu i administrator, Z11-4)."""
 
     project_id: uuid.UUID
-    days: int
+    days: int  # 0 — od początku projektu
     since: datetime
     free_plan: bool
     provider: str

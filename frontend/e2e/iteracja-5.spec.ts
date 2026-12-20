@@ -29,6 +29,7 @@ test("brakujące powiązanie z komponentem, odrzucenie i przywrócenie sugestii 
   await drawer.getByRole("button", { name: "Zamknij" }).click();
 
   await nav(page).getByRole("link", { name: /Biblioteka/ }).click();
+  await page.locator("details.reuse > summary").click(); // kandydaci domyślnie zwinięci (przegląd 0.12.0, uwaga 10)
   const core = page.getByRole("article", { name: "Brakujące powiązanie z C-CORE" });
   await expect(core).toContainText("B-02 wymienia C-CORE");
   await expect(core).toContainText("Integracja z systemem centralnym.");
@@ -169,6 +170,7 @@ test("odrzucanie sugestii: jedna karta na storkę i regułę, ponowne odrzucenie
   await drawer.getByRole("button", { name: "Zamknij" }).click();
 
   await nav(page).getByRole("link", { name: /Biblioteka/ }).click();
+  await page.locator("details.reuse > summary").click(); // kandydaci domyślnie zwinięci (przegląd 0.12.0, uwaga 10)
   const r03 = page.getByRole("article", { name: "Podobne do R-03" });
   await expect(r03).toHaveCount(1);
   await expect(r03.getByRole("listitem")).toHaveCount(2);

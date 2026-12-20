@@ -631,7 +631,7 @@ function ProcessDetail({ proc, project }: { proc: Proc; project: Proj }) {
   );
 }
 
-/** Lider procesu (ADR-17/18): wybierany spośród zespołu projektu; trafia do zespołu z rolą lidera. */
+/** Lider procesu (ADR-17/18/28): wybierany spośród zespołu projektu; rola w zespole zostaje (co najmniej analityk). */
 export function ProcessLead({ proc, team, noTeam }: { proc: Proc; team?: TeamT; noTeam?: boolean }) {
   const setLead = useSetProcessLead();
   const [editing, setEditing] = useState(false);
@@ -664,7 +664,7 @@ export function ProcessLead({ proc, team, noTeam }: { proc: Proc; team?: TeamT; 
       <p className="small muted" style={{ margin: "4px 0 0" }}>
         {noTeam
           ? "Projekt nie ma zespołu — przypisz go w szczegółach projektu, potem wybierz lidera z jego członków."
-          : `Lider wybierany z zespołu projektu${team ? ` „${team.name}”` : ""}: dostaje w nim rolę lidera i zmienia kroki tego procesu.`}
+          : `Lider wybierany z zespołu projektu${team ? ` „${team.name}”` : ""}: zmienia kroki tylko tego procesu i widzi propozycje do biblioteki z jego storek. Kontrybutor lub czytelnik zostaje podniesiony do analityka; liderem zespołu nie zostaje.`}
       </p>
       {editing && (
         <form

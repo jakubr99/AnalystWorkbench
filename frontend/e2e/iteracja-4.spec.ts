@@ -50,6 +50,7 @@ test("kandydaci do biblioteki: powtórzony warunek i rozbieżna wartość reguł
   await page.goto("/");
   await settle(page);
   await nav(page).getByRole("link", { name: /Biblioteka/ }).click();
+  await page.locator("details.reuse > summary").click(); // kandydaci domyślnie zwinięci (przegląd 0.12.0, uwaga 10)
   const repeated = page.getByRole("article", { name: "Powtarzający się warunek" });
   await expect(repeated).toContainText("Numer PESEL jest walidowany");
   await expect(repeated).toContainText("A-02");

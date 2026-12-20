@@ -2,6 +2,15 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — poprawki po przeglądzie 0.12.0 (2026-12-20, ADR-28)
+
+- **Szablony storek:** wymagane sekcje wybiera się spośród nagłówków szkieletu; podgląd „Co sprawdzi Gotowość” pokazuje wszystkie wymagania przed zapisem; nowy szablon domyślnie wymaga 1 kryterium i nie wymaga scenariusza negatywnego; serwer odrzuca (422) wymaganą sekcję spoza szkieletu.
+- **Lider procesu (ADR-28):** wskazanie nie nadaje roli lidera zespołu (wystarczy analityk); uprawnienia — kroki i kandydaci do biblioteki — tylko w jego procesie.
+- **Integracje:** filtry „Do podjęcia” (domyślny) i „Zsynchronizowane (historia)”; przy powiązaniu „Historia synchronizacji” z zakresem różnic także po synchronizacji (API: pole `history`).
+- **Zużycie AI:** okres „od początku” (`days=0`).
+- **Interfejs:** Biblioteka bez licznika na pasku, licznik pytań w kolorze; własny przycisk „Wybierz plik…” w Źródłach; kandydaci do biblioteki domyślnie zwinięci.
+- Zapis przeglądu: `docs/przeglady/2026-12-20-przeglad-0.12.0.md`.
+
 ## Niewydane — poprawki UI po przeglądzie 0.11.0 (2026-12-20)
 
 - **Integracje:** różnice AWB ↔ system w powiązaniach są domyślnie zwinięte w belkę do rozwinięcia.

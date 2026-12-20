@@ -8,6 +8,12 @@ import { useMyRole } from "../lib/context";
 import { pluralPl } from "../lib/labels";
 
 const split = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean);
+const DEFAULT_BODY = "<p>Jako {rola} chcę {cel}, aby {korzyść}.</p><h2>Kontekst</h2><p>{kontekst}</p>";
+/** Nagłówki sekcji (H2–H4) w szkielecie treści — tylko spośród nich wybiera się wymagane sekcje. */
+const headingsOf = (html: string) => [
+  ...new Set([...html.matchAll(/<h[2-4][^>]*>(.*?)<\/h[2-4]>/gis)].map((m) => m[1].replace(/<[^>]+>/g, "").trim()).filter(Boolean)),
+];
+const fieldsOf = (text: string) => [...new Set(text.match(/\{[^{}\n]{1,40}\}/g) ?? [])];
 
 /**
  * Szablony storek przestrzeni (iteracja 9, Z-7). Lider zespołu je tworzy i zmienia; wszyscy widzą, czego wymagają.
@@ -149,12 +155,19 @@ function TemplateForm({ workspaceId, template: t, onDone }: { workspaceId: strin
   const update = useUpdateStoryTemplate();
   const [name, setName] = useState(t?.name ?? "");
   const [description, setDescription] = useState(t?.description ?? "");
-  const [body, setBody] = useState(t?.body ?? "<p>Jako {rola} chcę {cel}, aby {korzyść}.</p><h2>Kontekst</h2><p>{kontekst}</p>");
-  const [sections, setSections] = useState((t?.required_sections ?? ["Kontekst"]).join("\n"));
+  const [body, setBody] = useState(t?.body ?? DEFAULT_BODY);
+  // Wymagane sekcje wybiera się spośród nagłówków szkieletu (uwaga 1 z przeglądu 0.12.0): usunięcie nagłówka
+  // ze szkieletu zdejmuje wymaganie, nowy nagłówek jest domyślnie wymagany.
+  const [optional, setOptional] = useState<Set<string>>(
+    () => new Set(t ? headingsOf(t.body ?? "").filter((h) => !t.required_sections.includes(h)) : []),
+  );
+  const headings = headingsOf(body);
+  const required = headings.filter((h) => !optional.has(h));
+  const orphaned = (t?.required_sections ?? []).filter((s) => !headings.includes(s));
   const [criteria, setCriteria] = useState((t?.criteria ?? []).join("\n"));
-  const [minCriteria, setMinCriteria] = useState(String(t?.min_criteria ?? 2));
+  const [minCriteria, setMinCriteria] = useState(String(t?.min_criteria ?? 1));
   const [minWords, setMinWords] = useState(String(t?.min_body_words ?? 0));
-  const [negative, setNegative] = useState(t?.require_negative ?? true);
+  const [negative, setNegative] = useState(t?.require_negative ?? false);
   const [form, setForm] = useState(t?.require_story_form ?? true);
   const [links, setLinks] = useState((t?.suggested_links ?? []).join(", "));
   const mutation = t ? update : create;
@@ -170,7 +183,7 @@ function TemplateForm({ workspaceId, template: t, onDone }: { workspaceId: strin
           name: name.trim(),
           description: description.trim() || null,
           body: body || null,
-          required_sections: split(sections),
+          required_sections: required,
           criteria: split(criteria),
           min_criteria: Math.max(1, Number(minCriteria) || 1),
           min_body_words: Math.max(0, Number(minWords) || 0),
@@ -199,10 +212,30 @@ function TemplateForm({ workspaceId, template: t, onDone }: { workspaceId: strin
         <RichEditor value={body} onChange={setBody} label="Szkielet treści" workspaceId={workspaceId} />
       </div>
       <div className="row" style={{ alignItems: "flex-start" }}>
-        <label style={{ flex: 1 }}>
-          Wymagane sekcje (jedna w linii)
-          <textarea rows={4} value={sections} onChange={(e) => setSections(e.target.value)} />
-        </label>
+        <fieldset className="template-sections" style={{ flex: 1 }}>
+          <legend>Wymagane sekcje (nagłówki ze szkieletu)</legend>
+          {headings.length === 0 && <p className="small muted">Szkielet nie ma nagłówków — dodaj nagłówek H2, aby wymagać sekcji.</p>}
+          {headings.map((h) => (
+            <label key={h} className="check">
+              <input
+                type="checkbox"
+                checked={!optional.has(h)}
+                onChange={(e) => {
+                  const next = new Set(optional);
+                  if (e.target.checked) next.delete(h);
+                  else next.add(h);
+                  setOptional(next);
+                }}
+              />{" "}
+              {h}
+            </label>
+          ))}
+          {orphaned.length > 0 && (
+            <p className="small warn-text">
+              Bez nagłówka w szkielecie — przestanie być wymagana: {orphaned.map((s) => `„${s}”`).join(", ")}
+            </p>
+          )}
+        </fieldset>
         <label style={{ flex: 2 }}>
           Szkielet kryteriów akceptacji (jedno w linii)
           <textarea rows={4} value={criteria} onChange={(e) => setCriteria(e.target.value)} />
@@ -229,6 +262,15 @@ function TemplateForm({ workspaceId, template: t, onDone }: { workspaceId: strin
         <input type="checkbox" checked={negative} onChange={(e) => setNegative(e.target.checked)} /> Wymagaj scenariusza negatywnego w
         kryteriach
       </label>
+      <TemplateSummary
+        body={body}
+        criteria={split(criteria)}
+        sections={required}
+        minCriteria={Math.max(1, Number(minCriteria) || 1)}
+        minWords={Math.max(0, Number(minWords) || 0)}
+        negative={negative}
+        form={form}
+      />
       {mutation.isError && <p className="error">{mutation.error.message}</p>}
       <div className="row">
         <button className="btn pri" disabled={!name.trim() || mutation.isPending}>
@@ -239,5 +281,45 @@ function TemplateForm({ workspaceId, template: t, onDone }: { workspaceId: strin
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * Podgląd na żywo: co dokładnie sprawdzi panel „Gotowość” w storce z tym szablonem (uwaga 1 z przeglądu 0.12.0 —
+ * wymagania nie mogą być ukryte w domyślnych ustawieniach formularza).
+ */
+function TemplateSummary(p: {
+  body: string;
+  criteria: string[];
+  sections: string[];
+  minCriteria: number;
+  minWords: number;
+  negative: boolean;
+  form: boolean;
+}) {
+  const text = p.body.replace(/<[^>]+>/g, " ");
+  const fields = fieldsOf([text, ...p.criteria].join(" "));
+  const hasForm = /\bjako\b[\s\S]*\bchc[eę]\b/i.test(text);
+  return (
+    <section className="template-summary" aria-label="Co sprawdzi Gotowość">
+      <b className="small">Storka z tym szablonem przejdzie do weryfikacji, gdy:</b>
+      <ul className="small">
+        {p.form && (
+          <li>
+            ma formę „Jako… chcę… aby…”
+            {!hasForm && <span className="warn-text"> — szkielet jej nie zawiera; odznacz, jeśli nie jest potrzebna</span>}
+          </li>
+        )}
+        <li>
+          ma co najmniej {p.minCriteria} {pluralPl(p.minCriteria, "kryterium", "kryteria", "kryteriów")} akceptacji
+        </li>
+        {p.negative && <li>ma scenariusz negatywny w kryteriach</li>}
+        {p.sections.map((s) => (
+          <li key={s}>ma uzupełnioną sekcję „{s}”</li>
+        ))}
+        {fields.length > 0 && <li>ma uzupełnione pola: {fields.join(", ")}</li>}
+        {p.minWords > 0 && <li>treść ma co najmniej {p.minWords} słów</li>}
+      </ul>
+    </section>
   );
 }

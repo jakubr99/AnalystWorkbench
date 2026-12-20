@@ -155,7 +155,8 @@ class Process(Base):
     )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
-    # Lider procesu (ADR-17): w zespole przestrzeni ma rolę lidera, zmienia kroki swojego procesu.
+    # Lider procesu (ADR-17, ADR-28): w zespole projektu ma co najmniej rolę analityka (nie lidera zespołu); zmienia
+    # kroki swojego procesu i widzi propozycje do biblioteki ze storek swojego procesu.
     lead_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
     # Proces wycofany przez administratora: znika z list i tablicy, treść zostaje w historii (ADR-18).
     archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)

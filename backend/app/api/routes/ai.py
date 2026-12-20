@@ -68,7 +68,7 @@ def project_ai_usage(
     project_id: uuid.UUID,
     session: SessionDep,
     user: UserDep,
-    days: int = Query(default=30, ge=1, le=365, description="Okres w dniach"),
+    days: int = Query(default=30, ge=0, le=3650, description="Okres w dniach; 0 — od początku projektu"),
 ):
     # Administrator spoza przestrzeni widzi liczby, ale nie tytuły źródeł i klucze storek (ADR-16: bez treści).
     project, member = load_project_for_lead(
