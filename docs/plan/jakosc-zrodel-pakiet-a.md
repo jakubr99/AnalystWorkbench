@@ -1,6 +1,6 @@
 # Jakość ekstrakcji ze źródeł — pakiet A (plan, bez kodu)
 
-> Status: **zaakceptowany przez Jakuba 2026-12-20** (wybór „pakiet A po iteracji 12”). Kod powstaje po scaleniu PR iteracji 12, w jednym PR, bez migracji i bez dodatkowych wywołań modelu. Pakiety B i C są w backlogu (uwagi 124–125 w `docs/iteracje.md`).
+> Status: **zaakceptowany przez Jakuba 2026-12-20** (wybór „pakiet A po iteracji 12”). Kod powstaje po scaleniu PR iteracji 12, w jednym PR, bez migracji i bez dodatkowych wywołań modelu. Pakiety B i C są w backlogu (uwagi 126–127 w `docs/iteracje.md`).
 
 ## 1. Skąd ten plan
 
@@ -42,5 +42,5 @@ Kryteria oceny, które Jakub przygotował do tego transkryptu, uwzględnię, je�
 
 ## 5. Poza pakietem A
 
-- **Pakiet B** (uwaga 124): akcja „powiąż z istniejącym elementem” w skrzynce propozycji i pytania do biznesu na poziomie procesu (bez storki) — zmiana modelu danych, nowy ADR, osobna iteracja.
-- **Pakiet C** (uwaga 125): ekstrakcja, walidacja i decyzja backlogowa jako trzy osobne wywołania modelu — 3× więcej zapytań z dziennego limitu darmowego Gemini; wrócić przy płatnym dostawcy.
+- **Pakiet B** (uwaga 126): akcja „powiąż z istniejącym elementem” w skrzynce propozycji i pytania do biznesu na poziomie procesu (bez storki) — zmiana modelu danych, nowy ADR, osobna iteracja.
+- **Pakiet C** (uwaga 127): ekstrakcja, walidacja i decyzja backlogowa jako trzy osobne wywołania modelu — 3× więcej zapytań z dziennego limitu darmowego Gemini; wrócić przy płatnym dostawcy.
