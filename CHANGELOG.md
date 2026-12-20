@@ -2,6 +2,14 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — iteracja 11 (routing modeli, zapasowy dostawca, zużycie AI)
+
+- **Model dobrany do zadania:** ekstrakcja idzie do modelu dużego, ocena storki i kryteria do średniego, szkic do małego (tańszego, z większym limitem). Przy przyciskach „Pomocy AI” widać, który model i poziom wykona akcję, a wynik ma znacznik modelu i poziomu. Przypisanie i modele to konfiguracja, nie kod (ADR-26).
+- **Limit osobno dla każdego modelu:** wyczerpanie limitu jednego modelu blokuje tylko jego akcje; pozostałe działają dalej, więc demo nie staje do 9:00.
+- **Zapasowy dostawca za zgodą analityka:** po wyczerpaniu limitu obok akcji (i przy ekstrakcji na stronie źródła) pojawia się „Użyj zapasowego dostawcy (…)” z oknem zgody — dane trafią do innej firmy. Nic nie przełącza się po cichu; wynik nosi znacznik „zapasowy”.
+- **Panel „Zużycie AI”** dla lidera zespołu (i administratora, bez tytułów i kluczy): zapytania dziś per model, routing, okres 7/30/90 dni, akceptacja propozycji osobno ze źródeł i z edytora, koszt faktyczny i szacunek „gdyby był płatny”, koszt na artefakt z pomocą AI, 10 najdroższych operacji.
+- **Dla rozwoju:** test kontraktu adapterów (Gemini, Mistral, OpenAI) na wzorcowych odpowiedziach, skrypt porównania modeli `python -m app.ai.compare` (uruchamiany ręcznie, nigdy w CI), migracja `ai_operations.tier` i `provider_slot`.
+
 ## 0.11.0 — iteracja 10: pomoc AI w edytorze storki (2026-12-20, ADR-25)
 
 - **Panel „Pomoc AI” w kreatorze storki** z trzema akcjami; każde kliknięcie to najwyżej jedno zapytanie do modelu, a wynik to zawsze propozycje do przyjęcia, poprawienia albo odrzucenia:

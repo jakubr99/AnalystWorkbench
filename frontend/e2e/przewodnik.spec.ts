@@ -19,7 +19,7 @@ test("dokumentacja: link w stopce, rozdziały, moduły ze zrzutami i ADR", async
   for (const id of ["cel", "koncepcja", "moduly", "role", "architektura", "dane", "ai", "adr", "jakosc", "iteracje", "slownik"]) {
     await expect(page.locator(`section#${id}`)).toHaveCount(1);
   }
-  await expect(page.locator("#adr tbody tr")).toHaveCount(25);
+  await expect(page.locator("#adr tbody tr")).toHaveCount(26);
   await expect(page.locator("[data-module='zrodla'] img")).toBeVisible();
   await expect(page.getByText("Tryb prowadzącego")).toHaveCount(0);
   const modelChoice = page.locator("#ai").getByRole("heading", { name: "Dlaczego ten model na demo" });

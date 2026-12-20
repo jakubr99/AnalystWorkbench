@@ -864,17 +864,19 @@ export const useExtractionEstimate = (sourceId: string | undefined, enabled: boo
     queryFn: () => unwrap(api.GET("/api/v1/sources/{source_id}/estimate", { params: { path: { source_id: sourceId! } } })),
   });
 
+/** Uruchomienie ekstrakcji; `secondary` = zapasowy dostawca AI po zgodzie analityka (ADR-26). */
 export function useStartExtraction(sourceId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (confirm: boolean) =>
+    mutationFn: ({ confirm, secondary = false }: { confirm: boolean; secondary?: boolean }) =>
       unwrap(
         api.POST("/api/v1/sources/{source_id}/extract", {
           params: { path: { source_id: sourceId } },
-          body: { confirm_estimate: confirm },
+          body: { confirm_estimate: confirm, provider_slot: secondary ? "secondary" : "primary" },
         }),
       ),
-    onSuccess: () => Promise.all(["sources", "source", "audit"].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
+    onSuccess: () =>
+      Promise.all(["sources", "source", "audit", "ai-usage-today"].map((k) => qc.invalidateQueries({ queryKey: [k] }))),
   });
 }
 
@@ -1021,6 +1023,15 @@ export const useAiUsage = () =>
     queryKey: ["ai-usage-today"],
     queryFn: () => unwrap(api.GET("/api/v1/ai/usage/today")),
     refetchInterval: 60_000,
+  });
+
+/** Panel „Zużycie AI” projektu (lider zespołu, administrator; ADR-26). */
+export const useProjectAiUsage = (projectId: string | undefined, days: number) =>
+  useQuery({
+    queryKey: ["ai-usage", projectId, days],
+    enabled: on(projectId),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/ai-usage", { params: { path: { project_id: projectId! }, query: { days } } })),
   });
 
 /** Akcja asystenta: wynik z pamięci od razu albo operacja w kolejce (status 202). */

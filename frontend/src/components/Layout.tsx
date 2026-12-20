@@ -14,6 +14,7 @@ import {
   useProjects,
   useProposalCount,
   useSystemInfo,
+  useTeams,
 } from "../api/hooks";
 import { formatDate, LIBRARY_TYPES, OPEN_QUESTION, ROLE_LABEL } from "../lib/labels";
 import { useTheme, type Theme } from "../lib/theme";
@@ -245,6 +246,9 @@ export function Layout() {
   const pendingProposals = proposalCount.data ?? 0;
   const openQuestions = questions.data?.filter((q) => OPEN_QUESTION.includes(q.status)).length ?? 0;
   const role = useMyRole(workspaceId);
+  // „Zużycie AI” (ADR-26): lider zespołu tego projektu albo administrator — rola w przestrzeni to maksimum ze wszystkich zespołów.
+  const teams = useTeams(role === "owner" && !isAdmin);
+  const leadsProject = !!projectId && !!teams.data?.some((t) => t.role === "owner" && t.projects.some((p) => p.id === projectId));
   const base = workspaceId && projectId ? `/w/${workspaceId}/p/${projectId}` : null;
   // Na stronach bez procesu w adresie (przegląd, historia) pamiętamy ostatnio oglądany proces.
   const [lastProcess, setLastProcess] = useState<string>();
@@ -280,6 +284,8 @@ export function Layout() {
         return pendingProposals > 0 ? `Propozycje (${pendingProposals})` : "Propozycje";
       case "zespol":
         return "Zespół";
+      case "zuzycie-ai":
+        return "Zużycie AI";
     }
   })();
   useDocumentTitle([openArtifact.data ? `${openArtifact.data.key} · ${openArtifact.data.title}` : undefined, section]);
@@ -361,6 +367,7 @@ export function Layout() {
                 </NavLink>
               )}
               {base && <NavLink to={`${base}/integracje`}>Integracje</NavLink>}
+              {base && (leadsProject || isAdmin) && <NavLink to={`${base}/zuzycie-ai`}>Zużycie AI</NavLink>}
               <NavLink to={`${base ?? `/w/${workspaceId}`}/zespol`}>Zespół</NavLink>
               <NavLink to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</NavLink>
             </nav>

@@ -28,6 +28,8 @@ from app.db import Base, utcnow
 from app.models.enums import (
     AiOperationKind,
     AiOperationStatus,
+    AiProviderSlot,
+    AiTier,
     ArtifactStatus,
     ArtifactType,
     IntegrationSystem,
@@ -604,6 +606,14 @@ class AiOperation(Base):
     skill_version: Mapped[str | None] = mapped_column(String(64))
     provider: Mapped[str | None] = mapped_column(String(40))
     model: Mapped[str | None] = mapped_column(String(80))
+    # Routing (ADR-26): poziom modelu z rodzaju operacji i dostawca — główny albo zapasowy (za zgodą analityka).
+    tier: Mapped[AiTier | None] = mapped_column(_enum(AiTier, "ai_tier"))
+    provider_slot: Mapped[AiProviderSlot] = mapped_column(
+        _enum(AiProviderSlot, "ai_provider_slot"),
+        default=AiProviderSlot.primary,
+        server_default=AiProviderSlot.primary.value,
+        nullable=False,
+    )
     input_tokens: Mapped[int | None] = mapped_column(Integer)
     output_tokens: Mapped[int | None] = mapped_column(Integer)
     cache_read_tokens: Mapped[int | None] = mapped_column(Integer)

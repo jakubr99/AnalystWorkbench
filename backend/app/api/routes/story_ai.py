@@ -88,6 +88,7 @@ def run_action(
         draft=_draft(session, project, body),
         actor=user,
         force=body.force,
+        provider_slot=body.provider_slot.value,
     )
     if op.status in story_ai.ACTIVE:
         response.status_code = status.HTTP_202_ACCEPTED

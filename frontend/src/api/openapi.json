@@ -7322,6 +7322,17 @@
             }
           },
           {
+            "name": "provider_slot",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AiProviderSlot",
+              "description": "secondary = zapasowy dostawca",
+              "default": "primary"
+            },
+            "description": "secondary = zapasowy dostawca"
+          },
+          {
             "name": "x-user-email",
             "in": "header",
             "required": false,
@@ -8278,6 +8289,95 @@
                     "$ref": "#/components/schemas/AiOperationOut"
                   },
                   "title": "Response List Operations Api V1 Projects  Project Id  Ai Operations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/ai-usage": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Panel „Zużycie AI”: zapytania per model, koszt, akceptacja propozycji (lider zespołu, administrator)",
+        "operationId": "project_ai_usage_api_v1_projects__project_id__ai_usage_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 365,
+              "minimum": 1,
+              "description": "Okres w dniach",
+              "default": 30,
+              "title": "Days"
+            },
+            "description": "Okres w dniach"
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectAiUsageOut"
                 }
               }
             }
@@ -9258,6 +9358,121 @@
         "title": "AdminWorkspaceOut",
         "description": "Widok administratora: struktura przestrzeni bez treści (storek, biblioteki)."
       },
+      "AiAcceptanceOut": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted"
+          },
+          "edited": {
+            "type": "integer",
+            "title": "Edited"
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "superseded": {
+            "type": "integer",
+            "title": "Superseded"
+          },
+          "acceptance_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acceptance Rate"
+          },
+          "unchanged_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unchanged Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "accepted",
+          "edited",
+          "rejected",
+          "pending",
+          "superseded",
+          "acceptance_rate",
+          "unchanged_rate"
+        ],
+        "title": "AiAcceptanceOut",
+        "description": "Decyzje o propozycjach AI: przyjęte (bez poprawki i z poprawką), odrzucone, czekające."
+      },
+      "AiModelUsageOut": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "provider_slot": {
+            "$ref": "#/components/schemas/AiProviderSlot"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "provider_slot",
+          "used",
+          "limit",
+          "remaining",
+          "blocked"
+        ],
+        "title": "AiModelUsageOut",
+        "description": "Zapytania do jednego modelu od początku doby limitu i jego własny limit (ADR-26)."
+      },
       "AiOperationKind": {
         "type": "string",
         "enum": [
@@ -9351,6 +9566,20 @@
               }
             ],
             "title": "Model"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiTier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider_slot": {
+            "$ref": "#/components/schemas/AiProviderSlot",
+            "default": "primary"
           },
           "input_tokens": {
             "anyOf": [
@@ -9532,6 +9761,153 @@
         ],
         "title": "AiOperationStatus"
       },
+      "AiProviderSlot": {
+        "type": "string",
+        "enum": [
+          "primary",
+          "secondary"
+        ],
+        "title": "AiProviderSlot",
+        "description": "Dostawca operacji (ADR-26): główny albo zapasowy — zapasowy tylko po zgodzie analityka."
+      },
+      "AiRouteOut": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AiOperationKind"
+          },
+          "kind_label": {
+            "type": "string",
+            "title": "Kind Label"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/AiTier"
+          },
+          "tier_label": {
+            "type": "string",
+            "title": "Tier Label"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "kind_label",
+          "tier",
+          "tier_label",
+          "model",
+          "used",
+          "limit",
+          "blocked"
+        ],
+        "title": "AiRouteOut",
+        "description": "Trasa rodzaju operacji: poziom → model u głównego dostawcy i czy jego limit pozwala dziś na zapytanie."
+      },
+      "AiSecondaryOut": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "free_plan": {
+            "type": "boolean",
+            "title": "Free Plan"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "blocked": {
+            "type": "boolean",
+            "title": "Blocked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "provider",
+          "model",
+          "free_plan",
+          "used",
+          "limit",
+          "remaining",
+          "blocked"
+        ],
+        "title": "AiSecondaryOut",
+        "description": "Zapasowy dostawca — do użycia tylko po zgodzie analityka (Z11-1)."
+      },
       "AiStatusOut": {
         "properties": {
           "provider": {
@@ -9548,6 +9924,25 @@
             },
             "type": "object",
             "title": "Models"
+          },
+          "tier_of": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AiTier"
+            },
+            "type": "object",
+            "title": "Tier Of",
+            "default": {}
+          },
+          "secondary_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondary Label"
           },
           "worker": {
             "type": "boolean",
@@ -9567,6 +9962,271 @@
           "demo_materials"
         ],
         "title": "AiStatusOut"
+      },
+      "AiTier": {
+        "type": "string",
+        "enum": [
+          "small",
+          "medium",
+          "large"
+        ],
+        "title": "AiTier",
+        "description": "Poziom modelu (ADR-26): rodzaj operacji → poziom → model z konfiguracji."
+      },
+      "AiTopOperationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AiOperationKind"
+          },
+          "kind_label": {
+            "type": "string",
+            "title": "Kind Label"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AiOperationStatus"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiTier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider_slot": {
+            "$ref": "#/components/schemas/AiProviderSlot"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "tokens": {
+            "type": "integer",
+            "title": "Tokens"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "list_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Cost"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "kind_label",
+          "status",
+          "model",
+          "tier",
+          "provider_slot",
+          "subject",
+          "requested_by",
+          "requests",
+          "tokens",
+          "cost",
+          "list_cost",
+          "created_at"
+        ],
+        "title": "AiTopOperationOut"
+      },
+      "AiUsageKindRowOut": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/AiOperationKind"
+          },
+          "kind_label": {
+            "type": "string",
+            "title": "Kind Label"
+          },
+          "tier": {
+            "$ref": "#/components/schemas/AiTier"
+          },
+          "operations": {
+            "type": "integer",
+            "title": "Operations"
+          },
+          "succeeded": {
+            "type": "integer",
+            "title": "Succeeded"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "script_only": {
+            "type": "integer",
+            "title": "Script Only"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "kind_label",
+          "tier",
+          "operations",
+          "succeeded",
+          "failed",
+          "script_only",
+          "requests"
+        ],
+        "title": "AiUsageKindRowOut"
+      },
+      "AiUsageModelRowOut": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "provider_slot": {
+            "$ref": "#/components/schemas/AiProviderSlot"
+          },
+          "provider_slot_label": {
+            "type": "string",
+            "title": "Provider Slot Label"
+          },
+          "tiers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tiers"
+          },
+          "operations": {
+            "type": "integer",
+            "title": "Operations"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "list_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Cost"
+          },
+          "list_cost_known": {
+            "type": "boolean",
+            "title": "List Cost Known"
+          },
+          "latency_ms_avg": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms Avg"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "provider_slot",
+          "provider_slot_label",
+          "tiers",
+          "operations",
+          "requests",
+          "input_tokens",
+          "output_tokens",
+          "cost",
+          "list_cost",
+          "list_cost_known",
+          "latency_ms_avg"
+        ],
+        "title": "AiUsageModelRowOut"
       },
       "AiUsageTodayOut": {
         "properties": {
@@ -9616,6 +10276,32 @@
           "free_plan": {
             "type": "boolean",
             "title": "Free Plan"
+          },
+          "by_model": {
+            "items": {
+              "$ref": "#/components/schemas/AiModelUsageOut"
+            },
+            "type": "array",
+            "title": "By Model",
+            "default": []
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/AiRouteOut"
+            },
+            "type": "array",
+            "title": "Routes",
+            "default": []
+          },
+          "secondary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiSecondaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -9630,6 +10316,93 @@
           "free_plan"
         ],
         "title": "AiUsageTodayOut"
+      },
+      "AiUsageTotalsOut": {
+        "properties": {
+          "operations": {
+            "type": "integer",
+            "title": "Operations"
+          },
+          "requests": {
+            "type": "integer",
+            "title": "Requests"
+          },
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost"
+          },
+          "list_cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Cost"
+          },
+          "list_cost_complete": {
+            "type": "boolean",
+            "title": "List Cost Complete"
+          },
+          "unpriced_models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unpriced Models"
+          },
+          "ai_artifacts": {
+            "type": "integer",
+            "title": "Ai Artifacts"
+          },
+          "list_cost_per_artifact": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Cost Per Artifact"
+          },
+          "secondary_operations": {
+            "type": "integer",
+            "title": "Secondary Operations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operations",
+          "requests",
+          "input_tokens",
+          "output_tokens",
+          "cost",
+          "list_cost",
+          "list_cost_complete",
+          "unpriced_models",
+          "ai_artifacts",
+          "list_cost_per_artifact",
+          "secondary_operations"
+        ],
+        "title": "AiUsageTotalsOut"
       },
       "ArtifactCreate": {
         "properties": {
@@ -10843,6 +11616,11 @@
             "type": "boolean",
             "title": "Confirm Estimate",
             "default": false
+          },
+          "provider_slot": {
+            "$ref": "#/components/schemas/AiProviderSlot",
+            "description": "secondary = zapasowy dostawca AI — tylko po świadomej zgodzie analityka (ADR-26)",
+            "default": "primary"
           }
         },
         "type": "object",
@@ -10981,6 +11759,20 @@
               }
             ],
             "title": "Model"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiTier"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider_slot": {
+            "$ref": "#/components/schemas/AiProviderSlot",
+            "default": "primary"
           },
           "too_long": {
             "type": "boolean",
@@ -12002,6 +12794,82 @@
         },
         "type": "object",
         "title": "ProcessUpdate"
+      },
+      "ProjectAiUsageOut": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "free_plan": {
+            "type": "boolean",
+            "title": "Free Plan"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "today": {
+            "$ref": "#/components/schemas/AiUsageTodayOut"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/AiUsageTotalsOut"
+          },
+          "by_model": {
+            "items": {
+              "$ref": "#/components/schemas/AiUsageModelRowOut"
+            },
+            "type": "array",
+            "title": "By Model"
+          },
+          "by_kind": {
+            "items": {
+              "$ref": "#/components/schemas/AiUsageKindRowOut"
+            },
+            "type": "array",
+            "title": "By Kind"
+          },
+          "acceptance_sources": {
+            "$ref": "#/components/schemas/AiAcceptanceOut"
+          },
+          "acceptance_editor": {
+            "$ref": "#/components/schemas/AiAcceptanceOut"
+          },
+          "top_operations": {
+            "items": {
+              "$ref": "#/components/schemas/AiTopOperationOut"
+            },
+            "type": "array",
+            "title": "Top Operations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id",
+          "days",
+          "since",
+          "free_plan",
+          "provider",
+          "today",
+          "totals",
+          "by_model",
+          "by_kind",
+          "acceptance_sources",
+          "acceptance_editor",
+          "top_operations"
+        ],
+        "title": "ProjectAiUsageOut",
+        "description": "Panel „Zużycie AI” (lider zespołu i administrator, Z11-4)."
       },
       "ProjectCreate": {
         "properties": {
@@ -14324,6 +15192,11 @@
             "title": "Force",
             "description": "Uruchom ponownie mimo wyniku w pamięci (zużywa zapytanie)",
             "default": false
+          },
+          "provider_slot": {
+            "$ref": "#/components/schemas/AiProviderSlot",
+            "description": "secondary = zapasowy dostawca AI — tylko po świadomej zgodzie analityka (ADR-26)",
+            "default": "primary"
           }
         },
         "type": "object",
