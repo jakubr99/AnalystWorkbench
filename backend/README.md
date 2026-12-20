@@ -52,13 +52,17 @@ Zmienne środowiskowe z prefiksem `AWB_` (lub plik `.env`):
 | `AWB_DEMO_PASSWORD` | — | Hasło do publicznej wersji demonstracyjnej (HTTP Basic); puste = brak blokady |
 | `AWB_AI_PROVIDER` | `simulated` | Dostawca AI (ADR-19): `simulated` — bez klucza (nagrania i heurystyka, demo, testy); `anthropic` — Messages API, wymaga `AWB_AI_API_KEY`; `openai` — API zgodne z OpenAI (Chat Completions: Gemini, Groq, OpenRouter, Azure, serwery lokalne) |
 | `AWB_AI_API_KEY`, `AWB_AI_BASE_URL` | — / puste = adres dostawcy (`api.anthropic.com`, `https://api.openai.com/v1`) | Klucz i opcjonalnie adres (brama korporacyjna; dla Gemini `https://generativelanguage.googleapis.com/v1beta/openai/`) |
-| `AWB_AI_MODEL` | — | Jeden model dla wszystkich poziomów (nadpisuje `AWB_AI_MODEL_*`) |
+| `AWB_AI_MODEL` | — | Jeden model dla wszystkich poziomów, gdy nie ustawiono modelu poziomu (`AWB_AI_MODEL_*` mają pierwszeństwo) |
 | `AWB_AI_JSON_MODE` | `json_schema` | Adapter `openai`: `json_schema` (structured outputs) albo `json_object` (schemat w prompcie — dla dostawców bez obsługi schematu) |
 | `AWB_AI_REASONING_EFFORT` | puste | Adapter `openai`: głębokość rozumowania (`none`, `minimal`, `low`, `medium`, `high`); dla Gemini Flash zalecane `low` — krótsza odpowiedź |
 | `AWB_AI_FALLBACK_MODEL` | puste | Adapter `openai`: model zapasowy, gdy główny jest przeciążony (500/503) lub ma wyczerpany limit (429) także po ponowieniach |
 | `AWB_AI_FREE_PLAN` | `false` | Darmowy plan: koszt 0 i brak potwierdzania kosztu przed uruchomieniem |
 | `AWB_AI_RETRIES`, `AWB_AI_RETRY_MAX_WAIT_S` | `2`, `60` | Ponowienia przy 429/5xx (czekanie wg `Retry-After`/`retryDelay`, nie dłużej niż limit); dzienny limit dostawcy → od razu błąd po polsku |
-| `AWB_AI_MODEL_SMALL` / `_MEDIUM` / `_LARGE` | `claude-haiku-5-5` / `claude-sonnet-5-5` / `claude-opus-5-5` | Modele per poziom operacji; `AWB_AI_EFFORT` — głębokość rozumowania |
+| `AWB_AI_MODEL_SMALL` / `_MEDIUM` / `_LARGE` | puste (bez nich i bez `AWB_AI_MODEL`: `claude-haiku-5-5` / `claude-sonnet-5-5` / `claude-opus-5-5`) | Modele per poziom operacji (ADR-26); `AWB_AI_EFFORT` — głębokość rozumowania |
+| `AWB_AI_TIER_OF` | puste | JSON nadpisujący przypisanie rodzaju operacji do poziomu (domyślnie ekstrakcja — duży, ocena i kryteria — średni, szkic — mały), np. `{"story_draft": "medium"}` |
+| `AWB_AI_DAILY_REQUEST_LIMITS` | puste | JSON: dzienny limit zapytań per model, np. `{"gemini-2.5-flash": 20}`; wyczerpany limit blokuje tylko ten model |
+| `AWB_AI_SECONDARY_PROVIDER`, `_BASE_URL`, `_API_KEY`, `_MODEL`, `_FREE_PLAN`, `_LABEL`, `_JSON_MODE` | puste | Zapasowy dostawca (ADR-26) — używany tylko po zgodzie analityka; `_LABEL` to nazwa w interfejsie |
+| `AWB_AI_EXTRA_PRICES` | puste | JSON z cenami modeli spoza tabeli (szacunek „gdyby był płatny” w „Zużyciu AI”); ceny sprawdź u dostawcy |
 | `AWB_AI_MAX_INPUT_TOKENS`, `AWB_AI_CONFIRM_ABOVE_TOKENS` | `60000`, `20000` | Limit wejścia jednej ekstrakcji (powyżej: 422) i próg, od którego prawdziwy dostawca wymaga potwierdzenia kosztu |
 | `AWB_AI_WORKER` | `true` | Wątek roboczy operacji AI w tle (ADR-20); w testach `false` |
 | `AWB_SKILLS_DIR` | `skills/` w repozytorium | Katalog skilli; w obrazie Docker `/app/skills` |
@@ -71,6 +75,7 @@ Zmienne środowiskowe z prefiksem `AWB_` (lub plik `.env`):
 3. Zalecane: `AWB_AI_REASONING_EFFORT=low` (bez tego model długo „myśli” i ekstrakcja trwa kilka minut).
 4. Zalecane: `AWB_AI_FALLBACK_MODEL=<lżejszy model, np. z rodziny Flash-Lite>` — najnowsze modele w darmowym planie bywają przeciążone (503); wtedy po ponowieniach (15 s, 30 s) aplikacja próbuje modelu zapasowego. Limity dzienne Gemini są liczone osobno dla każdego modelu.
 5. Gdy dostawca odrzuca schemat: `AWB_AI_JSON_MODE=json_object`.
+6. Routing modeli i zapasowy dostawca (ADR-26), przykład konfiguracji demo: `AWB_AI_MODEL_LARGE=<Flash>`, `AWB_AI_MODEL_MEDIUM=<Flash>`, `AWB_AI_MODEL_SMALL=<Flash-Lite>`, `AWB_AI_DAILY_REQUEST_LIMITS={"<Flash>": 20, "<Flash-Lite>": 500}` (wartości do sprawdzenia w AI Studio), zapasowy: `AWB_AI_SECONDARY_PROVIDER=openai`, `AWB_AI_SECONDARY_BASE_URL=https://api.mistral.ai/v1`, `AWB_AI_SECONDARY_MODEL=mistral-small-latest`, `AWB_AI_SECONDARY_API_KEY=<klucz>`, `AWB_AI_SECONDARY_LABEL=Mistral, UE`. Ręczne porównanie modeli: `docs/pomiary/README.md`.
 6. Przebieg operacji widać w logach aplikacji (Render → Logs): `Operacja AI … start`, `Dostawca AI: odpowiedź … po … ms`, a przy błędzie — komunikat i kod HTTP.
 4. Stopka pokaże „AI: API zgodne z OpenAI · <model> (darmowy plan)”.
 

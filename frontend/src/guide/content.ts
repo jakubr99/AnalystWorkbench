@@ -1,4 +1,4 @@
-/** Treść dokumentacji (/przewodnik). Stan wg wersji 0.11.0 (iteracja 10); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
+/** Treść dokumentacji (/przewodnik). Stan wg iteracji 11 (wersja 0.11.0 do czasu jej zamknięcia); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
 
 export const SECTIONS = [
   { id: "cel", title: "1. Cel i problem" },
@@ -54,6 +54,7 @@ export const MODULES: Module[] = [
   { id: "szablony", name: "Szablony storek", state: "działa", text: "Szablony przestrzeni (np. formularz, integracja, raport): szkielet treści z polami do uzupełnienia, wymagane sekcje, minimalna liczba kryteriów, scenariusz negatywny, minimalna długość treści. Zarządza nimi lider zespołu. Storki z brakami nie da się przekazać do weryfikacji ani zatwierdzić." },
   { id: "podpowiedzi", name: "Podpowiedzi i gotowość storki", state: "działa (bez AI)", text: "Panel obok edytora liczony skryptem na bieżąco: lista gotowości (ta sama, która blokuje przepływ), słowa niejednoznaczne, brak scenariusza negatywnego, „ten warunek wygląda jak R-01 — powiąż” z ostrzeżeniem o różnych wartościach, pojęcia ze słownika, podobne storki i otwarte pytania z kroku." },
   { id: "pomoc-ai", name: "Pomoc AI w kreatorze", state: "działa (AI w trybie symulacji)", text: "Panel w kreatorze storki z trzema akcjami, każda to świadome kliknięcie i najwyżej jedno zapytanie do modelu. „Oceń storkę (AI)”: ocenę 0–100 liczy skrypt z kodów Q (skrypt sprawdza Q01, Q02, Q03, Q05, Q06 i Q10, model tylko Q04, Q07, Q08, Q09, Q11 i Q12), więc A-01 zawsze dostaje 62 jak w przykładowym wyniku skilla. „Uzupełnij kryteria”: brakujące scenariusze negatywne i brzegowe, każde ze statusem ustalenia (potwierdzone, założenie, otwarte) i odwołaniem do reguły; kryterium bez źródła jest tylko założeniem, nawet jeśli brzmi wiarygodnie, a pewność modelu pokazana jest osobno. „Zredaguj ze szkicu”: notatka lub wklejony mail zamienia się w storkę według szablonu, a to, o czym szkic milczy, zostaje jako {do uzupełnienia}. Wyniki to propozycje „było → jest”: analityk przyjmuje, poprawia lub odrzuca każdą z osobna, a przyjęcie zmienia tylko szkic w przeglądarce. Nowa wersja powstaje dopiero przy „Zapisz”, z opisem np. „zmiana z pomocą AI (2 z 3 propozycji przyjęte)” i odnośnikiem do operacji AI. „Jak widzi model” pokazuje zamaskowane wejście bez zapytania. Nad przyciskami widać licznik „AI dziś: x z y zapytań”. Akcje wymagają roli analityka." },
+  { id: "zuzycie-ai", name: "Zużycie AI i routing modeli", state: "działa (AI w trybie symulacji)", text: "Każda operacja AI trafia do modelu dobranego do rodzaju zadania: ekstrakcja — duży, ocena storki i kryteria — średni, szkic — mały (konfiguracja, ADR-26). Przy przyciskach Pomocy AI widać model i poziom, a limit liczy się osobno dla każdego modelu — wyczerpanie jednego blokuje tylko jego akcje. Po limicie interfejs proponuje „Użyj zapasowego dostawcy (…)” z oknem zgody, bo dane trafią do innej firmy; nic nie przełącza się po cichu. Zakładka „Zużycie AI” lidera zespołu: zapytania per model, routing, okres 7/30/90 dni, akceptacja propozycji osobno ze źródeł i z edytora, koszt faktyczny i szacunek „gdyby był płatny”, 10 najdroższych operacji. Administrator widzi liczby bez tytułów i kluczy." },
   { id: "biblioteka", name: "Biblioteka", state: "działa", img: "biblioteka", text: "Reguły, pojęcia i inne elementy współdzielone przez storki, w kategoriach. Skrypt wskazuje kandydatów do biblioteki (powtarzające się fragmenty) i brakujące powiązania." },
   { id: "mapa", name: "Mapa powiązań", state: "działa", img: "mapa", text: "Graf zależności w storce i w projekcie. Relacja jest skierowana: źródło zależy od celu. Służy do analizy wpływu zmiany." },
   { id: "aktualnosc", name: "Do aktualizacji", state: "działa", text: "Gdy zmienia się treść celu relacji, relacja staje się podejrzana, a storka-źródło trafia na listę „Do aktualizacji”, z widokiem „było → jest”. Człowiek potwierdza aktualność albo poprawia storkę." },
@@ -133,6 +134,7 @@ export const ADRS: [string, string, string][] = [
   ["23", "Szablony storek wymuszane przed weryfikacją", "Ta sama funkcja skryptu liczy braki względem szablonu w kreatorze i blokuje przekazanie do weryfikacji oraz zatwierdzenie; szkic zapisać można zawsze."],
   ["24", "Jakość ekstrakcji: status ustalenia, cytat przy kryterium, ocena na zestawie testowym", "Status ustalenia (potwierdzone, propozycja, założenie, otwarte, odrzucone) osobno od pewności odczytu; przebieg ustaleń; kryteria z cytatem, aktualizacja jako same zmiany; walidacja skryptem i ocena skryptem na zestawie testowym — mierzymy trafne decyzje i brak wymyślonych wymagań, nie liczbę storek."],
   ["25", "Asystent AI w edytorze: propozycje do szkicu, pamięć wyników i dzienny limit zapytań", "Przyjęta w iteracji 10 (założenia potwierdzone 2026-12-20). Propozycje trafiają do szkicu, nie do skrzynki; ocenę liczy skrypt; ten sam wynik z pamięci bez zapytania; limit dzienny liczony w aplikacji. Korzysta ze wspólnego słownika statusu ustalenia z ADR-24."],
+  ["26", "Routing modeli, limity per model i zapasowy dostawca za zgodą analityka", "Przyjęta w iteracji 11 (założenia Z11-1…Z11-7 zaakceptował Jakub 2026-12-20). Rodzaj operacji → poziom (mały, średni, duży) → model z konfiguracji; dzienny limit osobno dla każdego modelu; zapasowy dostawca (np. Mistral, UE) tylko po zgodzie analityka; panel „Zużycie AI” dla lidera liczony skryptem; test kontraktu adapterów i ręczne porównanie modeli poza CI."],
 ];
 
 export const ITERATIONS: [string, string, string][] = [
@@ -149,6 +151,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["9", "Asystent storki I (0.10.0)", "Kreator storki jako osobna strona, szablony wymuszane przed weryfikacją, podpowiedzi na żywo bez AI, odwołania „#”, storka z odpowiedzi na pytanie."],
   ["—", "Jakość ekstrakcji (0.10.1, ADR-24)", "Poprawka do iteracji 8: status ustalenia, przebieg ustaleń, kryteria z cytatem, walidacja skryptem, ocena na zestawie testowym (transkrypty 07 i 08)."],
   ["10", "Asystent storki II (0.11.0)", "Pomoc AI w kreatorze: ocena storki (wynik liczy skrypt), uzupełnienie kryteriów ze statusem ustalenia, redakcja ze szkicu, propozycje do szkicu z wersją „z pomocą AI”, pamięć wyników, dzienny limit zapytań, „Jak widzi model”."],
+  ["11", "Routing modeli i zużycie AI (do przeglądu)", "Model dobrany do rodzaju operacji (duży, średni, mały), limity per model, zapasowy dostawca za zgodą analityka, panel „Zużycie AI” lidera, test kontraktu adapterów (Gemini, Mistral, OpenAI), skrypt porównania modeli (ADR-26)."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
@@ -156,7 +159,8 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
   why: [
     "Klucz bez karty płatniczej — można uruchomić prawdziwe AI bez kosztów.",
     "Duży limit tokenów na minutę i długi kontekst: cały transkrypt (ok. 5–15 tys. tokenów z promptem skilla) idzie w jednym zapytaniu.",
-    "Dzienny limit zapytań wystarcza na demo: jedna ekstrakcja to 1–2 zapytania.",
+    "Dzienny limit zapytań wystarcza na demo: jedna ekstrakcja to 1–2 zapytania. Routing (ADR-26): Flash jako model duży i średni, Flash-Lite (większy limit) jako mały — limit liczy się osobno dla każdego modelu.",
+    "Zapasowy dostawca (np. Mistral, UE) jest używany wyłącznie po wyczerpaniu limitu i za zgodą analityka — dane trafiają wtedy do innej firmy.",
     "Wymuszanie schematu wyniku (structured outputs) przez warstwę zgodną z OpenAI, a w razie problemów tryb json_object; walidacja i jedno ponowienie w potoku (ADR-15) chronią przed słabszym JSON-em.",
   ],
   rejected: [
@@ -168,12 +172,12 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
     "W darmowym planie Google może wykorzystywać treści do ulepszania produktów (możliwy przegląd przez ludzi) — dopuszczalne tylko dla danych fikcyjnych. W banku: wyłącznie płatny endpoint w UE z umową wykluczającą trenowanie.",
     "Warunki Google dla EOG i Wielkiej Brytanii mogą ograniczać darmowy plan w aplikacjach udostępnianych użytkownikom z EOG — obszar do potwierdzenia, nie przesądzamy.",
     "Limity i nazwy modeli zmieniają się bez zapowiedzi (starsze modele są wycofywane), dlatego model jest w konfiguracji (AWB_AI_MODEL), nie w kodzie.",
-    "Jakość jest słabsza niż modeli Claude — różnicę zmierzy zestaw referencyjny (iteracja 11).",
+    "Jakość jest słabsza niż modeli Claude — różnicę ma zmierzyć porównanie modeli (`python -m app.ai.compare`); wynik dopiszemy po uruchomieniu przez Jakuba (`docs/pomiary/`). Raport z symulacji nic nie mówi o jakości.",
   ],
 };
 
 export const PLAN: [string, string][] = [
-  ["11", "Routing modeli, pomiar zużycia, zestaw referencyjny (adapter zgodny z OpenAI już jest — wszedł przed iteracją 9)."],
+  ["11", "Dopisanie wyniku porównania modeli (Flash i Flash-Lite), uruchomionego przez Jakuba po iteracji."],
   ["12", "Integracje przez skrzynkę propozycji (import z Jiry, zmiany w systemie jako propozycje)."],
   ["13–15", "Opcjonalnie: prawdziwe adaptery Jira/Confluence, skille analityczne projektu, tryb MCP."],
   ["16", "Szlif i oddanie."],
@@ -191,6 +195,9 @@ export const GLOSSARY: [string, string][] = [
   ["Propozycja", "Wynik ekstrakcji AI czekający na decyzję człowieka."],
   ["Propozycja do szkicu", "Wynik akcji pomocy AI w kreatorze: zmiana „było → jest”, która po przyjęciu zmienia szkic w przeglądarce, a nie bazę."],
   ["Status ustalenia", "Czy sprawa jest potwierdzona, jest propozycją, założeniem, pytaniem otwartym czy została odrzucona — osobno od pewności odczytu modelu. W kreatorze kryterium bez źródła to zawsze założenie."],
+  ["Poziom modelu", "Mały, średni lub duży — przypisany rodzajowi operacji; konkretny model dla poziomu wskazuje konfiguracja (ADR-26)."],
+  ["Zapasowy dostawca", "Drugi dostawca AI używany po wyczerpaniu limitu, wyłącznie po zgodzie analityka; dane trafiają do innej firmy."],
+  ["Zużycie AI", "Panel lidera zespołu: zapytania per model, koszt, akceptacja propozycji; liczy go skrypt."],
   ["Pamięć wyników", "Zapisany wynik akcji AI dla tej samej treści: ponowne kliknięcie nie wysyła zapytania."],
   ["Dzienny limit zapytań", "Liczony w aplikacji limit zapytań do dostawcy AI od 9:00 czasu polskiego; po wyczerpaniu akcje AI są wyłączone."],
   ["Przebieg ustaleń", "Chronologia stanowisk w danej sprawie, z cytatami; pokazuje decyzje zmienione w trakcie spotkania."],

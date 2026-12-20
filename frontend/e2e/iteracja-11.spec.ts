@@ -89,6 +89,9 @@ test("ekstrakcja po wyczerpaniu limitu modelu: propozycja zapasowego dostawcy za
   expect(created.status()).toBe(201);
   const source = (await created.json()).id as string;
 
+  const count = async () => (await (await page.request.get(`/api/v1/projects/${project}/proposals/count`, { headers })).json()) as number;
+  const before = await count();
+
   await blockModel(page, ["extract_from_source"]);
   await page.goto(`/w/${ws}/p/${project}/zrodla/${source}`);
   const extraction = page.getByRole("region", { name: "Ekstrakcja AI" });
@@ -100,6 +103,16 @@ test("ekstrakcja po wyczerpaniu limitu modelu: propozycja zapasowego dostawcy za
   await page.getByRole("alertdialog").getByRole("button", { name: "Użyj zapasowego" }).click();
   await expect(extraction.getByTestId("model-chip")).toContainText("zapasowy dostawca", { timeout: 30_000 });
   await expect(extraction.getByTestId("model-chip")).toContainText("mistral-small-latest");
+
+  // Sprzątanie: propozycje z tego źródła odrzucone, żeby licznik skrzynki w innych scenariuszach się nie zmienił
+  // (odrzucenia zostają w statystyce akceptacji panelu „Zużycie AI”).
+  const pending = await (await page.request.get(`/api/v1/projects/${project}/proposals?status=pending&source_id=${source}`, { headers })).json();
+  for (const p of pending as { id: string; source_id: string }[]) {
+    if (p.source_id !== source) continue;
+    const r = await page.request.post(`/api/v1/proposals/${p.id}/reject`, { headers, data: { reason: "scenariusz e2e iteracji 11" } });
+    expect(r.ok()).toBeTruthy();
+  }
+  expect(await count()).toBe(before);
 });
 
 test("panel „Zużycie AI”: lider widzi modele, routing, akceptację i najdroższe operacje; analityk nie ma zakładki", async ({ page }) => {

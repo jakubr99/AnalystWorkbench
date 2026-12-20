@@ -130,6 +130,18 @@ Wejście `StoryAssistIn` to szkic z edytora (także niezapisany: `title`, `body`
 
 Zapis storki (`POST …/artifacts`, `PATCH /artifacts/{id}`) przyjmuje opcjonalne `ai_proposal_ids` — wtedy opis zmiany dostaje dopisek „zmiana z pomocą AI (n z m propozycji przyjęte)”, a wersja `ai_operation_id`. Audyt: `ai_operation.queued`, `ai_operation.finished`, `ai_operation.failed`, decyzje o propozycjach. Błąd limitu (429) ma komunikat po polsku z godziną odnowienia; limit konfiguruje `AWB_AI_DAILY_REQUEST_LIMIT` (puste = bez limitu) i `AWB_AI_DAILY_RESET_HOUR` (domyślnie 9). Dostawca liczy swoje zapytania (`requests`), a na darmowym planie (`AWB_AI_FREE_PLAN`) ponawia najwyżej raz.
 
+## Routing modeli, zapasowy dostawca i zużycie (iteracja 11, ADR-26)
+
+| Ścieżka | Rola | Zakres |
+|---|---|---|
+| `GET /projects/{id}/ai-usage?days=30` | lider zespołu projektu albo administrator (`require_project_team_lead(…, message)`) | panel „Zużycie AI”; administrator spoza przestrzeni dostaje `subject = null` (liczby bez tytułów źródeł i kluczy storek, ADR-16); inni → 403 |
+| `GET /ai/usage/today` | każdy zalogowany | rozszerzone o `by_model` (zapytania i limit per model), `routes` (rodzaj operacji → poziom → model) i `secondary` (zapasowy dostawca: etykieta, dostępność) |
+| `GET /ai/status` | każdy zalogowany | dodane `tier_of` (rodzaj → poziom) i `secondary_label` |
+
+`POST /sources/{id}/extract` i `POST /projects/{id}/story-assist/{action}` przyjmują `provider_slot` (`primary` domyślnie, `secondary`): zapasowy nieskonfigurowany → **422**; limit modelu wyczerpany → **429** z komunikatem po polsku, który proponuje zapasowego dostawcę (jeśli jest skonfigurowany). Kod: `app/ai/routing.py` (rodzaj → poziom → model), `app/services/ai_usage.py` (licznik dnia — przeniesiony ze `story_ai`, limity per model, agregaty panelu).
+
+Konfiguracja (szczegóły i przykład: `backend/README.md`): `AWB_AI_TIER_OF` (JSON, nadpisanie przypisania), `AWB_AI_MODEL_SMALL/MEDIUM/LARGE` (domyślnie puste; mają pierwszeństwo przed `AWB_AI_MODEL`, a bez obu działają domyślne modele Anthropic), `AWB_AI_DAILY_REQUEST_LIMITS` (JSON: model → limit na dobę), `AWB_AI_SECONDARY_PROVIDER/_BASE_URL/_API_KEY/_MODEL/_FREE_PLAN/_LABEL/_JSON_MODE`, `AWB_AI_EXTRA_PRICES` (ceny modeli spoza tabeli — szacunek „gdyby był płatny”).
+
 ## Po każdej zmianie API
 
 ```bash

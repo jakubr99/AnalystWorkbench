@@ -17,6 +17,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 8 | Storki z transkryptów: źródła (plik, wklejony tekst, przykładowy transkrypt), maskowanie danych osobowych przed modelem, warstwa dostawcy AI z symulacją i Anthropic API (ADR-19), operacje AI w tle (ADR-20), skill `ba-transcript-extract`, skrzynka propozycji (akceptuj / popraw / odrzuć), pochodzenie w artefakcie | [PR 19](https://github.com/jakubr99/AnalystWorkbench/pull/19) | ✅ połączona 2026-12-15 (wersja 0.9.0) |
 | 9 | Asystent storki I (bez AI): pełnoekranowy kreator storki jako osobna strona z zapisem szkicu, szablony storek przestrzeni (sześć startowych) z wymuszaniem przed weryfikacją (ADR-23), podpowiedzi na żywo, odwołania „#” w edytorze, storka z odpowiedzi na pytanie, szeroki ekran Zespół | [PR 29](https://github.com/jakubr99/AnalystWorkbench/pull/29) | ✅ połączona 2026-12-20 (wersja 0.10.0) |
 | 10 | Asystent storki II (pomoc AI w edytorze): panel „Pomoc AI” w kreatorze — ocena storki (wynik liczy skrypt), uzupełnienie kryteriów ze statusem ustalenia, redakcja ze szkicu; propozycje do szkicu (przyjmij / popraw / odrzuć), wersja „z pomocą AI”, pamięć wyników, dzienny limit zapytań (ADR-25) | [PR 33](https://github.com/jakubr99/AnalystWorkbench/pull/33) | ✅ połączona 2026-12-20 (wersja 0.11.0) |
+| 11 | Wymienny dostawca AI i zużycie: routing modeli według rodzaju operacji (ekstrakcja — duży, ocena i kryteria — średni, szkic — mały), dzienne limity per model, zapasowy dostawca (np. Mistral, UE) tylko za zgodą analityka, panel „Zużycie AI” dla lidera, test kontraktu adapterów, skrypt porównania modeli (ADR-26) | PR do uzupełnienia | do przeglądu (wersja nie podbita) |
 
 ## Backlog uwag
 
@@ -116,6 +117,11 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 90 | 2026-12-16 | Ręczny test na prawdziwym Gemini (po jednej akcji każdego rodzaju) i sprawdzenie faktycznego dziennego limitu klucza w AI Studio; do czasu testu limit w aplikacji jest przybliżeniem | iteracja 10 | nowa |
 | 91 | 2026-12-20 | Przegląd współpracy i harnessu (`docs/przeglady/2026-12-16-wspolpraca-i-harness.md`, PR 32): Jakub przyjął wszystkie propozycje H1–H8. Zrobione: skrypt startu środowiska i hook `SessionStart`, zezwolenia w `.claude/settings.json`, formatowanie po edycji, tryb szybki `weryfikatora`, nowe punkty `recenzenta` (numer ADR, przewodnik, wersja), krok „po scaleniu” `dokumentalisty`, zasady w `CLAUDE.md` (rezerwacja ADR, jedna iteracja z kodem naraz, podział dużych PR, Docker w CI) | Jakub (akceptacja PR 32) | zrobiona (ten PR) |
 | 92 | 2026-12-20 | H7: ewaluacje dla skilli `ba-gap-discovery`, `ba-story-quality`, `ba-consistency-check` wzorem zestawu z ADR-24 — `schema.json` wyniku, oczekiwane wyniki dla `examples/kredyt-gotowkowy/` i skrypt oceny; zgodnie z propozycją razem z iteracją, która podłącza te skille do aplikacji | Jakub (akceptacja PR 32) | zaplanowana (iteracja podłączająca skille) |
+| 93 | 2026-12-20 | Jakub zaakceptował plan i założenia Z11-1…Z11-7 iteracji 11 (PR 34) | Jakub (akceptacja PR 34) | zrobiona (iteracja 11) |
+| 94 | 2026-12-20 | Z11-6: „Zaproponuj regułę (AI)” (propozycja treści reguły przez AI) — poza zakresem iteracji 11 | iteracja 11 | nowa |
+| 95 | 2026-12-20 | Opis konfiguracji adapterów Bedrock i Vertex (Z11-6) — poza zakresem iteracji 11 | iteracja 11 | nowa |
+| 96 | 2026-12-20 | Ręczne porównanie Gemini Flash i Flash-Lite na zestawie referencyjnym: `uv run python -m app.ai.compare <modele> --md ../docs/pomiary/porownanie-modeli.md` (`backend/`) — do uruchomienia przez Jakuba z kluczem; raport zostanie dopisany do `docs/pomiary/` i przewodnika | iteracja 11 | nowa (do wykonania przez Jakuba) |
+| 97 | 2026-12-20 | Ustawienia Rendera dla routingu i zapasowego dostawcy (`AWB_AI_MODEL_*`, `AWB_AI_DAILY_REQUEST_LIMITS`, `AWB_AI_SECONDARY_*`, klucz Mistral) — do dodania przez Jakuba w panelu; `render.yaml` bez zmian | iteracja 11 | nowa (do wykonania przez Jakuba) |
 
 ## Iteracja 9 — jak sprawdzić
 
@@ -143,6 +149,18 @@ Zrzuty ekranu: `docs/zrzuty/iteracja-10/` (`01-ocena-storki`, `02-propozycje-kry
 7. Limit: uruchom aplikację z `AWB_AI_DAILY_REQUEST_LIMIT=2` — po wyczerpaniu przyciski są wyłączone z komunikatem „Limit darmowego AI na dziś wyczerpany, wróci o 09:00”, a API odpowiada 429 po polsku. Licznik: `GET /api/v1/ai/usage/today`.
 8. Propozycji z edytora nie ma w skrzynce „Propozycje” (są poza nią, `draft_change`).
 9. Poza zakresem (backlog 83–85): pytania do biznesu dla storki, poprawka po zmianie reguły, podział storki, scenariusze testowe.
+
+## Iteracja 11 — jak sprawdzić
+
+Zrzuty ekranu: `docs/zrzuty/iteracja-11/` (`01-model-przy-akcji`, `02-zgoda-na-zapasowego-dostawce`, `03-wynik-u-zapasowego-dostawcy`, `04-ekstrakcja-po-limicie`, `05-panel-zuzycie-ai`). Scenariusz e2e: `frontend/e2e/iteracja-11.spec.ts` (zapasowy dostawca w symulacji ustawia `playwright.config.ts`), testy backendu: `backend/tests/test_iteration11.py`. Wersja nie jest jeszcze podbita. Domyślnie AI działa w trybie symulacji; decyzje Z11-1…Z11-7 zaakceptował Jakub (uwaga 93).
+
+1. Jako analityk (`analityk.a@bank.example.com`) otwórz A-01 → „Edytuj”. Przy przyciskach „Pomocy AI” widać model i poziom: kryteria — średni, szkic — mały.
+2. Uruchom akcję → wynik ma znacznik modelu i poziomu (np. „średni”).
+3. Limit per model: uruchom aplikację z `AWB_AI_DAILY_REQUEST_LIMITS={"gemini-2.5-flash": 20}` (albo niskim limitem w symulacji). Po wyczerpaniu limitu blokują się tylko akcje tego modelu — akcje innych modeli działają. Obok zablokowanej akcji jest „Użyj zapasowego dostawcy (…)” (np. „Mistral, UE”).
+4. Kliknięcie otwiera okno zgody (dane trafią do innej firmy; tylko dane fikcyjne) — bez zgody nic nie jest wysyłane. Po zgodzie wynik ma znacznik „zapasowy”.
+5. To samo na stronie źródła dla ekstrakcji: po limicie przycisk „Użyj zapasowego dostawcy (…)” z oknem zgody.
+6. Jako lider (`lider@bank.example.com`) w menu projektu jest zakładka „Zużycie AI”: zapytania dziś per model, routing, okres 7/30/90 dni, akceptacja propozycji (ze źródeł i z edytora osobno), koszt faktyczny i szacunek „gdyby był płatny”, 10 najdroższych operacji. Analityk zakładki nie ma (403 z komunikatem po polsku); administrator spoza przestrzeni widzi liczby bez tytułów źródeł i kluczy storek.
+7. Poza zakresem (backlog 94–95): „Zaproponuj regułę (AI)”, Bedrock/Vertex. Do wykonania przez Jakuba: porównanie modeli i ustawienia Rendera (96–97).
 
 ## Iteracja 1 — jak sprawdzić
 

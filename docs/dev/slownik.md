@@ -119,8 +119,12 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Pewność odczytu | `Proposal.confidence`, „confidence” w wyniku skilla | „pewność odczytu N%” — jak pewnie model odczytał wypowiedź; to nie to samo co status ustalenia |
 | Przebieg ustaleń | `decision_log` w wyniku skilla i `result_summary` | „Przebieg ustaleń” przy źródle: temat, stanowisko, status, cytat; pokazuje też decyzje zmienione w trakcie spotkania |
 | Zestaw testowy | `examples/…/ocena-ekstrakcji/`, `ai/evaluate.py`, `result_summary.evaluation` | „Zestaw testowy: …” przy imporcie, „Ocena na zestawie testowym” przy źródle |
+| Poziom modelu (ADR-26) | `AiTier`, `ai_operations.tier`, `AI_TIER_LABEL_PL` | mały, średni, duży (przy akcji AI i w panelu) |
+| Routing modeli (ADR-26) | `ai/routing.py`, `AWB_AI_TIER_OF`, `AWB_AI_MODEL_*` | „model: … · poziom: …” przy przyciskach Pomocy AI; sekcja routingu w „Zużyciu AI” |
+| Zapasowy dostawca (ADR-26) | `AiProviderSlot.secondary`, `ai_operations.provider_slot`, `AWB_AI_SECONDARY_*` | „Użyj zapasowego dostawcy (…)”, znacznik „zapasowy”; tylko za zgodą analityka |
+| Zużycie AI (ADR-26) | `services/ai_usage.py`, `GET /projects/{id}/ai-usage`, `pages/AiUsage.tsx` | zakładka „Zużycie AI” lidera zespołu |
 | Wymyślone wymaganie | sekcja `zakazane` w `*-oczekiwane.json`, miara `wymyslone_wymagania` | „wymyślone wymagania” w ocenie — treść, której rozmowa nie uzasadnia |
 
 ## Pojęcia planowane (jeszcze nie w kodzie)
 
-Pakiet wiedzy w aplikacji (ADR-06), uwagi analiz (FINDING), panel „Zużycie AI” — zob. dokument główny. Gdy powstaną, dopisz je tutaj.
+Pakiet wiedzy w aplikacji (ADR-06), uwagi analiz (FINDING) — zob. dokument główny. Gdy powstaną, dopisz je tutaj.

@@ -43,6 +43,7 @@ test("transkrypt warsztatu → propozycje AI → decyzje analityka → storka z 
   await expect(page).toHaveURL(/\/zrodla\/[0-9a-f-]+$/);
   await expect(page.locator(".fragments li")).toHaveCount(31);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Warsztat");
+  const sourceTitle = ((await page.getByRole("heading", { level: 1 }).textContent()) ?? "").trim();
 
   // jak widzi model: dane osobowe zamaskowane
   await page.getByRole("button", { name: "Jak widzi model" }).click();
@@ -107,6 +108,8 @@ test("transkrypt warsztatu → propozycje AI → decyzje analityka → storka z 
 
   // wszystkie decyzje: stany i kto zdecydował
   await page.getByRole("button", { name: "Wszystkie", exact: true }).click();
+  // tylko to źródło — inne scenariusze (np. iteracja 11) mogą mieć w projekcie własne rozstrzygnięte propozycje
+  await page.getByRole("combobox", { name: "Źródło" }).selectOption({ label: sourceTitle });
   await expect(page.locator("article.proposal")).toHaveCount(8);
   await expect(card(page, "komunikacja marketingow")).toContainText("odrzucona");
   await expect(card(page, "komunikacja marketingow")).toContainText("już zadane");
