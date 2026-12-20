@@ -109,7 +109,7 @@ test("mapa powiązań: w storce i dla całego projektu (uwaga 33)", async ({ pag
   await settle(page);
   await page.locator(".item[data-key='B-03']").click();
   const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
-  await drawer.getByRole("tab", { name: "Mapa" }).click();
+  await drawer.getByRole("button", { name: "Mapa", exact: true }).click();
   const canvas = drawer.locator(".graph-canvas");
   await expect(canvas.locator("canvas").first()).toBeVisible();
   const near = Number(await canvas.getAttribute("data-nodes"));

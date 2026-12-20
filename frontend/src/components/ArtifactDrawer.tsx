@@ -49,7 +49,9 @@ import { WorkflowBar } from "./Workflow";
 import { useOpenArtifact } from "../lib/navigation";
 import { confirmDiscard, hasUnsavedForm } from "../lib/unsaved";
 
-type Tab = "relations" | "map" | "questions" | "history" | "notes" | "versions" | "impact";
+type Tab = "relations" | "questions" | "history" | "impact";
+type RelView = "list" | "map";
+type HistView = "changes" | "versions" | "notes";
 
 /** Panel szczegółów artefaktu — otwierany parametrem ?a=<id>, więc da się go podlinkować. */
 export function ArtifactDrawer() {
@@ -140,6 +142,9 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
   const processes = useProcesses(projectId ?? undefined);
   const role = useMyRole(artifact.data?.workspace_id);
   const [tab, setTab] = useState<Tab>("relations");
+  // Cztery zakładki zamiast siedmiu (iteracja 13, D-08): mapa i historia mają przełączniki wewnątrz zakładki.
+  const [relView, setRelView] = useState<RelView>("list");
+  const [histView, setHistView] = useState<HistView>("changes");
   const [editing, setEditing] = useState(false);
   const [toast, setToast] = useToast();
   const navigate = useNavigate();
@@ -175,11 +180,8 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
 
   const tabs: [Tab, string, number | null][] = [
     ["relations", "Powiązania", relations.data?.length ?? null],
-    ["map", "Mapa", null],
     ...(a.type === "story" ? ([["questions", "Pytania do biznesu", a.open_questions]] as [Tab, string, number][]) : []),
     ["history", "Historia zmian", null],
-    ["notes", "Notatki", notes.data?.length ?? null],
-    ["versions", "Wersje", a.current_version],
     ["impact", "Wpływ zmiany", null],
   ];
 
@@ -282,12 +284,42 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
           </button>
         ))}
       </div>
-      {tab === "relations" && <Relations a={a} relations={relations.data} editable={editable} projectId={projectId ?? undefined} />}
-      {tab === "map" && <MapTab id={a.id} />}
+      {tab === "relations" && (
+        <>
+          <PanelSwitch
+            label="Widok powiązań"
+            value={relView}
+            onChange={setRelView}
+            options={[
+              ["list", "Lista"],
+              ["map", "Mapa"],
+            ]}
+          />
+          {relView === "list" ? (
+            <Relations a={a} relations={relations.data} editable={editable} projectId={projectId ?? undefined} />
+          ) : (
+            <MapTab id={a.id} />
+          )}
+        </>
+      )}
       {tab === "questions" && <QuestionsPanel storyId={a.id} members={members.data} canEdit={editable} canWrite={canNote} />}
-      {tab === "history" && <History id={a.id} members={members.data} />}
-      {tab === "notes" && <Notes id={a.id} members={members.data} canNote={canNote} />}
-      {tab === "versions" && <Versions id={a.id} />}
+      {tab === "history" && (
+        <>
+          <PanelSwitch
+            label="Widok historii"
+            value={histView}
+            onChange={setHistView}
+            options={[
+              ["changes", "Zmiany"],
+              ["versions", `Wersje (${a.current_version})`],
+              ["notes", `Notatki${notes.data?.length ? ` (${notes.data.length})` : ""}`],
+            ]}
+          />
+          {histView === "changes" && <History id={a.id} members={members.data} />}
+          {histView === "versions" && <Versions id={a.id} />}
+          {histView === "notes" && <Notes id={a.id} members={members.data} canNote={canNote} />}
+        </>
+      )}
       {tab === "impact" && <Impact id={a.id} />}
       {toast && (
         <div className="toast" role="status">
@@ -919,6 +951,19 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
 }
 
 /** Mapa powiązań artefaktu: on w środku, sąsiedzi do wybranej głębokości. */
+/** Mały przełącznik widoków wewnątrz zakładki panelu. */
+function PanelSwitch<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: [T, string][] }) {
+  return (
+    <div className="segmented" role="group" aria-label={label} style={{ marginBottom: 10 }}>
+      {options.map(([k, text]) => (
+        <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function MapTab({ id }: { id: string }) {
   const [depth, setDepth] = useState(2);
   const graph = useArtifactGraph(id, depth);

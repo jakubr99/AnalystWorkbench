@@ -17,6 +17,8 @@ const ACTION: Partial<Record<Schemas["ArtifactStatus"], string>> = {
   archived: "Wycofaj",
 };
 
+const RARE: Schemas["ArtifactStatus"][] = ["on_hold", "cancelled"];
+
 /** Pasek przepływu: bieżący status i dostępne przejścia (z powodem blokady, np. Definition of Ready). */
 export function WorkflowBar({ a, onChanged }: { a: Artifact; onChanged: (msg: string) => void }) {
   const options = useStatusOptions(a.id);
@@ -25,6 +27,13 @@ export function WorkflowBar({ a, onChanged }: { a: Artifact; onChanged: (msg: st
   const [comment, setComment] = useState("");
   const blocked = options.data?.filter((o) => !o.allowed && o.reason && !o.reason.startsWith("wymaga roli")) ?? [];
   const available = options.data?.filter((o) => o.allowed) ?? [];
+  // Rzadkie przejścia (wstrzymanie, anulowanie) w menu „Więcej” — z dala od „Zamknij” panelu (iteracja 13, D-09).
+  const main = available.filter((o) => !RARE.includes(o.status));
+  const rare = available.filter((o) => RARE.includes(o.status));
+  const pick = (o: Schemas["StatusOptionOut"]) => {
+    setTarget(o);
+    setComment("");
+  };
   return (
     <div className="workflow" aria-label="Przepływ statusu">
       <div className="wf-head">
@@ -33,18 +42,30 @@ export function WorkflowBar({ a, onChanged }: { a: Artifact; onChanged: (msg: st
           <StatusChip status={a.status} />
         </span>
         <div className="wf-actions">
-        {available.map((o) => (
-          <button
-            key={o.status}
-            className={`btn sm${o.status === "approved" || o.status === "in_review" ? " pri" : ""}`}
-            onClick={() => {
-              setTarget(o);
-              setComment("");
-            }}
-          >
+        {main.map((o) => (
+          <button key={o.status} className={`btn sm${o.status === "approved" || o.status === "in_review" ? " pri" : ""}`} onClick={() => pick(o)}>
             {ACTION[o.status] ?? o.label}
           </button>
         ))}
+        {rare.length > 0 && (
+          <details className="wf-more">
+            <summary className="btn sm">Więcej ▾</summary>
+            <div className="wf-more-menu">
+              {rare.map((o) => (
+                <button
+                  key={o.status}
+                  className="btn sm"
+                  onClick={(e) => {
+                    e.currentTarget.closest("details")?.removeAttribute("open");
+                    pick(o);
+                  }}
+                >
+                  {ACTION[o.status] ?? o.label}
+                </button>
+              ))}
+            </div>
+          </details>
+        )}
         </div>
       </div>
       {blocked.map((o) => (

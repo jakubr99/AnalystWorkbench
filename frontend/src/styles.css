@@ -497,6 +497,10 @@ span.tree-toggle { cursor: default; }
 /* pasek przepływu: akcje zawsze po prawej, zawijają się w całości (uwaga 42) */
 .wf-head { display: flex; gap: 8px 12px; align-items: flex-start; justify-content: space-between; }
 .wf-head > .row { padding-top: 4px; flex: none; }
+.wf-more { position: relative; }
+.wf-more > summary { list-style: none; cursor: pointer; }
+.wf-more > summary::-webkit-details-marker { display: none; }
+.wf-more-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: grid; gap: 4px; padding: 6px; background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 9px; box-shadow: 0 6px 18px #0003; min-width: 160px; }
 .wf-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
 .h-detail .full-text { white-space: pre-wrap; }
 .team-processes { margin: 10px 0; }
@@ -637,7 +641,8 @@ mark.diff-del, .diff-del { background: light-dark(#fecaca, #7f1d1d); color: inhe
 @media (max-width: 800px) { .guide-module { grid-template-columns: 1fr; } }
 
 /* ---------------------------------------------------------------- kreator storki (iteracja 9) */
-.story-meta { display: grid; grid-template-columns: minmax(240px, 2fr) minmax(120px, 1fr) minmax(200px, 2fr) minmax(200px, 2fr) 110px; gap: 10px 14px; align-items: start; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+.story-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 14px; align-items: start; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+.story-meta select, .story-meta input { width: 100%; min-width: 0; }
 .story-meta label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; }
 .story-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 30%); gap: 18px; align-items: start; }
 .story-main .rich-input { min-height: 320px; }
@@ -783,3 +788,6 @@ button.kpi { text-align: left; cursor: pointer; font: inherit; width: 100%; }
 .status-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--rule); margin: 6px 0; }
 .status-bar i { display: block; height: 100%; }
 .status-bar i { background: var(--sc); }
+
+.guide-more summary { cursor: pointer; color: var(--brand); font-size: 13px; font-weight: 600; }
+.guide-more p { margin-top: 6px; }

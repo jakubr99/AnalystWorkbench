@@ -130,6 +130,12 @@ export function Guide() {
                   {m.name} <span className="guide-badge">{m.state}</span>
                 </h3>
                 <p>{m.text}</p>
+                {m.more && (
+                  <details className="guide-more">
+                    <summary>Więcej</summary>
+                    <p>{m.more}</p>
+                  </details>
+                )}
               </div>
               {m.img && img(m.img) && <img src={img(m.img)} alt={`Ekran: ${m.name}`} loading="lazy" />}
             </div>
