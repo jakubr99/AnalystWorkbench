@@ -16,7 +16,7 @@ import {
   useSystemInfo,
   useTeams,
 } from "../api/hooks";
-import { formatDate, OPEN_QUESTION, ROLE_LABEL } from "../lib/labels";
+import { canEdit, formatDate, OPEN_QUESTION, ROLE_LABEL } from "../lib/labels";
 import { useTheme, type Theme } from "../lib/theme";
 import { useCtx, useMyRole } from "../lib/context";
 import { ArtifactDrawer } from "./ArtifactDrawer";
@@ -301,6 +301,8 @@ export function Layout() {
         return "Zespół";
       case "zuzycie-ai":
         return "Zużycie AI";
+      case "pulpit":
+        return "Pulpit";
     }
   })();
   useDocumentTitle([openArtifact.data ? `${openArtifact.data.key} · ${openArtifact.data.title}` : undefined, section]);
@@ -381,6 +383,7 @@ export function Layout() {
               )}
               {base && <Tab to={`${base}/integracje`}>Integracje</Tab>}
               {base && (leadsProject || isAdmin) && <Tab to={`${base}/zuzycie-ai`}>Zużycie AI</Tab>}
+              {base && canEdit(role) && <Tab to={`${base}/pulpit`}>Pulpit</Tab>}
               <Tab to={`${base ?? `/w/${workspaceId}`}/zespol`}>Zespół</Tab>
               <Tab to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</Tab>
             </nav>

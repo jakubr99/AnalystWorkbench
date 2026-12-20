@@ -48,6 +48,7 @@ export type ArtifactQuery = {
   type?: Schemas["ArtifactType"][];
   category?: string;
   q?: string;
+  sprint_id?: string;
 };
 
 export const useSystemInfo = () =>

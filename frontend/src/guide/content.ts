@@ -55,6 +55,7 @@ export const MODULES: Module[] = [
   { id: "podpowiedzi", name: "Podpowiedzi i gotowość storki", state: "działa (bez AI)", text: "Panel obok edytora liczony skryptem na bieżąco: lista gotowości (ta sama, która blokuje przepływ), słowa niejednoznaczne, brak scenariusza negatywnego, „ten warunek wygląda jak R-01 — powiąż” z ostrzeżeniem o różnych wartościach, pojęcia ze słownika, podobne storki i otwarte pytania z kroku." },
   { id: "pomoc-ai", name: "Pomoc AI w kreatorze", state: "działa (AI w trybie symulacji)", text: "Panel w kreatorze storki z trzema akcjami, każda to świadome kliknięcie i najwyżej jedno zapytanie do modelu. „Oceń storkę (AI)”: ocenę 0–100 liczy skrypt z kodów Q (skrypt sprawdza Q01, Q02, Q03, Q05, Q06 i Q10, model tylko Q04, Q07, Q08, Q09, Q11 i Q12), więc A-01 zawsze dostaje 62 jak w przykładowym wyniku skilla. „Uzupełnij kryteria”: brakujące scenariusze negatywne i brzegowe, każde ze statusem ustalenia (potwierdzone, założenie, otwarte) i odwołaniem do reguły; kryterium bez źródła jest tylko założeniem, nawet jeśli brzmi wiarygodnie, a pewność modelu pokazana jest osobno. „Zredaguj ze szkicu”: notatka lub wklejony mail zamienia się w storkę według szablonu, a to, o czym szkic milczy, zostaje jako {do uzupełnienia}. Wyniki to propozycje „było → jest”: analityk przyjmuje, poprawia lub odrzuca każdą z osobna, a przyjęcie zmienia tylko szkic w przeglądarce. Nowa wersja powstaje dopiero przy „Zapisz”, z opisem np. „zmiana z pomocą AI (2 z 3 propozycji przyjęte)” i odnośnikiem do operacji AI. „Jak widzi model” pokazuje zamaskowane wejście bez zapytania. Nad przyciskami widać licznik „AI dziś: x z y zapytań”. Akcje wymagają roli analityka." },
   { id: "zuzycie-ai", name: "Zużycie AI i routing modeli", state: "działa (AI w trybie symulacji)", text: "Każda operacja AI trafia do modelu dobranego do rodzaju zadania: ekstrakcja — duży, ocena storki i kryteria — średni, szkic — mały (konfiguracja, ADR-26). Przy przyciskach Pomocy AI widać model i poziom, a limit liczy się osobno dla każdego modelu — wyczerpanie jednego blokuje tylko jego akcje. Po limicie interfejs proponuje „Użyj zapasowego dostawcy (…)” z oknem zgody, bo dane trafią do innej firmy; nic nie przełącza się po cichu. Zakładka „Zużycie AI” lidera zespołu: zapytania per model, routing, okres 7/30/90 dni lub od początku projektu, akceptacja propozycji osobno ze źródeł i z edytora, koszt faktyczny i szacunek „gdyby był płatny”, 10 najdroższych operacji. Administrator widzi liczby bez tytułów i kluczy." },
+  { id: "planowanie", name: "Sprinty i pulpit lidera", state: "działa", img: "planowanie", text: "Sprinty projektu z datami i celem (zakładka „Sprinty” w Zespole): lider zespołu dodaje sprint albo kilka kolejnych naraz, a aplikacja pilnuje, żeby się nie nakładały. Storka dostaje sprint i termin gotowości — domyślnie początek sprintu minus bufor w dniach roboczych, chyba że analityk wpisze termin ręcznie (ma pierwszeństwo, ADR-27). Zmiana sprintu lub terminu nie tworzy nowej wersji, ale trafia do historii. Stan sprintu liczy kod: planowany, trwa, do zamknięcia (minął koniec, wszystkie storki gotowe), przeterminowany (minął koniec, a są niegotowe storki), zamknięty. Zamyka lider zespołu i dla każdej niegotowej storki decyduje: do następnego sprintu albo bez sprintu. Pulpit lidera pokazuje kafle KPI z listami: sprinty wymagające uwagi, storki po terminie i z bliskim terminem (z powodem ryzyka), pytania blokujące, następny sprint, dotrzymane terminy, obciążenie analityków (z limitem pracy w toku) i obciążenie per sprint, luki, czekające na weryfikację, przeniesione z poprzedniego sprintu, zależności w złej kolejności i długo w weryfikacji. Lider procesu widzi pulpit swojego procesu (ADR-28), analityk — „Moje terminy”." },
   { id: "biblioteka", name: "Biblioteka", state: "działa", img: "biblioteka", text: "Reguły, pojęcia i inne elementy współdzielone przez storki, w kategoriach. Skrypt wskazuje kandydatów do biblioteki (powtarzające się fragmenty) i brakujące powiązania." },
   { id: "mapa", name: "Mapa powiązań", state: "działa", img: "mapa", text: "Graf zależności w storce i w projekcie. Relacja jest skierowana: źródło zależy od celu. Służy do analizy wpływu zmiany." },
   { id: "aktualnosc", name: "Do aktualizacji", state: "działa", text: "Gdy zmienia się treść celu relacji, relacja staje się podejrzana, a storka-źródło trafia na listę „Do aktualizacji”, z widokiem „było → jest”. Człowiek potwierdza aktualność albo poprawia storkę." },
@@ -71,9 +72,9 @@ export const MODULES: Module[] = [
 export const ROLES: [string, string, string][] = [
   ["Czytelnik", "Przegląda procesy, storki, bibliotekę, pytania i historię.", "Nie zmienia treści."],
   ["Kontrybutor", "Dodaje notatki i wpisy w wątkach pytań.", "Nie edytuje storek ani statusów."],
-  ["Analityk", "Tworzy i edytuje storki w kreatorze (z szablonem) i bibliotekę, zmienia statusy, zadaje pytania, obsługuje „Do aktualizacji”.", "Nie zmienia składu zespołu."],
-  ["Lider zespołu", "Wszystko co analityk, plus skład zespołu, role jego członków i szablony storek przestrzeni.", "Nie zakłada przestrzeni, projektów ani zespołów."],
-  ["Lider procesu", "Członek zespołu projektu prowadzący proces; zmienia kroki tylko swojego procesu i widzi propozycje do biblioteki ze storek tego procesu. Dopóki prowadzi proces, nie można go usunąć z zespołu ani obniżyć mu roli poniżej analityka.", "Nie jest osobnym kontem ani rolą w zespole — to analityk (lub lider zespołu) przypisany do procesu; wskazanie nie daje uprawnień lidera zespołu (ADR-28)."],
+  ["Analityk", "Tworzy i edytuje storki w kreatorze (z szablonem) i bibliotekę, zmienia statusy, zadaje pytania, obsługuje „Do aktualizacji”, przypisuje storce sprint i termin gotowości; na pulpicie widzi „Moje terminy”.", "Nie zmienia składu zespołu."],
+  ["Lider zespołu", "Wszystko co analityk, plus skład zespołu, role jego członków, szablony storek przestrzeni, sprinty projektu (w tym zamknięcie sprintu) i pełny pulpit lidera.", "Nie zakłada przestrzeni, projektów ani zespołów."],
+  ["Lider procesu", "Członek zespołu projektu prowadzący proces; zmienia kroki tylko swojego procesu i widzi propozycje do biblioteki ze storek tego procesu, a pulpit lidera tylko dla storek swojego procesu. Dopóki prowadzi proces, nie można go usunąć z zespołu ani obniżyć mu roli poniżej analityka.", "Nie jest osobnym kontem ani rolą w zespole — to analityk (lub lider zespołu) przypisany do procesu; wskazanie nie daje uprawnień lidera zespołu (ADR-28)."],
   ["Administrator systemu", "Zakłada przestrzenie, projekty, procesy i zespoły, wskazuje liderów.", "Celowo nie ma dostępu do treści wymagań."],
 ];
 
@@ -135,6 +136,7 @@ export const ADRS: [string, string, string][] = [
   ["24", "Jakość ekstrakcji: status ustalenia, cytat przy kryterium, ocena na zestawie testowym", "Status ustalenia (potwierdzone, propozycja, założenie, otwarte, odrzucone) osobno od pewności odczytu; przebieg ustaleń; kryteria z cytatem, aktualizacja jako same zmiany; walidacja skryptem i ocena skryptem na zestawie testowym — mierzymy trafne decyzje i brak wymyślonych wymagań, nie liczbę storek."],
   ["25", "Asystent AI w edytorze: propozycje do szkicu, pamięć wyników i dzienny limit zapytań", "Przyjęta w iteracji 10 (założenia potwierdzone 2026-12-20). Propozycje trafiają do szkicu, nie do skrzynki; ocenę liczy skrypt; ten sam wynik z pamięci bez zapytania; limit dzienny liczony w aplikacji. Korzysta ze wspólnego słownika statusu ustalenia z ADR-24."],
   ["26", "Routing modeli, limity per model i zapasowy dostawca za zgodą analityka", "Przyjęta w iteracji 11 (założenia Z11-1…Z11-7 zaakceptował Jakub 2026-12-20). Rodzaj operacji → poziom (mały, średni, duży) → model z konfiguracji; dzienny limit osobno dla każdego modelu; zapasowy dostawca (np. Mistral, UE) tylko po zgodzie analityka; panel „Zużycie AI” dla lidera liczony skryptem; test kontraktu adapterów i ręczne porównanie modeli poza CI."],
+  ["27", "Sprinty jako byt projektu i termin gotowości storki", "Przyjęta w iteracji 12 (założenia Z12-1…Z12-11, Z12-2 w wersji Jakuba). Sprint ma daty i cel; sprint i termin storki to pola planowania bez nowej wersji. Termin = początek sprintu minus bufor w dniach roboczych, ręczny ma pierwszeństwo; liczony przy odczycie. Stany sprintu liczy kod, zapisane jest tylko zamknięcie — zatwierdza je lider zespołu z decyzją dla każdej niegotowej storki."],
   ["28", "Uprawnienia lidera procesu tylko w jego procesie", "Zmienia ADR-17/18 (uwaga 11 z przeglądu 0.12.0, wybór Jakuba 2026-12-20): wskazanie lidera procesu nie podnosi roli w zespole do lidera zespołu — wymaga co najmniej analityka. Lider procesu zmienia kroki i widzi propozycje do biblioteki tylko w swoim procesie; skład zespołu, szablony i panel „Zużycie AI” zostają przy liderze zespołu."],
 ];
 
@@ -153,6 +155,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["—", "Jakość ekstrakcji (0.10.1, ADR-24)", "Poprawka do iteracji 8: status ustalenia, przebieg ustaleń, kryteria z cytatem, walidacja skryptem, ocena na zestawie testowym (transkrypty 07 i 08)."],
   ["10", "Asystent storki II (0.11.0)", "Pomoc AI w kreatorze: ocena storki (wynik liczy skrypt), uzupełnienie kryteriów ze statusem ustalenia, redakcja ze szkicu, propozycje do szkicu z wersją „z pomocą AI”, pamięć wyników, dzienny limit zapytań, „Jak widzi model”."],
   ["11", "Routing modeli i zużycie AI (0.12.0)", "Model dobrany do rodzaju operacji (duży, średni, mały), limity per model, zapasowy dostawca za zgodą analityka, panel „Zużycie AI” lidera, test kontraktu adapterów (Gemini, Mistral, OpenAI), skrypt porównania modeli (ADR-26)."],
+  ["12", "Sprinty, terminy i pulpit lidera (w toku)", "Sprinty z datami i celem, termin gotowości storki (ze sprintu albo ręczny), stany „do zamknięcia” i „przeterminowany”, zamknięcie sprintu przez lidera z decyzją dla niegotowych storek, pulpit lidera z KPI (terminy, obciążenie, pytania blokujące, kolejność zależności), widok lidera procesu i „Moje terminy” analityka (ADR-27)."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
@@ -179,9 +182,10 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
 
 export const PLAN: [string, string][] = [
   ["11", "Dopisanie wyniku porównania modeli (Flash i Flash-Lite), uruchomionego przez Jakuba po iteracji."],
-  ["12", "Integracje przez skrzynkę propozycji (import z Jiry, zmiany w systemie jako propozycje)."],
-  ["13–15", "Opcjonalnie: prawdziwe adaptery Jira/Confluence, skille analityczne projektu, tryb MCP."],
-  ["16", "Szlif i oddanie."],
+  ["12", "Zamknięcie iteracji 12 (sprinty i pulpit lidera) po przeglądzie Jakuba."],
+  ["13", "Integracje przez skrzynkę propozycji (import z Jiry, zmiany w systemie jako propozycje)."],
+  ["14–16", "Opcjonalnie: prawdziwe adaptery Jira/Confluence, skille analityczne projektu, tryb MCP."],
+  ["17", "Szlif i oddanie."],
 ];
 
 export const GLOSSARY: [string, string][] = [
@@ -203,6 +207,10 @@ export const GLOSSARY: [string, string][] = [
   ["Dzienny limit zapytań", "Liczony w aplikacji limit zapytań do dostawcy AI od 9:00 czasu polskiego; po wyczerpaniu akcje AI są wyłączone."],
   ["Przebieg ustaleń", "Chronologia stanowisk w danej sprawie, z cytatami; pokazuje decyzje zmienione w trakcie spotkania."],
   ["Zestaw testowy", "Transkrypty z plikami oczekiwań, na których skrypt ocenia jakość ekstrakcji (trafne decyzje, ograniczenia, wymyślone wymagania)."],
+  ["Sprint", "Okres pracy projektu z datami i celem; storka może mieć jeden sprint."],
+  ["Termin gotowości", "Data, do której storka ma być zatwierdzona: początek sprintu minus bufor w dniach roboczych albo termin wpisany ręcznie."],
+  ["Sprint przeterminowany", "Minął koniec sprintu, a są w nim niegotowe storki; czeka na zamknięcie przez lidera."],
+  ["Pulpit lidera", "Ekran z kaflami KPI i listami storek: terminy, obciążenie, pytania blokujące, zależności."],
   ["Skill", "Przenośny opis operacji analitycznej (SKILL.md + wiedza + schemat wyjścia)."],
   ["Dziennik audytu", "Niezmienny zapis zmian stanu: kto, co i kiedy."],
 ];
