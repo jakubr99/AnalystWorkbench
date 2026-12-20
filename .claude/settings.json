@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(scripts/dev-setup.sh:*)",
+      "Bash(pg_ctlcluster 16 main start)",
+      "Bash(uv sync:*)",
+      "Bash(uv run pytest:*)",
+      "Bash(uv run ruff:*)",
+      "Bash(uv run alembic:*)",
+      "Bash(uv run python -m app.export_openapi:*)",
+      "Bash(uv run python -m app.ai.evaluate:*)",
+      "Bash(AWB_FRONTEND_DIST=/nonexistent uv run python -m app.export_openapi:*)",
+      "Bash(npm ci:*)",
+      "Bash(npm run build)",
+      "Bash(npm run api:types)",
+      "Bash(npm run typecheck)",
+      "Bash(npx eslint:*)",
+      "Bash(npx playwright test:*)",
+      "Bash(PW_CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git fetch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git merge:*)",
+      "Edit(docs/**)",
+      "Edit(frontend/src/guide/**)",
+      "Edit(CHANGELOG.md)",
+      "Edit(README.md)"
+    ],
+    "ask": [
+      "Edit(.github/**)",
+      "Edit(Dockerfile)",
+      "Edit(docker-compose.yml)",
+      "Edit(render.yaml)"
+    ],
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ \"$CLAUDE_CODE_REMOTE\" = \"true\" ] && \"$CLAUDE_PROJECT_DIR\"/scripts/dev-setup.sh --quiet || true",
+            "timeout": 600
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-after-edit.sh",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

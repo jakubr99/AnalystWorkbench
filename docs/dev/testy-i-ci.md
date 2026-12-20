@@ -50,13 +50,21 @@
 
 Zmiany w CI, `Dockerfile`, `docker-compose.yml`, `render.yaml` — tylko po zgodzie użytkownika.
 
+## Środowisko i hooki Claude Code
+
+- `scripts/dev-setup.sh` — idempotentne przygotowanie środowiska (baza, rola i bazy `awb`/`awb_test`, `vector`, `uv sync`, `npm ci` tylko gdy zmienił się `package-lock.json`). Kończy się kodem 0 i wypisuje, czego nie udało się zrobić.
+- `.claude/settings.json` — hook `SessionStart` (tylko w sesji w chmurze, `CLAUDE_CODE_REMOTE=true`) uruchamia skrypt; hook `PostToolUse` po każdej edycji uruchamia `.claude/hooks/format-after-edit.sh` (`ruff format` + `ruff check --fix` dla `backend/**/*.py`, `eslint --fix` dla `frontend/**/*.ts(x)` poza `src/api/schema.ts`). Zezwolenia obejmują polecenia testów i budowy oraz edycję `docs/**` i przewodnika; zmiany CI i plików wdrożenia wymagają potwierdzenia; force push jest zablokowany.
+- Docker w sesji w chmurze zwykle się nie zbuduje (brak sieci w obrazie przez proxy) — obraz sprawdza CI.
+
 ## Przed PR do przeglądu
 
 1. `uv run ruff check app tests && uv run ruff format app tests && uv run pytest`
 2. kontrakt API aktualny (zob. `konwencje-api.md`)
 3. `npm run build && npx eslint src e2e`
-4. `npx playwright test --trace off` (całość) + zrzuty nowej iteracji
-5. `docker build --network host .`
+4. `npx playwright test --trace off` (całość) + zrzuty nowej iteracji — w trakcie pracy tylko pliki dotknięte zmianą
+5. `docker build --network host .` (w sesji w chmurze — CI)
+
+Agent `weryfikator` robi kroki 1–3 i dotknięte e2e w trybie szybkim, a całość w trybie pełnym.
 
 ## Wersje i wydania
 
