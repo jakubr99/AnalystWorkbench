@@ -212,7 +212,7 @@ def _round(v: float | None) -> float | None:
     return None if v is None else round(v, 6)
 
 
-def project_usage(session: Session, project: Project, days: int) -> dict[str, Any]:
+def project_usage(session: Session, project: Project, days: int, *, show_subjects: bool = True) -> dict[str, Any]:
     since = utcnow() - timedelta(days=days)
     ops = session.scalars(
         select(AiOperation)
@@ -343,7 +343,9 @@ def project_usage(session: Session, project: Project, days: int) -> dict[str, An
             "model": op.model,
             "tier": op.tier.value if op.tier else None,
             "provider_slot": op.provider_slot.value,
-            "subject": sources.get(op.source_id) if op.source_id else keys.get(op.artifact_id, "nowa storka"),
+            "subject": (sources.get(op.source_id) if op.source_id else keys.get(op.artifact_id, "nowa storka"))
+            if show_subjects
+            else None,
             "requested_by": users.get(op.requested_by),
             "requests": op.requests or 0,
             "tokens": (op.input_tokens or 0) + (op.cache_read_tokens or 0) + (op.output_tokens or 0),

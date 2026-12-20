@@ -8,9 +8,9 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 from app.models import (
     AiOperationKind,
+    AiOperationStatus,
     AiProviderSlot,
     AiTier,
-    AiOperationStatus,
     ArtifactStatus,
     ArtifactType,
     IntegrationSystem,

@@ -262,5 +262,8 @@ def estimate(source_id: uuid.UUID, session: SessionDep, user: UserDep):
 )
 def extract(source_id: uuid.UUID, session: SessionDep, user: UserDep, body: ExtractIn | None = None):
     source = load_source(session, user, source_id, Role.analyst)
-    op = ai_operations.enqueue_extraction(session, source, actor=user, confirm=bool(body and body.confirm_estimate))
+    body = body or ExtractIn()
+    op = ai_operations.enqueue_extraction(
+        session, source, actor=user, confirm=body.confirm_estimate, provider_slot=body.provider_slot.value
+    )
     return operation_out(session, op)

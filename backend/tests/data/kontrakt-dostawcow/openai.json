@@ -1,0 +1,68 @@
+{
+  "_opis": "Odpowiedź OpenAI Chat Completions: tokeny z cache w prompt_tokens_details, rozumowanie wliczone w completion_tokens, refusal = null.",
+  "extract": {
+    "id": "o",
+    "object": "chat.completion",
+    "created": 1,
+    "model": "gpt-5-mini",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\"decision_log\": [{\"topic\": \"Kanał wniosku w MVP\", \"statement\": \"Wniosek tylko w aplikacji mobilnej; bankowość internetowa w drugim etapie\", \"status\": \"confirmed\", \"final\": true, \"fragment\": \"F-004\", \"quote\": \"na start wniosek jest tylko w aplikacji mobilnej\"}, {\"topic\": \"Wznowienie przerwanego wniosku\", \"statement\": \"Powrót do wniosku przez 30 dni, potem wygasa\", \"status\": \"confirmed\", \"final\": true, \"fragment\": \"F-014\", \"quote\": \"Klient może wrócić do wniosku przez trzydzieści dni.\"}], \"proposals\": [{\"ref\": \"N-01\", \"kind\": \"update_artifact\", \"artifact_type\": \"story\", \"target_key\": \"A-01\", \"story_ref\": null, \"step\": \"S1\", \"title\": \"Rozpoczęcie wniosku online\", \"body\": \"Jako Wnioskodawca chcę rozpocząć wniosek o kredyt w aplikacji mobilnej, aby szybko otrzymać kredyt.\", \"acceptance_criteria\": [{\"text\": \"Wniosek jest dostępny tylko w aplikacji mobilnej; bankowość internetowa w drugim etapie (poza MVP).\", \"fragment\": \"F-004\", \"quote\": \"na start wniosek jest tylko w aplikacji mobilnej\", \"replaces\": null}], \"question\": null, \"rationale\": \"Product Owner wprost wyłączyła bankowość internetową z MVP. Czas formularza (2 s dla 95% wywołań) padł z zastrzeżeniem „do potwierdzenia z IT” — trafia do pytania N-02, nie do kryteriów.\", \"citations\": [{\"fragment\": \"F-004\", \"quote\": \"na start wniosek jest tylko w aplikacji mobilnej\"}, {\"fragment\": \"F-010\", \"quote\": \"dwie sekundy dla dziewięćdziesięciu pięciu procent wywołań, do potwierdzenia z IT\"}], \"confidence\": 0.7, \"status\": \"confirmed\", \"removed_criteria\": []}, {\"ref\": \"N-02\", \"kind\": \"new_question\", \"artifact_type\": null, \"target_key\": null, \"story_ref\": \"A-01\", \"step\": \"S1\", \"title\": \"Czy czas formularza 2 s (p95) jest realny technicznie?\", \"body\": null, \"acceptance_criteria\": [], \"question\": {\"text\": \"Czy wyświetlenie formularza wniosku w czasie do 2 s dla 95% wywołań jest realne, skoro dane klienta pochodzą z kilku systemów? Jeśli nie — jaka wartość jest osiągalna?\", \"addressees\": [\"IT/Architektura\"], \"priority\": \"wysoki\"}, \"rationale\": \"Wartość padła jako propozycja biznesu; lider zespołu poprosił o pytanie do IT.\", \"citations\": [{\"fragment\": \"F-009\", \"quote\": \"nie wiem, czy to jest realne technicznie, bo dane klienta ciągniemy z kilku systemów\"}, {\"fragment\": \"F-011\", \"quote\": \"dopisz to od razu jako pytanie do IT\"}], \"confidence\": 0.85, \"status\": \"open\", \"removed_criteria\": []}, {\"ref\": \"N-03\", \"kind\": \"new_artifact\", \"artifact_type\": \"story\", \"target_key\": null, \"story_ref\": null, \"step\": \"S1\", \"title\": \"Zapisanie i wznowienie przerwanego wniosku\", \"body\": \"Jako Wnioskodawca chcę wrócić do przerwanego wniosku, aby nie wypełniać go od nowa.\", \"acceptance_criteria\": [{\"text\": \"Dane wpisane we wniosku zachowują się po zamknięciu aplikacji.\", \"fragment\": \"F-014\", \"quote\": \"Dane, które wpisał, mają się zachować.\", \"replaces\": null}, {\"text\": \"Wnioskodawca może wrócić do przerwanego wniosku przez 30 dni.\", \"fragment\": \"F-014\", \"quote\": \"Klient może wrócić do wniosku przez trzydzieści dni.\", \"replaces\": null}, {\"text\": \"Po 30 dniach wniosek wygasa i trzeba zacząć od nowa.\", \"fragment\": \"F-014\", \"quote\": \"Po trzydziestu dniach wniosek wygasa i trzeba zacząć od nowa.\", \"replaces\": null}], \"question\": null, \"rationale\": \"Product Owner wprost określiła zachowanie przy przerwanym wniosku; żadna storka tego nie obejmuje.\", \"citations\": [{\"fragment\": \"F-014\", \"quote\": \"Klient może wrócić do wniosku przez trzydzieści dni. Dane, które wpisał, mają się zachować.\"}, {\"fragment\": \"F-015\", \"quote\": \"To jest nowa storka: zapisanie i wznowienie wniosku\"}], \"confidence\": 0.9, \"status\": \"confirmed\", \"removed_criteria\": []}], \"not_extracted\": [\"Dane klienta z reklamacji (F-025) — dane osobowe, nie przenoszone do wymagań; wniosek z reklamacji ujęty w N-07.\", \"Nowi klienci (F-005–F-007) — pytanie w A-01 jest już otwarte i zadane, czeka na komitet.\", \"Rozmowa o zestawie słuchawkowym (F-001) — poza tematem.\"], \"assumptions\": [\"Ustalenie „tylko aplikacja mobilna” dopisano jako kryterium A-01, bo dotyczy rozpoczęcia wniosku.\"]}",
+          "refusal": null
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 5000,
+      "completion_tokens": 900,
+      "total_tokens": 5900,
+      "prompt_tokens_details": {
+        "cached_tokens": 1024
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 300
+      }
+    }
+  },
+  "quality": {
+    "id": "p",
+    "object": "chat.completion",
+    "created": 1,
+    "model": "gpt-5-mini",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "{\"findings\": [{\"check\": \"Q09\", \"quote\": \"szybko\", \"comment\": \"Wymaganie wydajnościowe bez wartości.\"}], \"fixes\": [], \"open_points\": []}",
+          "refusal": null
+        },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 1700,
+      "completion_tokens": 100,
+      "total_tokens": 1800,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      }
+    }
+  },
+  "expected": {
+    "extract_usage": [
+      3976,
+      900,
+      1024
+    ],
+    "quality_usage": [
+      1700,
+      100,
+      0
+    ]
+  }
+}

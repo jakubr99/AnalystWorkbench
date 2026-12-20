@@ -176,13 +176,18 @@ def load_story_template(session: Session, user: User, template_id: uuid.UUID, mi
     return template
 
 
-def require_project_team_lead(session: Session, user: User, project: Project) -> None:
-    """Lidera procesu wskazuje administrator albo lider zespołu projektu (ADR-18); obcy — 404, pozostali — 403."""
+def require_project_team_lead(
+    session: Session,
+    user: User,
+    project: Project,
+    message: str = "Lidera procesu wskazuje administrator albo lider zespołu projektu.",
+) -> None:
+    """Administrator albo lider zespołu projektu (ADR-18): wskazanie lidera procesu, panel „Zużycie AI” (ADR-26).
+
+    Obcy — 404, pozostali — 403 z komunikatem `message`."""
     if user.is_admin:
         return
     require_role(session, user, project.workspace_id, Role.viewer)
     m = session.get(TeamMember, (project.team_id, user.id)) if project.team_id else None
     if m is None or m.role != Role.owner:
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN, "Lidera procesu wskazuje administrator albo lider zespołu projektu."
-        )
+        raise HTTPException(status.HTTP_403_FORBIDDEN, message)
