@@ -2,14 +2,26 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
-## Niewydane — jakość ekstrakcji z transkryptów (poprawka do iteracji 8, ADR-24)
+## 0.11.0 — iteracja 10: pomoc AI w edytorze storki (2026-12-20, ADR-25)
+
+- **Panel „Pomoc AI” w kreatorze storki** z trzema akcjami; każde kliknięcie to najwyżej jedno zapytanie do modelu, a wynik to zawsze propozycje do przyjęcia, poprawienia albo odrzucenia:
+  - **Oceń storkę (AI):** ocenę 0–100 liczy skrypt według wag z `ba-story-quality` (Q01, Q02, Q03, Q05, Q06 i Q10 sprawdza skrypt, resztę model); poprawki pokazane jako „było → jest”. A-01 dostaje 62, zgodnie z przykładem.
+  - **Uzupełnij kryteria:** scenariusze negatywne, brzegowe i wynikające z reguł; każde kryterium ma status ustalenia (wspólny słownik z ADR-24) i osobno pewność. Kryterium bez źródła skrypt oznacza jako założenie; po przyjęciu można jednym kliknięciem zapytać biznes.
+  - **Zredaguj ze szkicu:** z notatek analityka powstaje storka w formie „Jako… chcę… aby…” z kryteriami.
+- **Propozycje trafiają do szkicu, nie do skrzynki:** przyjęcie zmienia treść w kreatorze; zapis tworzy wersję z notatką „zmiana z pomocą AI (n z m propozycji przyjęte)” i powiązaniem z operacją AI.
+- **Oszczędzanie limitu darmowego planu:** bramka skryptowa (pusta storka nie idzie do modelu; ocena bez kryteriów kończy się wynikiem skryptu), pamięć wyników (ten sam szkic = wynik bez zapytania), dzienny limit zapytań w aplikacji (`AWB_AI_DAILY_REQUEST_LIMIT`, liczony od 9:00 czasu polskiego, `AWB_AI_DAILY_RESET_HOUR`) z komunikatem po polsku; na darmowym planie najwyżej jedno ponowienie.
+- Podgląd „Jak widzi model” także w edytorze (maskowanie danych osobowych jak przy źródłach). Akcje AI wymagają roli analityka.
+- Zmiany techniczne: migracja (`ai_operations`: storka, wejście, skrót wejścia, liczba zapytań; `artifact_versions.ai_operation_id`; nowe rodzaje operacji i propozycja `draft_change`), skill `ba-story-assist`, tryb aplikacji w `ba-story-quality`, endpointy `/projects/{id}/story-assist/{akcja}`, `/proposals/{id}/draft-decision`, `/ai/usage/today`.
+
+## 0.10.1 — jakość ekstrakcji z transkryptów (2026-12-20, poprawka do iteracji 8, ADR-24)
 
 - **Status ustalenia osobno od pewności:** przy każdej propozycji widać, czy sprawa jest potwierdzona, to tylko propozycja, założenie robocze, pytanie otwarte czy została odrzucona. „Pewność odczytu” mówi tylko, jak pewnie model odczytał wypowiedź — to inna informacja. Wartości „do potwierdzenia” nie zamieniają się już w reguły: niepotwierdzona reguła lub decyzja trafia jako pytanie „Czy potwierdzić: …?”.
 - **Przebieg ustaleń** na stronie źródła: decyzja zmieniona w trakcie spotkania (np. SMS, potem autoryzacja w aplikacji, potem znów SMS z warunkami) pokazuje całą drogę z cytatami; odrzucone pomysły zostają tylko tutaj.
 - **Kryteria akceptacji z cytatem:** kryterium bez dosłownego cytatu w źródle jest odrzucane. Aktualizacja istniejącej storki pokazuje tylko **zmiany z tej rozmowy** (zmienione, dodane, usuwane z cytatem), a niezmienioną treść zwija jako „Bez zmian”. Storki mają być małe — ostrzeżenie przy ponad 7 kryteriach (`AWB_AI_MAX_STORY_CRITERIA`, tymczasowo do czasu szablonów storek) i przy storce lub wymaganiu niefunkcjonalnym opartym na niepotwierdzonym ustaleniu.
 - **Ocena jakości na zestawie testowym:** dwa transkrypty testowe (07 — warsztat weryfikacji danych klienta, 08 — fikcyjny warsztat podpisu umowy ze zmienianą decyzją) dostępne jako „Zestaw testowy: …” przy imporcie źródła. Po ekstrakcji aplikacja sama ocenia wynik (trafne decyzje, zachowane ograniczenia, wymagane elementy, wymyślone wymagania, duplikaty) i pokazuje go przy źródle. Ocenę można też uruchomić poleceniem `uv run python -m app.ai.evaluate WYNIK.json OCZEKIWANE.json [--md] [--json]`; opis zestawu: `examples/kredyt-gotowkowy/ocena-ekstrakcji/README.md`.
 - Bez zmian w bazie danych (nowe pola w treści propozycji i podsumowaniu operacji). Poprawiono też nagrania symulacji dla transkryptów 01 i 05 oraz dodano 07 i 08.
-## Niewydane — iteracja 9: asystent storki bez AI (do przeglądu)
+
+## 0.10.0 — iteracja 9: asystent storki bez AI (2026-12-20, ADR-23)
 
 - **Pełnoekranowy kreator storki:** „Dodaj user story” i „Edytuj” otwierają osobną stronę zamiast małego okna. Po lewej tytuł, treść w edytorze i kryteria akceptacji, u góry szablon, klucz, krok, właściciel i sprint, po prawej panel podpowiedzi. Szkic zapisuje się na bieżąco w przeglądarce i wraca po odświeżeniu („Przywrócono niezapisany szkic”, „Odrzuć szkic”); wyjście z niezapisanymi zmianami pyta o potwierdzenie. Po zapisie wracasz tam, skąd przyszedłeś, z komunikatem.
 - **Szablony storek:** wspólne dla przestrzeni; sześć na start (Formularz / ekran, Integracja z systemem, Zmiana parametru biznesowego, Raport, Powiadomienie, Obsługa błędu). Lider zespołu tworzy, zmienia i wycofuje szablony na ekranie „Szablony storek” (także „Zapisz jako szablon” z kreatora); analityk ich używa.
@@ -18,9 +30,9 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 - **Odwołania „#” w edytorze:** wpisz „#”, by wstawić odnośnik do elementu projektu lub przestrzeni.
 - **Storka z odpowiedzi na pytanie:** przy pytaniu z odpowiedzią „Dopisz kryterium z odpowiedzi” i „Utwórz storkę z odpowiedzi”.
 - **Poprawka układu:** ekran Zespół na pełną szerokość w dwóch kolumnach (poniżej 1200 px jedna).
-- Zmiany techniczne: tabela `story_templates`, `attributes.template_id` w wersji storki, endpointy szablonów i `POST /projects/{id}/story-check`. Wersję podniesiemy przy zamknięciu iteracji.
+- Zmiany techniczne: tabela `story_templates`, `attributes.template_id` w wersji storki, endpointy szablonów i `POST /projects/{id}/story-check`.
 
-## Niewydane — drugi dostawca AI: API zgodne z OpenAI (zmiana między iteracjami 8 i 9)
+## 0.9.2 — drugi dostawca AI: API zgodne z OpenAI (2026-12-15, zmiana między iteracjami 8 i 9)
 
 - Można uruchomić **prawdziwe AI za darmo**: `AWB_AI_PROVIDER=openai` obsługuje dowolne API zgodne z OpenAI (Chat Completions), m.in. darmowy plan Google Gemini (klucz z AI Studio, bez karty). Przepis „Darmowe AI: Gemini” jest w `backend/README.md`; powody wyboru dostawcy — w ADR-19 i w przewodniku.
 - Nowe ustawienia: `AWB_AI_MODEL` (jeden model dla wszystkich poziomów), `AWB_AI_JSON_MODE` (`json_schema` albo `json_object`), `AWB_AI_FREE_PLAN` (koszt 0, bez potwierdzania kosztu), `AWB_AI_RETRIES` i `AWB_AI_RETRY_MAX_WAIT_S`; `AWB_AI_BASE_URL` jest teraz opcjonalny. Przy chwilowym limicie (429/5xx) aplikacja czeka i ponawia; przy limicie dziennym od razu pokazuje komunikat po polsku.
@@ -33,9 +45,9 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 - **Dopisywanie osób do maskowania:** w „Jak widzi model” pole „Dodatkowe osoby do zamaskowania” — na wypadek form, których skrypt nie wykrył (np. odmienionych imion).
 - Treść fragmentów źródła zajmuje całą szerokość, zachowuje wiersze i pogrubienia.
 
-## Niewydane — przewodnik jako dokumentacja rozwiązania (uwaga 11 do 0.8.2)
+## 0.9.1 — przewodnik jako dokumentacja rozwiązania (2026-12-15, uwaga 11 do 0.8.2)
 
-- **Dokumentacja w aplikacji** (`/przewodnik`, link „Przewodnik” w stopce obok Dokumentacji API): czytelny opis biznesowy i projektowy do przeglądu — cel i problem, koncepcja, moduły ze zrzutami ekranu, role, architektura, model danych, AI i bezpieczeństwo, 21 decyzji (ADR), jakość i testy, przebieg iteracji i plan, słownik. Treść w `frontend/src/guide/content.ts`; aktualizuje ją agent `dokumentalista` przy zmianie funkcji, ADR lub iteracji. Wersję i wpis podniesiemy przy zamknięciu iteracji.
+- **Dokumentacja w aplikacji** (`/przewodnik`, link „Przewodnik” w stopce obok Dokumentacji API): czytelny opis biznesowy i projektowy do przeglądu — cel i problem, koncepcja, moduły ze zrzutami ekranu, role, architektura, model danych, AI i bezpieczeństwo, 21 decyzji (ADR), jakość i testy, przebieg iteracji i plan, słownik. Treść w `frontend/src/guide/content.ts`; aktualizuje ją agent `dokumentalista` przy zmianie funkcji, ADR lub iteracji.
 
 ## 0.9.0 — iteracja 8 (storki z transkryptów)
 
