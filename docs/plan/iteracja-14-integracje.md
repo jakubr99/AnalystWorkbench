@@ -112,7 +112,7 @@ Wersja 0.15.0 i CHANGELOG — raz, przy zamknięciu iteracji, osobnym PR.
 | Z14-5 | Konflikt: trzy decyzje (wersja z Jiry / wersja AWB i wyślij / popraw i akceptuj)? | **Tak** |
 | Z14-6 | Propozycje z integracji jako `origin = integration` bez operacji AI (ADR-30, migracja)? | **Tak** — „Zużycie AI” liczy tylko AI |
 | Z14-7 | Outbox także w trybie symulacji (wysyłka nie od razu, tylko przez kolejkę)? | **Tak** — demo pokazuje ponawianie; w symulacji wątek wysyła w ciągu sekund |
-| Z14-8 | Strona Confluence tylko jako źródło (import strony wprost do biblioteki znika)? | **Tak** — reguły i pojęcia ze strony przychodzą jako propozycje z cytatem, jak z transkryptu |
+| Z14-8 | Strona Confluence tylko jako źródło (import strony wprost do biblioteki znika)? | **Tak** — reguły i pojęcia ze strony przychodzą jako propozycje z cytatem, jak z transkryptu. **Przyjęte przez Jakuba 2026-12-20** (wariant „dołącz stronę jako odnośnik” odrzucony — zostaje samo źródło) |
 | Z14-9 | Publikacja (uwaga 122): cztery rodzaje treści, miejsce = przestrzeń + strona nadrzędna, domyślne miejsce ustawia lider zespołu? | **Tak** |
 | Z14-10 | Teams zostaje symulacją na stałe (także po iteracji 15)? | **Tak** — prawdziwy Teams wymaga płatnego Microsoft 365 i aplikacji w Entra ID |
 | Z14-11 | Długie transkrypty (uwaga 69): w iteracji 14 czy po oddaniu? | **Po oddaniu** — strony i transkrypty z symulacji mieszczą się w limicie; komunikat 422 zostaje |
