@@ -14,9 +14,9 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 5 | Odpowiedź na przegląd iteracji 4: administrator systemu i panel zespołu (ADR-16), brakujące powiązania i odrzucanie sugestii, pełna treść w historii, przyciski przepływu po prawej, bezpieczne zamykanie okien | [PR 6](https://github.com/jakubr99/AnalystWorkbench/pull/6) | ✅ połączona 2026-12-14 |
 | 6 | Odpowiedź na przegląd iteracji 5: panel administracji jako drzewo Przestrzeń → Projekt → Proces, lider przy procesie (ADR-17), liderzy procesów i edycja kroków w „Zespole”, wycofywanie pustych przestrzeni | [PR 9](https://github.com/jakubr99/AnalystWorkbench/pull/9) | ✅ połączona 2026-12-14 |
 | 7 | Odpowiedź na przegląd iteracji 6 (punkty 2, 3, 5 i błąd przełączania użytkownika): zespoły jako osobny byt przypisany do projektów (ADR-18), lider procesu z zespołu projektu, wycofywanie projektów i procesów, usuwanie kroków, okno potwierdzenia | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja 0.8.0) |
-| 8 | Storki z transkryptów: źródła (plik, wklejony tekst, przykładowy transkrypt), maskowanie danych osobowych przed modelem, warstwa dostawcy AI z symulacją i Anthropic API (ADR-19), operacje AI w tle (ADR-20), skill `ba-transcript-extract`, skrzynka propozycji (akceptuj / popraw / odrzuć), pochodzenie w artefakcie | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja 0.9.0) |
-| 9 | Asystent storki I (bez AI): pełnoekranowy kreator storki jako osobna strona z zapisem szkicu, szablony storek przestrzeni (sześć startowych) z wymuszaniem przed weryfikacją (ADR-23), podpowiedzi na żywo, odwołania „#” w edytorze, storka z odpowiedzi na pytanie, szeroki ekran Zespół | _(PR do uzupełnienia)_ | ✅ gotowa, do przeglądu (wersja do podbicia przy zamknięciu) |
-| 10 | Asystent storki II (pomoc AI w edytorze): panel „Pomoc AI” w kreatorze — ocena storki (wynik liczy skrypt), uzupełnienie kryteriów ze statusem ustalenia, redakcja ze szkicu; propozycje do szkicu (przyjmij / popraw / odrzuć), wersja „z pomocą AI”, pamięć wyników, dzienny limit zapytań (ADR-25) | _(PR do uzupełnienia)_ | ✅ gotowa, czeka na przegląd (wersja do podbicia przy zamknięciu) |
+| 8 | Storki z transkryptów: źródła (plik, wklejony tekst, przykładowy transkrypt), maskowanie danych osobowych przed modelem, warstwa dostawcy AI z symulacją i Anthropic API (ADR-19), operacje AI w tle (ADR-20), skill `ba-transcript-extract`, skrzynka propozycji (akceptuj / popraw / odrzuć), pochodzenie w artefakcie | [PR 19](https://github.com/jakubr99/AnalystWorkbench/pull/19) | ✅ połączona 2026-12-15 (wersja 0.9.0) |
+| 9 | Asystent storki I (bez AI): pełnoekranowy kreator storki jako osobna strona z zapisem szkicu, szablony storek przestrzeni (sześć startowych) z wymuszaniem przed weryfikacją (ADR-23), podpowiedzi na żywo, odwołania „#” w edytorze, storka z odpowiedzi na pytanie, szeroki ekran Zespół | [PR 29](https://github.com/jakubr99/AnalystWorkbench/pull/29) | ✅ połączona 2026-12-20 (wersja 0.10.0) |
+| 10 | Asystent storki II (pomoc AI w edytorze): panel „Pomoc AI” w kreatorze — ocena storki (wynik liczy skrypt), uzupełnienie kryteriów ze statusem ustalenia, redakcja ze szkicu; propozycje do szkicu (przyjmij / popraw / odrzuć), wersja „z pomocą AI”, pamięć wyników, dzienny limit zapytań (ADR-25) | [PR 33](https://github.com/jakubr99/AnalystWorkbench/pull/33) | ✅ połączona 2026-12-20 (wersja 0.11.0) |
 
 ## Backlog uwag
 
@@ -114,6 +114,8 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 88 | 2026-12-16 | Poprawka storki po zmianie reguły („Do aktualizacji”: propozycja zmiany kryteriów albo „bez wpływu”) | iteracja 10 | nowa (backlog) |
 | 89 | 2026-12-16 | Podział storki, scenariusze testowe z kryteriów, reguły jakości zespołu, storka z odpowiedzi na pytanie w wersji AI, jedno zapytanie „oceń i uzupełnij” | iteracja 10 | nowa (backlog, „Później”) |
 | 90 | 2026-12-16 | Ręczny test na prawdziwym Gemini (po jednej akcji każdego rodzaju) i sprawdzenie faktycznego dziennego limitu klucza w AI Studio; do czasu testu limit w aplikacji jest przybliżeniem | iteracja 10 | nowa |
+| 91 | 2026-12-20 | Przegląd współpracy i harnessu (`docs/przeglady/2026-12-16-wspolpraca-i-harness.md`, PR 32): Jakub przyjął wszystkie propozycje H1–H8. Zrobione: skrypt startu środowiska i hook `SessionStart`, zezwolenia w `.claude/settings.json`, formatowanie po edycji, tryb szybki `weryfikatora`, nowe punkty `recenzenta` (numer ADR, przewodnik, wersja), krok „po scaleniu” `dokumentalisty`, zasady w `CLAUDE.md` (rezerwacja ADR, jedna iteracja z kodem naraz, podział dużych PR, Docker w CI) | Jakub (akceptacja PR 32) | zrobiona (ten PR) |
+| 92 | 2026-12-20 | H7: ewaluacje dla skilli `ba-gap-discovery`, `ba-story-quality`, `ba-consistency-check` wzorem zestawu z ADR-24 — `schema.json` wyniku, oczekiwane wyniki dla `examples/kredyt-gotowkowy/` i skrypt oceny; zgodnie z propozycją razem z iteracją, która podłącza te skille do aplikacji | Jakub (akceptacja PR 32) | zaplanowana (iteracja podłączająca skille) |
 
 ## Iteracja 9 — jak sprawdzić
 
@@ -245,9 +247,9 @@ Poza zakresem (backlog): 1 — pełnoekranowy kreator storki (iteracja 9), 11 �
 
 Jak sprawdzić: w stopce kliknij „Przewodnik” i przejrzyj 11 rozdziałów (spis po lewej): od celu i problemu, przez moduły ze zrzutami, role, architekturę, model danych, AI i bezpieczeństwo, ADR, testy, po iteracje i słownik. Pierwsza wersja (z trybem prowadzącego i scenariuszami do odhaczania) została zastąpiona po uwadze, że „prowadzący” to osoba oceniająca projekt. Treść w `frontend/src/guide/content.ts`, zrzuty w `docs/zrzuty/przewodnik/`, test `frontend/e2e/przewodnik.spec.ts`. Aktualizuje ją `dokumentalista` razem ze zmianą funkcji, ADR lub iteracji.
 
-## Poprawka jakości ekstrakcji (2026-12-16, niewydane) — jak sprawdzić
+## Poprawka jakości ekstrakcji (0.10.1, połączona 2026-12-20) — jak sprawdzić
 
-Poprawka do iteracji 8, poza numeracją iteracji, bez podbicia wersji i bez migracji bazy (uwaga 81, ADR-24). Zrzuty: `docs/zrzuty/jakosc-ekstrakcji/`, scenariusz e2e: `frontend/e2e/zrodla-ocena-ekstrakcji.spec.ts`, testy: `backend/tests/test_ocena_ekstrakcji.py`.
+Poprawka do iteracji 8, poza numeracją iteracji (wersja 0.10.1), bez migracji bazy (uwaga 81, ADR-24). Zrzuty: `docs/zrzuty/jakosc-ekstrakcji/`, scenariusz e2e: `frontend/e2e/zrodla-ocena-ekstrakcji.spec.ts`, testy: `backend/tests/test_ocena_ekstrakcji.py`.
 
 **Zakres:** status ustalenia osobno od pewności odczytu; przebieg ustaleń (decyzja zmieniona w trakcie spotkania); kryteria akceptacji z cytatem; aktualizacja storki jako zmiany; walidacja skryptowa; ocena na zestawie testowym (CLI i automatycznie po ekstrakcji); dwa nowe transkrypty testowe (07, 08).
 

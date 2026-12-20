@@ -547,7 +547,12 @@ input[type="date"] { background: var(--surface); border: 1px solid var(--rule-st
 .fragments li.hl { background: var(--brand-soft); }
 .fragments .fid { font-weight: 700; color: var(--mut); font-size: 12px; }
 .fragments .clock { font-variant-numeric: tabular-nums; color: var(--mut); font-size: 12px; }
-.mask-people { align-items: flex-end; margin: 0 0 10px; }
+.mask-people { margin: 0 0 10px; display: grid; gap: 6px; }
+.mask-people .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mask-people .chips input { flex: 1; min-width: 220px; }
+.chip.brand { background: var(--brand-soft); color: var(--brand); border-color: transparent; }
+.chip-x { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 0 0 2px; font-size: 14px; line-height: 1; }
+button.chip.suggest { cursor: pointer; border-style: dashed; }
 .import-preview { border: 1px solid var(--rule); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
 .fragments .ftext { white-space: pre-line; overflow-wrap: anywhere; }
 .proposal { background: var(--surface); border: 1px solid var(--rule); border-left: 4px solid var(--t-rule); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--shadow); }

@@ -14,7 +14,7 @@ Najpierw przeczytaj `CLAUDE.md`, potem `git diff main...HEAD --stat` i istotne f
 | Plik | Kiedy | Jak |
 |---|---|---|
 | `docs/iteracje.md` | Nowa iteracja, uwagi z przeglądu | Wiersz w tabeli „Przebieg” (zakres, PR, stan); każda uwaga użytkownika jako kolejny numer w „Backlog uwag” (data, uwaga/decyzja, źródło, status: nowa → zaplanowana (iteracja N) → zrobiona (PR)); sekcja „Iteracja N — jak sprawdzić” |
-| `CHANGELOG.md` | Nowa wersja | Sekcja `## X.Y.Z — iteracja N (…)`, punkty z perspektywy użytkownika, nie kodu |
+| `CHANGELOG.md` | Każda zmiana dla użytkownika | W zwykłym PR: sekcja `## Niewydane — <temat>` na górze (bez podbijania wersji). Przy zamknięciu iteracji: sekcje „Niewydane” zamieniasz na `## X.Y.Z — iteracja N (…)`. Punkty z perspektywy użytkownika, nie kodu |
 | `docs/analyst-workbench.md` sekcja 11 | Koniec etapu | Stan iteracji w tabeli; nowe ADR w sekcji 8, jeśli wywołujący je opisał |
 | `docs/dev/architektura.md` | Nowy serwis, router, ekran, katalog | Tabele warstw i tras |
 | `docs/dev/model-danych.md` | Nowa tabela, kolumna, enum, zasada | Tabela tabel, słowniki, zachowanie |
@@ -24,6 +24,14 @@ Najpierw przeczytaj `CLAUDE.md`, potem `git diff main...HEAD --stat` i istotne f
 | `docs/dev/slownik.md` | Nowe pojęcie lub zmiana nazwy w interfejsie | Wiersz pojęcie ↔ kod ↔ interfejs; przenieś z „planowanych”, gdy powstało |
 
 Fakty bierz z kodu (encje, enumy, routery, `labels.ts`), nie z pamięci ani z dokumentu docelowego. Nie dopisuj funkcji, których nie ma w kodzie.
+
+## Po scaleniu (zamknięcie iteracji)
+
+Gdy wywołujący prosi o zamknięcie iteracji albo widzisz w `git log main` scalone PR, których stan w dokumentach jest nieaktualny:
+- `docs/iteracje.md` — w tabeli „Przebieg” numer i link PR zamiast „_(PR do uzupełnienia)_”, stan „✅ połączona RRRR-MM-DD” (data z `git log`); w backlogu status „zrobiona (PR N)”.
+- Sekcja 11 dokumentu głównego i `ITERATIONS`/`PLAN` w przewodniku — ten sam stan.
+- `CHANGELOG.md` — sekcje „Niewydane” danej iteracji pod nagłówkiem wersji.
+Numery PR i daty bierz z `git log --merges main` lub `gh api`, nie zgaduj.
 
 ## Spójność przykładów
 

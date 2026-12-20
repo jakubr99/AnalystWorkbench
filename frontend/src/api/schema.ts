@@ -2524,6 +2524,16 @@ export interface components {
             replacements: {
                 [key: string]: number;
             };
+            /**
+             * People
+             * @default []
+             */
+            people: string[];
+            /**
+             * Suggestions
+             * @default []
+             */
+            suggestions: string[];
         };
         /** MeOut */
         MeOut: {

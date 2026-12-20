@@ -24,6 +24,10 @@ Zakres: `git diff main...HEAD` (albo pliki wskazane przez wywołującego). Dla k
 7. **Dokumentacja** — zmiana modelu/API/konwencji odbita w `docs/dev/*`; `CHANGELOG.md` i `docs/iteracje.md` przy iteracji; przy zmianie skilli lub danych przykładowych — zgodność `examples/…/wyniki/`, prototypu i sekcji 4, 5, 7.5, 10 dokumentu głównego.
 8. **Bez przesądzania przepisów** — treści o prawie (RODO, DORA, prawo bankowe) sformułowane jako obszary do potwierdzenia z Compliance/Prawnym.
 
+9. **Numer ADR** — nowy ADR ma numer większy niż ostatni na `main` i niezajęty przez otwarte PR (`gh api "repos/jakubr99/analystworkbench/pulls?state=open"` → tytuły i opisy, albo `git fetch` gałęzi i `grep "### ADR-"` w `docs/analyst-workbench.md`). Kolizja numeru = uwaga blokująca.
+10. **Przewodnik** — zmiana funkcji, ról, modelu danych, ADR lub iteracji ma odbicie w `frontend/src/guide/content.ts` (`MODULES`, `ROLES`, `ADRS`, `ITERATIONS`, `PLAN`); liczba wierszy ADR zgodna z `frontend/e2e/przewodnik.spec.ts`.
+11. **Wersja i CHANGELOG** — wersję (3 miejsca) i nagłówek wersji w `CHANGELOG.md` podbija się **raz, przy zamknięciu iteracji**; w zwykłym PR wpis trafia do sekcji `## Niewydane — …`. Podbita wersja w PR, który nie zamyka iteracji = uwaga.
+
 ## Raport (po polsku)
 
 ```

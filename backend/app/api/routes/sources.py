@@ -35,6 +35,7 @@ from app.schemas import (
 )
 from app.services import ai_operations
 from app.services import sources as svc
+from app.services.masking import name_suggestions
 from app.services.sources import masked_fragments, masker_for
 
 router = APIRouter(tags=["Źródła"])
@@ -223,7 +224,11 @@ def masked_preview(source_id: uuid.UUID, session: SessionDep, user: UserDep):
         FragmentOut(id=ids[seq].id, seq=seq, speaker=speaker, start_ms=start, end_ms=ids[seq].end_ms, text=text)
         for seq, speaker, start, text in rows
     ]
-    return MaskedPreviewOut(fragments=fragments, replacements=masker.replacements)
+    people = [p for p in svc.people_to_mask(source.meta) if len(p.split()) >= 2]
+    suggestions = name_suggestions([f.text for f in source.fragments], people)
+    return MaskedPreviewOut(
+        fragments=fragments, replacements=masker.replacements, people=people, suggestions=suggestions
+    )
 
 
 @router.post("/sources/{source_id}/archive", response_model=SourceOut, summary="Wycofaj źródło")

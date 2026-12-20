@@ -79,6 +79,7 @@ def test_reczne_dopisanie_osob_do_maskowania(owner, project, add_member, as_user
     source = owner.post(f"/projects/{project['id']}/sources/text", 201, json={"text": text}).json()
     before = owner.get(f"/sources/{source['id']}/masked-preview", 200).json()
     assert "Jan Kowalski" in before["fragments"][0]["text"]
+    assert {"Jan Kowalski", "Karolina Nowicka"} <= set(before["suggestions"])  # podpowiedzi przed dopisaniem
     add_member("kontrybutor@bank.example.com", "contributor")
     as_user("kontrybutor@bank.example.com").put(f"/sources/{source['id']}/mask-people", 403, json={"people": ["X Y"]})
     out = owner.put(
@@ -88,5 +89,30 @@ def test_reczne_dopisanie_osob_do_maskowania(owner, project, add_member, as_user
     after = owner.get(f"/sources/{source['id']}/masked-preview", 200).json()
     blob = " ".join(f["text"] for f in after["fragments"])
     assert "Kowalski" not in blob and "Nowicka" not in blob and after["replacements"]["OSOBA"] == 2
+    assert after["suggestions"] == [] and after["people"] == ["Jan Kowalski", "Karolina Nowicka"]
     history = owner.get(f"/workspaces/{project['workspace_id']}/audit", 200).json()
     assert any(e["action"] == "source.masking_updated" for e in history)
+
+
+def test_stare_zrodlo_bez_propozycji_dzielone_ponownie(owner, project):
+    """Źródło wczytane starszym parserem (jeden blok, brak mówców) — ponowne wklejenie tej samej treści dzieli je na
+    nowo, zachowując ręcznie dopisane osoby; w podglądzie modelu nie ma żadnego z pięciu nazwisk."""
+    from app.db import SessionLocal
+    from app.models import Source, SourceFragment
+
+    text = SAMPLE.read_text()
+    source = owner.post(f"/projects/{project['id']}/sources/text", 201, json={"text": text}).json()
+    with SessionLocal.begin() as s:  # stan sprzed poprawki parsera
+        row = s.get(Source, source["id"])
+        row.fragments.clear()
+        s.flush()
+        row.fragments.append(SourceFragment(seq=1, text=text))
+        row.meta, row.fragment_count = {"format": "paragraphs", "extra_people": ["Jan Kowalski"]}, 1
+    again = owner.post(f"/projects/{project['id']}/sources/text", 201, json={"text": text}).json()
+    assert again["id"] == source["id"] and again["fragment_count"] == 13
+    assert again["meta"]["extra_people"] == ["Jan Kowalski"] and again["meta"]["format"] == "timestamped"
+    masked = owner.get(f"/sources/{source['id']}/masked-preview", 200).json()
+    blob = "\n".join((f["speaker"] or "") + " " + f["text"] for f in masked["fragments"])
+    for person in PEOPLE:
+        assert person not in blob and person.split()[1] not in blob
+    assert "\\[" not in blob and "**" not in blob
