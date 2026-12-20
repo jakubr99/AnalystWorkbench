@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
 
 from app.api.deps import SessionDep, UserDep, _get_or_404, load_artifact, load_project, require_role
-from app.models import ProcessStep, ReuseDismissal, Role, User
+from app.models import ReuseDismissal, Role, User
 from app.schemas import (
     ArtifactSummary,
     GraphEdge,
@@ -72,8 +72,7 @@ def _visible_candidates(session, project, user) -> list[svc.ReuseCandidate]:
     found = svc.reuse_candidates(session, project.id, project.workspace_id, user.id)
     if membership.role == Role.owner:
         return found
-    led = team_svc.led_process_ids(session, user.id, project.id)
-    led_steps = set(session.scalars(select(ProcessStep.id).where(ProcessStep.process_id.in_(led)))) if led else set()
+    led_steps = team_svc.led_step_ids(session, user.id, project.id)
 
     def visible(story) -> bool:
         return story.owner_id == user.id or (story.step_id is not None and story.step_id in led_steps)

@@ -664,7 +664,7 @@ export function ProcessLead({ proc, team, noTeam }: { proc: Proc; team?: TeamT; 
       <p className="small muted" style={{ margin: "4px 0 0" }}>
         {noTeam
           ? "Projekt nie ma zespołu — przypisz go w szczegółach projektu, potem wybierz lidera z jego członków."
-          : `Lider wybierany z zespołu projektu${team ? ` „${team.name}”` : ""}: zmienia kroki tylko tego procesu i widzi propozycje do biblioteki z jego storek. Rola w zespole zostaje bez zmian (co najmniej analityk) — liderem zespołu nie zostaje.`}
+          : `Lider wybierany z zespołu projektu${team ? ` „${team.name}”` : ""}: zmienia kroki tylko tego procesu i widzi propozycje do biblioteki z jego storek. Kontrybutor lub czytelnik zostaje podniesiony do analityka; liderem zespołu nie zostaje.`}
       </p>
       {editing && (
         <form

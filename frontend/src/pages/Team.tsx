@@ -77,7 +77,7 @@ function ProcessLeads(props: { workspaceId: string; teams: Schemas["TeamOut"][];
     <section className="group team-leads" aria-label="Procesy i ich liderzy">
       <h2>Procesy i ich liderzy</h2>
       <p className="small muted" style={{ marginTop: 0 }}>
-        Lider procesu zmienia kroki tylko swojego procesu i widzi propozycje do biblioteki z jego storek. Nie staje się liderem zespołu — jego rola w zespole zostaje bez zmian. Wskazuje go lider zespołu.
+        Lider procesu zmienia kroki tylko swojego procesu i widzi propozycje do biblioteki z jego storek. Nie staje się liderem zespołu (kontrybutor lub czytelnik zostaje podniesiony do analityka). Wskazuje go lider zespołu.
       </p>
       {projects.data.map((p) => (
         <ProjectProcesses

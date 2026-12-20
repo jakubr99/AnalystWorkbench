@@ -11,7 +11,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Membership, Process, Project, Role, Team, TeamMember, User
+from app.models import Membership, Process, ProcessStep, Project, Role, Team, TeamMember, User
 
 
 def user_by_email(session: Session, email: str, display_name: str | None) -> User:
@@ -140,6 +140,14 @@ def leads_outside(session: Session, project_id: uuid.UUID, team_id: uuid.UUID | 
         for p in procs
         if team_id is None or session.get(TeamMember, (team_id, p.lead_id)) is None
     ]
+
+
+def led_step_ids(session: Session, user_id: uuid.UUID, project_id: uuid.UUID) -> set[uuid.UUID]:
+    """Kroki procesów projektu, które prowadzi dana osoba (ADR-28)."""
+    led = led_process_ids(session, user_id, project_id)
+    if not led:
+        return set()
+    return set(session.scalars(select(ProcessStep.id).where(ProcessStep.process_id.in_(led))))
 
 
 def led_process_ids(session: Session, user_id: uuid.UUID, project_id: uuid.UUID) -> set[uuid.UUID]:
