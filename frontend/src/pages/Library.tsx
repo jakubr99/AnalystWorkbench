@@ -8,9 +8,26 @@ import { CreateArtifactDialog } from "../components/CreateArtifactDialog";
 import { ReuseCandidates } from "../components/ReuseCandidates";
 import { useOpenArtifact } from "../lib/navigation";
 import { useMyRole } from "../lib/context";
+import { ViewSwitch } from "../components/ViewSwitch";
 import { canEdit, LIBRARY_TYPES, pluralPl, TYPE_LABEL, TYPE_LABEL_PLURAL } from "../lib/labels";
 
 const NO_CATEGORY = "Bez kategorii";
+
+/** Przełącznik „Lista | Mapa powiązań” — mapa projektu jest widokiem Biblioteki (iteracja 13, ADR-29). */
+export function LibraryViews({ current }: { current: "lista" | "mapa" }) {
+  const { workspaceId, projectId } = useParams();
+  const base = `/w/${workspaceId}/p/${projectId}`;
+  return (
+    <ViewSwitch
+      label="Widoki biblioteki"
+      current={current}
+      views={[
+        { id: "lista", to: `${base}/biblioteka`, label: "Lista" },
+        { id: "mapa", to: `${base}/mapa`, label: "Mapa powiązań" },
+      ]}
+    />
+  );
+}
 
 /** Biblioteka projektu: wspólne elementy (reguły, pojęcia, pytania, NFR, komponenty…) z kategoriami i filtrami. */
 export function Library() {
@@ -42,6 +59,7 @@ export function Library() {
 
   return (
     <>
+      <LibraryViews current="lista" />
       <div className="page-head">
         <div>
           <h1>Biblioteka projektu</h1>

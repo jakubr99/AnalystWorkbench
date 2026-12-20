@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settle } from "./helpers";
+import { openProjectMap, settle } from "./helpers";
 
 /** Iteracja 4 — odpowiedź na przegląd iteracji 3 (uwagi 27–34 w docs/iteracje.md). */
 
@@ -75,7 +75,7 @@ test("pytania: filtr statusu bez podwójnego podświetlenia, adresaci z listy (u
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
   await settle(page);
-  await nav(page).getByRole("link", { name: /Pytania do biznesu/ }).click();
+  await nav(page).getByRole("link", { name: /^Pytania/ }).click();
   const statusFilter = page.getByRole("group", { name: "Status pytania" });
   await statusFilter.getByRole("button", { name: /^otwarte/ }).click();
   await expect(statusFilter.getByRole("button", { name: /^otwarte/ })).toHaveAttribute("aria-pressed", "true");
@@ -125,7 +125,7 @@ test("mapa powiązań: w storce i dla całego projektu (uwaga 33)", async ({ pag
   await expect(drawer.getByRole("heading", { name: /R-02/ })).toBeVisible();
   await drawer.getByRole("button", { name: "Zamknij" }).click();
 
-  await nav(page).getByRole("link", { name: "Mapa powiązań" }).click();
+  await openProjectMap(page);
   await expect(page.getByRole("heading", { name: "Mapa powiązań" })).toBeVisible();
   const projectCanvas = page.locator(".graph-canvas");
   await expect(projectCanvas.locator("canvas").first()).toBeVisible();

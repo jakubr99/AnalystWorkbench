@@ -22,7 +22,7 @@ test("szablon: wymagania wynikają ze szkieletu i są widoczne przed zapisem; Go
   await page.goto("/");
   await settle(page);
   await nav(page).getByRole("link", { name: "Zespół" }).click();
-  await page.getByRole("link", { name: "Szablony storek" }).click();
+  await page.getByRole("tab", { name: "Szablony storek" }).click();
   await page.getByRole("button", { name: "+ Nowy szablon" }).click();
   const form = page.getByRole("form", { name: "Nowy szablon storki" });
   await form.getByLabel("Nazwa").fill("Testowy szablon");
@@ -68,7 +68,7 @@ test("pasek nawigacji, przycisk pliku, kandydaci zwinięci, „Zużycie AI” od
   await settle(page);
   // 4: Biblioteka bez licznika; Pytania do biznesu z kolorowym licznikiem jak Propozycje
   await expect(nav(page).getByRole("link", { name: "Biblioteka", exact: true })).toBeVisible();
-  await expect(nav(page).getByRole("link", { name: /Pytania do biznesu/ }).locator("b")).toHaveText(/^\d+$/);
+  await expect(nav(page).getByRole("link", { name: /^Pytania/ }).locator("b")).toHaveText(/^\d+$/);
   await expect(nav(page).locator(".count")).toHaveCount(0);
   await shot(page, "03-pasek-nawigacji");
 

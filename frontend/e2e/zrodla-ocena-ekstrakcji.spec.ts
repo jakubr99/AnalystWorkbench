@@ -24,7 +24,7 @@ async function base(page: Page) {
 
 async function extractExample(page: Page, k: string, title: RegExp) {
   await page.goto(`${k}/zrodla`);
-  await page.getByRole("tab", { name: "Przykładowe transkrypty" }).click();
+  await page.getByRole("tab", { name: "Z Teams (symulacja)" }).click();
   await page.locator(".example-list li", { hasText: title }).getByRole("button", { name: "Wczytaj" }).click();
   await expect(page).toHaveURL(/\/zrodla\/[0-9a-f-]+$/);
   await page.getByRole("button", { name: "Wyodrębnij propozycje" }).click();

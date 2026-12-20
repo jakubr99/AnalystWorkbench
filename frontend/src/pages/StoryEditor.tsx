@@ -584,7 +584,7 @@ function StoryForm(props: {
           onLink={linkNow}
           linking={relate.isPending}
           onOpen={(id) => open(id)}
-          templatesHref={`/w/${workspaceId}/p/${projectId}/szablony`}
+          templatesHref={`/w/${workspaceId}/p/${projectId}/zespol?widok=szablony`}
         />
         </div>
       </div>

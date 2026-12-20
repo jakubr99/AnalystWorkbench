@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Source } from "../api/client";
-import { useAddTextSource, useAiStatus, useAnalyzeSource, useExampleSources, useLoadExample, useSources, useUploadSource } from "../api/hooks";
+import { useAddTextSource, useAiStatus, useAnalyzeSource, useExampleSources, useLoadExample, useProposalCount, useSources, useUploadSource } from "../api/hooks";
 import { AI_OPERATION_STATUS_LABEL, canEdit, formatClock, formatDate, pluralPl, SOURCE_KIND_LABEL } from "../lib/labels";
 import { useMyRole } from "../lib/context";
+import { ViewSwitch } from "../components/ViewSwitch";
 
 const OP_TONE = { queued: "brand", running: "brand", succeeded: "ok", failed: "danger" } as const;
 
@@ -26,6 +27,23 @@ export function SourceState({ s }: { s: Source }) {
   );
 }
 
+/** Przełącznik „Źródła | Propozycje” — jedna zakładka paska, dwa widoki (iteracja 13). */
+export function AiViews({ current }: { current: "zrodla" | "propozycje" }) {
+  const { workspaceId, projectId } = useParams();
+  const pending = useProposalCount(projectId).data ?? 0;
+  const base = `/w/${workspaceId}/p/${projectId}`;
+  return (
+    <ViewSwitch
+      label="Widoki zakładki AI"
+      current={current}
+      views={[
+        { id: "zrodla", to: `${base}/zrodla`, label: "Źródła" },
+        { id: "propozycje", to: `${base}/propozycje`, label: <>Propozycje{pending > 0 ? ` (${pending})` : ""}</> },
+      ]}
+    />
+  );
+}
+
 /** Źródła projektu: transkrypty spotkań, dokumenty i notatki, z których AI proponuje elementy modelu wymagań. */
 export function Sources() {
   const { workspaceId, projectId } = useParams();
@@ -35,6 +53,7 @@ export function Sources() {
   const base = `/w/${workspaceId}/p/${projectId}`;
   return (
     <>
+      <AiViews current="zrodla" />
       <h1>Źródła</h1>
       <p className="lead">
         Materiały ze spotkań i dokumenty, z których AI wyodrębnia propozycje storek, reguł, pojęć, decyzji i pytań. Przed
@@ -85,7 +104,7 @@ function AddSource({ projectId }: { projectId: string }) {
   const tabs: [Mode, string][] = [
     ["file", "Plik"],
     ["text", "Wklej tekst"],
-    ...(demo ? ([["examples", "Przykładowe transkrypty"]] as [Mode, string][]) : []),
+    ...(demo ? ([["examples", "Z Teams (symulacja)"]] as [Mode, string][]) : []),
   ];
   return (
     <section className="panel add-source" aria-label="Dodaj źródło">

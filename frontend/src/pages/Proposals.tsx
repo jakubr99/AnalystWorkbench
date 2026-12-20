@@ -5,6 +5,7 @@ import { useSources } from "../api/hooks";
 import { ProposalList } from "../components/Proposals";
 import { canEdit, TYPE_LABEL } from "../lib/labels";
 import { useMyRole } from "../lib/context";
+import { AiViews } from "./Sources";
 
 const TYPES: Schemas["ArtifactType"][] = [
   "story",
@@ -25,6 +26,7 @@ export function Proposals() {
   const [sourceId, setSourceId] = useState("");
   return (
     <>
+      <AiViews current="propozycje" />
       <h1>Propozycje</h1>
       <p className="lead">
         Storki, reguły, pojęcia, decyzje i pytania zaproponowane przez AI na

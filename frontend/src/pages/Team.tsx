@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
 import { useMe, useProcesses, useProjects, useTeams } from "../api/hooks";
 import { SprintsManager } from "../components/SprintsManager";
 import { ROLES, TeamCard } from "../components/TeamCard";
 import { ROLE_LABEL } from "../lib/labels";
 import { ProcessLead, ProcessSteps } from "./Admin";
+import { Templates } from "./Templates";
 
 const ROLE_HELP: Record<Schemas["Role"], string> = {
   owner: "ustala skład zespołu, wskazuje liderów procesów, pracuje jak analityk",
@@ -19,11 +20,12 @@ const ROLE_HELP: Record<Schemas["Role"], string> = {
  * Lider zespołu dodaje osoby, zmienia role i usuwa; pozostali widzą skład.
  */
 export function Team() {
-  const location = useLocation();
   const { workspaceId, projectId } = useParams();
   const [params, setParams] = useSearchParams();
   // Zakładka „Sprinty” (iteracja 12, ADR-27) — sprinty należą do projektu, więc tylko w widoku projektu.
-  const view = projectId && params.get("widok") === "sprinty" ? "sprinty" : "zespol";
+  // Zakładka „Szablony storek” (iteracja 13, D-05) należy do przestrzeni — jest też w widoku bez projektu.
+  const widok = params.get("widok");
+  const view = projectId && widok === "sprinty" ? "sprinty" : widok === "szablony" ? "szablony" : "zespol";
   const projects = useProjects(workspaceId);
   const project = projects.data?.find((p) => p.id === projectId);
   const me = useMe();
@@ -44,21 +46,23 @@ export function Team() {
             ustala lider zespołu.
           </p>
         </div>
-        <Link className="btn" to={`/w/${workspaceId}/szablony`} state={{ from: location.pathname + location.search }}>
-          Szablony storek
-        </Link>
       </div>
-      {projectId && (
-        <div className="segmented" role="tablist" aria-label="Zespół i sprinty" style={{ marginBottom: 16 }}>
-          <button role="tab" aria-selected={view === "zespol"} onClick={() => setParams({})}>
-            Skład i role
-          </button>
+      <div className="segmented" role="tablist" aria-label="Widoki zespołu" style={{ marginBottom: 16 }}>
+        <button role="tab" aria-selected={view === "zespol"} onClick={() => setParams({})}>
+          Skład i role
+        </button>
+        {projectId && (
           <button role="tab" aria-selected={view === "sprinty"} onClick={() => setParams({ widok: "sprinty" })}>
             Sprinty{project ? ` — ${project.key}` : ""}
           </button>
-        </div>
-      )}
-      {view === "sprinty" && projectId ? (
+        )}
+        <button role="tab" aria-selected={view === "szablony"} onClick={() => setParams({ widok: "szablony" })}>
+          Szablony storek
+        </button>
+      </div>
+      {view === "szablony" ? (
+        <Templates />
+      ) : view === "sprinty" && projectId ? (
         <SprintsManager projectId={projectId} />
       ) : (
       <div className="team-layout">

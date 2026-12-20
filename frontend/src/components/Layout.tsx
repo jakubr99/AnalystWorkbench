@@ -22,13 +22,11 @@ import { useCtx, useMyRole } from "../lib/context";
 import { ArtifactDrawer } from "./ArtifactDrawer";
 
 /**
- * Zakładka paska sekcji. Na ekranach bez własnej zakładki (np. szablony storek) zaznaczona zostaje ta, z której
- * użytkownik tu przyszedł (`location.state.from`) — wraca się do niej linkiem „Powrót” na ekranie.
+ * Zakładka paska sekcji; `also` — dodatkowe ścieżki, na których zakładka pozostaje zaznaczona (widoki w jej obrębie).
  */
 function Tab({ to, also = [], children }: { to: string; also?: string[]; children: React.ReactNode }) {
   const loc = useLocation();
-  const from = (loc.state as { from?: string } | null)?.from;
-  const path = /\/szablony\/?$/.test(loc.pathname) && from ? from.split("?")[0] : loc.pathname;
+  const path = loc.pathname;
   const active = [to, ...also].some((t) => path === t || path.startsWith(`${t}/`));
   return (
     <Link to={to} className={active ? "active" : undefined} aria-current={active ? "page" : undefined}>
@@ -366,11 +364,6 @@ export function Layout() {
               </span>
               {base && currentProcess && <Tab to={`${base}/proc/${currentProcess}`}>Proces</Tab>}
               {base && (
-                <Tab to={`${base}/biblioteka`} also={[`${base}/mapa`]}>
-                  Biblioteka
-                </Tab>
-              )}
-              {base && (
                 <Tab to={`${base}/pytania`}>
                   Pytania{openQuestions > 0 && <b>{openQuestions}</b>}
                 </Tab>
@@ -397,6 +390,11 @@ export function Layout() {
               <span className="tab-group" aria-hidden="true">
                 Projekt
               </span>
+              {base && (
+                <Tab to={`${base}/biblioteka`} also={[`${base}/mapa`]}>
+                  Biblioteka
+                </Tab>
+              )}
               {base && canEdit(role) && <Tab to={`${base}/pulpit`}>Pulpit</Tab>}
               <Tab to={`${base ?? `/w/${workspaceId}`}/zespol`}>Zespół</Tab>
               <Tab to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</Tab>

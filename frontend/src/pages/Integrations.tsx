@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useOutletContext, useParams } from "react-router-dom";
+import { Link, useOutletContext, useParams } from "react-router-dom";
 import { getUserEmail, type ExternalItem, type ExternalLink, type IntegrationSystem, type Schemas } from "../api/client";
 import {
   useArtifacts,
@@ -29,7 +29,7 @@ const SYSTEM_ABOUT: Record<IntegrationSystem, string> = {
   confluence:
     "Confluence: strony z dokumentacją. Z AWB publikujesz rejestr pytań i specyfikację bieżącego procesu (wybranego u góry), a istniejące strony możesz zaimportować do biblioteki.",
   teams:
-    "Teams: nagrania i transkrypty spotkań, tylko do odczytu. Transkrypty nie są dodawane ręcznie — system sam je udostępnia po spotkaniu. W symulacji to 6 przykładowych spotkań z bazy transkryptów; w wersji docelowej AWB pobierze je z Teams przez API. Ekstrakcja storek z transkryptów jest planowana w iteracji 8.",
+    "Teams: nagrania i transkrypty spotkań, tylko do odczytu. Transkrypty nie są dodawane ręcznie — system sam je udostępnia po spotkaniu. W symulacji to 6 przykładowych spotkań z bazy transkryptów; w wersji docelowej AWB pobierze je z Teams przez API. Do ekstrakcji propozycji transkrypt wczytujesz jako źródło (Źródła → „Z Teams (symulacja)”).",
 };
 
 function useToast() {
@@ -411,6 +411,7 @@ async function downloadFile(projectId: string, externalId: string, filename: str
 }
 
 function TeamsMeeting({ i, projectId }: { i: ExternalItem; projectId: string }) {
+  const { workspaceId } = useParams();
   const f = i.fields as Record<string, unknown>;
   const d = i.detail as { format?: string; segments?: { start: string; speaker: string | null; text: string }[] };
   const [error, setError] = useState<string | null>(null);
@@ -429,8 +430,8 @@ function TeamsMeeting({ i, projectId }: { i: ExternalItem; projectId: string }) 
         {error && <span className="error small">{error}</span>}
       </div>
       <p className="small muted">
-        Ekstrakcja storek i pytań z transkryptu to skill planowany w iteracji 8 — tutaj podgląd podzielony skryptem na
-        wypowiedzi.
+        Propozycje storek i pytań z tego transkryptu wyodrębnisz w <Link to={`/w/${workspaceId}/p/${projectId}/zrodla`}>Źródłach</Link>{" "}
+        (zakładka „Z Teams (symulacja)”) — to jedyna droga, żeby transkrypt trafił do skrzynki propozycji.
       </p>
       <ol className="transcript">
         {d.segments?.map((s, n) => (

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settle } from "./helpers";
+import { openProjectMap, settle } from "./helpers";
 
 /** Poprawki po przeglądzie wersji 0.11.0 (2026-12-20): kafelki, panel storki, źródła, mapa, historia, szablony, motyw. */
 
@@ -61,7 +61,7 @@ test("Mapa powiązań: uporządkowane filtry i słowna legenda", async ({ page }
   await loginAs(page, ANALYST);
   await page.goto("/");
   await settle(page);
-  await nav(page).getByRole("link", { name: "Mapa powiązań" }).click();
+  await openProjectMap(page);
   const filters = page.getByRole("group", { name: "Filtry mapy" });
   await expect(filters).toContainText("Co pokazać");
   await expect(filters).toContainText("Zawęź");
@@ -85,17 +85,21 @@ test("Historia: filtr „Kto zmienił” wysyła zapytanie o wybrane pochodzenie
   await shot(page, "05-historia-ai");
 });
 
-test("Szablony storek: link „Powrót” i zaznaczona zakładka, z której przyszliśmy", async ({ page }) => {
+test("Szablony storek: widok w Zespole (zakładka Zespół pozostaje zaznaczona, stary adres przekierowuje)", async ({ page }) => {
   await loginAs(page, LEAD);
   await page.goto("/");
   await settle(page);
   await nav(page).getByRole("link", { name: "Zespół" }).click();
-  await page.getByRole("link", { name: "Szablony storek" }).click();
+  await page.getByRole("tab", { name: "Szablony storek" }).click();
   await expect(page.getByRole("heading", { name: /Szablony storek/ })).toBeVisible();
   await expect(nav(page).getByRole("link", { name: "Zespół" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("tab", { name: "Szablony storek" })).toHaveAttribute("aria-selected", "true");
   await shot(page, "06-szablony-powrot");
-  await page.getByRole("button", { name: "← Powrót" }).click();
-  await expect(page).toHaveURL(/\/zespol/);
+  await page.getByRole("tab", { name: "Skład i role" }).click();
+  await expect(page).toHaveURL(/\/zespol$/);
+  // dawny adres /szablony przekierowuje do widoku w Zespole
+  await page.goto(page.url().replace(/\/zespol$/, "/szablony"));
+  await expect(page).toHaveURL(/\/zespol\?widok=szablony/);
 });
 
 test("zespół: karta ma wewnętrzne marginesy", async ({ page }) => {

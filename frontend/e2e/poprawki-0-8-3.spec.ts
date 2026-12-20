@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settle } from "./helpers";
+import { openProjectMap, settle } from "./helpers";
 
 /** Poprawki 0.8.3 po uwagach do 0.8.2: nawigacja, mapa powiązań, Integracje, układ stron. */
 
@@ -28,7 +28,7 @@ test("mapa powiązań: proces bieżący to pole wyboru, nie lista procesów", as
   await loginAs(page, "analityk.a@bank.example.com");
   await page.goto("/");
   await settle(page);
-  await nav(page).getByRole("link", { name: "Mapa powiązań" }).click();
+  await openProjectMap(page);
   await expect(page.locator("main").locator("select")).toHaveCount(0);
   const only = page.getByLabel(/tylko proces „/);
   await only.check();

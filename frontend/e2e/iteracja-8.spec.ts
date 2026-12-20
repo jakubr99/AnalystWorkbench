@@ -36,7 +36,7 @@ test("transkrypt warsztatu → propozycje AI → decyzje analityka → storka z 
   await expect(page.locator("footer")).toContainText("AI: tryb symulacji");
 
   // źródło: przykładowy transkrypt spotkania
-  await page.getByRole("tab", { name: "Przykładowe transkrypty" }).click();
+  await page.getByRole("tab", { name: "Z Teams (symulacja)" }).click();
   const example = page.locator(".example-list li", { hasText: "Warsztat" }).first();
   await shot(page, "01-zrodla-przykladowe-transkrypty");
   await example.getByRole("button", { name: "Wczytaj" }).click();
@@ -63,8 +63,9 @@ test("transkrypt warsztatu → propozycje AI → decyzje analityka → storka z 
   await shot(page, "03-zrodlo-wynik-ekstrakcji");
 
   // skrzynka propozycji z licznikiem w nawigacji
-  await nav(page).getByRole("link", { name: /Propozycje/ }).click();
-  await expect(nav(page).getByRole("link", { name: /Propozycje/ })).toContainText("8");
+  await expect(nav(page).getByRole("link", { name: /Źródła i propozycje/ })).toContainText("8");
+  await nav(page).getByRole("link", { name: /Źródła i propozycje/ }).click();
+  await page.getByRole("navigation", { name: "Widoki zakładki AI" }).getByRole("link", { name: /Propozycje/ }).click();
   await expect(page).toHaveTitle(/^Propozycje \(8\) — Analyst Workbench$/);
   const update = card(page, "Prezentacja oferty");
   await expect(update).toContainText("możliwa aktualizacja");

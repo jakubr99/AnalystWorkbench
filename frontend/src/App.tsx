@@ -1,5 +1,5 @@
 import { Guide } from "./pages/Guide";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { AiUsage } from "./pages/AiUsage";
 import { Dashboard } from "./pages/Dashboard";
@@ -17,10 +17,15 @@ import { Review } from "./pages/Review";
 import { SourceDetail } from "./pages/SourceDetail";
 import { Sources } from "./pages/Sources";
 import { StoryEditor } from "./pages/StoryEditor";
-import { Templates } from "./pages/Templates";
 import { Team } from "./pages/Team";
 
 /** Ścieżki aplikacji: przestrzeń (w) → projekt (p) → proces (proc). Panel artefaktu: parametr ?a=<id>. */
+/** Szablony storek są widokiem w Zespole (iteracja 13) — dawne adresy przekierowują tam. */
+function TemplatesRedirect() {
+  const { workspaceId, projectId } = useParams();
+  return <Navigate to={`/w/${workspaceId}${projectId ? `/p/${projectId}` : ""}/zespol?widok=szablony`} replace />;
+}
+
 export default function App() {
   return (
     <Routes>
@@ -35,7 +40,7 @@ export default function App() {
         <Route path="w/:workspaceId/p/:projectId/historia" element={<History />} />
         <Route path="w/:workspaceId/p/:projectId" element={<ProjectHome />} />
         <Route path="w/:workspaceId/p/:projectId/aktualizacja" element={<Review />} />
-        <Route path="w/:workspaceId/p/:projectId/przeglad" element={<Review />} />
+        <Route path="w/:workspaceId/p/:projectId/przeglad" element={<Navigate to="../aktualizacja" replace relative="path" />} />
         <Route path="w/:workspaceId/p/:projectId/pytania" element={<Questions />} />
         <Route path="w/:workspaceId/p/:projectId/biblioteka" element={<Library />} />
         <Route path="w/:workspaceId/p/:projectId/mapa" element={<Graph />} />
@@ -48,8 +53,8 @@ export default function App() {
         <Route path="w/:workspaceId/p/:projectId/proc/:processId" element={<Board />} />
         <Route path="w/:workspaceId/p/:projectId/storka/nowa" element={<StoryEditor />} />
         <Route path="w/:workspaceId/p/:projectId/storka/:artifactId/edycja" element={<StoryEditor />} />
-        <Route path="w/:workspaceId/szablony" element={<Templates />} />
-        <Route path="w/:workspaceId/p/:projectId/szablony" element={<Templates />} />
+        <Route path="w/:workspaceId/szablony" element={<TemplatesRedirect />} />
+        <Route path="w/:workspaceId/p/:projectId/szablony" element={<TemplatesRedirect />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
