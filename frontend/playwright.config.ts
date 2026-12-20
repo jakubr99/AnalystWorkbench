@@ -32,6 +32,7 @@ export default defineConfig({
     env: {
       AWB_DATABASE_URL: db,
       AWB_SEED_ON_START: "true",
+      AWB_SEED_AI_DEMO: "false", // scenariusze e2e same wczytują transkrypty — zaczynają od pustych źródeł
       AWB_FRONTEND_DIST: "../frontend/dist",
       AWB_AUTH_MODE: "dev",
       // Zapasowy dostawca AI (ADR-26) w symulacji — scenariusz „limit wyczerpany → zapasowy za zgodą analityka”.

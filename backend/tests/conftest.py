@@ -11,6 +11,8 @@ os.environ["AWB_INTEGRATIONS_MOCK_FAILURE_RATE"] = "0"
 # Operacje AI w testach wykonuje test (run_next_operation), nie wątek w tle; dostawca: symulacja.
 os.environ["AWB_AI_WORKER"] = "false"
 os.environ["AWB_AI_PROVIDER"] = "simulated"
+# Testy zakładają puste źródła po załadowaniu danych przykładowych; demo z przetworzonymi transkryptami włącza test.
+os.environ["AWB_SEED_AI_DEMO"] = "false"
 # Właściciel w testach jest też administratorem systemu (tworzy przestrzeń, projekt i proces w fixture'ach).
 os.environ["AWB_ADMIN_EMAILS"] = '["wlasciciel@bank.example.com"]'
 

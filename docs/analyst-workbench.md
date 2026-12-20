@@ -186,6 +186,22 @@ Przestrzeń robocza (Workspace)      np. „Departament Kredytów Detalicznych�
 | M9 Dashboard zużycia AI | ✅ Tokeny, koszt, operacje | Budżety i alerty | Raporty zespołowe |
 | M10 AI Coach | ✅ Prompt lint + rekomendacje | Biblioteka promptów z metrykami | Porównanie wersji promptów (A/B) |
 
+**Stan modułów w aplikacji (wersja 0.13.0).** Tabela powyżej opisuje zakres docelowy i prototyp; poniżej to, co faktycznie działa w aplikacji — żeby osoba oceniająca od razu widziała różnicę między funkcją, przykładem skilla i planem.
+
+| Moduł | Stan w aplikacji | Co dokładnie |
+|---|---|---|
+| M0 Projekty i procesy | działa | Przestrzenie, projekty, procesy z krokami, zespoły, role, administrator systemu |
+| M1 Zasilanie | działa (część w symulacji) | Pliki TXT, MD, VTT, SRT i wklejony tekst, maskowanie danych osobowych, skrzynka propozycji; Jira, Confluence i Teams działają w symulacji (adaptery: iteracje 14–15); DOCX/PDF, BPMN i CSV — po oddaniu |
+| M2 Discovery | działa częściowo | Pytania do biznesu (cykl życia, adresaci, wątek) oraz propozycje pytań z transkryptów; skill `ba-gap-discovery` to na razie przykład poza aplikacją — w aplikacji od iteracji 16 |
+| M3 Quality | działa | Ocena storki (skrypt liczy wynik, model uzupełnia uwagi), podpowiedzi na żywo, bramka gotowości i szablony wymuszane przed weryfikacją; pełny skill `ba-story-quality` dla całego procesu — iteracja 16 |
+| M4 Consistency | przykład skilla | Skill `ba-consistency-check` ma wyniki przykładowe w `examples/`; w aplikacji tylko kandydaci do biblioteki wykrywani skryptem — pełna kontrola od iteracji 16 |
+| M5 Proces i zależności | działa | Graf powiązań, mapa, kolejność realizacji i storki w złej kolejności, sprinty i pulpit lidera (ADR-27) |
+| M6 Aktualność | działa | Podejrzane powiązania, „Do aktualizacji”, analiza wpływu zmiany |
+| M7 Diagramy i eksport | poza zakresem | Mermaid, Markdown i CSV są w prototypie; w aplikacji jest mapa powiązań, a eksport — po oddaniu |
+| M8 Historia | działa | Oś zdarzeń (dziennik audytu z filtrem człowiek/AI), wersje i historia zmian storki |
+| M9 Dashboard zużycia AI | działa | Panel „Zużycie AI” lidera: tokeny, koszt, akceptacja propozycji, limity i routing modeli (ADR-26) |
+| M10 AI Coach | poza zakresem | Backlog „po oddaniu” (uwaga 36) |
+
 ---
 
 ## 5. Specyfikacja funkcjonalna

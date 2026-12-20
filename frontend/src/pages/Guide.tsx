@@ -1,4 +1,4 @@
-import { ADRS, DATA_GROUPS, GLOSSARY, INVARIANTS, ITERATIONS, KPIS, MODEL_CHOICE, MODULES, PLAN, PRINCIPLES, PROBLEMS, ROLES, SECTIONS, SECURITY } from "../guide/content";
+import { ADRS, DATA_GROUPS, GLOSSARY, INVARIANTS, ITERATIONS, KPIS, MODEL_CHOICE, MODULES, MODULE_STATE, PLAN, PRINCIPLES, PROBLEMS, ROLES, SECTIONS, SECURITY } from "../guide/content";
 
 const images = import.meta.glob("../guide/img/*.jpg", { eager: true, import: "default" }) as Record<string, string>;
 const img = (name: string) => images[`../guide/img/${name}.jpg`];
@@ -100,7 +100,29 @@ export function Guide() {
 
         <section id="moduly">
           <h2>3. Moduły</h2>
-          <p>Stan wg wersji 0.9.0 i iteracji 10 (w przeglądzie). „Symulacja” oznacza, że funkcja działa za wymiennym adapterem, a na demo korzysta z danych przykładowych.</p>
+          <p>Stan wg wersji 0.13.0. „Symulacja” oznacza, że funkcja działa za wymiennym adapterem, a na demo korzysta z danych przykładowych.</p>
+          <h3>Moduły z dokumentu głównego (M0–M10) a stan aplikacji</h3>
+          <table className="guide-table" data-testid="guide-module-state">
+            <thead>
+              <tr>
+                <th>Moduł</th>
+                <th>Stan w aplikacji</th>
+                <th>Co dokładnie</th>
+              </tr>
+            </thead>
+            <tbody>
+              {MODULE_STATE.map(([id, name, state, what]) => (
+                <tr key={id}>
+                  <td>
+                    {id} {name}
+                  </td>
+                  <td>{state}</td>
+                  <td>{what}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h3>Ekrany i funkcje</h3>
           {MODULES.map((m) => (
             <div className="guide-module" key={m.id} data-module={m.id}>
               <div>

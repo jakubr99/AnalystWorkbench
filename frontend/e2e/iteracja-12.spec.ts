@@ -29,14 +29,17 @@ test("lider: pulpit — po terminie, zbliża się termin, obłożenie, zależno�
   await expect(page.getByRole("heading", { name: "Pulpit" })).toBeVisible();
   await expect(page.getByText("Widok lidera zespołu")).toBeVisible();
 
-  // Sprinty 4 i 5 są po dacie końca z niegotowymi storkami → przeterminowane (Z12-2).
-  await expect(page.locator('[data-kpi="sprints"] strong')).toHaveText("2");
+  // Iteracja 13 (D-02): Sprinty 4–5 zamknięte, żaden sprint nie czeka na zamknięcie; po terminie tylko B-01 i A-04.
+  await expect(page.locator('[data-kpi="sprints"] strong')).toHaveText("0");
   await shot(page, "01-pulpit-lidera", true);
 
   await page.locator('[data-kpi="overdue"]').click();
-  await expect(page.locator('[data-list="overdue"] tr[data-key="A-03"]')).toContainText("otwarte pytanie do biznesu");
+  await expect(page.locator('[data-list="overdue"] tr[data-key]')).toHaveCount(2);
+  await expect(page.locator('[data-list="overdue"] tr[data-key="B-01"]')).toBeVisible();
+  await expect(page.locator('[data-list="overdue"] tr[data-key="A-04"]')).toBeVisible();
 
   await page.locator('[data-kpi="due_soon"]').click();
+  await expect(page.locator('[data-list="due_soon"] tr[data-key="A-03"]')).toContainText("otwarte pytanie do biznesu");
   const b02 = page.locator('[data-list="due_soon"] tr[data-key="B-02"]');
   await expect(b02).toContainText("za 2 dni");
   await expect(b02).toContainText("ryzyko");
@@ -55,7 +58,7 @@ test("lider: pulpit — po terminie, zbliża się termin, obłożenie, zależno�
 
   // Rozwinięta storka otwiera panel.
   await page.locator('[data-list="order"]').getByRole("button", { name: "A-04" }).first().click();
-  await expect(page.getByRole("dialog", { name: "Szczegóły artefaktu" })).toContainText("Sprint 5");
+  await expect(page.getByRole("dialog", { name: "Szczegóły artefaktu" })).toContainText("Sprint 6");
 });
 
 test("lider: sprinty projektu — kolejne sprinty, zmiana celu, zamknięcie przed końcem", async ({ page }) => {
@@ -66,7 +69,8 @@ test("lider: sprinty projektu — kolejne sprinty, zmiana celu, zamknięcie prze
   await page.getByRole("tab", { name: /Sprinty/ }).click();
   const list = page.getByRole("region", { name: "Sprinty projektu" });
   await expect(list.locator('[data-sprint-row="6"]')).toContainText("trwa");
-  await expect(list.locator('[data-sprint-row="4"]')).toContainText("przeterminowany");
+  await expect(list.locator('[data-sprint-row="4"]')).toContainText("zamknięty");
+  await expect(list.locator('[data-sprint-row="5"]')).toContainText("zamknięty");
   await shot(page, "04-sprinty-projektu", true);
 
   await page.getByRole("button", { name: "Dodaj kolejne sprinty" }).click();
@@ -95,21 +99,19 @@ test("lider: sprinty projektu — kolejne sprinty, zmiana celu, zamknięcie prze
   await expect(s11).toContainText("planowany");
 });
 
-test("lider: okno zamknięcia przeterminowanego sprintu z decyzją dla niegotowych storek", async ({ page }) => {
+test("lider: zamknięte Sprinty 4–5 z przeniesieniem niegotowych storek widać w historii", async ({ page }) => {
   await loginAs(page, LEAD);
   await page.goto("/");
   await settle(page);
   await nav(page).getByRole("link", { name: "Zespół" }).click();
   await page.getByRole("tab", { name: /Sprinty/ }).click();
   const s4 = page.locator('[data-sprint-row="4"]');
-  await s4.getByRole("button", { name: "Zamknij sprint" }).click();
-  const region = s4.getByRole("region", { name: "Zamknięcie: Sprint 4" });
-  await expect(region.locator('li[data-key="A-03"] select')).toHaveValue("move");
-  await region.getByLabel("Decyzja dla A-03").selectOption("unassign");
+  await expect(s4).toContainText("zamknięty");
+  await expect(s4.getByRole("button", { name: "Otwórz ponownie" })).toBeVisible();
+  // Okno decyzji dla niegotowych storek sprawdza test backendu (zamknięcie sprintu) i zamknięcie nowego sprintu wyżej.
+  await nav(page).getByRole("link", { name: "Historia" }).click();
+  await expect(page.getByText(/Zamknięto Sprint 5/).first()).toBeVisible();
   await shot(page, "06-zamkniecie-sprintu");
-  // Bez zatwierdzenia — inne scenariusze liczą storki Sprintu 4.
-  await region.getByRole("button", { name: "Anuluj" }).click();
-  await expect(region).toHaveCount(0);
 });
 
 test("analityk: moje terminy i znaczki terminów na tablicy", async ({ page }) => {

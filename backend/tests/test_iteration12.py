@@ -366,10 +366,13 @@ def test_seed_scenariusz_pulpitu(as_user):
     project = lead.get(f"/workspaces/{ws['id']}/projects", 200).json()[0]
     plan = lead.get(f"/projects/{project['id']}/sprints", 200).json()
     states = {s["name"]: s["state"] for s in plan["sprints"]}
-    assert states["Sprint 6"] == "active" and states["Sprint 7"] == "planned" and states["Sprint 4"] == "overdue"
+    # Iteracja 13 (D-02): Sprinty 4–5 zamknięte, trwa 6, planowany 7 — demo nie zaczyna się od alarmów.
+    assert states["Sprint 6"] == "active" and states["Sprint 7"] == "planned"
+    assert states["Sprint 4"] == "closed" and states["Sprint 5"] == "closed"
 
     dash = lead.get(f"/projects/{project['id']}/dashboard", 200).json()
-    assert "A-03" in [i["key"] for i in dash["overdue"]]
+    assert sorted(i["key"] for i in dash["overdue"]) == ["A-04", "B-01"]
+    assert {"A-01", "A-03"} <= {i["key"] for i in dash["due_soon"]}
     b02 = next(i for i in dash["due_soon"] if i["key"] == "B-02")
     assert b02["risk"] is True and b02["days"] == 2
     assert dash["next_sprint"]["sprint"]["name"] == "Sprint 7"
