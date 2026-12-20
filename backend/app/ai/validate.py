@@ -9,7 +9,13 @@
    potwierdzona (propozycja, założenie, sprawa otwarta), zamienia się w pytanie do biznesu.
 6. Każde kryterium akceptacji ma własny cytat — kryterium bez cytatu w źródle jest usuwane (i pokazane analitykowi).
 7. Aktualizacja to zmiany, nie pełna treść: dodane i zastąpione kryteria + usunięte wprost (z cytatem); kryteria,
-   o których nie rozmawiano, zostają. Storka powyżej limitu kryteriów dostaje ostrzeżenie „rozważ podział”.
+   o których nie rozmawiano, zostają. Storka powyżej progu kryteriów dostaje ostrzeżenie „sprawdź, czy ma jeden cel”
+   (liczba to sygnał, nie reguła podziału).
+8. Nowy element, przy którym model wskazał istniejące wymaganie spoza kontekstu (`existing_hint`), dostaje ostrzeżenie.
+9. Sprawy otwarte bez pytania: fragmenty ze znacznikiem sprawy otwartej („zapisuję jako otwarte”, „do ustalenia”,
+   „wymaga analizy”…), których nie cytuje żadna propozycja ani przebieg ustaleń (także fragment sąsiedni) i nie
+   wymienia `not_extracted`,
+   trafiają do listy „możliwe pominięte sprawy otwarte” — do przejrzenia przez analityka.
 """
 
 import re
@@ -66,6 +72,7 @@ class ProposalIn(BaseModel):
     artifact_type: Literal["story", "rule", "term", "nfr", "decision"] | None = None
     target_key: str | None = None
     story_ref: str | None = None
+    existing_hint: str | None = None
     step: str | None = None
     status: FindingStatus = "proposed"
     title: str = Field(min_length=1, max_length=500)
@@ -125,6 +132,7 @@ class ValidationResult:
     assumptions: list[str] = field(default_factory=list)
     decision_log: list[dict] = field(default_factory=list)  # {topic, statement, status, final, seq, quote}
     decision_log_dropped: int = 0
+    open_uncovered: list[dict] = field(default_factory=list)  # {seq, text} — możliwe pominięte sprawy otwarte
 
 
 def parse_output(content: dict | None) -> tuple[ExtractionOut | None, str | None]:
@@ -257,13 +265,22 @@ def check(
             count = len(checked.merged) if checked.merged is not None else len(checked.criteria)
             if p.artifact_type == "story" and count > max_criteria:
                 checked.warnings.append(
-                    f"Storka ma {count} kryteriów (limit {max_criteria}) — rozważ podział na mniejsze storki."
+                    f"Storka ma {count} kryteriów (sygnał od {max_criteria + 1}) — sprawdź, czy ma jeden cel. Dziel "
+                    "według celu i możliwości osobnego dostarczenia, nie według liczby kryteriów."
                 )
             if p.status in UNCONFIRMED:
                 checked.warnings.append(
                     f"Ustalenie ma status „{FINDING_STATUS_LABEL_PL[p.status]}” — przed akceptacją potwierdź je z "
                     "biznesem albo dodaj pytanie o brakujące parametry."
                 )
+
+        hint = (p.existing_hint or "").strip()
+        p.existing_hint = hint[:300] if hint and p.kind == "new_artifact" else None
+        if p.existing_hint:
+            checked.warnings.append(
+                f"Rozmowa wskazuje istniejący element („{p.existing_hint}”), którego nie było w kontekście — sprawdź, "
+                "czy zamiast nowego elementu nie zaktualizować istniejącego."
+            )
 
         if p.kind == "new_question":
             if p.status == "confirmed":
@@ -282,7 +299,39 @@ def check(
         checked.step_code = step if step in ctx.steps else None
         p.confidence = min(1.0, max(0.0, p.confidence))
         result.accepted.append(checked)
+    result.open_uncovered = open_uncovered(masked, result)
     return result
+
+
+# Znaczniki sprawy, którą uczestnicy wprost zostawili otwartą (ADR-24, pakiet A). Celowo wąskie — lepiej przeoczyć
+# niż zasypać analityka podpowiedziami.
+_OPEN = re.compile(
+    r"(pozostaj\w* otwart|jako otwart|pytanie otwarte|wymaga\w* analizy|do ustalenia|do doprecyzowania|"
+    r"do uzgodnienia|do zatwierdzenia|do zaprojektowania|nie wiem, czy technicz)",
+    re.IGNORECASE,
+)
+_FRAGMENT_IN_TEXT = re.compile(r"\bF-?0*(\d+)\b", re.IGNORECASE)
+
+
+def open_uncovered(masked: dict[int, str], result: ValidationResult, *, window: int = 1) -> list[dict]:
+    """Fragmenty ze znacznikiem sprawy otwartej, do których nie odwołuje się żadna przyjęta propozycja (cytat lub
+    kryterium), wpis przebiegu ustaleń (także we fragmencie sąsiednim) ani wpis `not_extracted`. To podpowiedź,
+    nie błąd: skrypt nie rozumie rozmowy, wskazuje tylko miejsca do przejrzenia."""
+    covered: set[int] = {e["seq"] for e in result.decision_log}
+    for c in result.accepted:
+        covered.update(seq for seq, _ in c.citations)
+        covered.update(cr.seq for cr in c.criteria)
+    for note in result.not_extracted:
+        covered.update(int(m) for m in _FRAGMENT_IN_TEXT.findall(note))
+    out = []
+    for seq in sorted(masked):
+        text = masked[seq]
+        if not _OPEN.search(text):
+            continue
+        if any(seq + d in covered for d in range(-window, window + 1)):
+            continue
+        out.append({"seq": seq, "text": text.strip()[:300]})
+    return out
 
 
 def _check_criteria(checked: Checked, normalized: dict[int, str], ctx: ExtractionContext, target) -> None:

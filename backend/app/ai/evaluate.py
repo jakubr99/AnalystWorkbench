@@ -128,7 +128,14 @@ def _check_required(req: dict, proposals: list[dict]) -> dict:
             or (p.get("kind") == "update_artifact" and p.get("artifact_type") == kind)
         )
 
-    hits = [p.get("ref") for p in proposals if fits(p) and _all(req.get("wzorce"), _text(p))]
+    def text(p: dict) -> str:
+        return str(p.get(req["pole"]) or "") if req.get("pole") else _text(p)
+
+    hits = [
+        p.get("ref")
+        for p in proposals
+        if fits(p) and _all(req.get("wzorce"), text(p)) and not _any(req.get("bez"), text(p))
+    ]
     return {"id": req["id"], "opis": req["opis"], "ok": bool(hits), "propozycje": hits}
 
 
