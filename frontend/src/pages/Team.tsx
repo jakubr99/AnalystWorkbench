@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
 import { useMe, useProcesses, useProjects, useTeams } from "../api/hooks";
+import { SprintsManager } from "../components/SprintsManager";
 import { ROLES, TeamCard } from "../components/TeamCard";
 import { ROLE_LABEL } from "../lib/labels";
 import { ProcessLead, ProcessSteps } from "./Admin";
@@ -19,7 +20,12 @@ const ROLE_HELP: Record<Schemas["Role"], string> = {
  */
 export function Team() {
   const location = useLocation();
-  const { workspaceId } = useParams();
+  const { workspaceId, projectId } = useParams();
+  const [params, setParams] = useSearchParams();
+  // Zakładka „Sprinty” (iteracja 12, ADR-27) — sprinty należą do projektu, więc tylko w widoku projektu.
+  const view = projectId && params.get("widok") === "sprinty" ? "sprinty" : "zespol";
+  const projects = useProjects(workspaceId);
+  const project = projects.data?.find((p) => p.id === projectId);
   const me = useMe();
   const teams = useTeams();
   const isAdmin = !!me.data?.user.is_admin;
@@ -42,6 +48,19 @@ export function Team() {
           Szablony storek
         </Link>
       </div>
+      {projectId && (
+        <div className="segmented" role="tablist" aria-label="Zespół i sprinty" style={{ marginBottom: 16 }}>
+          <button role="tab" aria-selected={view === "zespol"} onClick={() => setParams({})}>
+            Skład i role
+          </button>
+          <button role="tab" aria-selected={view === "sprinty"} onClick={() => setParams({ widok: "sprinty" })}>
+            Sprinty{project ? ` — ${project.key}` : ""}
+          </button>
+        </div>
+      )}
+      {view === "sprinty" && projectId ? (
+        <SprintsManager projectId={projectId} />
+      ) : (
       <div className="team-layout">
         <div className="team-main">
           {teams.isPending && <p className="muted">Ładowanie…</p>}
@@ -65,6 +84,7 @@ export function Team() {
           <ProcessLeads workspaceId={workspaceId!} teams={teams.data ?? []} myId={me.data?.user.id} isAdmin={isAdmin} />
         </div>
       </div>
+      )}
     </>
   );
 }
