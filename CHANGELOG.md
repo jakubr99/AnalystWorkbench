@@ -2,7 +2,7 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
-## Niewydane — iteracja 11 (routing modeli, zapasowy dostawca, zużycie AI)
+## 0.12.0 — iteracja 11: routing modeli, zapasowy dostawca i zużycie AI (2026-12-20, ADR-26)
 
 - **Model dobrany do zadania:** ekstrakcja idzie do modelu dużego, ocena storki i kryteria do średniego, szkic do małego (tańszego, z większym limitem). Przy przyciskach „Pomocy AI” widać, który model i poziom wykona akcję, a wynik ma znacznik modelu i poziomu. Przypisanie i modele to konfiguracja, nie kod (ADR-26).
 - **Limit osobno dla każdego modelu:** wyczerpanie limitu jednego modelu blokuje tylko jego akcje; pozostałe działają dalej, więc demo nie staje do 9:00.
