@@ -444,8 +444,14 @@ def request_action(
         action="ai_operation.queued",
         entity_type="ai_operation",
         entity_id=op.id,
-        summary=f"Uruchomiono asystenta AI ({label}) dla {what}",
-        data={"project_id": str(project.id), "artifact_id": str(artifact.id) if artifact else None},
+        summary=f"Uruchomiono asystenta AI ({label}) dla {what}"
+        + (" u zapasowego dostawcy AI (za zgodą analityka)" if provider_slot == "secondary" else ""),
+        data={
+            "project_id": str(project.id),
+            "artifact_id": str(artifact.id) if artifact else None,
+            "model": op.model,
+            "provider_slot": provider_slot,
+        },
     )
     return op, False
 

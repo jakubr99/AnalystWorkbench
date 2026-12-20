@@ -134,7 +134,7 @@ Zapis storki (`POST …/artifacts`, `PATCH /artifacts/{id}`) przyjmuje opcjonaln
 
 | Ścieżka | Rola | Zakres |
 |---|---|---|
-| `GET /projects/{id}/ai-usage?days=30` | lider zespołu projektu albo administrator (`require_project_team_lead(…, message)`) | panel „Zużycie AI”; administrator spoza przestrzeni dostaje `subject = null` (liczby bez tytułów źródeł i kluczy storek, ADR-16); inni → 403 |
+| `GET /projects/{id}/ai-usage?days=30` | lider zespołu projektu albo administrator (`load_project_for_lead` → `require_project_team_lead(…, message)`) | panel „Zużycie AI”; administrator spoza przestrzeni dostaje `subject = null` (liczby bez tytułów źródeł i kluczy storek, ADR-16); członek przestrzeni bez roli lidera zespołu projektu → 403, osoba spoza przestrzeni → 404 |
 | `GET /ai/usage/today` | każdy zalogowany | rozszerzone o `by_model` (zapytania i limit per model), `routes` (rodzaj operacji → poziom → model) i `secondary` (zapasowy dostawca: etykieta, dostępność) |
 | `GET /ai/status` | każdy zalogowany | dodane `tier_of` (rodzaj → poziom) i `secondary_label` |
 

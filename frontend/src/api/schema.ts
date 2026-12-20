@@ -7303,7 +7303,10 @@ export interface operations {
     };
     estimate_api_v1_sources__source_id__estimate_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description secondary = zapasowy dostawca */
+                provider_slot?: components["schemas"]["AiProviderSlot"];
+            };
             header?: {
                 "x-user-email"?: string | null;
                 "x-user-name"?: string | null;

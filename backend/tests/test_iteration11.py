@@ -226,6 +226,7 @@ def test_panel_zuzycia_ai_dla_lidera(demo, routed, as_user):  # noqa: F811
 
     # analityk nie widzi panelu, lider i administrator — tak (Z11-4)
     analyst.get(f"/projects/{project['id']}/ai-usage", 403)
+    as_user("obcy@bank.example.com").get(f"/projects/{project['id']}/ai-usage", 404)
     lead = as_user("lider@bank.example.com")
     data = lead.get(f"/projects/{project['id']}/ai-usage?days=30", 200).json()
     assert data["totals"]["operations"] == 2 and data["totals"]["ai_artifacts"] >= 1

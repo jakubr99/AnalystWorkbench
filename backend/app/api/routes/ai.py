@@ -7,10 +7,10 @@ from sqlalchemy import select
 
 from app.ai import routing
 from app.ai.provider import tier_model
-from app.api.deps import PageDep, SessionDep, UserDep, load_project, require_project_team_lead, require_role
+from app.api.deps import PageDep, SessionDep, UserDep, load_project, load_project_for_lead, require_role
 from app.api.routes.sources import operation_out
 from app.config import get_settings
-from app.models import AiOperation, AiOperationKind, Membership, Project, Role
+from app.models import AiOperation, AiOperationKind, Role
 from app.schemas import AiOperationOut, AiStatusOut, ProjectAiUsageOut
 from app.services import ai_usage
 
@@ -70,10 +70,8 @@ def project_ai_usage(
     user: UserDep,
     days: int = Query(default=30, ge=1, le=365, description="Okres w dniach"),
 ):
-    project = session.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
-    require_project_team_lead(session, user, project, "Zużycie AI widzi lider zespołu projektu albo administrator.")
     # Administrator spoza przestrzeni widzi liczby, ale nie tytuły źródeł i klucze storek (ADR-16: bez treści).
-    member = session.get(Membership, (project.workspace_id, user.id)) is not None
+    project, member = load_project_for_lead(
+        session, user, project_id, "Zużycie AI widzi lider zespołu projektu albo administrator."
+    )
     return ProjectAiUsageOut(**ai_usage.project_usage(session, project, days, show_subjects=member))

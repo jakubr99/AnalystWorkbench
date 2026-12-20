@@ -191,3 +191,11 @@ def require_project_team_lead(
     m = session.get(TeamMember, (project.team_id, user.id)) if project.team_id else None
     if m is None or m.role != Role.owner:
         raise HTTPException(status.HTTP_403_FORBIDDEN, message)
+
+
+def load_project_for_lead(session: Session, user: User, project_id: uuid.UUID, message: str) -> tuple[Project, bool]:
+    """Projekt dla lidera zespołu projektu albo administratora (`require_project_team_lead`) i znacznik, czy użytkownik
+    jest członkiem przestrzeni — administrator spoza niej nie widzi treści (ADR-16)."""
+    project = _get_or_404(session, Project, project_id)
+    require_project_team_lead(session, user, project, message)
+    return project, session.get(Membership, (project.workspace_id, user.id)) is not None

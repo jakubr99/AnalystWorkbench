@@ -7322,6 +7322,17 @@
             }
           },
           {
+            "name": "provider_slot",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/AiProviderSlot",
+              "description": "secondary = zapasowy dostawca",
+              "default": "primary"
+            },
+            "description": "secondary = zapasowy dostawca"
+          },
+          {
             "name": "x-user-email",
             "in": "header",
             "required": false,

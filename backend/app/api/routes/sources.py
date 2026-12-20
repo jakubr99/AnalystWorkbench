@@ -3,7 +3,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,7 @@ from app.api.deps import SessionDep, UserDep, load_project, require_role
 from app.config import get_settings
 from app.models import (
     AiOperation,
+    AiProviderSlot,
     Proposal,
     ProposalStatus,
     Role,
@@ -246,10 +247,15 @@ def archive_source(source_id: uuid.UUID, session: SessionDep, user: UserDep):
     response_model=ExtractionEstimateOut,
     summary="Szacunek tokenów i kosztu ekstrakcji",
 )
-def estimate(source_id: uuid.UUID, session: SessionDep, user: UserDep):
+def estimate(
+    source_id: uuid.UUID,
+    session: SessionDep,
+    user: UserDep,
+    provider_slot: AiProviderSlot = Query(default=AiProviderSlot.primary, description="secondary = zapasowy dostawca"),
+):
     source = load_source(session, user, source_id, Role.analyst)
     try:
-        return ExtractionEstimateOut(**ai_operations.estimate(session, source))
+        return ExtractionEstimateOut(**ai_operations.estimate(session, source, provider_slot.value))
     except AiError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
 

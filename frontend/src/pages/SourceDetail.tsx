@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import type { AiOperation, SourceDetail as SourceData } from "../api/client";
+import { api, unwrap, type AiOperation, type SourceDetail as SourceData } from "../api/client";
 import type { components } from "../api/schema";
 import { useAiOperation, useAiStatus, useAiUsage, useArchiveSource, useExtractionEstimate, useMaskedPreview, useMe, useSetMaskPeople, useSource, useStartExtraction } from "../api/hooks";
 import { ModelChip, SecondaryOffer } from "../components/AiRouting";
@@ -113,6 +113,23 @@ function Extraction({ s }: { s: SourceData }) {
     }
     start.mutate({ confirm });
   };
+  // Zapasowy dostawca (ADR-26): zgoda na dostawcę już padła; koszt potwierdza się osobno, jeśli jego plan jest płatny.
+  const runSecondary = async () => {
+    const e = await unwrap(
+      api.GET("/api/v1/sources/{source_id}/estimate", { params: { path: { source_id: s.id }, query: { provider_slot: "secondary" } } }),
+    ).catch(() => null);
+    // bez szacunku (np. błąd konfiguracji) — serwer sam odpowie komunikatem po polsku
+    if (!e) return start.mutate({ confirm: false, secondary: true });
+    if (e.needs_confirmation) {
+      const ok = await confirmDialog({
+        title: "Uruchomić ekstrakcję u zapasowego dostawcy?",
+        message: `Źródło ma około ${formatTokens(e.estimated_input_tokens)} tokenów. Szacowany koszt: ${formatCost(e.estimated_cost)} (${e.model ?? e.provider}).`,
+        confirmLabel: "Uruchom",
+      });
+      if (!ok) return;
+    }
+    start.mutate({ confirm: e.needs_confirmation, secondary: true });
+  };
   return (
     <section className="panel extraction" aria-label="Ekstrakcja AI">
       <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
@@ -152,7 +169,7 @@ function Extraction({ s }: { s: SourceData }) {
             secondary={usage.data?.secondary}
             what="Treść źródła (po zamaskowaniu)"
             disabled={start.isPending || !!estimate.data?.too_long}
-            onConfirm={() => start.mutate({ confirm: true, secondary: true })}
+            onConfirm={() => void runSecondary()}
           />
         </div>
       )}

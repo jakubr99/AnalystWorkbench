@@ -7,6 +7,7 @@ Wszystko liczy skrypt z tabel `ai_operations` i `proposals` (bez nowych tabel). 
 - `AWB_AI_DAILY_REQUEST_LIMIT` — górna granica wszystkich zapytań do **głównego** dostawcy.
 """
 
+from collections import Counter
 from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -95,8 +96,15 @@ def usage_today(session: Session) -> dict[str, Any]:
     for (name, slot), _used in sorted(per_model.items()):
         by_model.append({"model": name, "provider_slot": slot, **_counter(model_used(name), limits.get(name))})
     seen = {m["model"] for m in by_model}
+    secondary_model = (
+        routing.normalize_model(routing.model_for(AiOperationKind.extract_from_source, "secondary", settings))
+        if routing.secondary_configured(settings)
+        else None
+    )
     by_model += [
-        {"model": m, "provider_slot": "primary", **_counter(0, lim)} for m, lim in limits.items() if m not in seen
+        {"model": m, "provider_slot": "secondary" if m == secondary_model else "primary", **_counter(0, lim)}
+        for m, lim in limits.items()
+        if m not in seen
     ]
 
     routes = []
@@ -277,7 +285,10 @@ def project_usage(session: Session, project: Project, days: int, *, show_subject
             {
                 "kind": kind.value,
                 "kind_label": AI_OPERATION_KIND_LABEL_PL[kind.value],
-                "tier": routing.tier_for(kind),
+                # poziom zapisany przy operacjach (ADR-26); bez zapisu — z obecnej konfiguracji
+                "tier": Counter(op.tier.value for op in mine if op.tier).most_common(1)[0][0]
+                if any(op.tier for op in mine)
+                else routing.tier_for(kind),
                 "operations": len(mine),
                 "succeeded": sum(1 for op in mine if op.status == AiOperationStatus.succeeded),
                 "failed": sum(1 for op in mine if op.status == AiOperationStatus.failed),

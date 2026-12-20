@@ -76,8 +76,8 @@ Zmienne środowiskowe z prefiksem `AWB_` (lub plik `.env`):
 4. Zalecane: `AWB_AI_FALLBACK_MODEL=<lżejszy model, np. z rodziny Flash-Lite>` — najnowsze modele w darmowym planie bywają przeciążone (503); wtedy po ponowieniach (15 s, 30 s) aplikacja próbuje modelu zapasowego. Limity dzienne Gemini są liczone osobno dla każdego modelu.
 5. Gdy dostawca odrzuca schemat: `AWB_AI_JSON_MODE=json_object`.
 6. Routing modeli i zapasowy dostawca (ADR-26), przykład konfiguracji demo: `AWB_AI_MODEL_LARGE=<Flash>`, `AWB_AI_MODEL_MEDIUM=<Flash>`, `AWB_AI_MODEL_SMALL=<Flash-Lite>`, `AWB_AI_DAILY_REQUEST_LIMITS={"<Flash>": 20, "<Flash-Lite>": 500}` (wartości do sprawdzenia w AI Studio), zapasowy: `AWB_AI_SECONDARY_PROVIDER=openai`, `AWB_AI_SECONDARY_BASE_URL=https://api.mistral.ai/v1`, `AWB_AI_SECONDARY_MODEL=mistral-small-latest`, `AWB_AI_SECONDARY_API_KEY=<klucz>`, `AWB_AI_SECONDARY_LABEL=Mistral, UE`. Ręczne porównanie modeli: `docs/pomiary/README.md`.
-6. Przebieg operacji widać w logach aplikacji (Render → Logs): `Operacja AI … start`, `Dostawca AI: odpowiedź … po … ms`, a przy błędzie — komunikat i kod HTTP.
-4. Stopka pokaże „AI: API zgodne z OpenAI · <model> (darmowy plan)”.
+7. Przebieg operacji widać w logach aplikacji (Render → Logs): `Operacja AI … start`, `Dostawca AI: odpowiedź … po … ms`, a przy błędzie — komunikat i kod HTTP.
+8. Stopka pokaże „AI: API zgodne z OpenAI · <model> (darmowy plan)”.
 
 Uwaga: w darmowym planie Google może wykorzystywać treści do ulepszania produktów — **tylko dane fikcyjne**; w banku wyłącznie płatny endpoint w UE z umową wykluczającą trenowanie. Limity i nazwy modeli zmieniają się bez zapowiedzi (dlatego model jest w konfiguracji). Uzasadnienie wyboru: ADR-19 w `docs/analyst-workbench.md`.
 
