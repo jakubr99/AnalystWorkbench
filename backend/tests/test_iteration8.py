@@ -270,6 +270,10 @@ def test_wgranie_zrodla_duplikat_i_nieobslugiwany_format(owner, project, process
     ).json()
     assert source["kind"] == "transcript" and source["fragment_count"] == 26
     assert source["title"] == "warsztat" and source["meta"]["date"] == "2026-12-08"
+    # Ta sama treść bez propozycji → ponowny podział aktualnym parserem (to samo źródło), wycofane → 409.
+    again = owner.post(f"/projects/{project['id']}/sources", 201, files=files).json()
+    assert again["id"] == source["id"] and again["fragment_count"] == 26
+    owner.post(f"/sources/{source['id']}/archive", 200)
     duplicate = owner.post(f"/projects/{project['id']}/sources", 409, files=files).json()
     assert "już w projekcie" in duplicate["detail"]
     docx = owner.post(f"/projects/{project['id']}/sources", 422, files={"file": ("spec.docx", b"x", "application/x")})

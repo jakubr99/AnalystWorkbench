@@ -41,14 +41,29 @@ test("transkrypt Markdown z Worda: wypowiedzi, czat, notatki i maskowanie uczest
   for (const person of ["Piotr Nowak", "Marta Zielińska", "Anna Kaczmarek", "Tomasz Wójcik", "Ewa Lewandowska"]) {
     await expect(page.locator(".fragments")).not.toContainText(person);
   }
-  await expect(page.getByLabel(/Dodatkowe osoby do zamaskowania/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Osoby do zamaskowania" })).toContainText("Ewa Lewandowska");
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/02-jak-widzi-model.png` });
 
   // tekst bez mówców: ostrzeżenie w podglądzie, ale import nadal możliwy
   await page.getByRole("navigation", { name: "Sekcje" }).getByRole("link", { name: "Źródła" }).click();
   await page.getByRole("tab", { name: "Wklej tekst" }).click();
-  await page.getByLabel("Tekst").fill("Rozmowa o dochodach klienta.\n\nUstalono, że próg wymaga analizy.");
+  await page.getByLabel("Tekst").fill("Rozmowa o dochodach klienta.\n\nJan Kowalski z Operacji potwierdził, że próg wymaga analizy.");
   await expect(preview.getByRole("alert")).toHaveCount(2);
   await expect(preview).toContainText("Nie rozpoznano wypowiedzi");
-  await expect(page.getByRole("button", { name: "Dodaj źródło" })).toBeEnabled();
+  await page.getByRole("button", { name: "Dodaj źródło" }).click();
+  await expect(page).toHaveURL(/\/zrodla\/[0-9a-f-]+$/);
+
+  // ręczne maskowanie: podpowiedź z treści → chip → podgląd modelu od razu bez nazwiska; × przywraca
+  await page.getByRole("button", { name: "Jak widzi model" }).click();
+  const people = page.getByRole("region", { name: "Osoby do zamaskowania" });
+  await expect(page.locator(".fragments")).toContainText("Jan Kowalski");
+  await people.getByRole("button", { name: "+ Jan Kowalski" }).click();
+  await expect(page.locator(".fragments")).not.toContainText("Jan Kowalski");
+  await expect(page.locator(".fragments")).toContainText("[OSOBA-1]");
+  await people.getByLabel("Dodaj osobę do zamaskowania").fill("Karolina Nowicka");
+  await people.getByLabel("Dodaj osobę do zamaskowania").press("Enter");
+  await expect(people.getByRole("button", { name: "Usuń Karolina Nowicka" })).toBeVisible();
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/03-reczne-maskowanie.png` });
+  await people.getByRole("button", { name: "Usuń Jan Kowalski" }).click();
+  await expect(page.locator(".fragments")).toContainText("Jan Kowalski");
 });

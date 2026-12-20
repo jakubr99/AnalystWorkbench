@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { AiOperation, SourceDetail as SourceData } from "../api/client";
+import type { components } from "../api/schema";
 import { useAiOperation, useAiStatus, useArchiveSource, useExtractionEstimate, useMaskedPreview, useMe, useSetMaskPeople, useSource, useStartExtraction } from "../api/hooks";
 import { confirmDialog } from "../components/ConfirmDialog";
 import { FindingChip, ProposalList } from "../components/Proposals";
@@ -410,7 +411,7 @@ function Fragments({ s, editable }: { s: SourceData; editable: boolean }) {
           )}
         </div>
       )}
-      {masked && editable && <MaskPeople s={s} />}
+      {masked && editable && <MaskPeople s={s} preview={preview.data} />}
       {masked && preview.isPending && <p className="muted">Ładowanie…</p>}
       {masked && preview.isError && <p className="error">{preview.error.message}</p>}
       <ol className="fragments">
@@ -432,33 +433,68 @@ function Fragments({ s, editable }: { s: SourceData; editable: boolean }) {
   );
 }
 
-/** Ręczne dopisanie osób do maskowania, gdy skrypt ich nie rozpoznał (np. nazwisko spoza listy uczestników). */
-function MaskPeople({ s }: { s: SourceData }) {
+type MaskedPreview = components["schemas"]["MaskedPreviewOut"];
+
+/** Osoby do maskowania jako „chipy”: wykryte przez skrypt (stałe) i dopisane ręcznie (Enter dodaje, × usuwa),
+ *  z podpowiedziami nazw z treści. Każda zmiana zapisuje się od razu i odświeża podgląd „jak widzi model”. */
+function MaskPeople({ s, preview }: { s: SourceData; preview?: MaskedPreview }) {
   const save = useSetMaskPeople(s.id);
-  const current = ((s.meta.extra_people as string[] | undefined) ?? []).join(", ");
-  const [value, setValue] = useState(current);
-  useEffect(() => setValue(current), [current]);
-  const people = value
-    .split(/[,;\n]/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+  const extra = (s.meta.extra_people as string[] | undefined) ?? [];
+  const detected = (preview?.people ?? []).filter((p) => !extra.includes(p));
+  const [value, setValue] = useState("");
+  const update = (next: string[]) => save.mutate(next);
+  const add = (raw: string) => {
+    const names = raw
+      .split(/[,;\n]/)
+      .map((p) => p.trim().replace(/\s+/g, " "))
+      .filter((p) => p && !extra.includes(p) && !detected.includes(p));
+    if (names.length) update([...extra, ...names]);
+    setValue("");
+  };
   return (
-    <form
-      className="row mask-people"
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate(people);
-      }}
-    >
-      <label style={{ flex: 1 }}>
-        Dodatkowe osoby do zamaskowania (imię i nazwisko, po przecinku)
-        <input type="text" value={value} onChange={(e) => setValue(e.target.value)} placeholder="np. Jan Kowalski, Karolina Nowicka" />
-      </label>
-      <button className="btn" disabled={save.isPending || value === current}>
-        Zapisz osoby
-      </button>
+    <section className="mask-people" aria-label="Osoby do zamaskowania">
+      <div className="chips">
+        <span className="small muted">Maskowane osoby:</span>
+        {detected.map((p) => (
+          <span key={p} className="chip" title="Wykryte automatycznie (uczestnicy, mówcy)">
+            {p}
+          </span>
+        ))}
+        {extra.map((p) => (
+          <span key={p} className="chip brand" title="Dopisane ręcznie">
+            {p}
+            <button type="button" className="chip-x" aria-label={`Usuń ${p}`} disabled={save.isPending} onClick={() => update(extra.filter((x) => x !== p))}>
+              ×
+            </button>
+          </span>
+        ))}
+        <input
+          type="text"
+          aria-label="Dodaj osobę do zamaskowania"
+          value={value}
+          placeholder="Dopisz imię i nazwisko, Enter"
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === ",") {
+              e.preventDefault();
+              add(value);
+            }
+          }}
+          onBlur={() => value.trim() && add(value)}
+        />
+      </div>
+      {!!preview?.suggestions.length && (
+        <div className="chips">
+          <span className="small muted">Podpowiedzi z treści:</span>
+          {preview.suggestions.map((p) => (
+            <button key={p} type="button" className="chip suggest" disabled={save.isPending} onClick={() => add(p)}>
+              + {p}
+            </button>
+          ))}
+        </div>
+      )}
       {save.isError && <p className="error">{save.error.message}</p>}
-    </form>
+    </section>
   );
 }
 
