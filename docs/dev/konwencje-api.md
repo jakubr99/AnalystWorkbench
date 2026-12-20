@@ -156,14 +156,14 @@ CI odrzuca PR, jeśli `openapi.json` lub `schema.ts` nie są aktualne.
 
 ## Planowanie i pulpit lidera (iteracja 12, ADR-27)
 
-Router `planning` (tag „Planowanie i pulpit lidera”). Zarządzanie sprintami i ustawieniami — lider zespołu projektu albo administrator (`require_project_team_lead` z komunikatem; członek bez roli → 403, obcy → 404).
+Router `planning` (tag „Planowanie i pulpit lidera”). Zarządzanie sprintami i ustawieniami — lider zespołu projektu albo administrator (`load_project_for_lead` → `require_project_team_lead` z komunikatem; członek bez roli → 403, obcy → 404). Predykat „czy lider zespołu projektu” — `is_project_team_lead` w `api/deps.py`.
 
 | Ścieżka | Rola | Zakres |
 |---|---|---|
-| `GET /projects/{id}/sprints` | czytelnik | `PlanningOut`: ustawienia, sprinty ze stanem, terminem gotowości i liczbą storek (gotowe / niegotowe), `can_manage`, `today` |
+| `GET /projects/{id}/sprints` | czytelnik; administrator także spoza przestrzeni (`load_project_or_admin` — sprinty to plan, nie treść) | `PlanningOut`: ustawienia, sprinty ze stanem, terminem gotowości i liczbą storek (gotowe / niegotowe), `can_manage`, `today` |
 | `POST /projects/{id}/sprints` (201), `POST /projects/{id}/sprints/generate` (201, `count`, `starts_on`, `length_days`) | lider zespołu | nowy sprint / kolejne sprinty bez przerw; nakładanie się dat → **409** „Sprint 8 nakłada się na Sprint 7 (5–9 stycznia)…”, koniec ≤ początek → 422, zajęty numer → 409 |
 | `PATCH /sprints/{id}`, `DELETE /sprints/{id}` (204) | lider zespołu | daty, nazwa, numer, cel; usunięcie tylko bez storek (409 z liczbą) |
-| `POST /sprints/{id}/close` `{default_action: move/unassign, decisions: {id: …}}`, `POST /sprints/{id}/reopen` | lider zespołu | zamknięcie z decyzją o niegotowych storkach (brak następnego sprintu przy `move` → 409; zamknięty → 409); ponowne otwarcie |
+| `POST /sprints/{id}/close` `{default_action: move/unassign, decisions: {id: …}}`, `POST /sprints/{id}/reopen` | lider zespołu | zamknięcie z decyzją o niegotowych storkach (brak następnego sprintu przy `move` → 409; zamknięty → 409); odpowiedź: `moved_count`, `unassigned_count` i listy storek — administrator spoza przestrzeni dostaje same liczby (ADR-16); wstrzymane i anulowane zostają w sprincie; ponowne otwarcie |
 | `PATCH /projects/{id}/planning-settings` | lider zespołu | `sprint_length_days`, `ready_buffer_days`, `due_soon_days`, `wip_limit` |
 | `GET /projects/{id}/dashboard?process_id=&owner_id=&sprint_id=` | lider zespołu (`scope=team`), lider procesu (`process` — tylko jego procesy, cudzy `process_id` → 403), analityk (`mine` — tylko KPI 1, 2, 9 dla swoich storek); niżej → 403, spoza przestrzeni (także administrator) → 404 | wszystkie KPI jednym zapytaniem, każdy z listą storek do rozwinięcia |
 

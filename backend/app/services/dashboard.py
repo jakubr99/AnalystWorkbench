@@ -299,7 +299,9 @@ def build(session: Session, project: Project, scope: Scope, on: date | None = No
     live = [a for a in stories if a.status not in pl.NO_DUE]
 
     # KPI 0: sprinty do zamknięcia i przeterminowane (sprinty projektu — wspólne dla procesów).
-    result["sprints_attention"] = [sprint_ref(s) for s in all_sprints if states[s.id] in ("overdue", "to_close")]
+    # Zamyka lider zespołu, więc kafelek tylko w jego zakresie (lider procesu nie może zamknąć sprintu).
+    if scope.kind == "team":
+        result["sprints_attention"] = [sprint_ref(s) for s in all_sprints if states[s.id] in ("overdue", "to_close")]
 
     # KPI 3: gotowość następnego sprintu (w zakresie filtra).
     if nxt:
@@ -402,6 +404,7 @@ def build(session: Session, project: Project, scope: Scope, on: date | None = No
                     AuditEvent.action == "artifact.planning_changed",
                     AuditEvent.data["from_sprint_id"].astext == str(last.id),
                     AuditEvent.data["to_sprint_id"].astext.is_not(None),
+                    AuditEvent.data["reason"].astext == "sprint_closed",
                 )
             )
         }

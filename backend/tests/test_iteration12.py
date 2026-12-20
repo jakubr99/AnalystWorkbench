@@ -381,3 +381,22 @@ def test_seed_scenariusz_pulpitu(as_user):
     stories = lead.get(f"/projects/{project['id']}/artifacts?type=story", 200).json()
     assert all("sprint" not in s["attributes"] for s in stories)
     assert {s["key"]: s["sprint"]["number"] for s in stories}["C-01"] == 8
+
+
+def test_administrator_spoza_przestrzeni(owner, client, project, make_artifact):
+    """Administrator bez członkostwa zarządza sprintami (Z12-1), ale nie widzi treści ani pulpitu (ADR-16)."""
+    from app.db import SessionLocal
+    from app.models import User
+
+    from .conftest import Api
+
+    with SessionLocal.begin() as s:
+        s.add(User(email="admin2@bank.example.com", display_name="Admin 2", is_admin=True))
+    admin = Api(client, "admin2@bank.example.com")
+    s1 = sprint(admin, project, TODAY - timedelta(days=20))
+    sprint(admin, project, TODAY + timedelta(days=30))
+    make_artifact("A-01", sprint_id=s1["id"])
+    assert len(admin.get(f"/projects/{project['id']}/sprints", 200).json()["sprints"]) == 2
+    res = admin.post(f"/sprints/{s1['id']}/close", 200, json={"default_action": "move"}).json()
+    assert res["moved_count"] == 1 and res["moved"] == []
+    admin.get(f"/projects/{project['id']}/dashboard", 404)

@@ -5,8 +5,16 @@ import uuid
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
-from app.api.deps import SessionDep, UserDep, load_project, require_project_team_lead, require_role
-from app.models import Process, Project, Role, Sprint, TeamMember, User
+from app.api.deps import (
+    SessionDep,
+    UserDep,
+    is_project_team_lead,
+    load_project,
+    load_project_for_lead,
+    load_project_or_admin,
+    require_role,
+)
+from app.models import Membership, Process, Project, Role, Sprint, User
 from app.schemas import (
     ArtifactSummary,
     DashboardOut,
@@ -25,13 +33,6 @@ from app.services import dashboard, planning
 router = APIRouter(tags=["Planowanie i pulpit lidera"])
 
 MANAGE = "Sprinty i ustawienia planowania zmienia lider zespołu projektu albo administrator systemu."
-
-
-def _is_team_lead(session, user: User, project: Project) -> bool:
-    if not project.team_id:
-        return False
-    m = session.get(TeamMember, (project.team_id, user.id))
-    return m is not None and m.role == Role.owner
 
 
 def _settings(project: Project) -> PlanningSettings:
@@ -66,11 +67,7 @@ def _sprints_out(session, project: Project, sprints: list[Sprint]) -> list[Sprin
 
 
 def _managed_project(session, user: User, project_id: uuid.UUID) -> Project:
-    project = session.get(Project, project_id)
-    if project is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
-    require_project_team_lead(session, user, project, MANAGE)
-    return project
+    return load_project_for_lead(session, user, project_id, MANAGE)[0]
 
 
 def _managed_sprint(session, user: User, sprint_id: uuid.UUID) -> tuple[Sprint, Project]:
@@ -82,11 +79,12 @@ def _managed_sprint(session, user: User, sprint_id: uuid.UUID) -> tuple[Sprint, 
 
 @router.get("/projects/{project_id}/sprints", response_model=PlanningOut, summary="Sprinty projektu i ustawienia")
 def list_sprints(project_id: uuid.UUID, session: SessionDep, user: UserDep):
-    project = load_project(session, user, project_id, Role.viewer)
+    # Sprinty to plan zespołu, nie treść — widzi je też administrator, który nimi zarządza (Z12-1).
+    project, _ = load_project_or_admin(session, user, project_id, Role.viewer)
     return PlanningOut(
         settings=_settings(project),
         sprints=_sprints_out(session, project, planning.project_sprints(session, project.id)),
-        can_manage=user.is_admin or _is_team_lead(session, user, project),
+        can_manage=user.is_admin or is_project_team_lead(session, user, project),
         today=planning.today(),
     )
 
@@ -140,10 +138,14 @@ def close_sprint(sprint_id: uuid.UUID, body: SprintCloseIn, session: SessionDep,
     moved, unassigned = planning.close_sprint(
         session, sprint, project, actor=user, default_action=body.default_action, decisions=body.decisions
     )
+    # Administrator spoza przestrzeni dostaje same liczby — bez kluczy i tytułów storek (ADR-16).
+    member = session.get(Membership, (project.workspace_id, user.id)) is not None
     return SprintCloseOut(
         sprint=_sprints_out(session, project, [sprint])[0],
-        moved=[ArtifactSummary.model_validate(a) for a in moved],
-        unassigned=[ArtifactSummary.model_validate(a) for a in unassigned],
+        moved_count=len(moved),
+        unassigned_count=len(unassigned),
+        moved=[ArtifactSummary.model_validate(a) for a in moved] if member else [],
+        unassigned=[ArtifactSummary.model_validate(a) for a in unassigned] if member else [],
     )
 
 
@@ -190,7 +192,7 @@ def get_dashboard(
     )
     if process_id and process_id not in {p.id for p in processes}:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
-    if _is_team_lead(session, user, project):
+    if is_project_team_lead(session, user, project):
         scope = dashboard.Scope(
             "team", [process_id] if process_id else None, owner_id, sprint_id, processes=processes
         )  # fmt: skip

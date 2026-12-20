@@ -1287,6 +1287,8 @@ class SprintOut(ORM):
 
 class SprintCloseOut(BaseModel):
     sprint: SprintOut
+    moved_count: int
+    unassigned_count: int
     moved: list[ArtifactSummary]
     unassigned: list[ArtifactSummary]
 

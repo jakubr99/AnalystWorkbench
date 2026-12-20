@@ -219,7 +219,7 @@ function useRefresh() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check"].map((k) =>
+      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check", "sprints", "dashboard"].map((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       ),
     );
@@ -1095,5 +1095,88 @@ export function useDraftDecision() {
         old ? { ...old, proposals: old.proposals.map((x) => (x.id === p.id ? p : x)) } : old,
       );
     },
+  });
+}
+
+// ---------------------------------------------------------------- planowanie i pulpit lidera (ADR-27)
+
+/** Sprinty projektu ze stanem i terminem gotowości oraz ustawienia planowania. */
+export const useSprints = (projectId?: string) =>
+  useQuery({
+    queryKey: ["sprints", projectId],
+    enabled: on(projectId),
+    queryFn: () => unwrap(api.GET("/api/v1/projects/{project_id}/sprints", { params: { path: { project_id: projectId! } } })),
+  });
+
+export type DashboardFilter = { process_id?: string; owner_id?: string; sprint_id?: string };
+
+/** Pulpit lidera — zakres zależy od roli (lider zespołu, lider procesu, „Moje terminy”). */
+export const useDashboard = (projectId: string | undefined, filter: DashboardFilter) =>
+  useQuery({
+    queryKey: ["dashboard", projectId, filter],
+    enabled: on(projectId),
+    placeholderData: (prev) => prev,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/dashboard", { params: { path: { project_id: projectId! }, query: filter } })),
+  });
+
+export function useCreateSprint(projectId: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["SprintCreate"]) =>
+      unwrap(api.POST("/api/v1/projects/{project_id}/sprints", { params: { path: { project_id: projectId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useGenerateSprints(projectId: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["SprintGenerate"]) =>
+      unwrap(api.POST("/api/v1/projects/{project_id}/sprints/generate", { params: { path: { project_id: projectId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useUpdateSprint() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ sprintId, ...body }: Schemas["SprintUpdate"] & { sprintId: string }) =>
+      unwrap(api.PATCH("/api/v1/sprints/{sprint_id}", { params: { path: { sprint_id: sprintId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteSprint() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (sprintId: string) => unwrap(api.DELETE("/api/v1/sprints/{sprint_id}", { params: { path: { sprint_id: sprintId } } })),
+    onSuccess: refresh,
+  });
+}
+
+export function useCloseSprint() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ sprintId, ...body }: Schemas["SprintCloseIn"] & { sprintId: string }) =>
+      unwrap(api.POST("/api/v1/sprints/{sprint_id}/close", { params: { path: { sprint_id: sprintId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useReopenSprint() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (sprintId: string) => unwrap(api.POST("/api/v1/sprints/{sprint_id}/reopen", { params: { path: { sprint_id: sprintId } } })),
+    onSuccess: refresh,
+  });
+}
+
+export function useUpdatePlanningSettings(projectId: string) {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Schemas["PlanningSettingsUpdate"]) =>
+      unwrap(api.PATCH("/api/v1/projects/{project_id}/planning-settings", { params: { path: { project_id: projectId } }, body })),
+    onSuccess: refresh,
   });
 }

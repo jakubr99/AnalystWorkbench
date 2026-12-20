@@ -4161,6 +4161,10 @@ export interface components {
         /** SprintCloseOut */
         SprintCloseOut: {
             sprint: components["schemas"]["SprintOut"];
+            /** Moved Count */
+            moved_count: number;
+            /** Unassigned Count */
+            unassigned_count: number;
             /** Moved */
             moved: components["schemas"]["ArtifactSummary"][];
             /** Unassigned */
@@ -5841,8 +5845,8 @@ export interface operations {
                 status?: components["schemas"]["ArtifactStatus"][] | null;
                 include_workspace?: boolean;
                 sprint_id?: string | null;
-                /** @description Stan terminu: ok, due_soon, overdue, done_on_time, done_late, none */
-                due_state?: string[] | null;
+                /** @description Stan terminu gotowości storki */
+                due_state?: ("ok" | "due_soon" | "overdue" | "done_on_time" | "done_late" | "none")[] | null;
                 limit?: number;
                 offset?: number;
             };

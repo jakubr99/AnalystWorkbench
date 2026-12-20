@@ -5,6 +5,7 @@ export const HISTORY_FILTERS: [string, string, string[]][] = [
   ["all", "Wszystko", []],
   ["content", "Treść", ["artifact.updated", "artifact.created"]],
   ["status", "Status i metadane", ["artifact.status_changed", "artifact.metadata_changed"]],
+  ["planning", "Sprint i termin", ["artifact.planning_changed"]],
   ["relations", "Powiązania", ["relation."]],
   ["questions", "Pytania", ["question."]],
   ["notes", "Notatki", ["note."]],

@@ -30,22 +30,6 @@ MONTHS_GEN = (
     "stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca",
     "lipca", "sierpnia", "września", "października", "listopada", "grudnia",
 )  # fmt: skip
-SPRINT_STATE_LABEL_PL = {
-    "undated": "bez dat",
-    "planned": "planowany",
-    "active": "trwa",
-    "to_close": "do zamknięcia",
-    "overdue": "przeterminowany",
-    "closed": "zamknięty",
-}
-DUE_STATE_LABEL_PL = {
-    "ok": "w terminie",
-    "due_soon": "zbliża się termin",
-    "overdue": "po terminie",
-    "done_on_time": "gotowa na czas",
-    "done_late": "gotowa po terminie",
-    "none": "bez terminu",
-}
 
 
 def today() -> date:
@@ -433,6 +417,8 @@ def close_sprint(
 ) -> tuple[list[Artifact], list[Artifact]]:
     """Zamknięcie zatwierdzone przez lidera (Z12-2): niegotowe storki → następny sprint albo bez sprintu.
 
+    Wstrzymane i anulowane nie mają terminu (jak w `not_ready_counts`), więc zostają w zamykanym sprincie.
+
     Zwraca (przeniesione, zostawione bez sprintu)."""
     if sprint.closed_at is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, f"{sprint.name} jest już zamknięty.")
@@ -442,7 +428,7 @@ def close_sprint(
             .where(
                 Artifact.sprint_id == sprint.id,
                 Artifact.type == ArtifactType.story,
-                Artifact.status.not_in(READY | {S.cancelled}),
+                Artifact.status.not_in(READY | NO_DUE),
             )
             .order_by(Artifact.key)
         )

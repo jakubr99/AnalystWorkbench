@@ -1,7 +1,9 @@
 """Sprinty i terminy gotowości (iteracja 12, ADR-27): tabela sprintów, pola planowania storki, ustawienia projektu.
 
 Liczby `attributes.sprint` z bieżących wersji storek zamieniają się na sprinty projektu bez dat (Z12-3); wersje nie są
-przepisywane (historia treści jest niezmienna). W dół: kolumny i tabela znikają, liczby zostają w wersjach.
+przepisywane (historia treści jest niezmienna). W dół: kolumny i tabela znikają, liczby sprzed migracji zostają
+w wersjach; UWAGA — przypisania do sprintów zrobione po migracji, daty sprintów, terminy ręczne i zamknięcia
+przepadają (cofnięcie tylko awaryjne).
 
 Revision ID: ddd04b77d13d
 Revises: cfe2120c7783

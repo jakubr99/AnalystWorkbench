@@ -363,7 +363,7 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
             owner_id=people[owner].id,
             origin=Origin.import_,
             status_=ArtifactStatus(STORY_STATUS[key]),
-        ).sprint_id = sprints[sprint].id
+        ).sprint_id = sprints[sprint].id  # dane startowe: bez wpisu planowania (storka dopiero powstaje)
     _ensure_library(session, ws, project, people, lead)
     _ensure_templates(session, ws, lead)
     audit.record(
@@ -402,6 +402,7 @@ def _ensure_sprint_dates(session: Session, project: Project, lead: User) -> None
     existing = {s.number: s for s in planning.project_sprints(session, project.id)}
     if any(s.starts_on for s in existing.values()):
         return
+    project.wip_limit = 2  # jak w nowym seedzie: Analityk B ponad limitem (scenariusz demo)
     for n, start, end in sprint_dates():
         if n in existing:
             existing[n].starts_on, existing[n].ends_on = start, end

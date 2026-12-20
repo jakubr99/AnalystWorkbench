@@ -2371,6 +2371,14 @@
                 {
                   "type": "array",
                   "items": {
+                    "enum": [
+                      "ok",
+                      "due_soon",
+                      "overdue",
+                      "done_on_time",
+                      "done_late",
+                      "none"
+                    ],
                     "type": "string"
                   }
                 },
@@ -2378,10 +2386,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Stan terminu: ok, due_soon, overdue, done_on_time, done_late, none",
+              "description": "Stan terminu gotowości storki",
               "title": "Due State"
             },
-            "description": "Stan terminu: ok, due_soon, overdue, done_on_time, done_late, none"
+            "description": "Stan terminu gotowości storki"
           },
           {
             "name": "limit",
@@ -16897,6 +16905,14 @@
           "sprint": {
             "$ref": "#/components/schemas/SprintOut"
           },
+          "moved_count": {
+            "type": "integer",
+            "title": "Moved Count"
+          },
+          "unassigned_count": {
+            "type": "integer",
+            "title": "Unassigned Count"
+          },
           "moved": {
             "items": {
               "$ref": "#/components/schemas/ArtifactSummary"
@@ -16915,6 +16931,8 @@
         "type": "object",
         "required": [
           "sprint",
+          "moved_count",
+          "unassigned_count",
           "moved",
           "unassigned"
         ],

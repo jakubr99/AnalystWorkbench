@@ -29,6 +29,7 @@ from app.schemas import (
     ArtifactSummary,
     ArtifactUpdate,
     AuditOut,
+    DueState,
     ExtractRuleIn,
     ImpactItem,
     ImpactOut,
@@ -131,8 +132,8 @@ def _create(session, user, workspace_id: uuid.UUID, project_id: uuid.UUID | None
         status_=data.pop("status"),
         **data,
     )
-    # Sprint i termin nowej storki — bez osobnego wpisu w historii (są częścią utworzenia).
-    planning.set_planning(session, artifact, plan_changes, actor=user, record=False)
+    # Sprint i termin nowej storki — osobny wpis `artifact.planning_changed` w historii (niezmiennik 3).
+    planning.set_planning(session, artifact, plan_changes, actor=user)
     svc.link_stories(session, artifact, link_story_ids, actor=user)
     if operation_id:
         story_ai.mark_saved(session, artifact, operation_id, ai_ids)
@@ -172,9 +173,7 @@ def list_project_artifacts(
     status_: Annotated[list[ArtifactStatus] | None, Query(alias="status")] = None,
     include_workspace: bool = False,
     sprint_id: uuid.UUID | None = None,
-    due_state: Annotated[
-        list[str] | None, Query(description="Stan terminu: ok, due_soon, overdue, done_on_time, done_late, none")
-    ] = None,
+    due_state: Annotated[list[DueState] | None, Query(description="Stan terminu gotowości storki")] = None,
 ):
     project = load_project(session, user, project_id, Role.viewer)
     stmt = select(Artifact).where(Artifact.workspace_id == project.workspace_id)
@@ -200,7 +199,9 @@ def list_project_artifacts(
         stmt = stmt.where(Artifact.sprint_id == sprint_id)
     stmt = stmt.order_by(Artifact.key)
     if due_state:
-        # Stan terminu liczy się przy odczycie (ADR-27), więc filtr działa po wyliczeniu, przed stronicowaniem.
+        # Stan terminu liczy się przy odczycie (ADR-27), więc filtr działa po wyliczeniu, przed stronicowaniem;
+        # termin mają tylko storki projektu — zawężamy zapytanie, zanim policzymy stany.
+        stmt = stmt.where(Artifact.type == ArtifactType.story, Artifact.project_id == project.id)
         everything = session.scalars(stmt).all()
         plan = planning.planning_for(session, list(everything))
         rows = [a for a in everything if plan[a.id].due_state in due_state][page.offset : page.offset + page.limit]
