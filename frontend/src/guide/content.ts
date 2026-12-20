@@ -160,7 +160,7 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
     "Klucz bez karty płatniczej — można uruchomić prawdziwe AI bez kosztów.",
     "Duży limit tokenów na minutę i długi kontekst: cały transkrypt (ok. 5–15 tys. tokenów z promptem skilla) idzie w jednym zapytaniu.",
     "Dzienny limit zapytań wystarcza na demo: jedna ekstrakcja to 1–2 zapytania. Routing (ADR-26): Flash jako model duży i średni, Flash-Lite (większy limit) jako mały — limit liczy się osobno dla każdego modelu.",
-    "Zapasowy dostawca (np. Mistral, UE) jest używany wyłącznie po wyczerpaniu limitu i za zgodą analityka — dane trafiają wtedy do innej firmy.",
+    "Zapasowy dostawca (np. Mistral, UE) jest używany wyłącznie po wyczerpaniu limitu i za zgodą analityka — dane trafiają wtedy do innej firmy. Na demo nie jest jeszcze skonfigurowany (backlog): po wyczerpaniu limitu akcje danego modelu czekają do 9:00.",
     "Wymuszanie schematu wyniku (structured outputs) przez warstwę zgodną z OpenAI, a w razie problemów tryb json_object; walidacja i jedno ponowienie w potoku (ADR-15) chronią przed słabszym JSON-em.",
   ],
   rejected: [

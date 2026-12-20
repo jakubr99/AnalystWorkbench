@@ -121,7 +121,8 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 94 | 2026-12-20 | Z11-6: „Zaproponuj regułę (AI)” (propozycja treści reguły przez AI) — poza zakresem iteracji 11 | iteracja 11 | nowa |
 | 95 | 2026-12-20 | Opis konfiguracji adapterów Bedrock i Vertex (Z11-6) — poza zakresem iteracji 11 | iteracja 11 | nowa |
 | 96 | 2026-12-20 | Ręczne porównanie Gemini Flash i Flash-Lite na zestawie referencyjnym: `uv run python -m app.ai.compare <modele> --md ../docs/pomiary/porownanie-modeli.md` (`backend/`) — do uruchomienia przez Jakuba z kluczem; raport zostanie dopisany do `docs/pomiary/` i przewodnika | iteracja 11 | nowa (do wykonania przez Jakuba) |
-| 97 | 2026-12-20 | Ustawienia Rendera dla routingu i zapasowego dostawcy (`AWB_AI_MODEL_*`, `AWB_AI_DAILY_REQUEST_LIMITS`, `AWB_AI_SECONDARY_*`, klucz Mistral) — do dodania przez Jakuba w panelu; `render.yaml` bez zmian | iteracja 11 | nowa (do wykonania przez Jakuba) |
+| 97 | 2026-12-20 | Ustawienia Rendera dla routingu (`AWB_AI_MODEL_LARGE=gemini-3.8-flash`, `_MEDIUM=gemini-3.6-flash`, `_SMALL=gemini-3.5-flash-lite`, `AWB_AI_DAILY_REQUEST_LIMITS` 20/20/500, `AWB_AI_DAILY_REQUEST_LIMIT=540`, `AWB_AI_EXTRA_PRICES`) — do dodania przez Jakuba w panelu; `render.yaml` bez zmian | iteracja 11 | nowa (do wykonania przez Jakuba) |
+| 98 | 2026-12-20 | Konfiguracja zapasowego dostawcy (Mistral, UE: `AWB_AI_SECONDARY_*`, klucz z darmowego planu) odłożona przez Jakuba. Kod z iteracji 11 zostaje; bez tych zmiennych demo nie pokazuje oferty zapasowego dostawcy, a po wyczerpaniu limitu modelu jego akcje czekają do 9:00 | Jakub (po scaleniu PR 38) | backlog |
 
 ## Iteracja 9 — jak sprawdzić
 
