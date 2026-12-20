@@ -109,9 +109,12 @@ test("lider: zamknięte Sprinty 4–5 z przeniesieniem niegotowych storek widać
   await expect(s4).toContainText("zamknięty");
   await expect(s4.getByRole("button", { name: "Otwórz ponownie" })).toBeVisible();
   // Okno decyzji dla niegotowych storek sprawdza test backendu (zamknięcie sprintu) i zamknięcie nowego sprintu wyżej.
-  await nav(page).getByRole("link", { name: "Historia" }).click();
-  await page.getByPlaceholder("np. A-01 albo R-01").fill("Zamknięto Sprint 5");
-  await expect(page.getByText(/Zamknięto Sprint 5/).first()).toBeVisible();
+  // Wpis w dzienniku sprawdzamy przez API (historia w interfejsie stronicuje i filtruje wczytane wpisy).
+  const headers = { "X-User-Email": LEAD };
+  const me = await (await page.request.get("/api/v1/me", { headers })).json();
+  const ws = me.workspaces[0].id;
+  const closed = await (await page.request.get(`/api/v1/workspaces/${ws}/audit?action=sprint.closed&limit=50`, { headers })).json();
+  expect(closed.map((e: { summary: string }) => e.summary).join("\n")).toContain("Zamknięto Sprint 5");
   await shot(page, "06-zamkniecie-sprintu");
 });
 
