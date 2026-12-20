@@ -21,6 +21,11 @@ test("dokumentacja: link w stopce, rozdziały, moduły ze zrzutami i ADR", async
   }
   await expect(page.locator("#adr tbody tr")).toHaveCount(28);
   await expect(page.locator("[data-module='zrodla'] img")).toBeVisible();
+  // Stan modułów M0–M10 w aplikacji (iteracja 13, D-19): jedenaście wierszy, M4 i M10 jasno oznaczone.
+  const stan = page.getByTestId("guide-module-state");
+  await expect(stan.locator("tbody tr")).toHaveCount(11);
+  await expect(stan.locator("tr", { hasText: "M4 Consistency" })).toContainText("przykład skilla");
+  await expect(stan.locator("tr", { hasText: "M10 AI Coach" })).toContainText("poza zakresem");
   await expect(page.getByText("Tryb prowadzącego")).toHaveCount(0);
   const modelChoice = page.locator("#ai").getByRole("heading", { name: "Dlaczego ten model na demo" });
   await expect(modelChoice).toBeAttached();

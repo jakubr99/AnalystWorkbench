@@ -1,4 +1,4 @@
-/** Treść dokumentacji (/przewodnik). Stan wg iteracji 11 (wersja 0.12.0); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
+/** Treść dokumentacji (/przewodnik). Stan wg iteracji 12 (wersja 0.13.0); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
 
 export const SECTIONS = [
   { id: "cel", title: "1. Cel i problem" },
@@ -47,6 +47,21 @@ export interface Module {
   img?: string;
   state: string;
 }
+
+/** Stan modułów M0–M10 z dokumentu głównego (sekcja 4) — co faktycznie działa w aplikacji. */
+export const MODULE_STATE: [string, string, string, string][] = [
+  ["M0", "Projekty i procesy", "działa", "Przestrzenie, projekty, procesy z krokami, zespoły, role, administrator."],
+  ["M1", "Zasilanie", "działa (część w symulacji)", "Pliki TXT, MD, VTT, SRT i wklejony tekst; Jira, Confluence i Teams w symulacji (adaptery: iteracje 14–15); DOCX, PDF, BPMN, CSV — po oddaniu."],
+  ["M2", "Discovery", "działa częściowo", "Pytania do biznesu i propozycje pytań z transkryptów; skill luk to na razie przykład poza aplikacją (w aplikacji od iteracji 16)."],
+  ["M3", "Quality", "działa", "Ocena storki (skrypt + AI), podpowiedzi na żywo, bramka gotowości, szablony wymuszane; pełny skill dla procesu — iteracja 16."],
+  ["M4", "Consistency", "przykład skilla", "Wyniki przykładowe w repozytorium; w aplikacji tylko kandydaci do biblioteki ze skryptu; pełna kontrola — iteracja 16."],
+  ["M5", "Proces i zależności", "działa", "Graf i mapa powiązań, kolejność realizacji, sprinty i pulpit lidera."],
+  ["M6", "Aktualność", "działa", "Podejrzane powiązania, „Do aktualizacji”, analiza wpływu zmiany."],
+  ["M7", "Diagramy i eksport", "poza zakresem", "Mermaid, Markdown i CSV są w prototypie; w aplikacji jest mapa powiązań, eksport — po oddaniu."],
+  ["M8", "Historia", "działa", "Oś zdarzeń z filtrem człowiek/AI, wersje i historia zmian storki."],
+  ["M9", "Dashboard zużycia AI", "działa", "Tokeny, koszt, akceptacja propozycji, limity i routing modeli."],
+  ["M10", "AI Coach", "poza zakresem", "Backlog „po oddaniu”."],
+];
 
 export const MODULES: Module[] = [
   { id: "tablica", name: "Proces (tablica)", state: "działa", img: "tablica", text: "Storki ułożone wg kroków procesu, sprintów lub osi czasu, ze statusem, właścicielem i sygnałami jakości. Przepływ statusów storki ma kontrolę Definition of Ready — zatwierdzenie jest zablokowane, dopóki storka nie spełnia warunków, a przekazanie do weryfikacji wymaga zgodności z szablonem (ADR-23). „Dodaj user story” i „Edytuj” prowadzą do kreatora." },

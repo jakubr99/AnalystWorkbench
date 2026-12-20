@@ -49,6 +49,7 @@ Zmienne środowiskowe z prefiksem `AWB_` (lub plik `.env`):
 | `AWB_IMPACT_MAX_DEPTH` | `5` | Maksymalna głębokość analizy wpływu |
 | `AWB_FRONTEND_DIST` | `../frontend/dist` | Katalog zbudowanego interfejsu; jeśli istnieje, backend serwuje go pod `/` |
 | `AWB_SEED_ON_START` | `false` | Załaduj dane przykładowe przy starcie, jeśli ich nie ma |
+| `AWB_SEED_AI_DEMO` | `true` | Dane przykładowe z przetworzonymi transkryptami (nagrania symulacji, bez zapytań do modelu) |
 | `AWB_DEMO_PASSWORD` | — | Hasło do publicznej wersji demonstracyjnej (HTTP Basic); puste = brak blokady |
 | `AWB_AI_PROVIDER` | `simulated` | Dostawca AI (ADR-19): `simulated` — bez klucza (nagrania i heurystyka, demo, testy); `anthropic` — Messages API, wymaga `AWB_AI_API_KEY`; `openai` — API zgodne z OpenAI (Chat Completions: Gemini, Groq, OpenRouter, Azure, serwery lokalne) |
 | `AWB_AI_API_KEY`, `AWB_AI_BASE_URL` | — / puste = adres dostawcy (`api.anthropic.com`, `https://api.openai.com/v1`) | Klucz i opcjonalnie adres (brama korporacyjna; dla Gemini `https://generativelanguage.googleapis.com/v1beta/openai/`) |

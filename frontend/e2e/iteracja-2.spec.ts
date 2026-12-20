@@ -37,7 +37,10 @@ test("widoki tablicy: kroki, sprinty, linia procesu (uwaga 10)", async ({ page }
   await settle(page);
   await expect(page.locator("[data-step] .code").first()).toHaveText("Krok S1");
   await page.getByRole("button", { name: "Sprinty" }).click();
-  await expect(page.locator('[data-sprint="4"] .item')).toHaveCount(3);
+  // Iteracja 13: Sprinty 4–5 zamknięte, niegotowe storki przeniesione (A-01, A-03 → Sprint 7, A-04 → Sprint 6).
+  await expect(page.locator('[data-sprint="4"] .item')).toHaveCount(1);
+  await expect(page.locator('[data-sprint="6"] .item')).toHaveCount(2);
+  await expect(page.locator('[data-sprint="7"] .item')).toHaveCount(4);
   await expect(page.locator('[data-sprint="8"] .item')).toHaveCount(2);
   await shot(page, "03-widok-sprinty");
   await page.getByRole("button", { name: "Linia procesu" }).click();

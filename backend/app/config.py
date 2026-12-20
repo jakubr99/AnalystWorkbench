@@ -147,6 +147,8 @@ class Settings(BaseSettings):
     frontend_dist: str = "../frontend/dist"
     # Załaduj dane przykładowe przy starcie, jeśli ich nie ma (np. na serwerze demonstracyjnym).
     seed_on_start: bool = False
+    # Dane przykładowe z przetworzonymi transkryptami (nagrania symulacji): źródła, propozycje, zużycie AI.
+    seed_ai_demo: bool = True
     # Hasło do publicznej wersji demonstracyjnej (HTTP Basic, dowolna nazwa użytkownika).
     # Chroni demo, dopóki logowanie jest deweloperskie. Puste = brak blokady.
     demo_password: str | None = None

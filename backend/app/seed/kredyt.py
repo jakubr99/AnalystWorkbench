@@ -10,7 +10,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db import SessionLocal
+from app.db import SessionLocal, utcnow
 from app.models import (
     Artifact,
     ArtifactStatus,
@@ -34,7 +34,9 @@ from app.models import (
 )
 from app.services import artifacts as svc
 from app.services import audit, planning
+from app.services import proposals as psvc
 from app.services import questions as qsvc
+from app.services import sources as srcsvc
 from app.services import story_templates as tsvc
 from app.services.team import sync_workspace_access
 
@@ -308,8 +310,16 @@ def _user(session: Session, email: str, name: str) -> User:
     return u
 
 
-def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Workspace | None:
-    """Zwraca nową przestrzeń albo None, jeśli istniała (wtedy tylko uzupełnia bibliotekę)."""
+def seed(
+    session: Session, owner_email: str = "lider@bank.example.com", *, ai_demo: bool | None = None
+) -> Workspace | None:
+    """Zwraca nową przestrzeń albo None, jeśli istniała (wtedy tylko uzupełnia bibliotekę).
+
+    `ai_demo` (domyślnie z `AWB_SEED_AI_DEMO`): czy dołożyć przetworzone transkrypty i propozycje (D-01)."""
+    if ai_demo is None:
+        from app.config import get_settings
+
+        ai_demo = get_settings().seed_ai_demo
     existing = session.scalar(select(Workspace).where(Workspace.slug == SLUG))
     admin = _user(session, ADMIN_EMAIL, "Administrator systemu")
     admin.is_admin = True  # tworzy przestrzenie, projekty i procesy; nie należy do zespołu (ADR-16)
@@ -320,6 +330,9 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
         if project:
             _ensure_library(session, existing, project, people, lead)
             _ensure_sprint_dates(session, project, lead)
+            _ensure_planning_demo(session, project, lead)
+            if ai_demo:
+                _ensure_ai_demo(session, project, people)
         _ensure_templates(session, existing, lead)
         return None
 
@@ -366,11 +379,99 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
         ).sprint_id = sprints[sprint].id  # dane startowe: bez wpisu planowania (storka dopiero powstaje)
     _ensure_library(session, ws, project, people, lead)
     _ensure_templates(session, ws, lead)
+    _ensure_planning_demo(session, project, lead)
+    if ai_demo:
+        _ensure_ai_demo(session, project, people)
     audit.record(
         session, workspace_id=ws.id, actor=lead, action="seed.loaded", entity_type="workspace", entity_id=ws.id,
         summary="Załadowano dane przykładowe: proces „Wniosek kredytowy online”",
     )  # fmt: skip
     return ws
+
+
+def _ensure_planning_demo(session: Session, project: Project, lead: User) -> None:
+    """Plan demo wygląda jak typowy dzień lidera, nie jak awaria (iteracja 13, D-02): Sprinty 4–5 są już zamknięte
+    (niegotowe storki przeniesione dalej — widać to w historii), trwa Sprint 6 z dwiema przeterminowanymi storkami (B-01, A-04),
+    a praca w analizie czeka w Sprincie 7. Idempotentne; dotyka tylko sprintów 4–5, które się skończyły, a nikt ich nie
+    zamknął — plan, który ktoś już ułożył, zostaje."""
+    sprints = {s.number: s for s in planning.project_sprints(session, project.id)}
+    on = planning.today()
+    closed_any = False
+    for n in (4, 5):
+        sprint = sprints.get(n)
+        if sprint and sprint.closed_at is None and sprint.ends_on and sprint.ends_on < on:
+            planning.close_sprint(session, sprint, project, actor=lead, default_action="move", decisions={})
+            closed_any = True
+    if not closed_any:
+        return
+    # Praca w analizie przechodzi do Sprintu 7 (termin gotowości za 2 dni robocze); w trwającym Sprincie 6 zostają
+    # B-01 i A-04 — dwie realnie przeterminowane storki (A-04 zależy od B-03 z późniejszego sprintu) zamiast alarmu
+    # na całym pulpicie.
+    target = sprints.get(7)
+    if target is None:
+        return
+    for key in ("A-01", "A-03"):
+        story = session.scalar(select(Artifact).where(Artifact.project_id == project.id, Artifact.key == key))
+        if story and story.sprint_id == sprints[6].id:
+            planning.set_planning(session, story, {"sprint_id": target.id}, actor=lead, reason="sprint_closed")
+
+
+# Wiek pytań w dniach (iteracja 13, D-02): pytania nie powstają „dzisiaj”, tylko od kilku dni czekają na biznes.
+QUESTION_AGE_DAYS = [9, 12, 15, 6, 4, 3, 8, 2]
+
+
+def _ensure_ai_demo(session: Session, project: Project, people: dict) -> None:
+    """Rdzeń AI widoczny od startu demo (iteracja 13, D-01): dwa przykładowe transkrypty przetworzone z **nagrań**
+    symulacji (bez zapytań do modelu i bez kosztu, niezależnie od skonfigurowanego dostawcy), z propozycjami do
+    decyzji i dwiema przyjętymi. Idempotentne — tylko gdy projekt nie ma jeszcze żadnego źródła."""
+    from app.ai import routing
+    from app.ai.provider import get_provider
+    from app.config import get_settings
+    from app.models import AiOperation, AiOperationKind, AiOperationStatus, Proposal, ProposalStatus, Source
+    from app.services import ai_operations
+
+    if session.scalar(select(Source.id).where(Source.project_id == project.id).limit(1)):
+        return
+    process = session.scalar(select(Process).where(Process.project_id == project.id))
+    analyst = people["A"]
+    simulated = get_provider(get_settings().model_copy(update={"ai_provider": "simulated"}))
+    original = routing.provider_for
+    routing.provider_for = lambda slot="primary", settings=None: simulated  # tylko na czas ładowania danych
+    try:
+        for name in ("01-warsztat-produkt-kanal-cyfrowy.vtt", "05-komitet-produktowy-decyzje.txt"):
+            source = srcsvc.load_example(session, project, actor=analyst, name=name, process_id=process.id)
+            info = ai_operations.estimate(session, source)
+            op = AiOperation(
+                workspace_id=source.workspace_id, project_id=project.id,
+                kind=AiOperationKind.extract_from_source, status=AiOperationStatus.running, requested_by=analyst.id,
+                source_id=source.id, skill=ai_operations.EXTRACT_SKILL, estimated_input_tokens=info["base_input_tokens"],
+                provider="simulated", model=info["model"], tier=info["tier"], started_at=utcnow(),
+            )  # fmt: skip
+            session.add(op)
+            session.flush()
+            session.refresh(op)  # poziom modelu jako słownik, nie napis
+            ai_operations.run_operation(session, op)
+    finally:
+        routing.provider_for = original
+    session.flush()
+    first = session.scalar(select(Source).where(Source.meta["origin_ref"].astext.like("examples/01-%")))
+    pending = list(
+        session.scalars(
+            select(Proposal)
+            .where(Proposal.source_id == first.id, Proposal.status == ProposalStatus.pending)
+            .order_by(Proposal.created_at)
+        )
+    )
+    for proposal in pending[:2]:
+        psvc.accept(session, proposal, actor=analyst)
+
+
+def _backdate_question(session: Session, q: StoryQuestion, days: int) -> None:
+    when = utcnow() - timedelta(days=days)
+    q.created_at = when
+    for i, entry in enumerate(q.entries):
+        entry.created_at = when + timedelta(hours=i + 1)
+    session.flush()
 
 
 # Sprinty demo (ADR-27): 4–9 po 14 dni, daty względem dnia uruchomienia seeda — zawsze jest sprint zakończony,
@@ -591,6 +692,9 @@ def _ensure_questions(session: Session, by_key: dict, people: dict) -> None:
             qsvc.add_entry(session, story, q, actor=people[who], kind=QuestionEntryKind(kind), text=entry_text)
         if q.status != QuestionStatus(status_):
             qsvc.update_question(session, story, q, {"status": QuestionStatus(status_)}, actor=author)
+        _backdate_question(
+            session, q, QUESTION_AGE_DAYS[QUESTIONS.index((story_key, text_, addressee, priority, status_, entries))]
+        )
 
 
 if __name__ == "__main__":
