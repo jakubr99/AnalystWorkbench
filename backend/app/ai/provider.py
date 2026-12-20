@@ -68,13 +68,18 @@ def get_provider(settings: Settings | None = None) -> AiProvider:
     return SimulatedProvider(settings)
 
 
+DEFAULT_TIER_MODELS = {"small": "claude-haiku-5-5", "medium": "claude-sonnet-5-5", "large": "claude-opus-5-5"}
+
+
+def explicit_tier_model(settings: Settings, tier: Tier) -> str | None:
+    """Model poziomu ustawiony w konfiguracji: `AWB_AI_MODEL_<POZIOM>`, a gdy pusty — `AWB_AI_MODEL`."""
+    own = {"small": settings.ai_model_small, "medium": settings.ai_model_medium, "large": settings.ai_model_large}
+    return own[tier] or settings.ai_model
+
+
 def tier_model(settings: Settings, tier: Tier) -> str:
-    """Model dla poziomu operacji; `AWB_AI_MODEL` (jeden model dla wszystkich poziomów) ma pierwszeństwo."""
-    if settings.ai_model:
-        return settings.ai_model
-    return {"small": settings.ai_model_small, "medium": settings.ai_model_medium, "large": settings.ai_model_large}[
-        tier
-    ]
+    """Model dla poziomu operacji (ADR-26): model poziomu → `AWB_AI_MODEL` → domyślny model Anthropic poziomu."""
+    return explicit_tier_model(settings, tier) or DEFAULT_TIER_MODELS[tier]
 
 
 def estimate_tokens(text: str) -> int:
@@ -82,12 +87,19 @@ def estimate_tokens(text: str) -> int:
     return max(1, len(text) // 4)
 
 
-def cost_of(model: str, usage: AiUsage, settings: Settings | None = None) -> float | None:
-    """Koszt w USD z tabeli cen w konfiguracji (koszt liczy kod, nie model). Brak ceny → None."""
+def price_of(model: str, settings: Settings | None = None) -> dict[str, float] | None:
     settings = settings or get_settings()
-    if settings.ai_free_plan:
+    return settings.ai_extra_prices.get(model) or settings.ai_prices.get(model)
+
+
+def cost_of(model: str, usage: AiUsage, settings: Settings | None = None, *, list_price: bool = False) -> float | None:
+    """Koszt w USD z tabeli cen w konfiguracji (koszt liczy kod, nie model). Brak ceny → None.
+
+    Darmowy plan → 0, chyba że `list_price` (szacunek „gdyby był płatny” w panelu „Zużycie AI”, ADR-26)."""
+    settings = settings or get_settings()
+    if settings.ai_free_plan and not list_price:
         return 0.0
-    prices = settings.ai_prices.get(model)
+    prices = price_of(model, settings)
     if prices is None:
         return None
     total = (

@@ -1,0 +1,372 @@
+"""Zużycie AI (iteracja 11, ADR-26): dzienne limity zapytań per model, zapasowy dostawca i panel „Zużycie AI”.
+
+Wszystko liczy skrypt z tabel `ai_operations` i `proposals` (bez nowych tabel). Doba limitu zaczyna się o
+`AWB_AI_DAILY_RESET_HOUR` czasu polskiego (ADR-25). Limity:
+
+- `AWB_AI_DAILY_REQUEST_LIMITS` — dla każdego modelu osobno (dostawca, także zapasowy, liczy limit per model);
+- `AWB_AI_DAILY_REQUEST_LIMIT` — górna granica wszystkich zapytań do **głównego** dostawcy.
+"""
+
+from datetime import datetime, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.ai import routing
+from app.ai.provider import AiUsage, cost_of
+from app.config import get_settings
+from app.db import utcnow
+from app.models import (
+    AiOperation,
+    AiOperationKind,
+    AiOperationStatus,
+    AiProviderSlot,
+    Artifact,
+    ArtifactVersion,
+    Project,
+    Proposal,
+    ProposalKind,
+    ProposalStatus,
+    Source,
+    User,
+)
+from app.models.enums import AI_OPERATION_KIND_LABEL_PL, AI_PROVIDER_SLOT_LABEL_PL, AI_TIER_LABEL_PL
+
+TIMEZONE = ZoneInfo("Europe/Warsaw")
+ACTIVE = (AiOperationStatus.queued, AiOperationStatus.running)
+SCRIPT_PROVIDER = "skrypt"  # ocena storki bez kryteriów — wynik skryptu, bez zapytania (ADR-25)
+TOP_OPERATIONS = 10
+
+
+def day_start(now: datetime | None = None) -> datetime:
+    """Początek „doby limitu”: ostatnia godzina resetu czasu polskiego (domyślnie 9:00 — północ w Kalifornii)."""
+    local = (now or utcnow()).astimezone(TIMEZONE)
+    start = local.replace(hour=get_settings().ai_daily_reset_hour, minute=0, second=0, microsecond=0)
+    if local < start:
+        start -= timedelta(days=1)
+    return start
+
+
+def _requests(st: AiOperationStatus, requests: int | None, provider: str | None) -> int:
+    """Zapytania operacji: zakończona — policzone przez adapter; w kolejce lub w toku — rezerwacja jednego."""
+    if st in ACTIVE:
+        return 0 if provider == SCRIPT_PROVIDER else 1
+    return requests or 0
+
+
+def _counter(used: int, limit: int | None) -> dict[str, Any]:
+    return {
+        "used": used,
+        "limit": limit,
+        "remaining": None if limit is None else max(0, limit - used),
+        "blocked": limit is not None and used >= limit,
+    }
+
+
+def usage_today(session: Session) -> dict[str, Any]:
+    """Licznik nad przyciskami AI: wszystkie zapytania głównego dostawcy, podział na modele, trasy rodzajów operacji
+    i stan zapasowego dostawcy."""
+    settings = get_settings()
+    start = day_start()
+    ops = session.execute(
+        select(AiOperation.model, AiOperation.provider_slot, AiOperation.status, AiOperation.requests,
+               AiOperation.provider).where(AiOperation.created_at >= start)
+    ).all()  # fmt: skip
+    primary_used = 0
+    per_model: dict[tuple[str, str], int] = {}
+    for model, slot, st, requests, provider in ops:
+        n = _requests(st, requests, provider)
+        if slot == AiProviderSlot.primary:
+            primary_used += n
+        if n and model:
+            key = (routing.normalize_model(model), slot.value)
+            per_model[key] = per_model.get(key, 0) + n
+    limits = {routing.normalize_model(k): v for k, v in settings.ai_daily_request_limits.items()}
+
+    def model_used(model: str | None) -> int:
+        m = routing.normalize_model(model)
+        return sum(n for (name, _), n in per_model.items() if name == m)
+
+    total = _counter(primary_used, settings.ai_daily_request_limit)
+    by_model = []
+    for (name, slot), _used in sorted(per_model.items()):
+        by_model.append({"model": name, "provider_slot": slot, **_counter(model_used(name), limits.get(name))})
+    seen = {m["model"] for m in by_model}
+    by_model += [
+        {"model": m, "provider_slot": "primary", **_counter(0, lim)} for m, lim in limits.items() if m not in seen
+    ]
+
+    routes = []
+    for kind in AiOperationKind:
+        tier = routing.tier_for(kind, settings)
+        model = routing.model_for(kind, "primary", settings)
+        own = _counter(model_used(model), limits.get(routing.normalize_model(model)))
+        routes.append(
+            {
+                "kind": kind.value,
+                "kind_label": AI_OPERATION_KIND_LABEL_PL[kind.value],
+                "tier": tier,
+                "tier_label": AI_TIER_LABEL_PL[tier],
+                "model": model,
+                "used": own["used"],
+                "limit": own["limit"],
+                "blocked": total["blocked"] or own["blocked"],
+            }
+        )
+    secondary = None
+    if routing.secondary_configured(settings):
+        model = routing.model_for(AiOperationKind.extract_from_source, "secondary", settings)
+        own = _counter(model_used(model), limits.get(routing.normalize_model(model)))
+        secondary = {
+            "label": routing.secondary_label(settings),
+            "provider": settings.ai_secondary_provider,
+            "model": model,
+            "free_plan": settings.ai_secondary_free_plan,
+            **own,
+        }
+    resets = start + timedelta(days=1)
+    return {
+        **total,
+        "resets_at": resets,
+        "resets_at_label": resets.strftime("%H:%M"),
+        "provider": settings.ai_provider,
+        "free_plan": settings.ai_free_plan,
+        "by_model": by_model,
+        "routes": routes,
+        "secondary": secondary,
+    }
+
+
+def ensure_quota(session: Session, kind: AiOperationKind, slot: str = "primary") -> None:
+    """Bramka przed kolejką: wyczerpany limit modelu blokuje tylko ten model; głównego — proponuje zapasowego."""
+    info = usage_today(session)
+    secondary = info["secondary"]
+    if slot == AiProviderSlot.secondary.value:
+        if secondary is None:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Zapasowy dostawca AI nie jest skonfigurowany.")
+        if secondary["blocked"]:
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                f"Limit zapasowego dostawcy AI ({secondary['label']}) na dziś też wyczerpany "
+                f"({secondary['used']} z {secondary['limit']} zapytań). Wróci o {info['resets_at_label']}.",
+            )
+        return
+    route = next(r for r in info["routes"] if r["kind"] == kind.value)
+    if not route["blocked"]:
+        return
+    if info["blocked"]:
+        message = (
+            f"Limit darmowego AI na dziś wyczerpany ({info['used']} z {info['limit']} zapytań). "
+            f"Wróci o {info['resets_at_label']}."
+        )
+    else:
+        message = (
+            f"Limit modelu {route['model']} na dziś wyczerpany ({route['used']} z {route['limit']} zapytań). "
+            f"Wróci o {info['resets_at_label']}."
+        )
+    if secondary and not secondary["blocked"]:
+        message += f" Możesz użyć zapasowego dostawcy ({secondary['label']}) — dane trafią do innej firmy."
+    else:
+        message += " Podpowiedzi skryptu w panelu działają dalej."
+    raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, message)
+
+
+# ---------------------------------------------------------------- panel „Zużycie AI” (lider zespołu)
+
+
+def _list_cost(op: AiOperation) -> float | None:
+    """Koszt „gdyby był płatny” — cena katalogowa z konfiguracji, także przy darmowym planie (szacunek)."""
+    if op.provider in ("simulated", SCRIPT_PROVIDER) or not op.model:
+        return 0.0 if op.provider == SCRIPT_PROVIDER else None
+    usage = AiUsage(
+        input_tokens=op.input_tokens or 0,
+        output_tokens=op.output_tokens or 0,
+        cache_read_tokens=op.cache_read_tokens or 0,
+        cache_write_tokens=op.cache_write_tokens or 0,
+    )
+    return cost_of(routing.normalize_model(op.model), usage, list_price=True)
+
+
+def _acceptance(proposals: list[Proposal]) -> dict[str, Any]:
+    counts = {s.value: 0 for s in ProposalStatus}
+    for p in proposals:
+        counts[p.status.value] += 1
+    accepted, edited, rejected = counts["accepted"], counts["edited"], counts["rejected"]
+    decided = accepted + edited + rejected
+    return {
+        "total": len(proposals),
+        "accepted": accepted,
+        "edited": edited,
+        "rejected": rejected,
+        "pending": counts["pending"],
+        "superseded": counts["superseded"],
+        "acceptance_rate": round((accepted + edited) / decided, 3) if decided else None,
+        "unchanged_rate": round(accepted / decided, 3) if decided else None,
+    }
+
+
+def _round(v: float | None) -> float | None:
+    return None if v is None else round(v, 6)
+
+
+def project_usage(session: Session, project: Project, days: int) -> dict[str, Any]:
+    since = utcnow() - timedelta(days=days)
+    ops = session.scalars(
+        select(AiOperation)
+        .where(AiOperation.project_id == project.id, AiOperation.created_at >= since)
+        .order_by(AiOperation.created_at.desc())
+    ).all()
+    op_ids = [op.id for op in ops]
+    proposals = session.scalars(select(Proposal).where(Proposal.operation_id.in_(op_ids))).all() if op_ids else []
+    list_costs = {op.id: _list_cost(op) for op in ops}
+    priced = [c for c in list_costs.values() if c is not None]
+    unpriced_models = sorted(
+        {routing.normalize_model(op.model) for op in ops if list_costs[op.id] is None and op.model}
+    )
+
+    by_model: dict[tuple[str, str], dict[str, Any]] = {}
+    for op in ops:
+        key = (routing.normalize_model(op.model) or "—", op.provider_slot.value)
+        row = by_model.setdefault(
+            key,
+            {
+                "model": key[0],
+                "provider_slot": key[1],
+                "provider_slot_label": AI_PROVIDER_SLOT_LABEL_PL[key[1]],
+                "tiers": [],
+                "operations": 0,
+                "requests": 0,
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "cost": 0.0,
+                "list_cost": 0.0,
+                "list_cost_known": True,
+                "latency_ms_avg": None,
+                "_lat": [],
+            },
+        )
+        if op.tier and AI_TIER_LABEL_PL[op.tier.value] not in row["tiers"]:
+            row["tiers"].append(AI_TIER_LABEL_PL[op.tier.value])
+        row["operations"] += 1
+        row["requests"] += op.requests or 0
+        row["input_tokens"] += (op.input_tokens or 0) + (op.cache_read_tokens or 0)
+        row["output_tokens"] += op.output_tokens or 0
+        row["cost"] += op.cost or 0.0
+        if list_costs[op.id] is None:
+            row["list_cost_known"] = False
+        else:
+            row["list_cost"] += list_costs[op.id]
+        if op.latency_ms:
+            row["_lat"].append(op.latency_ms)
+    models = []
+    for row in sorted(by_model.values(), key=lambda r: (-r["requests"], r["model"])):
+        lat = row.pop("_lat")
+        row["latency_ms_avg"] = round(sum(lat) / len(lat)) if lat else None
+        row["cost"], row["list_cost"] = _round(row["cost"]), _round(row["list_cost"])
+        models.append(row)
+
+    by_kind = []
+    for kind in AiOperationKind:
+        mine = [op for op in ops if op.kind == kind]
+        if not mine:
+            continue
+        by_kind.append(
+            {
+                "kind": kind.value,
+                "kind_label": AI_OPERATION_KIND_LABEL_PL[kind.value],
+                "tier": routing.tier_for(kind),
+                "operations": len(mine),
+                "succeeded": sum(1 for op in mine if op.status == AiOperationStatus.succeeded),
+                "failed": sum(1 for op in mine if op.status == AiOperationStatus.failed),
+                "script_only": sum(1 for op in mine if op.provider == SCRIPT_PROVIDER),
+                "requests": sum(op.requests or 0 for op in mine),
+            }
+        )
+
+    source_props = [p for p in proposals if p.kind != ProposalKind.draft_change]
+    editor_props = [p for p in proposals if p.kind == ProposalKind.draft_change]
+    # Artefakty z AI: powstałe lub zmienione po przyjęciu propozycji ze źródła oraz storki zapisane z pomocą asystenta.
+    artifacts = {
+        p.result_artifact_id or p.target_artifact_id
+        for p in source_props
+        if p.status in (ProposalStatus.accepted, ProposalStatus.edited)
+        and (p.result_artifact_id or p.target_artifact_id)
+    }
+    if op_ids:
+        artifacts |= set(
+            session.scalars(
+                select(ArtifactVersion.artifact_id).where(ArtifactVersion.ai_operation_id.in_(op_ids))
+            ).all()
+        )
+    total_list_cost = sum(priced)
+    totals = {
+        "operations": len(ops),
+        "requests": sum(op.requests or 0 for op in ops),
+        "input_tokens": sum((op.input_tokens or 0) + (op.cache_read_tokens or 0) for op in ops),
+        "output_tokens": sum(op.output_tokens or 0 for op in ops),
+        "cost": _round(sum(op.cost or 0.0 for op in ops)),
+        "list_cost": _round(total_list_cost),
+        "list_cost_complete": not unpriced_models,
+        "unpriced_models": unpriced_models,
+        "ai_artifacts": len(artifacts),
+        "list_cost_per_artifact": _round(total_list_cost / len(artifacts)) if artifacts and priced else None,
+        "secondary_operations": sum(1 for op in ops if op.provider_slot == AiProviderSlot.secondary),
+    }
+
+    sources = {
+        s.id: s.title
+        for s in session.scalars(select(Source).where(Source.id.in_({op.source_id for op in ops if op.source_id})))
+    } if ops else {}  # fmt: skip
+    keys = {
+        a.id: a.key
+        for a in session.scalars(
+            select(Artifact).where(Artifact.id.in_({op.artifact_id for op in ops if op.artifact_id}))
+        )
+    } if ops else {}  # fmt: skip
+    users = {
+        u.id: u.display_name
+        for u in session.scalars(select(User).where(User.id.in_({op.requested_by for op in ops if op.requested_by})))
+    } if ops else {}  # fmt: skip
+
+    def weight(op: AiOperation) -> tuple[float, int]:
+        return (list_costs[op.id] or 0.0, (op.input_tokens or 0) + (op.output_tokens or 0))
+
+    top = [
+        {
+            "id": op.id,
+            "kind": op.kind.value,
+            "kind_label": AI_OPERATION_KIND_LABEL_PL[op.kind.value],
+            "status": op.status.value,
+            "model": op.model,
+            "tier": op.tier.value if op.tier else None,
+            "provider_slot": op.provider_slot.value,
+            "subject": sources.get(op.source_id) if op.source_id else keys.get(op.artifact_id, "nowa storka"),
+            "requested_by": users.get(op.requested_by),
+            "requests": op.requests or 0,
+            "tokens": (op.input_tokens or 0) + (op.cache_read_tokens or 0) + (op.output_tokens or 0),
+            "cost": op.cost,
+            "list_cost": list_costs[op.id],
+            "created_at": op.created_at,
+        }
+        for op in sorted((op for op in ops if op.provider != SCRIPT_PROVIDER), key=weight, reverse=True)[
+            :TOP_OPERATIONS
+        ]
+    ]
+    settings = get_settings()
+    return {
+        "project_id": project.id,
+        "days": days,
+        "since": since,
+        "free_plan": settings.ai_free_plan,
+        "provider": settings.ai_provider,
+        "today": usage_today(session),
+        "totals": totals,
+        "by_model": models,
+        "by_kind": by_kind,
+        "acceptance_sources": _acceptance(source_props),
+        "acceptance_editor": _acceptance(editor_props),
+        "top_operations": top,
+    }

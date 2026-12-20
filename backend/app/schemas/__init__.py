@@ -8,6 +8,8 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 from app.models import (
     AiOperationKind,
+    AiProviderSlot,
+    AiTier,
     AiOperationStatus,
     ArtifactStatus,
     ArtifactType,
@@ -731,6 +733,8 @@ class ExtractionEstimateOut(BaseModel):
     estimated_cost: float | None
     provider: str
     model: str | None
+    tier: AiTier | None = None
+    provider_slot: AiProviderSlot = AiProviderSlot.primary
     too_long: bool
     needs_confirmation: bool
     max_input_tokens: int
@@ -738,6 +742,10 @@ class ExtractionEstimateOut(BaseModel):
 
 class ExtractIn(BaseModel):
     confirm_estimate: bool = False
+    provider_slot: AiProviderSlot = Field(
+        default=AiProviderSlot.primary,
+        description="secondary = zapasowy dostawca AI — tylko po świadomej zgodzie analityka (ADR-26)",
+    )
 
 
 class AiOperationOut(ORM):
@@ -752,6 +760,8 @@ class AiOperationOut(ORM):
     skill_version: str | None
     provider: str | None
     model: str | None
+    tier: AiTier | None = None
+    provider_slot: AiProviderSlot = AiProviderSlot.primary
     input_tokens: int | None
     output_tokens: int | None
     cache_read_tokens: int | None
@@ -875,6 +885,8 @@ class AiStatusOut(BaseModel):
     provider: str
     mode_label: str
     models: dict[str, str]
+    tier_of: dict[str, AiTier] = {}  # rodzaj operacji → poziom modelu (ADR-26)
+    secondary_label: str | None = None  # zapasowy dostawca, jeśli skonfigurowany
     worker: bool
     demo_materials: bool
 
@@ -1009,6 +1021,10 @@ class StoryAssistIn(StoryCheckIn):
         default=[], max_length=50, description="Osoby do maskowania dopisane przez analityka"
     )
     force: bool = Field(default=False, description="Uruchom ponownie mimo wyniku w pamięci (zużywa zapytanie)")
+    provider_slot: AiProviderSlot = Field(
+        default=AiProviderSlot.primary,
+        description="secondary = zapasowy dostawca AI — tylko po świadomej zgodzie analityka (ADR-26)",
+    )
 
 
 class StoryAssistOut(BaseModel):
@@ -1031,6 +1047,43 @@ class DraftDecisionIn(BaseModel):
     reason: str | None = Field(default=None, max_length=500)
 
 
+class AiModelUsageOut(BaseModel):
+    """Zapytania do jednego modelu od początku doby limitu i jego własny limit (ADR-26)."""
+
+    model: str
+    provider_slot: AiProviderSlot
+    used: int
+    limit: int | None
+    remaining: int | None
+    blocked: bool
+
+
+class AiRouteOut(BaseModel):
+    """Trasa rodzaju operacji: poziom → model u głównego dostawcy i czy jego limit pozwala dziś na zapytanie."""
+
+    kind: AiOperationKind
+    kind_label: str
+    tier: AiTier
+    tier_label: str
+    model: str | None
+    used: int
+    limit: int | None
+    blocked: bool
+
+
+class AiSecondaryOut(BaseModel):
+    """Zapasowy dostawca — do użycia tylko po zgodzie analityka (Z11-1)."""
+
+    label: str | None
+    provider: str
+    model: str | None
+    free_plan: bool
+    used: int
+    limit: int | None
+    remaining: int | None
+    blocked: bool
+
+
 class AiUsageTodayOut(BaseModel):
     used: int
     limit: int | None
@@ -1040,3 +1093,93 @@ class AiUsageTodayOut(BaseModel):
     resets_at_label: str
     provider: str
     free_plan: bool
+    by_model: list[AiModelUsageOut] = []
+    routes: list[AiRouteOut] = []
+    secondary: AiSecondaryOut | None = None
+
+
+class AiUsageModelRowOut(BaseModel):
+    model: str
+    provider_slot: AiProviderSlot
+    provider_slot_label: str
+    tiers: list[str]
+    operations: int
+    requests: int
+    input_tokens: int
+    output_tokens: int
+    cost: float | None
+    list_cost: float | None
+    list_cost_known: bool
+    latency_ms_avg: int | None
+
+
+class AiUsageKindRowOut(BaseModel):
+    kind: AiOperationKind
+    kind_label: str
+    tier: AiTier
+    operations: int
+    succeeded: int
+    failed: int
+    script_only: int
+    requests: int
+
+
+class AiAcceptanceOut(BaseModel):
+    """Decyzje o propozycjach AI: przyjęte (bez poprawki i z poprawką), odrzucone, czekające."""
+
+    total: int
+    accepted: int
+    edited: int
+    rejected: int
+    pending: int
+    superseded: int
+    acceptance_rate: float | None  # (przyjęte + z poprawką) / rozstrzygnięte
+    unchanged_rate: float | None  # przyjęte bez poprawki / rozstrzygnięte
+
+
+class AiUsageTotalsOut(BaseModel):
+    operations: int
+    requests: int
+    input_tokens: int
+    output_tokens: int
+    cost: float | None  # faktyczny koszt (0 na darmowym planie)
+    list_cost: float | None  # szacunek „gdyby był płatny” z cen w konfiguracji
+    list_cost_complete: bool
+    unpriced_models: list[str]
+    ai_artifacts: int  # artefakty powstałe lub zmienione z pomocą AI
+    list_cost_per_artifact: float | None
+    secondary_operations: int
+
+
+class AiTopOperationOut(BaseModel):
+    id: uuid.UUID
+    kind: AiOperationKind
+    kind_label: str
+    status: AiOperationStatus
+    model: str | None
+    tier: AiTier | None
+    provider_slot: AiProviderSlot
+    subject: str | None
+    requested_by: str | None
+    requests: int
+    tokens: int
+    cost: float | None
+    list_cost: float | None
+    created_at: datetime
+
+
+class ProjectAiUsageOut(BaseModel):
+    """Panel „Zużycie AI” (lider zespołu i administrator, Z11-4)."""
+
+    project_id: uuid.UUID
+    days: int
+    since: datetime
+    free_plan: bool
+    provider: str
+    today: AiUsageTodayOut
+    totals: AiUsageTotalsOut
+    by_model: list[AiUsageModelRowOut]
+    by_kind: list[AiUsageKindRowOut]
+    acceptance_sources: AiAcceptanceOut
+    acceptance_editor: AiAcceptanceOut
+    top_operations: list[AiTopOperationOut]
