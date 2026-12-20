@@ -127,6 +127,8 @@ PR tej pracy nie zajmuje numeru iteracji („Symulowane integracje i baza transk
 
 ### Iteracja 12 — Integracje przez skrzynkę propozycji
 
+> **Po przesunięciu numeracji = iteracja 14.** Zakres do akceptacji (2026-12-20): [`iteracja-14-integracje.md`](iteracja-14-integracje.md) — symulacja w 14, prawdziwe adaptery w 15, założenia Z14-1…Z14-13.
+
 - **Cel:** jedno miejsce decyzji — to, co przychodzi z Jiry i Confluence, trafia do tej samej skrzynki propozycji co wyniki AI (ADR-02), a strony Confluence i transkrypty Teams zasilają potok ekstrakcji z iteracji 8.
 - **Zakres:**
   - przyciski „Importuj do AWB” i „Przyjmij zmiany z Jiry” z iteracji integracji zastąpione propozycjami (adaptery bez zmian): import zbiorczy zgłoszeń jako propozycje storek, z mapowaniem kroków procesu skryptem (etykiety/komponenty) i podpowiedzią AI tylko dla nieprzypisanych;
