@@ -176,6 +176,14 @@ def load_story_template(session: Session, user: User, template_id: uuid.UUID, mi
     return template
 
 
+def is_project_team_lead(session: Session, user: User, project: Project) -> bool:
+    """Czy użytkownik jest liderem zespołu projektu (rola „owner” w zespole przypisanym do projektu, ADR-18)."""
+    if not project.team_id:
+        return False
+    m = session.get(TeamMember, (project.team_id, user.id))
+    return m is not None and m.role == Role.owner
+
+
 def require_project_team_lead(
     session: Session,
     user: User,
@@ -188,9 +196,18 @@ def require_project_team_lead(
     if user.is_admin:
         return
     require_role(session, user, project.workspace_id, Role.viewer)
-    m = session.get(TeamMember, (project.team_id, user.id)) if project.team_id else None
-    if m is None or m.role != Role.owner:
+    if not is_project_team_lead(session, user, project):
         raise HTTPException(status.HTTP_403_FORBIDDEN, message)
+
+
+def load_project_or_admin(session: Session, user: User, project_id: uuid.UUID, minimum: Role) -> tuple[Project, bool]:
+    """Projekt dla członka przestrzeni z rolą `minimum` albo administratora (struktura, np. sprinty — ADR-27) i
+    znacznik członkostwa — administrator spoza przestrzeni nie widzi treści (ADR-16)."""
+    project = _get_or_404(session, Project, project_id)
+    member = session.get(Membership, (project.workspace_id, user.id)) is not None
+    if not (user.is_admin and not member):
+        require_role(session, user, project.workspace_id, minimum)
+    return project, member
 
 
 def load_project_for_lead(session: Session, user: User, project_id: uuid.UUID, message: str) -> tuple[Project, bool]:

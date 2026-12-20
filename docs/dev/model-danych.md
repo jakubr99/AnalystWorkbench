@@ -17,6 +17,7 @@ workspaces ─┬─ projects ─── processes ─── process_steps
             ├─ files
             └─ audit_events
 workspaces ─── story_templates   (szablony storek; storka → attributes.template_id)
+projects ─── sprints   (sprinty projektu; artifacts.sprint_id → sprints, ADR-27)
 projects ─── reuse_dismissals
 projects ─── external_links (→ artifacts / processes)
 mock_external_records, mock_system_state   (symulacja systemów zewnętrznych)
@@ -33,10 +34,11 @@ artifact_versions.proposal_id → proposals   (pochodzenie wersji z propozycji A
 | `teams` | `name` unikalna | Zespół (ADR-18): zakłada administrator, skład ustala lider; usunąć można tylko bez projektów |
 | `team_members` | PK (`team_id`, `user_id`) | `role`: viewer / contributor / analyst / owner (lider zespołu); zespół musi mieć co najmniej jednego lidera |
 | `memberships` | PK (`workspace_id`, `user_id`) | **Pochodna** (ADR-18): członkowie zespołów projektów przestrzeni z najwyższą rolą; zmienia ją tylko `services/team.sync_workspace_access`. Nadal używana przez kontrolę uprawnień |
-| `projects` | (`workspace_id`, `key`) | `key` np. `KRED`; `archived` — wycofany; `team_id` → `teams` (`SET NULL`) — zespół projektu (ADR-18) |
+| `projects` | (`workspace_id`, `key`) | `key` np. `KRED`; `archived` — wycofany; `team_id` → `teams` (`SET NULL`) — zespół projektu (ADR-18); ustawienia planowania (ADR-27): `sprint_length_days` (14), `ready_buffer_days` (2, dni robocze), `due_soon_days` (3, dni robocze), `wip_limit` (5) |
+| `sprints` | (`project_id`, `number`) unikalny; CHECK `ck_sprints_dates` (`ends_on > starts_on`) | Sprint projektu (ADR-27): `name` (domyślnie „Sprint {numer}”), `starts_on`, `ends_on` (puste tylko w sprintach z migracji, Z12-3), `goal`, `external_id` (Jira, na później), `closed_at` + `closed_by` — zamknięcie zatwierdzone przez lidera; stan (planowany / trwa / do zamknięcia / przeterminowany / bez dat) liczy `services/planning.sprint_state` |
 | `processes`, `process_steps` | krok: (`process_id`, `code`) | Kroki uporządkowane `position`; `processes.lead_id` → `users` (`SET NULL`) — lider procesu (ADR-17, ADR-28), w zespole projektu ma rolę co najmniej `analyst` (wskazanie nie nadaje `owner`); `processes.archived` — proces wycofany (ADR-18) |
-| `artifacts` | (`workspace_id`, `key`); (`workspace_id`, `source_system`, `external_id`) unikalny, gdy `external_id` niepusty | Stan bieżący węzła grafu: `type`, `status`, `owner_id`, `step_id`, `category`, `current_version`, `review_required` |
-| `artifact_versions` | (`artifact_id`, `version`) | Treść: `title`, `body` (HTML), `attributes` (JSONB, np. `acceptance_criteria`, `sprint`), `origin`, `change_note`, `proposal_id` → `proposals` (wersja powstała z zaakceptowanej propozycji — pochodzenie) |
+| `artifacts` | (`workspace_id`, `key`); (`workspace_id`, `source_system`, `external_id`) unikalny, gdy `external_id` niepusty | Stan bieżący węzła grafu: `type`, `status`, `owner_id`, `step_id`, `category`, `current_version`, `review_required`; pola planowania storki (ADR-27, bez wersji): `sprint_id` → `sprints` (`SET NULL`), `due_date` — ręczny termin gotowości |
+| `artifact_versions` | (`artifact_id`, `version`) | Treść: `title`, `body` (HTML), `attributes` (JSONB, np. `acceptance_criteria`, `template_id`; starsze wersje mają też liczbę `sprint` sprzed ADR-27 — tylko historia), `origin`, `change_note`, `proposal_id` → `proposals` (wersja powstała z zaakceptowanej propozycji — pochodzenie) |
 | `artifact_notes` | — | Ręczne notatki, niezależne od wersji |
 | `story_questions` | `number` kolejny w storce | Pytanie do biznesu: `addressees` (ARRAY ze słownika), `priority` (tekst: krytyczny/wysoki/sredni/niski), `status` |
 | `question_entries` | — | Wątek pytania: `kind` answer / clarification / note |
@@ -83,7 +85,8 @@ Słownik adresatów pytań (`QUESTION_ADDRESSEES`) to lista w kodzie, nie enum w
 
 ## Zachowanie, którego nie widać w schemacie
 
-- **Wersjonowanie:** `CONTENT_FIELDS = title, body, attributes` tworzą nową wersję; `META_FIELDS = status, step_id, owner_id, category` — nie. `artifacts.title` to kopia tytułu bieżącej wersji.
+- **Wersjonowanie:** `CONTENT_FIELDS = title, body, attributes` tworzą nową wersję; `META_FIELDS = status, step_id, owner_id, category` — nie. `artifacts.title` to kopia tytułu bieżącej wersji. Pola planowania `sprint_id` i `due_date` (ADR-27) też nie tworzą wersji — zmienia je `services/planning.set_planning` (wpis `artifact.planning_changed` z `from_sprint_id`/`to_sprint_id`, `from_number`/`to_number`, `reason`; zamknięcie sprintu → `reason = sprint_closed`).
+- **Termin gotowości (ADR-27, nie w bazie):** termin ręczny (`due_date`) ma pierwszeństwo; inaczej start sprintu minus `ready_buffer_days` dni roboczych (pon–pt, bez świąt). Stan terminu (`ok`, `due_soon` — w ciągu `due_soon_days` dni roboczych, `overdue`, `done_on_time` / `done_late` — wg ostatniego zatwierdzenia w audycie, `none` — bez terminu, wstrzymana, anulowana) liczy `services/planning.planning_for` przy odczycie. Gotowa = `approved` lub `handed_over`. Migracja `sprinty_i_terminy`: liczby z `attributes.sprint` bieżących wersji → sprinty bez dat i `sprint_id`; wersje nie są przepisywane.
 - **Aktualność:** po nowej wersji celu relacje zależności z `target_version_at_link < current_version` → `suspect`; artefakty zależne (do głębokości `AWB_FRESHNESS_PROPAGATION_DEPTH`) → `review_required = true`, zarchiwizowane pomijane. „Potwierdź aktualność” (`/review`) zeruje flagę i odświeża `target_version_at_link`.
 - **Zespoły i dostęp (ADR-18):** każda zmiana składu zespołu lub przypisania zespołu do projektu wywołuje `sync_workspace_access` — `memberships` odzwierciedla członków zespołów projektów przestrzeni (najwyższa rola). Migracja `zespoly_i_wycofywanie_procesow`: dotychczasowy zespół przestrzeni → zespół „Zespół: <nazwa przestrzeni>” przypisany do wszystkich jej projektów. Zmiana zespołu projektu jest blokowana (409), gdy lider któregoś procesu nie należy do nowego zespołu (`leads_outside`).
 - **Lider procesu (ADR-17/18, zmienione przez ADR-28):** `PUT /processes/{id}/lead` przyjmuje `user_id` osoby z zespołu projektu (spoza zespołu — 409) i podnosi jej rolę w zespole do co najmniej `analyst` (kontrybutor/czytelnik → analityk; roli `owner` nie nadaje). Dopóki osoba prowadzi proces w projektach zespołu, nie można jej usunąć z zespołu ani obniżyć roli poniżej analityka (409, `services/team.keep_process_leads`). Migracja `lider_procesu_i_archiwum_przestrzeni` uzupełniła istniejące procesy liderem zespołu przestrzeni (pierwszy alfabetycznie).

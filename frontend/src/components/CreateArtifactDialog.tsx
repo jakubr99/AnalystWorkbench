@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Artifact, Process, Schemas } from "../api/client";
 import { useArtifacts, useCategories, useCreateArtifact, useCreateWorkspaceArtifact, useMe, useMembers } from "../api/hooks";
 import { person } from "../lib/context";
+import { SprintFields } from "./SprintFields";
 import { KEY_PREFIX, LIBRARY_TYPES, nextKey, TYPE_LABEL } from "../lib/labels";
 import { RichEditor } from "./RichText";
 import { confirmDiscard } from "../lib/unsaved";
@@ -47,7 +48,8 @@ export function CreateArtifactDialog({
   const [title, setTitle] = useState(defaultTitle ?? "");
   const [body, setBody] = useState("");
   const [ac, setAc] = useState("");
-  const [sprint, setSprint] = useState("");
+  const [sprintId, setSprintId] = useState("");
+  const [dueDate, setDueDate] = useState("");
   const [stepId, setStepId] = useState(defaultStepId ?? "");
   const [category, setCategory] = useState("");
   const [shared, setShared] = useState(type === "term");
@@ -80,7 +82,8 @@ export function CreateArtifactDialog({
     title.trim() !== (defaultTitle ?? "").trim() ||
     body !== "" ||
     ac.trim() !== "" ||
-    sprint !== "" ||
+    sprintId !== "" ||
+    dueDate !== "" ||
     category.trim() !== "" ||
     linkIds.join() !== (defaultLinkStoryIds ?? []).join();
   const cancel = async () => (await confirmDiscard(dirty)) && onClose();
@@ -107,7 +110,6 @@ export function CreateArtifactDialog({
             const attributes: Record<string, unknown> = {};
             const lines = ac.split("\n").map((l) => l.trim()).filter(Boolean);
             if (isStory && lines.length) attributes.acceptance_criteria = lines;
-            if (isStory && sprint.trim()) attributes.sprint = Number(sprint);
             mutation.mutate(
               {
                 type,
@@ -120,6 +122,8 @@ export function CreateArtifactDialog({
                 step_id: isStory && stepId ? stepId : null,
                 category: !isStory && category.trim() ? category.trim() : null,
                 link_story_ids: isStory ? [] : linkIds,
+                sprint_id: isStory && sprintId ? sprintId : null,
+                due_date: isStory && dueDate ? dueDate : null,
               },
               { onSuccess: onCreated },
             );
@@ -181,10 +185,15 @@ export function CreateArtifactDialog({
                     ))}
                   </select>
                 </label>
-                <label style={{ width: 100 }}>
-                  Sprint
-                  <input type="number" min={0} value={sprint} onChange={(e) => setSprint(e.target.value)} />
-                </label>
+                <SprintFields
+                  projectId={projectId}
+                  sprintId={sprintId}
+                  due={dueDate}
+                  onChange={(p) => {
+                    if (p.sprintId !== undefined) setSprintId(p.sprintId);
+                    if (p.due !== undefined) setDueDate(p.due);
+                  }}
+                />
               </div>
               <label>
                 Kryteria akceptacji (jedno w linii)

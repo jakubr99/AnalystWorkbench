@@ -29,6 +29,7 @@ from app.schemas import (
     ArtifactSummary,
     ArtifactUpdate,
     AuditOut,
+    DueState,
     ExtractRuleIn,
     ImpactItem,
     ImpactOut,
@@ -38,10 +39,11 @@ from app.schemas import (
     RelationDetailOut,
     RelationOut,
     ReviewIn,
+    SprintRef,
     VersionOut,
 )
 from app.services import artifacts as svc
-from app.services import audit, story_ai
+from app.services import audit, planning, story_ai
 
 router = APIRouter(tags=["Artefakty i relacje"])
 
@@ -68,23 +70,45 @@ def _open_questions(session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
     return dict(rows)
 
 
+def _planning_fields(p: planning.Planning | None) -> dict:
+    if p is None:
+        return {}
+    sprint = (
+        SprintRef(
+            id=p.sprint.id,
+            number=p.sprint.number,
+            name=p.sprint.name,
+            starts_on=p.sprint.starts_on,
+            ends_on=p.sprint.ends_on,
+            state=p.sprint_state,
+        )
+        if p.sprint
+        else None
+    )
+    return {"sprint": sprint, "due": p.due, "due_source": p.due_source, "due_state": p.due_state, "due_days": p.days}
+
+
 def _out(
     session,
     artifact: Artifact,
     used_by: dict[uuid.UUID, int] | None = None,
     questions: dict[uuid.UUID, int] | None = None,
+    plan: dict[uuid.UUID, planning.Planning] | None = None,
 ) -> ArtifactOut:
     v = svc.current_version(session, artifact)
     if used_by is None:
         used_by = _used_by(session, [artifact.id])
     if questions is None:
         questions = _open_questions(session, [artifact.id])
+    if plan is None:
+        plan = planning.planning_for(session, [artifact])
     return ArtifactOut.model_validate(artifact).model_copy(
         update={
             "body": v.body,
             "attributes": v.attributes,
             "used_by_count": used_by.get(artifact.id, 0),
             "open_questions": questions.get(artifact.id, 0),
+            **_planning_fields(plan.get(artifact.id)),
         }
     )
 
@@ -92,6 +116,9 @@ def _out(
 def _create(session, user, workspace_id: uuid.UUID, project_id: uuid.UUID | None, body: ArtifactCreate):
     data = body.model_dump()
     link_story_ids = data.pop("link_story_ids")
+    plan_changes = {k: data.pop(k) for k in ("sprint_id", "due_date") if data.get(k) is not None}
+    data.pop("sprint_id", None)
+    data.pop("due_date", None)
     ai_ids = data.pop("ai_proposal_ids") or []
     operation_id = None
     if ai_ids:
@@ -105,6 +132,8 @@ def _create(session, user, workspace_id: uuid.UUID, project_id: uuid.UUID | None
         status_=data.pop("status"),
         **data,
     )
+    # Sprint i termin nowej storki — osobny wpis `artifact.planning_changed` w historii (niezmiennik 3).
+    planning.set_planning(session, artifact, plan_changes, actor=user)
     svc.link_stories(session, artifact, link_story_ids, actor=user)
     if operation_id:
         story_ai.mark_saved(session, artifact, operation_id, ai_ids)
@@ -143,6 +172,8 @@ def list_project_artifacts(
     category: Annotated[str | None, Query(max_length=80)] = None,
     status_: Annotated[list[ArtifactStatus] | None, Query(alias="status")] = None,
     include_workspace: bool = False,
+    sprint_id: uuid.UUID | None = None,
+    due_state: Annotated[list[DueState] | None, Query(description="Stan terminu gotowości storki")] = None,
 ):
     project = load_project(session, user, project_id, Role.viewer)
     stmt = select(Artifact).where(Artifact.workspace_id == project.workspace_id)
@@ -164,10 +195,22 @@ def list_project_artifacts(
     if q:
         like = f"%{q}%"
         stmt = stmt.where(or_(Artifact.key.ilike(like), Artifact.title.ilike(like)))
-    rows = session.scalars(stmt.order_by(Artifact.key).limit(page.limit).offset(page.offset)).all()
+    if sprint_id:
+        stmt = stmt.where(Artifact.sprint_id == sprint_id)
+    stmt = stmt.order_by(Artifact.key)
+    if due_state:
+        # Stan terminu liczy się przy odczycie (ADR-27), więc filtr działa po wyliczeniu, przed stronicowaniem;
+        # termin mają tylko storki projektu — zawężamy zapytanie, zanim policzymy stany.
+        stmt = stmt.where(Artifact.type == ArtifactType.story, Artifact.project_id == project.id)
+        everything = session.scalars(stmt).all()
+        plan = planning.planning_for(session, list(everything))
+        rows = [a for a in everything if plan[a.id].due_state in due_state][page.offset : page.offset + page.limit]
+    else:
+        rows = session.scalars(stmt.limit(page.limit).offset(page.offset)).all()
+        plan = planning.planning_for(session, list(rows))
     ids = [a.id for a in rows]
     used_by, questions = _used_by(session, ids), _open_questions(session, ids)
-    return [_out(session, a, used_by, questions) for a in rows]
+    return [_out(session, a, used_by, questions, plan) for a in rows]
 
 
 @router.get("/projects/{project_id}/categories", response_model=list[str], summary="Kategorie w bibliotece projektu")
@@ -194,6 +237,7 @@ def get_artifact(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
 def update_artifact_endpoint(artifact_id: uuid.UUID, body: ArtifactUpdate, session: SessionDep, user: UserDep):
     artifact = load_artifact(session, user, artifact_id, Role.analyst)
     changes = body.model_dump(exclude_unset=True)
+    plan_changes = {k: changes.pop(k) for k in ("sprint_id", "due_date") if k in changes}
     ai_ids = changes.pop("ai_proposal_ids", None) or []
     operation_id = None
     if ai_ids:
@@ -201,6 +245,7 @@ def update_artifact_endpoint(artifact_id: uuid.UUID, body: ArtifactUpdate, sessi
         note, operation_id = story_ai.assisted_note(session, artifact.project_id, ai_ids, artifact.id)
         changes["change_note"] = f"{changes['change_note']} — {note}" if changes.get("change_note") else note
     result = svc.update_artifact(session, artifact, changes, actor=user)
+    planning.set_planning(session, artifact, plan_changes, actor=user)
     if operation_id and result.new_version:
         story_ai.mark_saved(session, artifact, operation_id, ai_ids)
     flagged = [ArtifactSummary.model_validate(a) for a in result.flagged]

@@ -24,14 +24,18 @@ import { useCtx, useMyRole } from "../lib/context";
 import {
   acceptanceCriteria,
   canEdit,
+  dateRange,
+  dueBadge,
   formatDate,
   nextKey,
   ORIGIN_LABEL,
   pluralPl,
   RELATION_LABEL,
   RELATION_OPTIONS,
+  SPRINT_STATE_LABEL,
   TYPE_LABEL,
 } from "../lib/labels";
+import { SprintFields } from "./SprintFields";
 import { Avatar, TypePill } from "./Avatar";
 import { HISTORY_FILTERS, PAGE } from "../lib/history";
 import { HistoryList } from "./HistoryList";
@@ -162,8 +166,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
       </>
     );
   const a = artifact.data;
-  const attrs = a.attributes as Record<string, unknown>;
-  const sprint = attrs.sprint;
+  const due = dueBadge(a);
   const editable = canEdit(role);
   const canNote = !!role && role !== "viewer";
   const steps = (processes.data ?? []).flatMap((p) => p.steps);
@@ -212,7 +215,16 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
       <div className="meta-row">
         <span className="chip">wersja {a.current_version}</span>
         {step && <span className="chip brand">Krok {step.code} · {step.name}</span>}
-        {typeof sprint === "number" && <span className="chip">sprint {sprint}</span>}
+        {a.sprint && (
+          <span className="chip" title={dateRange(a.sprint.starts_on, a.sprint.ends_on)}>
+            {a.sprint.name} · {SPRINT_STATE_LABEL[a.sprint.state]}
+          </span>
+        )}
+        {due && (
+          <span className={`chip due ${due.tone}`} title={due.title} data-due={a.due_state}>
+            {due.text}
+          </span>
+        )}
         {a.category && <span className="chip">{a.category}</span>}
         {!a.project_id && <span className="chip">wspólny dla przestrzeni</span>}
         {a.used_by_count > 0 && (
@@ -694,7 +706,7 @@ function Versions({ id }: { id: string }) {
   const list = versions.data;
   return (
     <>
-      <p className="muted small">Migawki treści: nowa wersja powstaje przy zmianie tytułu, treści lub atrybutów (np. kryteriów, sprintu).</p>
+      <p className="muted small">Migawki treści: nowa wersja powstaje przy zmianie tytułu, treści lub atrybutów (np. kryteriów). Sprint i termin to pola planowania — bez nowej wersji.</p>
       {[...list].reverse().map((v) => {
         const prev = list.find((x) => x.version === v.version - 1);
         const ac = acceptanceCriteria(v.attributes as Record<string, unknown>);
@@ -776,7 +788,8 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
   const [title, setTitle] = useState(a.title);
   const [body, setBody] = useState(a.body ?? "");
   const [ac, setAc] = useState(acceptanceCriteria(attrs).join("\n"));
-  const [sprint, setSprint] = useState(typeof attrs.sprint === "number" ? String(attrs.sprint) : "");
+  const [sprintId, setSprintId] = useState(a.sprint_id ?? "");
+  const [dueDate, setDueDate] = useState(a.due_date ?? "");
   const [stepId, setStepId] = useState(a.step_id ?? "");
   const [ownerId, setOwnerId] = useState(a.owner_id ?? "");
   const [category, setCategory] = useState(a.category ?? "");
@@ -787,7 +800,8 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
     title !== a.title ||
     body !== (a.body ?? "") ||
     ac !== acceptanceCriteria(attrs).join("\n") ||
-    sprint !== (typeof attrs.sprint === "number" ? String(attrs.sprint) : "") ||
+    sprintId !== (a.sprint_id ?? "") ||
+    dueDate !== (a.due_date ?? "") ||
     stepId !== (a.step_id ?? "") ||
     ownerId !== (a.owner_id ?? "") ||
     category !== (a.category ?? "") ||
@@ -803,8 +817,6 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
         const lines = ac.split("\n").map((l) => l.trim()).filter(Boolean);
         if (lines.length) attributes.acceptance_criteria = lines;
         else delete attributes.acceptance_criteria;
-        if (sprint.trim()) attributes.sprint = Number(sprint);
-        else delete attributes.sprint;
         update.mutate(
           {
             title: title.trim(),
@@ -814,6 +826,8 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
             owner_id: ownerId || null,
             category: category.trim() || null,
             change_note: note.trim() || null,
+            ...(isStory && sprintId !== (a.sprint_id ?? "") ? { sprint_id: sprintId || null } : {}),
+            ...(isStory && dueDate !== (a.due_date ?? "") ? { due_date: dueDate || null } : {}),
           },
           { onSuccess: onSaved },
         );
@@ -847,11 +861,16 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
             </select>
           </label>
         )}
-        {isStory && (
-          <label style={{ width: 90 }}>
-            Sprint
-            <input type="number" min={0} value={sprint} onChange={(e) => setSprint(e.target.value)} />
-          </label>
+        {isStory && a.project_id && (
+          <SprintFields
+            projectId={a.project_id}
+            sprintId={sprintId}
+            due={dueDate}
+            onChange={(p) => {
+              if (p.sprintId !== undefined) setSprintId(p.sprintId);
+              if (p.due !== undefined) setDueDate(p.due);
+            }}
+          />
         )}
         {!isStory && (
           <label style={{ flex: 1 }}>

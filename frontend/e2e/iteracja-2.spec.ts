@@ -56,15 +56,17 @@ test("historia zmian (automatyczna) i notatki (ręczne) — uwaga 8", async ({ p
   const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
   await drawer.getByRole("button", { name: "Edytuj" }).click();
   const editor = page.locator(".story-editor"); // edycja storki w kreatorze (iteracja 9)
-  await editor.getByLabel("Sprint").fill("7");
+  // Sprint to pole planowania (ADR-27): zmiana bez nowej wersji treści.
+  const sprintSelect = editor.locator(".sprint-field select");
+  await sprintSelect.selectOption({ label: (await sprintSelect.locator("option", { hasText: "Sprint 7 ·" }).textContent())!.trim() });
   await editor.getByRole("button", { name: "Zapisz" }).click();
-  await expect(page.locator(".toast")).toContainText("Zapisano wersję 2.");
+  await expect(page.locator(".toast")).toContainText("Zapisano zmiany.");
   await drawer.getByRole("button", { name: "Do analizy" }).click();
   await drawer.getByRole("button", { name: /Potwierdź/ }).click();
 
   await drawer.getByRole("tab", { name: "Historia zmian" }).click();
   await expect(drawer.locator(".history")).toContainText("Zmieniono status B-01: szkic → w analizie");
-  await expect(drawer.locator(".history")).toContainText("sprint: 6 → 7");
+  await expect(drawer.locator(".history")).toContainText("Przeniesiono B-01 ze Sprintu 6 do Sprintu 7");
 
   await drawer.getByRole("tab", { name: "Notatki" }).click();
   await drawer.getByLabel("Treść notatki").fill("Uzgodnione z PO 05.12 — czekamy na odpowiedź Compliance w sprawie listy sankcyjnej.");

@@ -18,6 +18,7 @@ import {
 } from "../api/hooks";
 import { confirmDialog } from "../components/ConfirmDialog";
 import { RichEditor } from "../components/RichText";
+import { SprintFields } from "../components/SprintFields";
 import { StoryAiPanel, type DraftChange } from "../components/StoryAi";
 import { StatusChip } from "../components/Status";
 import { person, useMyRole } from "../lib/context";
@@ -35,7 +36,8 @@ type Fields = {
   ac: string;
   stepId: string;
   ownerId: string;
-  sprint: string;
+  sprintId: string; // pole planowania (ADR-27) — bez nowej wersji
+  due: string; // ręczny termin gotowości (RRRR-MM-DD), pusty = ze sprintu
   templateId: string;
   note: string;
   links: PendingLink[];
@@ -146,7 +148,8 @@ function StoryForm(props: {
         ac: (question && answer ? [...ac, answer] : ac).join("\n"),
         stepId: a.step_id ?? "",
         ownerId: a.owner_id ?? "",
-        sprint: typeof attrs.sprint === "number" ? String(attrs.sprint) : "",
+        sprintId: a.sprint_id ?? "",
+        due: a.due_date ?? "",
         templateId: typeof attrs.template_id === "string" ? attrs.template_id : "",
         note: question ? `Kryterium z odpowiedzi na pytanie #${question.number}` : "",
         links: [],
@@ -164,7 +167,8 @@ function StoryForm(props: {
       ac: answer,
       stepId: fromQuestion ? (source.step_id ?? "") : (props.defaultStepId ?? ""),
       ownerId: props.meId,
-      sprint: "",
+      sprintId: "",
+      due: "",
       templateId: "",
       note: "",
       links: fromQuestion ? [{ id: source.id, key: source.key, title: source.title, type: "derived_from" }] : [],
@@ -330,8 +334,6 @@ function StoryForm(props: {
     const attributes: Record<string, unknown> = { ...attrs };
     if (criteria.length) attributes.acceptance_criteria = criteria;
     else delete attributes.acceptance_criteria;
-    if (fields.sprint.trim()) attributes.sprint = Number(fields.sprint);
-    else delete attributes.sprint;
     if (fields.templateId) attributes.template_id = fields.templateId;
     else delete attributes.template_id;
     let saved: Artifact;
@@ -344,6 +346,8 @@ function StoryForm(props: {
         owner_id: fields.ownerId || null,
         change_note: fields.note.trim() || null,
         ai_proposal_ids: fields.aiProposals,
+        ...(fields.sprintId !== (a.sprint_id ?? "") ? { sprint_id: fields.sprintId || null } : {}),
+        ...(fields.due !== (a.due_date ?? "") ? { due_date: fields.due || null } : {}),
       });
     } else {
       saved = await create.mutateAsync({
@@ -357,6 +361,8 @@ function StoryForm(props: {
         step_id: fields.stepId || null,
         link_story_ids: [],
         ai_proposal_ids: fields.aiProposals,
+        sprint_id: fields.sprintId || null,
+        due_date: fields.due || null,
       });
     }
     for (const l of fields.links) await relate.mutateAsync({ source_id: saved.id, target_id: l.id, type: l.type });
@@ -476,10 +482,12 @@ function StoryForm(props: {
             ))}
           </select>
         </label>
-        <label className="narrow">
-          Sprint
-          <input type="number" min={0} value={fields.sprint} onChange={(e) => set({ sprint: e.target.value })} />
-        </label>
+        <SprintFields
+          projectId={projectId}
+          sprintId={fields.sprintId ?? ""}
+          due={fields.due ?? ""}
+          onChange={(patch) => set(patch)}
+        />
       </form>
 
       <div className="story-layout">

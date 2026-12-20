@@ -1,13 +1,14 @@
 """Model domeny: organizacja (użytkownicy, przestrzenie), model wymagań i dziennik audytu."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Enum,
     Float,
@@ -141,9 +142,48 @@ class Project(Base):
     archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     # Zespół projektu (ADR-18): jego członkowie mają dostęp do przestrzeni.
     team_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("teams.id", ondelete="SET NULL"), index=True)
+    # Ustawienia planowania (ADR-27): długość sprintu podpowiadana przy „Dodaj kolejne sprinty”, bufor gotowości
+    # (dni robocze przed startem sprintu), próg „zbliża się termin” (dni robocze) i limit storek w toku na analityka.
+    sprint_length_days: Mapped[int] = mapped_column(Integer, default=14, server_default="14", nullable=False)
+    ready_buffer_days: Mapped[int] = mapped_column(Integer, default=2, server_default="2", nullable=False)
+    due_soon_days: Mapped[int] = mapped_column(Integer, default=3, server_default="3", nullable=False)
+    wip_limit: Mapped[int] = mapped_column(Integer, default=5, server_default="5", nullable=False)
     created_at: Mapped[datetime] = _created()
 
     team: Mapped[Team | None] = relationship(lazy="joined")
+
+
+class Sprint(Base):
+    """Sprint projektu (ADR-27): okres pracy zespołu z datami i celem. Storka ma być gotowa przed jego startem.
+
+    Stany „planowany” / „trwa” / „do zamknięcia” / „przeterminowany” wynikają z dat i storek (`services/planning`);
+    zapisane jest tylko zamknięcie, które zatwierdza lider zespołu projektu (Z12-2).
+    """
+
+    __tablename__ = "sprints"
+    __table_args__ = (
+        UniqueConstraint("project_id", "number"),
+        CheckConstraint("ends_on IS NULL OR starts_on IS NULL OR ends_on > starts_on", name="dates"),
+    )
+
+    id: Mapped[uuid.UUID] = _pk()
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    number: Mapped[int] = mapped_column(Integer, nullable=False)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    # Puste tylko w sprintach utworzonych przez migrację z liczb w treści storek (Z12-3) — lider uzupełnia daty.
+    starts_on: Mapped[date | None] = mapped_column(Date)
+    ends_on: Mapped[date | None] = mapped_column(Date)
+    goal: Mapped[str | None] = mapped_column(Text)
+    # Identyfikator sprintu w Jirze — przygotowanie pod iterację integracji (Z12-10), na razie nieużywany.
+    external_id: Mapped[str | None] = mapped_column(String(200))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
 
 
 class Process(Base):
@@ -216,6 +256,9 @@ class Artifact(Base):
     step_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("process_steps.id", ondelete="SET NULL"), index=True)
     # Kategoria w bibliotece projektu (np. „Limity i progi”) — swobodny tekst, podpowiadany z istniejących.
     category: Mapped[str | None] = mapped_column(String(80))
+    # Pola planowania (ADR-27) — bez nowej wersji, jak krok i właściciel: sprint i ręczny termin gotowości.
+    sprint_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sprints.id", ondelete="SET NULL"), index=True)
+    due_date: Mapped[date | None] = mapped_column(Date)
     current_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     review_required: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     source_system: Mapped[str | None] = mapped_column(String(40))
@@ -241,7 +284,8 @@ class ArtifactVersion(Base):
     version: Mapped[int] = mapped_column(Integer, nullable=False)
     title: Mapped[str] = mapped_column(String(500), nullable=False)
     body: Mapped[str | None] = mapped_column(Text)
-    # Pola zależne od typu: kryteria akceptacji, priorytet, sprint, wartość reguły itd.
+    # Pola zależne od typu: kryteria akceptacji, szablon, wartość reguły itd. Starsze wersje mają też liczbę
+    # `sprint` — od ADR-27 sprint jest polem planowania `artifacts.sprint_id`, nie treścią.
     attributes: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
     origin: Mapped[Origin] = mapped_column(_enum(Origin, "origin"), default=Origin.human, nullable=False)
     change_note: Mapped[str | None] = mapped_column(String(500))

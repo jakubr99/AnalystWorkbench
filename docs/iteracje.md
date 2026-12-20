@@ -311,3 +311,9 @@ Uwagi Jakuba 123–124 (bez migracji bazy; nowe pole `terms` w `PUT /sources/{id
 123. „Zużycie AI”: okres 7/30/90 dni nie sięga przed założenie projektu (data „od” = data założenia, gdy projekt jest młodszy). 124. Maskowanie: lista uczestników z rolami (`- Imię Nazwisko — rola`) daje same nazwiska, bez ról i nagłówka „Transkrypt”; podgląd przed importem mówi „pierwszych 5 z N fragmentów”; analityk może zamaskować dowolną wartość (znacznik `[DANE-n]`).
 
 **Jak sprawdzić:** Zespół/projekt → „Zużycie AI”: przy 7/30/90 dni „od” nie wcześniejsze niż założenie projektu. Źródła → wklej transkrypt z listą „Uczestnicy:” w punktach → „Do zamaskowania” zawiera same nazwiska; otwórz źródło → „Jak widzi model” → „Inne zamaskowane wartości” → dopisz np. nazwę firmy (Enter).
+
+## Iteracja 12 — sprinty, terminy gotowości i pulpit lidera (2026-12-20, ADR-27) — jak sprawdzić
+
+Zakres i założenia Z12-1…Z12-11: `docs/plan/iteracja-12-sprinty-kpi.md` (Z12-2 w wersji Jakuba: zamknięcie sprintu zatwierdza lider, stan „przeterminowany”). Dwa PR: (1) model, API, testy backendu i przełączenie pól „Sprint” na listę sprintów; (2) zarządzanie sprintami, pulpit lidera, e2e `iteracja-12.spec.ts`, zrzuty `docs/zrzuty/iteracja-12/`, przewodnik.
+
+**PR 1 — jak sprawdzić:** jako analityk otwórz storkę → „Edytuj”: pole „Sprint” to lista („Sprint 7 · … · planowany”), obok „Termin gotowości” z podpowiedzią terminu ze sprintu. Zmień sprint i zapisz — komunikat „Zapisano zmiany.” (bez nowej wersji), w historii „Przeniesiono … ze Sprintu 6 do Sprintu 7” (filtr „Sprint i termin”). Tablica → „Sprinty”: nagłówki z datami i stanem, na wierszach znaczki „do 7 sty” / „za 2 dni” / „3 dni robocze po terminie”. Pulpit i zarządzanie sprintami — dostępne przez API (`/docs`), ekrany w PR 2.

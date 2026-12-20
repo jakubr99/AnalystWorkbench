@@ -5,6 +5,8 @@ Idempotentne — przy pierwszym uruchomieniu tworzy przestrzeń z procesem; przy
 brakujące elementy biblioteki projektu (po kluczu), nie zmieniając tego, co użytkownicy już edytowali.
 """
 
+from datetime import date, timedelta
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -22,6 +24,7 @@ from app.models import (
     Relation,
     RelationType,
     Role,
+    Sprint,
     StoryQuestion,
     StoryTemplate,
     Team,
@@ -30,7 +33,7 @@ from app.models import (
     Workspace,
 )
 from app.services import artifacts as svc
-from app.services import audit
+from app.services import audit, planning
 from app.services import questions as qsvc
 from app.services import story_templates as tsvc
 from app.services.team import sync_workspace_access
@@ -316,6 +319,7 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
         project = session.scalar(select(Project).where(Project.workspace_id == existing.id, Project.key == "KRED"))
         if project:
             _ensure_library(session, existing, project, people, lead)
+            _ensure_sprint_dates(session, project, lead)
         _ensure_templates(session, existing, lead)
         return None
 
@@ -331,7 +335,10 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
         session.add(team)
         session.flush()
 
-    project = Project(workspace_id=ws.id, key="KRED", name="Cyfrowy kredyt gotówkowy", team_id=team.id)
+    # wip_limit = 2: w danych demo Analityk B ma więcej storek w toku niż limit (pulpit lidera, iteracja 12).
+    project = Project(
+        workspace_id=ws.id, key="KRED", name="Cyfrowy kredyt gotówkowy", team_id=team.id, wip_limit=2
+    )  # fmt: skip
     session.add(project)
     sync_workspace_access(session, ws.id)
     process = Process(project_id=project.id, name="Wniosek kredytowy online", lead_id=lead.id)
@@ -339,6 +346,7 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
     session.add(process)
     session.flush()
     steps = {s.code: s.id for s in process.steps}
+    sprints = {n: _sprint(session, project, n, start, end) for n, start, end in sprint_dates()}
 
     for key, owner, step, sprint, title, body, ac in STORIES:
         svc.create_artifact(
@@ -350,12 +358,12 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
             key=key,
             title=title,
             body=body,
-            attributes={"acceptance_criteria": ac, "sprint": sprint},
+            attributes={"acceptance_criteria": ac},
             step_id=steps[step],
             owner_id=people[owner].id,
             origin=Origin.import_,
             status_=ArtifactStatus(STORY_STATUS[key]),
-        )
+        ).sprint_id = sprints[sprint].id  # dane startowe: bez wpisu planowania (storka dopiero powstaje)
     _ensure_library(session, ws, project, people, lead)
     _ensure_templates(session, ws, lead)
     audit.record(
@@ -363,6 +371,48 @@ def seed(session: Session, owner_email: str = "lider@bank.example.com") -> Works
         summary="Załadowano dane przykładowe: proces „Wniosek kredytowy online”",
     )  # fmt: skip
     return ws
+
+
+# Sprinty demo (ADR-27): 4–9 po 14 dni, daty względem dnia uruchomienia seeda — zawsze jest sprint zakończony,
+# trwający (6) i następny (7). Start Sprintu 7 wypada 4 dni robocze od dziś, więc przy buforze 2 dni robocze termin
+# gotowości storek Sprintu 7 jest za 2 dni robocze (B-02 „W analizie” — zbliża się termin z ryzykiem).
+SPRINT_NUMBERS = range(4, 10)
+NEXT_SPRINT = 7
+
+
+def sprint_dates(today: date | None = None) -> list[tuple[int, date, date]]:
+    start_next = planning.add_workdays(today or planning.today(), 4)
+    out = []
+    for n in SPRINT_NUMBERS:
+        start = start_next + timedelta(days=14 * (n - NEXT_SPRINT))
+        out.append((n, start, start + timedelta(days=13)))
+    return out
+
+
+def _sprint(session: Session, project: Project, number: int, start: date, end: date) -> Sprint:
+    sprint = Sprint(project_id=project.id, number=number, name=f"Sprint {number}", starts_on=start, ends_on=end)
+    session.add(sprint)
+    session.flush()
+    return sprint
+
+
+def _ensure_sprint_dates(session: Session, project: Project, lead: User) -> None:
+    """Demo po migracji (sprinty z liczb, bez dat — Z12-3): przykładowy projekt dostaje daty sprintów, ale tylko gdy
+    żaden sprint nie ma jeszcze dat (nie nadpisujemy planu, który ktoś już ustalił)."""
+    existing = {s.number: s for s in planning.project_sprints(session, project.id)}
+    if any(s.starts_on for s in existing.values()):
+        return
+    project.wip_limit = 2  # jak w nowym seedzie: Analityk B ponad limitem (scenariusz demo)
+    for n, start, end in sprint_dates():
+        if n in existing:
+            existing[n].starts_on, existing[n].ends_on = start, end
+        else:
+            _sprint(session, project, n, start, end)
+    audit.record(
+        session, workspace_id=project.workspace_id, actor=lead, action="sprint.updated", entity_type="project",
+        entity_id=project.id, summary=f"Dane przykładowe: ustawiono daty sprintów {SPRINT_NUMBERS.start}–"
+        f"{SPRINT_NUMBERS.stop - 1} w projekcie {project.key}",
+    )  # fmt: skip
 
 
 _STORY = "<h2>Historia użytkownika</h2><p>Jako {rola} chcę {cel}, aby {korzyść}.</p>"
