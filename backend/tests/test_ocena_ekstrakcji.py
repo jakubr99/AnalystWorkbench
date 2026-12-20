@@ -16,6 +16,7 @@ EXAMPLES = ROOT / "examples" / "kredyt-gotowkowy" / "ocena-ekstrakcji"
 RECORDINGS = ROOT / "backend" / "app" / "ai" / "recordings" / "ba-transcript-extract"
 DATA = Path(__file__).parent / "data"
 T07, T08 = "07-warsztat-weryfikacja-danych-klienta", "08-warsztat-podpis-umowy-zmiana-decyzji"
+T09 = "09-ponowne-wykorzystanie-danych"
 
 
 def _json(path: Path) -> dict:
@@ -27,14 +28,16 @@ def _json(path: Path) -> dict:
 
 def test_zestaw_testowy_zgodny_z_kopia_w_aplikacji():
     names = sorted(p.name for p in EXAMPLES.iterdir() if p.name[0].isdigit())
-    assert names == sorted([f"{T07}.md", "07-oczekiwane.json", f"{T08}.md", "08-oczekiwane.json"])
+    assert names == sorted(
+        [f"{T07}.md", "07-oczekiwane.json", f"{T08}.md", "08-oczekiwane.json", f"{T09}.md", "09-oczekiwane.json"]
+    )
     assert names == sorted(p.name for p in EVAL_DIR.iterdir())
     for name in names:
         assert (EXAMPLES / name).read_bytes() == (EVAL_DIR / name).read_bytes(), name
 
 
 def test_wzorcowe_wyniki_spelniaja_wszystkie_oczekiwania():
-    for name, expected in ((T07, "07-oczekiwane.json"), (T08, "08-oczekiwane.json")):
+    for name, expected in ((T07, "07-oczekiwane.json"), (T08, "08-oczekiwane.json"), (T09, "09-oczekiwane.json")):
         report = evaluate(_json(RECORDINGS / f"{name}.json"), _json(EVAL_DIR / expected))
         failed = [i["id"] for items in report["sekcje"].values() for i in items if not i["ok"]]
         assert failed == [] and report["wynik"] == 1.0, (name, failed)
@@ -63,6 +66,17 @@ def test_ocena_wykrywa_bledy_przy_zmienianej_decyzji():
     assert report["miary"]["duplikaty"] == 1
     md = to_markdown(report)
     assert "Trafne decyzje" in md and "❌ **U01**" in md
+
+
+def test_ocena_wykrywa_uwagi_z_oceny_zrodel_2026_12_20():
+    """Wynik Gemini odtworzony ze zrzutów Jakuba: ocena wskazuje to, co wytknęła analiza ekspercka — brak odwołania
+    do istniejącego wymagania audytowego, data pozyskania bez „jeśli dostępna” w treści, połączone parametry,
+    brakujące pytania (odrzucenie propozycji, wykonalność techniczna, podział B-01). Fałszywej notatki nie powtórzył."""
+    report = evaluate(_json(DATA / "09-wynik-odtworzony-ze-zrzutow.json"), _json(EVAL_DIR / "09-oczekiwane.json"))
+    failed = {i["id"] for items in report["sekcje"].values() for i in items if not i["ok"]}
+    assert {"W02", "Z08", "P06", "P07", "P08", "P10", "P11"} <= failed
+    assert not failed & {"W01", "U01", "Z01", "Z02", "Z03", "Z04", "Z05", "Z06", "Z07", "Z09", "Z10"}
+    assert report["miary"]["wymyslone_wymagania"] == 1
 
 
 def test_ocena_z_wiersza_polecen(tmp_path, capsys):
@@ -227,7 +241,7 @@ def test_walidacja_status_ustalenia_kryteria_z_cytatem_i_scalenie_aktualizacji()
     assert [c.text for c in update.removed] == ["Klient jest sprawdzany na liście sankcyjnej."]
     assert "kryterium zostaje" in update.criteria_dropped[0]["reason"]
 
-    assert any("limit 3" in w for w in accepted["N-06"].warnings)
+    assert any("sprawdź, czy ma jeden cel" in w for w in accepted["N-06"].warnings)
     assert accepted["N-07"].proposal.status == "open"
 
 
@@ -275,3 +289,84 @@ def test_zmieniana_decyzja_zastepuje_kryterium_i_zachowuje_email(demo):  # noqa:
     ac = c01["attributes"]["acceptance_criteria"]
     assert ac[1] == "Umowa jest podpisywana jednorazowym kodem SMS ważnym 5 minut." and len(ac) == 7
     assert "Umowa jest wysyłana e-mailem." in ac  # propozycja bez odpowiedzi nie usuwa kryterium
+
+
+def test_walidacja_wskazanie_istniejacego_elementu_i_pominiete_sprawy_otwarte():
+    fragments = {
+        1: "Mamy już w wymaganiach audytowych wartość przed i po.",
+        2: "To aktualizacja istniejącego wymagania audytowego, a nie osobna historia.",
+        3: "Pogoda dziś dobra.",
+        4: "Nie wiem, czy technicznie mamy to w modelu danych.",
+        5: "Kolejna rozmowa o czymś innym.",
+        6: "Retencja pozostaje otwarta.",
+        7: "Widok klienta zapisuję jako otwarte.",
+    }
+    out = ExtractionOut.model_validate(
+        {
+            "proposals": [
+                _p(
+                    "N-01",
+                    artifact_type="nfr",
+                    existing_hint="istniejące wymaganie audytowe",
+                    citations=[{"fragment": "F-002", "quote": "aktualizacja istniejącego wymagania"}],
+                ),
+                # przy aktualizacji wskazanie nie ma sensu — pomijane
+                _p(
+                    "N-02",
+                    kind="new_question",
+                    artifact_type=None,
+                    existing_hint="coś",
+                    citations=[{"fragment": "F-006", "quote": "Retencja pozostaje otwarta"}],
+                ),
+            ],
+            "not_extracted": ["F-007: widok klienta to osobny temat"],
+        }
+    )
+    result = check(out, fragments, _ctx([]))
+    accepted = {c.proposal.ref: c for c in result.accepted}
+    assert any("istniejący element („istniejące wymaganie audytowe”)" in w for w in accepted["N-01"].warnings)
+    assert accepted["N-02"].proposal.existing_hint is None
+    # F-004: znacznik sprawy otwartej, nikt go nie cytuje (sąsiedzi F-003 i F-005 też nie); F-006 cytowany,
+    # F-007 wymieniony w not_extracted
+    assert [o["seq"] for o in result.open_uncovered] == [4]
+
+
+def test_wzorcowy_wynik_09_bez_pominietych_spraw_otwartych():
+    """Na wzorcowym wyniku 09 skrypt nie zgłasza pominiętych spraw otwartych, a na wyniku odtworzonym ze zrzutów —
+    zgłasza m.in. wykonalność techniczną (F-042) i odrzucenie propozycji (F-191)."""
+    from app.services.parsing import parse
+
+    parsed = parse(f"{T09}.md", (EVAL_DIR / f"{T09}.md").read_text(encoding="utf-8"))
+    fragments = {i: f.text for i, f in enumerate(parsed.fragments, 1)}
+    story = SimpleNamespace(id="b01", key="B-01", type=ArtifactType.story, title="Weryfikacja danych klienta")
+    ctx = ExtractionContext(
+        project=None,
+        process=None,
+        steps={"S3": SimpleNamespace(id="s3")},
+        artifacts={"B-01": story},
+        criteria={"B-01": []},
+    )
+    model = _json(RECORDINGS / f"{T09}.json")["output"]
+    result = check(ExtractionOut.model_validate(model), fragments, ctx)
+    assert result.dropped == [] and result.decision_log_dropped == 0
+    assert result.open_uncovered == []
+    gemini = _json(DATA / "09-wynik-odtworzony-ze-zrzutow.json")
+    seqs = {o["seq"] for o in check(ExtractionOut.model_validate(gemini), fragments, ctx).open_uncovered}
+    assert {42, 191} <= seqs
+
+
+def test_zestaw_testowy_09_w_aplikacji(demo):  # noqa: F811
+    """Transkrypt 09 w aplikacji (symulacja): ocena 100%, notatka końcowa pominięta, ostrzeżenie o istniejącym
+    wymaganiu audytowym spoza kontekstu, bez pominiętych spraw otwartych."""
+    analyst, project, process, keys = demo
+    _, op = extract_example(analyst, project, process, f"{T09}.md")
+    summary = op["result_summary"]
+    assert op["model"] == "symulacja (nagranie)" and summary["dropped"] == 0
+    assert summary["evaluation"]["wynik"] == 1.0, summary["evaluation"]["niespelnione"]
+    assert summary["open_uncovered"] == []
+    assert any(n.startswith("F-227") for n in summary["not_extracted"])
+    proposals = {p["ref"]: p for p in analyst.get(f"/projects/{project['id']}/proposals", 200).json()}
+    audit = proposals["N-03"]["payload"]
+    assert "wymaganie audytowe" in audit["existing_hint"]
+    assert any("istniejący element" in w for w in audit["warnings"])
+    assert proposals["N-01"]["target"]["key"] == "B-01"

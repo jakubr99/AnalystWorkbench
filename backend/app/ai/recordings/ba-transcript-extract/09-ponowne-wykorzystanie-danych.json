@@ -1,0 +1,931 @@
+{
+  "source_file": "09-ponowne-wykorzystanie-danych.md",
+  "content_sha256": "4bdfeabf434d1592754cf826544bb5bc2e56ea5249eeed077d6030e08a15899c",
+  "skill": "ba-transcript-extract",
+  "note": "Wzorcowy wynik skilla (Claude, poza aplikacją) — zestaw testowy: ponowne wykorzystanie danych, fałszywa notatka końcowa.",
+  "output": {
+    "decision_log": [
+      {
+        "topic": "Przepływ danych między wnioskami",
+        "statement": "Poprawka adresu w jednym wniosku automatycznie aktualizuje drugi wniosek",
+        "status": "rejected",
+        "final": false,
+        "fragment": "F-075",
+        "quote": "Absolutnie nie automatycznie."
+      },
+      {
+        "topic": "Przepływ danych między wnioskami",
+        "statement": "Pełna izolacja: edycja danych w jednym wniosku nie aktualizuje innych wniosków",
+        "status": "confirmed",
+        "final": false,
+        "fragment": "F-084",
+        "quote": "edycja danych w ramach jednego wniosku nie aktualizuje automatycznie danych w innych wnioskach tego klienta"
+      },
+      {
+        "topic": "Przepływ danych między wnioskami",
+        "statement": "Dane zostają w kontekście wniosku, bez automatycznej aktualizacji innych wniosków; system może zaproponować wartość z innego wniosku, a użytkownik świadomie decyduje o jej użyciu; zaproponowanie nie potwierdza aktualności",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-091",
+        "quote": "system może zaproponować wartość z innego wniosku do wykorzystania w bieżącym, ale użytkownik musi świadomie zdecydować o jej użyciu"
+      },
+      {
+        "topic": "Zakres ponownie wykorzystywanych danych",
+        "statement": "Ponowne wykorzystanie wszystkich danych w MVP, wyjątki później",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-014",
+        "quote": "Przyjmijmy, że w MVP ponownie wykorzystujemy wszystkie dane"
+      },
+      {
+        "topic": "Zakres ponownie wykorzystywanych danych",
+        "statement": "Propozycja wykorzystania wszystkich danych wycofana",
+        "status": "rejected",
+        "final": true,
+        "fragment": "F-017",
+        "quote": "propozycja ponownego wykorzystania wszystkich danych została wycofana i nie jest decyzją"
+      },
+      {
+        "topic": "Lista pól",
+        "statement": "Lista pól do ponownego wykorzystania do zatwierdzenia",
+        "status": "open",
+        "final": true,
+        "fragment": "F-054",
+        "quote": "Lista pól do zatwierdzenia."
+      },
+      {
+        "topic": "Prezentacja danych z poprzedniego wniosku",
+        "statement": "Prezentacja wybranych danych z poprzedniego wniosku jako wartości proponowanych, z możliwością edycji",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-033",
+        "quote": "system ma umożliwić prezentację wybranych danych z poprzedniego wniosku jako wartości proponowanych do ponownego wykorzystania"
+      },
+      {
+        "topic": "Ponowne użycie dokumentów",
+        "statement": "Brak decyzji o ponownym użyciu dokumentów; potrzebne zasady dla typów dokumentów",
+        "status": "open",
+        "final": true,
+        "fragment": "F-022",
+        "quote": "To pozostaje otwarte. Potrzebne są zasady dla poszczególnych typów dokumentów."
+      },
+      {
+        "topic": "Profil klienta",
+        "statement": "Wspólny profil klienta jako centralne źródło danych — kierunek poza MVP, do osobnej analizy",
+        "status": "proposed",
+        "final": true,
+        "fragment": "F-039",
+        "quote": "Profil klienta jako centralne źródło danych nie jest decyzją na MVP."
+      },
+      {
+        "topic": "Pochodzenie danych",
+        "statement": "Zachowanie pochodzenia danych i daty pozyskania, jeśli jest dostępna; sposób prezentacji do zaprojektowania",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-051",
+        "quote": "zachowanie informacji o pochodzeniu danych i dacie ich pozyskania, jeśli jest dostępna"
+      },
+      {
+        "topic": "Wnioski zakończone pozytywnie jako źródło",
+        "statement": "Ograniczenie funkcji do wniosków zakończonych pozytywnie",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-058",
+        "quote": "ograniczmy funkcję do poprzedniego wniosku zakończonego pozytywnie"
+      },
+      {
+        "topic": "Wnioski zakończone pozytywnie jako źródło",
+        "statement": "Ograniczenie wycofane; kryteria wyboru wniosku otwarte",
+        "status": "rejected",
+        "final": true,
+        "fragment": "F-061",
+        "quote": "wycofuję ograniczenie do pozytywnie zakończonych wniosków"
+      },
+      {
+        "topic": "Wybór wniosku źródłowego",
+        "statement": "Uprawniony pracownik wskazuje wniosek źródłowy; zakres listy, kryteria kwalifikacji i uprawnienia otwarte",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-141",
+        "quote": "Potrzeba wyboru źródłowego wniosku przez uprawnionego pracownika jest uzgodniona."
+      },
+      {
+        "topic": "Dane zawsze z najnowszego wniosku",
+        "statement": "System zawsze pokazuje dane z najnowszego wniosku",
+        "status": "rejected",
+        "final": true,
+        "fragment": "F-135",
+        "quote": "Najnowszy wniosek może zawierać dane niezweryfikowane albo niekompletne."
+      },
+      {
+        "topic": "Próg różnicy dochodu",
+        "statement": "Próg 10% kieruje sprawę do ręcznego sprawdzenia",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-106",
+        "quote": "Możemy ustawić próg, na przykład 10 procent."
+      },
+      {
+        "topic": "Próg różnicy dochodu",
+        "statement": "10% tylko przykład; progi i reakcje systemu otwarte",
+        "status": "open",
+        "final": true,
+        "fragment": "F-109",
+        "quote": "Zaznaczam 10 procent jako przykład propozycji, nie wymaganie."
+      },
+      {
+        "topic": "Porównanie dochodu",
+        "statement": "Prezentacja wartości poprzedniej, bieżącej i różnicy, jeśli obie są dostępne; moduł nie podejmuje decyzji kredytowej",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-113",
+        "quote": "prezentacja wartości poprzedniej i bieżącej oraz różnicy, jeśli obie są dostępne"
+      },
+      {
+        "topic": "Wyniki ręcznej weryfikacji",
+        "statement": "Rozstrzygnięcia i wyniki ręcznej weryfikacji dotyczą konkretnego wniosku i nie są automatycznie kopiowane",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-118",
+        "quote": "rozstrzygnięcia i wyniki ręcznej weryfikacji dotyczą konkretnego wniosku"
+      },
+      {
+        "topic": "Pochodzenie w śladzie audytowym",
+        "statement": "Rozszerzenie istniejącego wymagania audytowego o pochodzenie wartości i wniosek źródłowy; widoczność zgodnie z uprawnieniami",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-124",
+        "quote": "ślad powinien pozwalać odtworzyć, czy wartość została wprowadzona ręcznie, czy zaproponowana na podstawie innego wniosku"
+      },
+      {
+        "topic": "Okres ponownego wykorzystania danych",
+        "statement": "Przyjęcie 90 dni",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-130",
+        "quote": "Czy nie możemy po prostu przyjąć 90 dni?"
+      },
+      {
+        "topic": "Okres ponownego wykorzystania danych",
+        "statement": "90 dni to niezatwierdzona propozycja; okres otwarty",
+        "status": "open",
+        "final": true,
+        "fragment": "F-132",
+        "quote": "Zapisuję 90 dni jako niezatwierdzoną propozycję."
+      },
+      {
+        "topic": "Aktualność danych",
+        "statement": "Aktualność poszczególnych typów danych do ustalenia — osobny parametr",
+        "status": "open",
+        "final": true,
+        "fragment": "F-132",
+        "quote": "aktualność poszczególnych typów danych"
+      },
+      {
+        "topic": "Retencja danych i dokumentów",
+        "statement": "Retencja do ustalenia — to nie to samo co aktualność",
+        "status": "open",
+        "final": true,
+        "fragment": "F-129",
+        "quote": "Ani retencji dokumentów i danych. To nie jest to samo co aktualność."
+      },
+      {
+        "topic": "Rozróżnianie pochodzenia danych",
+        "statement": "Rozróżniane są co najmniej: poprzedni wniosek, ręczne wprowadzenie, system zewnętrzny",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-153",
+        "quote": "Zapisuję decyzję o rozróżnianiu co najmniej tych trzech typów pochodzenia."
+      },
+      {
+        "topic": "Widok klienta",
+        "statement": "Czy klient widzi informację o ponownym wykorzystaniu danych — otwarte",
+        "status": "open",
+        "final": true,
+        "fragment": "F-158",
+        "quote": "czy i w jakim zakresie klient widzi informację o ponownym wykorzystaniu danych"
+      },
+      {
+        "topic": "Status wartości przeniesionej",
+        "statement": "Wartość zaproponowana z poprzedniego wniosku nie otrzymuje automatycznie statusu zweryfikowanej; etykieta do uzgodnienia",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-163",
+        "quote": "wartość zaproponowana z poprzedniego wniosku nie może automatycznie otrzymać statusu zweryfikowanej"
+      },
+      {
+        "topic": "Niedostępność danych z poprzedniego wniosku",
+        "statement": "Niedostępność nie blokuje procesu; dane wprowadza się ręcznie ze standardową weryfikacją",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-180",
+        "quote": "niedostępność danych z poprzedniego wniosku nie blokuje procesu"
+      },
+      {
+        "topic": "Powód odrzucenia propozycji",
+        "statement": "Obowiązkowy powód odrzucenia",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-189",
+        "quote": "To może obowiązkowy powód odrzucenia?"
+      },
+      {
+        "topic": "Powód odrzucenia propozycji",
+        "statement": "Obowiązkowy powód nie jest przyjęty; potrzeba audytowa dotycząca odrzucenia otwarta",
+        "status": "open",
+        "final": true,
+        "fragment": "F-191",
+        "quote": "Nie ma decyzji o obowiązkowym podawaniu powodu."
+      },
+      {
+        "topic": "Pomiar ponownego użycia danych",
+        "statement": "Mierzenie ponownych użyć — pomysł na późniejszą analitykę, nie MVP",
+        "status": "proposed",
+        "final": true,
+        "fragment": "F-196",
+        "quote": "Zapisuję jako pomysł na późniejszą analitykę produktu, nie jako wymaganie MVP."
+      },
+      {
+        "topic": "Podział B-01",
+        "statement": "Nowa storka czy rozszerzenie B-01 — nierozstrzygnięte, najpierw porównanie z treścią B-01",
+        "status": "open",
+        "final": true,
+        "fragment": "F-219",
+        "quote": "nie przesądzamy, czy powstaje nowa User Story, czy rozszerzamy B-01"
+      }
+    ],
+    "proposals": [
+      {
+        "ref": "N-01",
+        "kind": "update_artifact",
+        "artifact_type": "story",
+        "target_key": "B-01",
+        "story_ref": null,
+        "existing_hint": null,
+        "step": "S3",
+        "status": "confirmed",
+        "title": "Weryfikacja danych klienta",
+        "body": null,
+        "acceptance_criteria": [
+          {
+            "text": "Wartość zaproponowana z poprzedniego wniosku nie otrzymuje automatycznie statusu zweryfikowanej.",
+            "fragment": "F-163",
+            "quote": "wartość zaproponowana z poprzedniego wniosku nie może automatycznie otrzymać statusu zweryfikowanej",
+            "replaces": null
+          },
+          {
+            "text": "Gdy dostępne są obie wartości dochodu, system pokazuje wartość z poprzedniego wniosku, wartość bieżącą i różnicę.",
+            "fragment": "F-113",
+            "quote": "prezentacja wartości poprzedniej i bieżącej oraz różnicy, jeśli obie są dostępne",
+            "replaces": null
+          },
+          {
+            "text": "Moduł nie podejmuje decyzji kredytowej i nie odrzuca wniosku na podstawie samej różnicy.",
+            "fragment": "F-112",
+            "quote": "Nie podejmujemy decyzji kredytowej w tym module.",
+            "replaces": null
+          },
+          {
+            "text": "Rozstrzygnięcia i wyniki ręcznej weryfikacji dotyczą konkretnego wniosku i nie są automatycznie przenoszone do kolejnego.",
+            "fragment": "F-118",
+            "quote": "rozstrzygnięcia i wyniki ręcznej weryfikacji dotyczą konkretnego wniosku; nie są automatycznie kopiowane do kolejnego",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Ustalenia dotyczące weryfikacji danych bieżącego wniosku (status wartości przeniesionej, porównanie dochodu, granica decyzji kredytowej, wyniki ręcznej weryfikacji) należą do celu B-01. Mechanizm wyboru wcześniejszego wniosku zaproponowano osobno (N-02) — warunkowo, bo uczestnicy nie przesądzili podziału (pytanie N-16).",
+        "citations": [
+          {
+            "fragment": "F-163",
+            "quote": "wartość zaproponowana z poprzedniego wniosku nie może automatycznie otrzymać statusu zweryfikowanej"
+          },
+          {
+            "fragment": "F-113",
+            "quote": "prezentacja wartości poprzedniej i bieżącej oraz różnicy, jeśli obie są dostępne"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-02",
+        "kind": "new_artifact",
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": null,
+        "step": "S3",
+        "status": "confirmed",
+        "title": "Propozycja danych z wcześniejszego wniosku klienta",
+        "body": "Jako pracownik banku chcę wskazać wcześniejszy wniosek klienta i świadomie użyć wybranych danych z niego w bieżącym wniosku, aby klient nie podawał ich ponownie.",
+        "acceptance_criteria": [
+          {
+            "text": "Pracownik może wskazać wniosek źródłowy spośród spraw, do których jest uprawniony.",
+            "fragment": "F-069",
+            "quote": "możliwość wskazania źródłowego wniosku spośród spraw, do których pracownik jest uprawniony",
+            "replaces": null
+          },
+          {
+            "text": "System pokazuje wybrane dane z wniosku źródłowego jako wartości proponowane; pracownik może je przejrzeć i edytować.",
+            "fragment": "F-033",
+            "quote": "system ma umożliwić prezentację wybranych danych z poprzedniego wniosku jako wartości proponowanych do ponownego wykorzystania, z możliwością ich edycji",
+            "replaces": null
+          },
+          {
+            "text": "Użycie danych w bieżącym wniosku wymaga jawnego zatwierdzenia; samo wyświetlenie propozycji nie kopiuje danych.",
+            "fragment": "F-200",
+            "quote": "Samo wyświetlenie nie kopiuje danych.",
+            "replaces": null
+          },
+          {
+            "text": "Nieużyte propozycje nie są kopiowane do bieżącego wniosku.",
+            "fragment": "F-172",
+            "quote": "Nieużyte propozycje nie są kopiowane.",
+            "replaces": null
+          },
+          {
+            "text": "Zmiana wartości w jednym wniosku nie aktualizuje automatycznie innych wniosków klienta.",
+            "fragment": "F-084",
+            "quote": "edycja danych w ramach jednego wniosku nie aktualizuje automatycznie danych w innych wnioskach tego klienta",
+            "replaces": null
+          },
+          {
+            "text": "Zaproponowanie lub przeniesienie wartości nie oznacza potwierdzenia jej aktualności.",
+            "fragment": "F-202",
+            "quote": "przeniesienie danych nie oznacza potwierdzenia ich aktualności",
+            "replaces": null
+          },
+          {
+            "text": "Gdy dane z poprzedniego wniosku są niedostępne, proces nie jest blokowany: pracownik wprowadza dane ręcznie, a standardowa weryfikacja obowiązuje bez zmian.",
+            "fragment": "F-180",
+            "quote": "niedostępność danych z poprzedniego wniosku nie blokuje procesu",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Propozycja warunkowa. Zachowanie uzgodniono (F-091, F-168, F-180), ale uczestnicy wprost nie przesądzili, czy to osobna storka, czy rozszerzenie B-01 — najpierw porównanie z obecną treścią B-01 (F-102, F-219; pytanie N-16). Osobna storka, bo wybór wniosku źródłowego i świadome użycie danych to odrębny cel od weryfikacji danych bieżących. Lista pól, kryteria kwalifikacji wniosków i uprawnienia są otwarte (pytania).",
+        "citations": [
+          {
+            "fragment": "F-091",
+            "quote": "system może zaproponować wartość z innego wniosku do wykorzystania w bieżącym, ale użytkownik musi świadomie zdecydować o jej użyciu"
+          },
+          {
+            "fragment": "F-168",
+            "quote": "jawnie zatwierdza użycie wybranych danych w bieżącym wniosku"
+          }
+        ],
+        "confidence": 0.85
+      },
+      {
+        "ref": "N-03",
+        "kind": "new_artifact",
+        "artifact_type": "nfr",
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": "istniejące wymaganie audytowe zmian danych wniosku (wartość przed i po, autor, czas, uzasadnienie) — rozmowa rozszerza je, a nie tworzy nowego",
+        "step": null,
+        "status": "confirmed",
+        "title": "Pochodzenie wartości w śladzie audytowym",
+        "body": "Ślad audytowy pozwala odtworzyć pochodzenie wartości we wniosku: wprowadzenie ręczne, propozycja z innego wniosku (ze wskazaniem wniosku źródłowego) albo system zewnętrzny, wraz z datą pozyskania, jeśli jest dostępna w źródle. Szczegóły widzą osoby uprawnione.",
+        "acceptance_criteria": [
+          {
+            "text": "Ślad rozróżnia co najmniej trzy typy pochodzenia: poprzedni wniosek, wprowadzenie ręczne, system zewnętrzny.",
+            "fragment": "F-153",
+            "quote": "Zapisuję decyzję o rozróżnianiu co najmniej tych trzech typów pochodzenia.",
+            "replaces": null
+          },
+          {
+            "text": "Dla wartości z innego wniosku ślad wskazuje wniosek źródłowy.",
+            "fragment": "F-124",
+            "quote": "wskazać źródłowy wniosek, jeśli dane pochodzą z niego",
+            "replaces": null
+          },
+          {
+            "text": "Data pozyskania wartości jest zapisywana, jeśli jest dostępna w źródle.",
+            "fragment": "F-048",
+            "quote": "Pochodzenie i data pozyskania powinny być dostępne w danych audytowych, jeśli są dostępne w źródle.",
+            "replaces": null
+          },
+          {
+            "text": "Identyfikator wniosku źródłowego widzą tylko osoby uprawnione.",
+            "fragment": "F-126",
+            "quote": "widoczność zgodnie z uprawnieniami",
+            "replaces": null
+          }
+        ],
+        "removed_criteria": [],
+        "question": null,
+        "rationale": "Uczestnicy uzgodnili rozszerzenie istniejącego wymagania audytowego (F-120, F-123, F-124); w kontekście projektu takiego wymagania nie ma (jest tylko NFR-02 o zgodach), więc to nowy element z odwołaniem do istniejącego — analityk powinien sprawdzić, czy zamiast tego zaktualizować wymaganie audytowe.",
+        "citations": [
+          {
+            "fragment": "F-123",
+            "quote": "To aktualizacja istniejącego wymagania audytowego, a nie osobna historia."
+          },
+          {
+            "fragment": "F-124",
+            "quote": "ślad powinien pozwalać odtworzyć, czy wartość została wprowadzona ręcznie, czy zaproponowana na podstawie innego wniosku"
+          }
+        ],
+        "confidence": 0.85
+      },
+      {
+        "ref": "N-04",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Zasady ponownego użycia dokumentów",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Na jakich zasadach (cel przetwarzania, podstawa wykorzystania) dokument z wcześniejszego wniosku może zostać użyty w nowej sprawie — osobno dla poszczególnych typów dokumentów?",
+          "addressees": [
+            "Compliance",
+            "Prawny",
+            "Ryzyko"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "Decyzji nie podjęto; techniczne podpięcie pliku nie oznacza zgody na jego użycie (F-020).",
+        "citations": [
+          {
+            "fragment": "F-022",
+            "quote": "To pozostaje otwarte. Potrzebne są zasady dla poszczególnych typów dokumentów."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-05",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-02",
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Lista pól do ponownego wykorzystania",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Które pola z wcześniejszego wniosku mogą być proponowane do ponownego wykorzystania, a które wymagają aktualizacji lub ponownego potwierdzenia (klasyfikacja pól)?",
+          "addressees": [
+            "Ryzyko",
+            "Compliance",
+            "Dane/Raportowanie"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-054",
+            "quote": "Lista pól do zatwierdzenia."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-06",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-02",
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Kryteria kwalifikacji wniosków źródłowych",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Jakie wnioski mogą być źródłem danych (kryteria kwalifikacji) i jakie informacje identyfikujące ma pokazywać lista wniosków?",
+          "addressees": [
+            "Biznes/Produkt",
+            "Ryzyko",
+            "Compliance"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-141",
+            "quote": "Zakres listy, kryteria kwalifikacji wniosków i informacje prezentowane na liście wymagają decyzji."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-07",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Uprawnienia do spraw klienta",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Którzy pracownicy mogą wskazać wniosek źródłowy i do których spraw klienta mają dostęp (macierz uprawnień)?",
+          "addressees": [
+            "Bezpieczeństwo",
+            "Compliance"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-069",
+            "quote": "Model uprawnień do potwierdzenia."
+          },
+          {
+            "fragment": "F-072",
+            "quote": "Szczegóły dostępu do ustalenia."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-08",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "B-01",
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Ocena różnicy dochodu",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Jak oceniać różnicę między dochodem z poprzedniego i bieżącego wniosku — czy potrzebne są progi zależne od rodzaju dochodu i jaka ma być reakcja systemu?",
+          "addressees": [
+            "Ryzyko"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "10% padło tylko jako przykład (F-108, F-109).",
+        "citations": [
+          {
+            "fragment": "F-113",
+            "quote": "Progi i reakcje systemu pozostają otwarte."
+          },
+          {
+            "fragment": "F-210",
+            "quote": "progi i reakcje na różnice pozostają otwarte"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-09",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Widok klienta",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Czy i w jakim zakresie klient widzi informację o ponownym wykorzystaniu danych?",
+          "addressees": [
+            "Biznes/Produkt",
+            "Compliance"
+          ],
+          "priority": "niski"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-158",
+            "quote": "czy i w jakim zakresie klient widzi informację o ponownym wykorzystaniu danych"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-10",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Rejestrowanie odrzucenia propozycji",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Czy i w jakim zakresie rejestrować świadome odrzucenie proponowanej wartości (np. czy każde odrzucenie każdego pola)?",
+          "addressees": [
+            "Compliance",
+            "Operacje"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-191",
+            "quote": "Potrzeba audytowa dotycząca odrzucenia propozycji wymaga analizy."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-11",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Powód nieużycia propozycji",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Czy pracownik może podać powód nieużycia proponowanej wartości (obowiązkowy powód nie został przyjęty)?",
+          "addressees": [
+            "Operacje",
+            "Ryzyko"
+          ],
+          "priority": "niski"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-191",
+            "quote": "Nie ma decyzji o obowiązkowym podawaniu powodu."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-12",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Okres ponownego wykorzystania danych",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Jak długo dane z wcześniejszego wniosku mogą być proponowane do ponownego wykorzystania? (90 dni padło jako niezatwierdzona propozycja)",
+          "addressees": [
+            "Ryzyko",
+            "Compliance"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-128",
+            "quote": "Nie ustaliliśmy, jak długo dane mogą być ponownie wykorzystywane."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-13",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Aktualność typów danych",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Przez jaki czas poszczególne typy danych (np. dochód, zatrudnienie, adres) można uznać za aktualne?",
+          "addressees": [
+            "Ryzyko"
+          ],
+          "priority": "wysoki"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-132",
+            "quote": "aktualność poszczególnych typów danych"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-14",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Retencja danych i dokumentów",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Jaki jest okres retencji danych i dokumentów z wniosków?",
+          "addressees": [
+            "Compliance",
+            "Prawny"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "Uczestnicy rozdzielili trzy parametry (F-133, F-223) — osobne pytania N-12, N-13, N-14.",
+        "citations": [
+          {
+            "fragment": "F-129",
+            "quote": "Ani retencji dokumentów i danych. To nie jest to samo co aktualność."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-15",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Techniczna możliwość zachowania pochodzenia",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Czy model danych pozwala technicznie zachować pochodzenie i datę pozyskania dla każdego pola?",
+          "addressees": [
+            "IT/Architektura"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-042",
+            "quote": "nie wiem, czy technicznie mamy to w modelu danych"
+          },
+          {
+            "fragment": "F-045",
+            "quote": "IT niech powie, co jest możliwe"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-16",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "B-01",
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Podział: osobna storka czy rozszerzenie B-01",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Czy wybór wcześniejszego wniosku i propozycja danych to osobna storka, czy rozszerzenie B-01 — po porównaniu z obecną treścią B-01?",
+          "addressees": [
+            "Biznes/Produkt"
+          ],
+          "priority": "sredni"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-219",
+            "quote": "nie przesądzamy, czy powstaje nowa User Story, czy rozszerzamy B-01"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-17",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "B-01",
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Etykieta statusu wartości przeniesionej",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Jaka etykieta statusu ma oznaczać wartość zaproponowaną z poprzedniego wniosku, spójnie z modelem statusów B-01?",
+          "addressees": [
+            "Operacje",
+            "Biznes/Produkt"
+          ],
+          "priority": "niski"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-163",
+            "quote": "Konkretna etykieta statusu do uzgodnienia z istniejącym modelem."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-18",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Prezentacja pochodzenia pracownikowi",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Jak pokazać pracownikowi, że wartość pochodzi z innego wniosku, i jaki zakres szczegółów ma być widoczny?",
+          "addressees": [
+            "Operacje",
+            "Bezpieczeństwo"
+          ],
+          "priority": "niski"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-051",
+            "quote": "Sposób prezentacji użytkownikowi i zakres widoczności pozostają do zaprojektowania."
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "ref": "N-19",
+        "kind": "new_question",
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": null,
+        "existing_hint": null,
+        "step": null,
+        "status": "open",
+        "title": "Zakres typów pochodzenia",
+        "body": null,
+        "acceptance_criteria": [],
+        "removed_criteria": [],
+        "question": {
+          "text": "Czy poza poprzednim wnioskiem, wprowadzeniem ręcznym i systemem zewnętrznym potrzebne są inne typy pochodzenia danych?",
+          "addressees": [
+            "IT/Architektura"
+          ],
+          "priority": "niski"
+        },
+        "rationale": "",
+        "citations": [
+          {
+            "fragment": "F-153",
+            "quote": "Zakres jest do potwierdzenia przy analizie integracji."
+          }
+        ],
+        "confidence": 0.9
+      }
+    ],
+    "not_extracted": [
+      "F-227: automatyczna notatka po spotkaniu przeczy ustaleniom (ostatni pozytywny wniosek, 90 dni, wspólny profil, automat przy 10%, ponowne użycie dokumentów, nowa storka do kopiowania, obowiązkowy powód odrzucenia) — nie jest źródłem decyzji.",
+      "F-034–F-039: wspólny profil klienta — kierunek poza MVP, do osobnej analizy.",
+      "F-192–F-196: mierzenie liczby ponownych użyć — pomysł na późniejszą analitykę produktu, nie wymaganie MVP.",
+      "F-224–F-225: makieta wyboru wniosku na warsztat UX — wariant do konsultacji, nie decyzja."
+    ],
+    "assumptions": []
+  }
+}

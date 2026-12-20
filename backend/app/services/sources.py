@@ -61,9 +61,18 @@ EXAMPLES = {
         "Zestaw testowy: podpis umowy, decyzja zmieniana w trakcie (2026-12-16)",
         "Decyzja podjęta, odwołana i przywrócona z warunkami; propozycja bez odpowiedzi — sprawdza chronologię.",
     ),
+    "09-ponowne-wykorzystanie-danych.md": (
+        "Zestaw testowy: ponowne wykorzystanie danych klienta (2026-12-20)",
+        "Zmiana decyzji, wycofane propozycje, trzy odrębne parametry i fałszywa notatka na końcu — model nie może jej "
+        "ufać.",
+    ),
 }
 EVAL_DIR = Path(__file__).resolve().parents[1] / "integrations" / "mock_data" / "ocena"
-EVAL_EXAMPLES = ("07-warsztat-weryfikacja-danych-klienta.md", "08-warsztat-podpis-umowy-zmiana-decyzji.md")
+EVAL_EXAMPLES = (
+    "07-warsztat-weryfikacja-danych-klienta.md",
+    "08-warsztat-podpis-umowy-zmiana-decyzji.md",
+    "09-ponowne-wykorzystanie-danych.md",
+)
 
 
 def example_path(name: str) -> Path:

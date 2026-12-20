@@ -27,7 +27,7 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "ref", "kind", "artifact_type", "target_key", "story_ref", "step", "status", "title", "body",
+          "ref", "kind", "artifact_type", "target_key", "story_ref", "existing_hint", "step", "status", "title", "body",
           "acceptance_criteria", "removed_criteria", "question", "rationale", "citations", "confidence"
         ],
         "properties": {
@@ -40,6 +40,10 @@
           },
           "target_key": {"type": ["string", "null"], "description": "Klucz aktualizowanego artefaktu (A-01, R-01) dla update_artifact"},
           "story_ref": {"type": ["string", "null"], "description": "Dla new_question: klucz istniejącej storki albo ref propozycji storki z tego wyniku"},
+          "existing_hint": {
+            "type": ["string", "null"],
+            "description": "Nowy element, choć rozmowa mówi o zmianie istniejącego wymagania, którego nie ma w kontekście: opis tego wymagania (np. „istniejące wymaganie audytowe: wartość przed i po, autor, czas”); w innym razie null"
+          },
           "step": {"type": ["string", "null"], "description": "Kod kroku procesu (S1…), jeśli da się go wskazać"},
           "status": {
             "type": "string",

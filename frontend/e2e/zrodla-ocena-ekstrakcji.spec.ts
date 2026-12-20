@@ -94,3 +94,25 @@ test("transkrypt z Worda: założenie jako pytanie, storka B-01 bez rozdęcia, p
   await income.scrollIntoViewIfNeeded();
   await shot(page, "04-propozycja-z-ostrzezeniem", false);
 });
+
+test("ponowne wykorzystanie danych: fałszywa notatka pominięta, wymaganie audytowe spoza kontekstu, osobne pytania", async ({ page }) => {
+  await page.addInitScript((e) => localStorage.setItem("awb.userEmail", e), ANALYST);
+  const k = await base(page);
+  const result = await extractExample(page, k, /ponowne wykorzystanie danych/);
+  await expect(result).toContainText("Ocena na zestawie testowym: 40/40 (100%)");
+  await expect(result).not.toContainText("Możliwe pominięte sprawy otwarte");
+  await result.getByText(/^Model nie wyodrębnił/).click();
+  await expect(result).toContainText("F-227: automatyczna notatka po spotkaniu przeczy ustaleniom");
+  await shot(page, "05-ponowne-wykorzystanie-ocena-i-notatka", false);
+
+  // pochodzenie wartości: nowy element, ale z ostrzeżeniem, że rozmowa mówi o istniejącym wymaganiu audytowym
+  const audit = card(page, "Pochodzenie wartości w śladzie audytowym");
+  await expect(audit.getByLabel("Uwagi walidacji")).toContainText("Rozmowa wskazuje istniejący element");
+  await expect(audit).toContainText("jeśli jest dostępna w źródle");
+  // trzy parametry jako trzy osobne pytania
+  await expect(card(page, "Okres ponownego wykorzystania danych")).toBeVisible();
+  await expect(card(page, "Aktualność typów danych")).toBeVisible();
+  await expect(card(page, "Retencja danych i dokumentów")).toBeVisible();
+  await audit.scrollIntoViewIfNeeded();
+  await shot(page, "06-wymaganie-audytowe-spoza-kontekstu", false);
+});

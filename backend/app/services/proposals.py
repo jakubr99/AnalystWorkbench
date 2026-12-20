@@ -101,6 +101,8 @@ def save_proposals(
             payload["warnings"] = masker.unmask(checked.warnings)
         if checked.converted_from:
             payload["converted_from"] = checked.converted_from
+        if p.existing_hint:
+            payload["existing_hint"] = masker.unmask(p.existing_hint)
         if p.question is not None:
             payload["question"] = masker.unmask(p.question.model_dump())
         target = ctx.artifacts.get((p.target_key or "").strip()) if p.kind == "update_artifact" else None
