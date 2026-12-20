@@ -280,6 +280,8 @@ export function Layout() {
         return pendingProposals > 0 ? `Propozycje (${pendingProposals})` : "Propozycje";
       case "zespol":
         return "Zespół";
+      case "zuzycie-ai":
+        return "Zużycie AI";
     }
   })();
   useDocumentTitle([openArtifact.data ? `${openArtifact.data.key} · ${openArtifact.data.title}` : undefined, section]);
@@ -361,6 +363,7 @@ export function Layout() {
                 </NavLink>
               )}
               {base && <NavLink to={`${base}/integracje`}>Integracje</NavLink>}
+              {base && (role === "owner" || isAdmin) && <NavLink to={`${base}/zuzycie-ai`}>Zużycie AI</NavLink>}
               <NavLink to={`${base ?? `/w/${workspaceId}`}/zespol`}>Zespół</NavLink>
               <NavLink to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</NavLink>
             </nav>

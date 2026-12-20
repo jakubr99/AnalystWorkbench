@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import type { AiOperation, SourceDetail as SourceData } from "../api/client";
 import type { components } from "../api/schema";
-import { useAiOperation, useAiStatus, useArchiveSource, useExtractionEstimate, useMaskedPreview, useMe, useSetMaskPeople, useSource, useStartExtraction } from "../api/hooks";
+import { useAiOperation, useAiStatus, useAiUsage, useArchiveSource, useExtractionEstimate, useMaskedPreview, useMe, useSetMaskPeople, useSource, useStartExtraction } from "../api/hooks";
+import { ModelChip, SecondaryOffer } from "../components/AiRouting";
 import { confirmDialog } from "../components/ConfirmDialog";
 import { FindingChip, ProposalList } from "../components/Proposals";
 import {
@@ -91,6 +92,10 @@ function Extraction({ s }: { s: SourceData }) {
   const ai = useAiStatus();
   const estimate = useExtractionEstimate(s.id, true);
   const start = useStartExtraction(s.id);
+  const usage = useAiUsage();
+  // Routing (ADR-26): ekstrakcja ma swój model i limit; po jego wyczerpaniu — zapasowy dostawca za zgodą analityka.
+  const route = usage.data?.routes?.find((r) => r.kind === "extract_from_source");
+  const quotaBlocked = route?.blocked ?? usage.data?.blocked ?? false;
   const last = s.last_operation;
   const op = useAiOperation(last && (last.status === "queued" || last.status === "running") ? last.id : undefined);
   const current = op.data ?? last;
@@ -106,7 +111,7 @@ function Extraction({ s }: { s: SourceData }) {
       });
       if (!confirm) return;
     }
-    start.mutate(confirm);
+    start.mutate({ confirm });
   };
   return (
     <section className="panel extraction" aria-label="Ekstrakcja AI">
@@ -123,10 +128,34 @@ function Extraction({ s }: { s: SourceData }) {
             )}
           </p>
         </div>
-        <button className="btn pri" disabled={!!active || start.isPending || !!estimate.data?.too_long} onClick={() => void run()}>
+        <button
+          className="btn pri"
+          disabled={!!active || start.isPending || !!estimate.data?.too_long || quotaBlocked}
+          onClick={() => void run()}
+        >
           {active ? "Ekstrakcja trwa…" : last ? "Uruchom ponownie" : "Wyodrębnij propozycje"}
         </button>
       </div>
+      {route?.model && (
+        <p className="small muted" style={{ margin: "4px 0 0" }} data-testid="extraction-route">
+          Model ekstrakcji: {route.model} · poziom {route.tier_label}
+          {route.limit != null && ` · dziś ${route.used} z ${route.limit} zapytań`}
+        </p>
+      )}
+      {quotaBlocked && !active && (
+        <div className="notice row" role="alert" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <span>
+            {usage.data?.blocked ? "Limit darmowego AI na dziś wyczerpany" : `Limit modelu ${route?.model} na dziś wyczerpany`}, wróci o{" "}
+            {usage.data?.resets_at_label}.
+          </span>
+          <SecondaryOffer
+            secondary={usage.data?.secondary}
+            what="Treść źródła (po zamaskowaniu)"
+            disabled={start.isPending || !!estimate.data?.too_long}
+            onConfirm={() => start.mutate({ confirm: true, secondary: true })}
+          />
+        </div>
+      )}
       {estimate.data?.too_long && (
         <p className="notice" role="note">
           Źródło jest za długie na jedną operację (limit {formatTokens(estimate.data.max_input_tokens)} tokenów). Podziel je na części — dzielenie
@@ -237,7 +266,7 @@ function OperationResult({ op }: { op: AiOperation }) {
       {op.status === "failed" && op.error && <p className="error" style={{ margin: "4px 0 0" }}>{op.error}</p>}
       {(op.status === "succeeded" || (op.status === "failed" && tokens > 0)) && (
         <p className="small muted" style={{ margin: "4px 0 0" }}>
-          {op.model ?? op.provider} · zużycie wg dostawcy: wejście {formatTokens(op.input_tokens ?? 0)}, wyjście z rozumowaniem{" "}
+          <ModelChip op={op} /> zużycie wg dostawcy: wejście {formatTokens(op.input_tokens ?? 0)}, wyjście z rozumowaniem{" "}
           {formatTokens(op.output_tokens ?? 0)}, razem {formatTokens(tokens)} tokenów
           {sum?.retries ? ` (${sum.retries + 1} zapytania)` : ""}
           {op.cache_read_tokens ? ` (z pamięci podręcznej: ${formatTokens(op.cache_read_tokens)})` : ""} · {formatCost(op.cost)}

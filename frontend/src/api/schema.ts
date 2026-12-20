@@ -1480,6 +1480,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/ai-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Panel „Zużycie AI”: zapytania per model, koszt, akceptacja propozycji (lider zespołu, administrator) */
+        get: operations["project_ai_usage_api_v1_projects__project_id__ai_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/story-templates": {
         parameters: {
             query?: never;
@@ -1678,6 +1695,45 @@ export interface components {
             projects: components["schemas"]["AdminProjectOut"][];
         };
         /**
+         * AiAcceptanceOut
+         * @description Decyzje o propozycjach AI: przyjęte (bez poprawki i z poprawką), odrzucone, czekające.
+         */
+        AiAcceptanceOut: {
+            /** Total */
+            total: number;
+            /** Accepted */
+            accepted: number;
+            /** Edited */
+            edited: number;
+            /** Rejected */
+            rejected: number;
+            /** Pending */
+            pending: number;
+            /** Superseded */
+            superseded: number;
+            /** Acceptance Rate */
+            acceptance_rate: number | null;
+            /** Unchanged Rate */
+            unchanged_rate: number | null;
+        };
+        /**
+         * AiModelUsageOut
+         * @description Zapytania do jednego modelu od początku doby limitu i jego własny limit (ADR-26).
+         */
+        AiModelUsageOut: {
+            /** Model */
+            model: string;
+            provider_slot: components["schemas"]["AiProviderSlot"];
+            /** Used */
+            used: number;
+            /** Limit */
+            limit: number | null;
+            /** Remaining */
+            remaining: number | null;
+            /** Blocked */
+            blocked: boolean;
+        };
+        /**
          * AiOperationKind
          * @enum {string}
          */
@@ -1713,6 +1769,9 @@ export interface components {
             provider: string | null;
             /** Model */
             model: string | null;
+            tier?: components["schemas"]["AiTier"] | null;
+            /** @default primary */
+            provider_slot: components["schemas"]["AiProviderSlot"];
             /** Input Tokens */
             input_tokens: number | null;
             /** Output Tokens */
@@ -1757,6 +1816,54 @@ export interface components {
          * @enum {string}
          */
         AiOperationStatus: "queued" | "running" | "succeeded" | "failed";
+        /**
+         * AiProviderSlot
+         * @description Dostawca operacji (ADR-26): główny albo zapasowy — zapasowy tylko po zgodzie analityka.
+         * @enum {string}
+         */
+        AiProviderSlot: "primary" | "secondary";
+        /**
+         * AiRouteOut
+         * @description Trasa rodzaju operacji: poziom → model u głównego dostawcy i czy jego limit pozwala dziś na zapytanie.
+         */
+        AiRouteOut: {
+            kind: components["schemas"]["AiOperationKind"];
+            /** Kind Label */
+            kind_label: string;
+            tier: components["schemas"]["AiTier"];
+            /** Tier Label */
+            tier_label: string;
+            /** Model */
+            model: string | null;
+            /** Used */
+            used: number;
+            /** Limit */
+            limit: number | null;
+            /** Blocked */
+            blocked: boolean;
+        };
+        /**
+         * AiSecondaryOut
+         * @description Zapasowy dostawca — do użycia tylko po zgodzie analityka (Z11-1).
+         */
+        AiSecondaryOut: {
+            /** Label */
+            label: string | null;
+            /** Provider */
+            provider: string;
+            /** Model */
+            model: string | null;
+            /** Free Plan */
+            free_plan: boolean;
+            /** Used */
+            used: number;
+            /** Limit */
+            limit: number | null;
+            /** Remaining */
+            remaining: number | null;
+            /** Blocked */
+            blocked: boolean;
+        };
         /** AiStatusOut */
         AiStatusOut: {
             /** Provider */
@@ -1767,10 +1874,101 @@ export interface components {
             models: {
                 [key: string]: string;
             };
+            /**
+             * Tier Of
+             * @default {}
+             */
+            tier_of: {
+                [key: string]: components["schemas"]["AiTier"];
+            };
+            /** Secondary Label */
+            secondary_label?: string | null;
             /** Worker */
             worker: boolean;
             /** Demo Materials */
             demo_materials: boolean;
+        };
+        /**
+         * AiTier
+         * @description Poziom modelu (ADR-26): rodzaj operacji → poziom → model z konfiguracji.
+         * @enum {string}
+         */
+        AiTier: "small" | "medium" | "large";
+        /** AiTopOperationOut */
+        AiTopOperationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["AiOperationKind"];
+            /** Kind Label */
+            kind_label: string;
+            status: components["schemas"]["AiOperationStatus"];
+            /** Model */
+            model: string | null;
+            tier: components["schemas"]["AiTier"] | null;
+            provider_slot: components["schemas"]["AiProviderSlot"];
+            /** Subject */
+            subject: string | null;
+            /** Requested By */
+            requested_by: string | null;
+            /** Requests */
+            requests: number;
+            /** Tokens */
+            tokens: number;
+            /** Cost */
+            cost: number | null;
+            /** List Cost */
+            list_cost: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** AiUsageKindRowOut */
+        AiUsageKindRowOut: {
+            kind: components["schemas"]["AiOperationKind"];
+            /** Kind Label */
+            kind_label: string;
+            tier: components["schemas"]["AiTier"];
+            /** Operations */
+            operations: number;
+            /** Succeeded */
+            succeeded: number;
+            /** Failed */
+            failed: number;
+            /** Script Only */
+            script_only: number;
+            /** Requests */
+            requests: number;
+        };
+        /** AiUsageModelRowOut */
+        AiUsageModelRowOut: {
+            /** Model */
+            model: string;
+            provider_slot: components["schemas"]["AiProviderSlot"];
+            /** Provider Slot Label */
+            provider_slot_label: string;
+            /** Tiers */
+            tiers: string[];
+            /** Operations */
+            operations: number;
+            /** Requests */
+            requests: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Cost */
+            cost: number | null;
+            /** List Cost */
+            list_cost: number | null;
+            /** List Cost Known */
+            list_cost_known: boolean;
+            /** Latency Ms Avg */
+            latency_ms_avg: number | null;
         };
         /** AiUsageTodayOut */
         AiUsageTodayOut: {
@@ -1793,6 +1991,42 @@ export interface components {
             provider: string;
             /** Free Plan */
             free_plan: boolean;
+            /**
+             * By Model
+             * @default []
+             */
+            by_model: components["schemas"]["AiModelUsageOut"][];
+            /**
+             * Routes
+             * @default []
+             */
+            routes: components["schemas"]["AiRouteOut"][];
+            secondary?: components["schemas"]["AiSecondaryOut"] | null;
+        };
+        /** AiUsageTotalsOut */
+        AiUsageTotalsOut: {
+            /** Operations */
+            operations: number;
+            /** Requests */
+            requests: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Cost */
+            cost: number | null;
+            /** List Cost */
+            list_cost: number | null;
+            /** List Cost Complete */
+            list_cost_complete: boolean;
+            /** Unpriced Models */
+            unpriced_models: string[];
+            /** Ai Artifacts */
+            ai_artifacts: number;
+            /** List Cost Per Artifact */
+            list_cost_per_artifact: number | null;
+            /** Secondary Operations */
+            secondary_operations: number;
         };
         /** ArtifactCreate */
         ArtifactCreate: {
@@ -2230,6 +2464,11 @@ export interface components {
              * @default false
              */
             confirm_estimate: boolean;
+            /**
+             * @description secondary = zapasowy dostawca AI — tylko po świadomej zgodzie analityka (ADR-26)
+             * @default primary
+             */
+            provider_slot: components["schemas"]["AiProviderSlot"];
         };
         /**
          * ExtractRuleIn
@@ -2283,6 +2522,9 @@ export interface components {
             provider: string;
             /** Model */
             model: string | null;
+            tier?: components["schemas"]["AiTier"] | null;
+            /** @default primary */
+            provider_slot: components["schemas"]["AiProviderSlot"];
             /** Too Long */
             too_long: boolean;
             /** Needs Confirmation */
@@ -2658,6 +2900,38 @@ export interface components {
              * @description Wycofanie procesu (administrator); treść zostaje
              */
             archived?: boolean | null;
+        };
+        /**
+         * ProjectAiUsageOut
+         * @description Panel „Zużycie AI” (lider zespołu i administrator, Z11-4).
+         */
+        ProjectAiUsageOut: {
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Days */
+            days: number;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Free Plan */
+            free_plan: boolean;
+            /** Provider */
+            provider: string;
+            today: components["schemas"]["AiUsageTodayOut"];
+            totals: components["schemas"]["AiUsageTotalsOut"];
+            /** By Model */
+            by_model: components["schemas"]["AiUsageModelRowOut"][];
+            /** By Kind */
+            by_kind: components["schemas"]["AiUsageKindRowOut"][];
+            acceptance_sources: components["schemas"]["AiAcceptanceOut"];
+            acceptance_editor: components["schemas"]["AiAcceptanceOut"];
+            /** Top Operations */
+            top_operations: components["schemas"]["AiTopOperationOut"][];
         };
         /** ProjectCreate */
         ProjectCreate: {
@@ -3477,6 +3751,11 @@ export interface components {
              * @default false
              */
             force: boolean;
+            /**
+             * @description secondary = zapasowy dostawca AI — tylko po świadomej zgodzie analityka (ADR-26)
+             * @default primary
+             */
+            provider_slot: components["schemas"]["AiProviderSlot"];
         };
         /** StoryAssistOut */
         StoryAssistOut: {
@@ -7406,6 +7685,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiOperationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_ai_usage_api_v1_projects__project_id__ai_usage_get: {
+        parameters: {
+            query?: {
+                /** @description Okres w dniach */
+                days?: number;
+            };
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectAiUsageOut"];
                 };
             };
             /** @description Validation Error */

@@ -209,6 +209,12 @@ export const AI_OPERATION_KIND_LABEL: Record<Schemas["AiOperationKind"], string>
   story_draft: "storka ze szkicu",
 };
 
+/** Poziom modelu (ADR-26): rodzaj operacji → poziom → model z konfiguracji. */
+export const AI_TIER_LABEL: Record<Schemas["AiTier"], string> = { small: "mały", medium: "średni", large: "duży" };
+
+/** Dostawca operacji AI (ADR-26): zapasowy tylko po zgodzie analityka. */
+export const AI_PROVIDER_SLOT_LABEL: Record<Schemas["AiProviderSlot"], string> = { primary: "główny", secondary: "zapasowy" };
+
 export const AI_OPERATION_STATUS_LABEL: Record<Schemas["AiOperationStatus"], string> = {
   queued: "w kolejce",
   running: "w toku",

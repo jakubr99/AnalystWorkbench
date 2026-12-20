@@ -101,5 +101,10 @@ def secondary_label(settings: Settings | None = None) -> str | None:
 
 
 def normalize_model(model: str | None) -> str | None:
-    """Nazwa modelu do porównań z limitami: bez przedrostka „models/”, który dodaje część dostawców."""
-    return model.removeprefix("models/") if model else model
+    """Nazwa modelu do porównań z limitami: bez przedrostka „models/”, który dodaje część dostawców; warianty
+    symulacji („symulacja (nagranie)”, „symulacja (heurystyka)”) liczą się jako jeden model „symulacja”."""
+    if not model:
+        return model
+    if model.startswith("symulacja"):
+        return "symulacja"
+    return model.removeprefix("models/")
