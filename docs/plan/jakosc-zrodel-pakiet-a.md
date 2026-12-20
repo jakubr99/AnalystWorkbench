@@ -1,6 +1,6 @@
 # Jakość ekstrakcji ze źródeł — pakiet A (plan, bez kodu)
 
-> Status: **zaakceptowany przez Jakuba 2026-12-20** (wybór „pakiet A po iteracji 12”). Kod powstaje po scaleniu PR iteracji 12, w jednym PR, bez migracji i bez dodatkowych wywołań modelu. Pakiety B i C są w backlogu (uwagi 126–127 w `docs/iteracje.md`).
+> Status: **zaakceptowany przez Jakuba 2026-12-20** (wybór „pakiet A po iteracji 12”), **zrealizowany** w tym samym PR co plan (po scaleniu iteracji 12), bez migracji i bez dodatkowych wywołań modelu. Odstępstwo od planu: A9 zrealizowano jako pole `existing_hint` (zob. niżej), a nie `backlog_action`. Pakiety B i C są w backlogu (uwagi 126–127 w `docs/iteracje.md`).
 
 ## 1. Skąd ten plan
 
@@ -20,7 +20,7 @@ Co poszło dobrze: końcowa decyzja po zmianie stanowiska (brak automatycznej sy
 | A6 | Podział B-01 przedstawiony jak rozstrzygnięty; ostrzeżenie „14 kryteriów (limit 7)” sugeruje podział po liczbie | Skill każe dzielić przy >7 kryteriach | Kryterium podziału = spójność celu i możliwość osobnego dostarczenia; liczba kryteriów tylko sygnał. Gdy rozmowa wprost odkłada decyzję „nowa storka czy rozszerzenie”, zapisz ją jako pytanie, a uzasadnienie aktualizacji jako warunkowe. Komunikat ostrzeżenia: „Storka ma N kryteriów — sprawdź, czy ma jeden cel” |
 | A7 | Wszystkie pytania przypisane do B-01 | Pytania w modelu żyją w storkach (`story_questions`) | Zasada: `story_ref` tylko, gdy pytanie dotyczy treści tej storki; w innym razie `null` (storkę wskaże analityk przy akceptacji — to już działa). Pytania bez storki → pakiet B |
 | A8 | Notatki automatyczne | Brak zasady | Zasada: automatyczne podsumowania, notatki bez autora i streszczenia nie są źródłem decyzji; gdy przeczą rozmowie — tylko `not_extracted` z powodem |
-| A9 | Rozdzielenie: ekstrakcja → walidacja → decyzja backlogowa | Jedno wywołanie robi wszystko | Wersja tania: w schemacie wyniku pole `backlog_action` (`new` / `update` / `question` / `none`) z krótkim uzasadnieniem; dopasowanie do istniejących elementów (podobny tytuł, ta sama storka) liczy skrypt. Bez kolejnych wywołań |
+| A9 | Rozdzielenie: ekstrakcja → walidacja → decyzja backlogowa | Jedno wywołanie robi wszystko | Wersja tania. **Zrealizowano jako** pole `existing_hint` (opis istniejącego wymagania, o którym mówi rozmowa, a którego nie ma w kontekście) — `backlog_action` powielałby istniejące pole `kind` (nowy element / aktualizacja / pytanie). Podobny istniejący element po tytule wskazuje skrypt już od iteracji 8 (`similar_to`). Bez kolejnych wywołań |
 
 ## 3. Zestaw testowy 09
 
@@ -32,6 +32,8 @@ Transkrypt Jakuba jako `09-ponowne-wykorzystanie-danych.md` + `09-oczekiwane.jso
 - **zakazane:** 7 tez fałszywej notatki jako `confirmed`; obowiązkowy powód odrzucenia; wspólny profil klienta w MVP.
 
 Kryteria oceny, które Jakub przygotował do tego transkryptu, uwzględnię, jeśli je prześle.
+
+Zrealizowane: wzorcowy wynik (nagranie symulacji) spełnia 40/40 sprawdzeń; wynik Gemini odtworzony ze zrzutów (`backend/tests/data/09-wynik-odtworzony-ze-zrzutow.json`, bez niewidocznego przebiegu ustaleń) — 29/40, a ocena wskazuje uwagi z analizy eksperckiej (W02, Z08, P06–P08, P10, P11). Fałszywej notatki nie powtórzył.
 
 ## 4. Wpływ i ryzyko
 

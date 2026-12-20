@@ -225,6 +225,7 @@ type Summary = {
   dropped_items?: { ref: string; title: string; reason: string }[];
   not_extracted?: string[];
   assumptions?: string[];
+  open_uncovered?: { seq: number; text: string }[];
   retries?: number;
 };
 
@@ -306,6 +307,7 @@ function OperationResult({ op }: { op: AiOperation }) {
           </ul>
         </details>
       )}
+      {!!sum.open_uncovered?.length && <OpenUncovered items={sum.open_uncovered} sourceId={op.source_id} />}
       {!!sum.not_extracted?.length && (
         <details className="small">
           <summary>Model nie wyodrębnił ({sum.not_extracted.length})</summary>
@@ -327,6 +329,35 @@ function OperationResult({ op }: { op: AiOperation }) {
         </details>
       )}
     </div>
+  );
+}
+
+/** Możliwe pominięte sprawy otwarte: fragmenty, w których ktoś zostawił sprawę otwartą, a żadna propozycja ich nie
+ * cytuje (wyszukuje skrypt, bez modelu). Podpowiedź do przejrzenia — może brakować pytania do biznesu. */
+function OpenUncovered({ items, sourceId }: { items: { seq: number; text: string }[]; sourceId: string | null }) {
+  const { workspaceId, projectId } = useParams();
+  return (
+    <details className="small open-uncovered">
+      <summary>Możliwe pominięte sprawy otwarte ({items.length})</summary>
+      <p className="muted" style={{ margin: "4px 0" }}>
+        W tych wypowiedziach ktoś zostawił sprawę otwartą, a żadna propozycja ich nie cytuje. Sprawdź, czy nie brakuje pytania do biznesu.
+      </p>
+      <ul aria-label="Możliwe pominięte sprawy otwarte">
+        {items.map((x) => {
+          const fid = `F-${String(x.seq).padStart(3, "0")}`;
+          return (
+            <li key={x.seq}>
+              {sourceId && workspaceId && projectId ? (
+                <Link to={`/w/${workspaceId}/p/${projectId}/zrodla/${sourceId}#${fid}`}>{fid}</Link>
+              ) : (
+                fid
+              )}{" "}
+              „{x.text}”
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }
 

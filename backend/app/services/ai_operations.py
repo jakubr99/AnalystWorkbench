@@ -338,6 +338,7 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
         "assumptions": result.assumptions,
         "decision_log": decision_log,
         "decision_log_dropped": result.decision_log_dropped,
+        "open_uncovered": masker.unmask(result.open_uncovered),
         "by_status": _by_status(saved),
         "criteria_dropped": sum(len(p.payload.get("criteria_dropped") or []) for p in saved),
         "converted": sum(1 for p in saved if p.payload.get("converted_from")),
