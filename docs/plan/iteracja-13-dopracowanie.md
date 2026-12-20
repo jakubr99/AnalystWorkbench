@@ -1,6 +1,6 @@
 # Iteracja 13 — dopracowanie (przegląd aplikacji i propozycja zakresu)
 
-**Stan:** propozycja do akceptacji Jakuba (bez kodu). **Data:** 2026-12-20. **Wersja przeglądana:** `main` po iteracji 12 (0.13.0, PR 48).
+**Stan:** przyjęta — Jakub 2026-12-20 22:35: „Zatwierdzam wszystko zgodnie z sugestiami” (Z13-1…Z13-6 i rekomendacje dla backlogu z sekcji 6). Kod — iteracja 13, dwa PR. **Data:** 2026-12-20. **Wersja przeglądana:** `main` po iteracji 12 (0.13.0, PR 48).
 **Wykonał:** Claude, model Opus 5.5. **Agenci pomocniczy:** nie używano (przegląd i dokumenty; bez zmian w kodzie).
 
 ## 1. Decyzja i zmiana kierunku
@@ -131,8 +131,8 @@ Wszystkie wpisy z `docs/iteracje.md`, które nie są „zrobione” (stan na `ma
 | 97 | Zmienne Rendera dla routingu (Jakub) | nowa (Jakub) | przed oddaniem — warunek demo z prawdziwym AI |
 | 99 | Zapasowy dostawca na demo | backlog | bez zmian (D-16) |
 | 122 | Wybór, co i gdzie publikować w Confluence | backlog | iteracja 14 (integracje) |
-| 125 | Pakiet A jakości ekstrakcji | zaplanowana | w toku (osobny wątek) |
+| 125 | Pakiet A jakości ekstrakcji | zrobiona (PR 49) | bez zmian |
 | 126 | Pakiet B (powiąż z istniejącym, pytania procesu) | backlog | po oddaniu albo po iteracji 14 — decyzja Jakuba |
 | 127 | Pakiet C (trzy wywołania modelu) | backlog | po oddaniu |
 
-Statusy w tabeli backlogu zmienią się dopiero po decyzji Jakuba (przy starcie kodu iteracji 13).
+Statusy w tabeli backlogu (`docs/iteracje.md`) zmienione zgodnie z tą kolumną po akceptacji Jakuba (2026-12-20). Uwaga 125 (pakiet A) — zrobiona w PR 49.
