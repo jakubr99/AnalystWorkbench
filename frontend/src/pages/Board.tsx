@@ -90,15 +90,15 @@ export function Board() {
       </div>
 
       <div className="kpis">
-        <button className="kpi brand" style={{ textAlign: "left", cursor: "pointer" }} onClick={() => setStatusFilter(null)}>
+        <button className={`kpi brand${!statusFilter ? " on" : ""}`} aria-pressed={!statusFilter} onClick={() => setStatusFilter(null)}>
           <span>Storki w procesie</span>
           <strong>{allStories.length}</strong>
         </button>
-        <button className="kpi" style={{ textAlign: "left", cursor: "pointer" }} onClick={() => setStatusFilter("in_review")}>
+        <button className={`kpi${statusFilter === "in_review" ? " on" : ""}`} aria-pressed={statusFilter === "in_review"} onClick={() => setStatusFilter(statusFilter === "in_review" ? null : "in_review")}>
           <span>Do weryfikacji</span>
           <strong>{allStories.filter((a) => a.status === "in_review").length}</strong>
         </button>
-        <button className="kpi" style={{ textAlign: "left", cursor: "pointer" }} onClick={() => setStatusFilter("approved")}>
+        <button className={`kpi${statusFilter === "approved" ? " on" : ""}`} aria-pressed={statusFilter === "approved"} onClick={() => setStatusFilter(statusFilter === "approved" ? null : "approved")}>
           <span>Zatwierdzone</span>
           <strong>{allStories.filter((a) => a.status === "approved").length}</strong>
         </button>
@@ -157,11 +157,6 @@ export function Board() {
             </button>
           ))}
         </div>
-        <span className="hint">
-          {view === "kroki" && "Storki pogrupowane według kroków procesu — czytelne przy dowolnej liczbie kroków."}
-          {view === "sprinty" && "Storki pogrupowane według sprintów — do planowania realizacji."}
-          {view === "linia" && "Poglądowy widok procesu jako linii — najlepszy przy krótkich procesach."}
-        </span>
       </div>
 
       {view === "kroki" && (

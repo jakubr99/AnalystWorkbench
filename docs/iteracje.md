@@ -286,3 +286,11 @@ Poprawka do iteracji 8, poza numeracją iteracji (wersja 0.10.1), bez migracji b
 4. CLI (katalog `backend/`): `uv run python -m app.ai.evaluate WYNIK.json OCZEKIWANE.json --md` — opis w `examples/kredyt-gotowkowy/ocena-ekstrakcji/README.md`.
 
 **Do backlogu:** 82 (progi oceny), 83 (porównanie wielu uruchomień Gemini), 84 (eksport ocen).
+
+## Poprawki po przeglądzie 0.11.0 (2026-12-20) — jak sprawdzić
+
+Uwagi Jakuba 100–113 (bez podbicia wersji, bez zmian w bazie i API); pełny zapis i decyzje: `docs/przeglady/2026-12-20-przeglad-0.11.0.md`. Zrzuty: `docs/zrzuty/poprawki-przegladu-0-11/`, scenariusz: `frontend/e2e/poprawki-przegladu-0-11.spec.ts`.
+
+100. Integracje: różnice w powiązaniach zwinięte domyślnie. 101. Karty zespołów: marginesy. 102. Kafelki statystyk: hover i podświetlenie wybranego. 103. Usunięty opis widoku „Kroki procesu”. 104. Panel storki szerszy i z regulowaną szerokością. 105. Mapa: uporządkowane filtry. 106. Mapa: słowna legenda. 107. Źródła: domyślnie „Plik”. 108. Propozycje: odrzucenie z powodem w osobnej ramce. 109. „Popraw i akceptuj”: rodzaj zmiany i typ elementu. 110. Zakładka Teams — wyjaśnienie w przeglądzie (bez zmiany kodu). 111. Szablony storek: „Powrót” i zaznaczona zakładka źródłowa. 112. Historia: filtr człowiek/AI. 113. Jasny motyw przyciemniony (WCAG AA).
+
+**Jak sprawdzić:** Proces → kliknij kafelek „Do weryfikacji” (podświetlony, drugi klik zdejmuje); otwórz storkę (panel ~połowa ekranu, przeciągnij lewą krawędź); Integracje → belka „Różnice…” rozwija się po kliknięciu; Mapa powiązań (filtry, „Jak czytać mapę”); Źródła (zakładka „Plik”); Historia → „Kto zmienił”; Zespół → „Szablony storek” → „← Powrót”; menu użytkownika → motyw „Jasny”.

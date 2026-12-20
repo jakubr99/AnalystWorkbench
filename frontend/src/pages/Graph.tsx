@@ -68,28 +68,57 @@ export function Graph() {
         Storki i elementy biblioteki projektu jako graf. Strzałka prowadzi od elementu zależnego do tego, od czego zależy —
         zmiana elementu na końcu strzałki oznacza do aktualizacji elementy na jej początku.
       </p>
-      <div className="filters">
-        <span className="small muted">Pokaż:</span>
-        <ChipSelect label="Typy na mapie" options={labels} value={types} onChange={setTypes} />
-        {currentName && (
-          <label className="row small">
-            <input type="checkbox" checked={processId !== ""} onChange={(e) => setProcessId(e.target.checked ? currentProcess! : "")} /> tylko
-            proces „{currentName}”
+      <div className="graph-filters panel" role="group" aria-label="Filtry mapy">
+        <div className="gf-group">
+          <span className="gf-title">Co pokazać</span>
+          <div className="row">
+            <ChipSelect label="Typy na mapie" options={labels} value={types} onChange={setTypes} />
+          </div>
+        </div>
+        <div className="gf-group">
+          <span className="gf-title">Zawęź</span>
+          <div className="gf-checks">
+            {currentName && (
+              <label className="row small">
+                <input type="checkbox" checked={processId !== ""} onChange={(e) => setProcessId(e.target.checked ? currentProcess! : "")} /> tylko
+                proces „{currentName}”
+              </label>
+            )}
+            <label className="row small">
+              <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> tylko „do aktualizacji” i ich
+              powiązania
+            </label>
+          </div>
+        </div>
+        <div className="gf-group">
+          <span className="gf-title">Znajdź</span>
+          <label className="field gf-search">
+            <span className="sr-only">Szukaj węzła</span>
+            <input type="search" aria-label="Szukaj węzła" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Szukaj: klucz lub tytuł" />
           </label>
-        )}
-        <label className="field">
-          Szukaj węzła
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="klucz lub tytuł" />
-        </label>
-        <label className="row small">
-          <input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} /> tylko „do aktualizacji” i ich
-          powiązania
-        </label>
+        </div>
       </div>
       {graph.isPending && <p className="muted">Ładowanie…</p>}
       {graph.isError && <p className="error">{graph.error.message}</p>}
       {view && view.nodes.length === 0 && <div className="empty">Brak elementów spełniających filtry.</div>}
       {view && view.nodes.length > 0 && <LazyGraph graph={view} onOpen={open} height={560} label="Mapa powiązań projektu" />}
+      <section className="graph-explain" aria-label="Legenda mapy">
+        <h2>Jak czytać mapę</h2>
+        <dl>
+          <dt>Węzeł (kółko)</dt>
+          <dd>jeden element modelu: storka, reguła, pojęcie, wymaganie niefunkcjonalne lub komponent. Kolor oznacza typ elementu.</dd>
+          <dt>Strzałka</dt>
+          <dd>prowadzi od elementu zależnego do tego, od czego zależy. Zmiana elementu na końcu strzałki oznacza do aktualizacji elementy na jej początku.</dd>
+          <dt>Czerwona obwódka węzła</dt>
+          <dd>element „do aktualizacji” — coś, od czego zależy, zmieniło się i trzeba to sprawdzić.</dd>
+          <dt>Czerwona linia przerywana</dt>
+          <dd>podejrzane powiązanie — jego cel zmienił się, a powiązania jeszcze nikt nie potwierdził.</dd>
+          <dt>Gruby, ciemny obrys</dt>
+          <dd>element wyjściowy widoku (w widoku wokół jednego elementu).</dd>
+          <dt>Najechanie myszą</dt>
+          <dd>wyróżnia element i jego bezpośrednie powiązania; kliknięcie otwiera element.</dd>
+        </dl>
+      </section>
     </>
   );
 }

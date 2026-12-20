@@ -2,6 +2,19 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — poprawki UI po przeglądzie 0.11.0 (2026-12-20)
+
+- **Integracje:** różnice AWB ↔ system w powiązaniach są domyślnie zwinięte w belkę do rozwinięcia.
+- **Kafelki statystyk na tablicy procesu:** każdy ma ramkę na hover, wybrany jest podświetlony, ponowne kliknięcie zdejmuje filtr; usunięto zbędny opis widoku.
+- **Panel storki:** domyślnie ok. połowy ekranu, szerokość zmieniana przeciąganiem krawędzi (lub strzałkami) i zapamiętywana.
+- **Mapa powiązań:** uporządkowane filtry (trzy grupy) i słowna legenda „Jak czytać mapę”.
+- **Źródła:** domyślna zakładka „Plik”.
+- **Propozycje:** odrzucenie z powodem w osobnej ramce; okno „Popraw i akceptuj” pokazuje, czy element powstaje, czy jest modyfikowany, i jego typ.
+- **Szablony storek:** link „← Powrót”, na pasku zostaje zaznaczona zakładka, z której przyszliśmy.
+- **Historia:** filtr „Kto zmienił” (człowiek / AI / import / system).
+- **Zespół:** marginesy karty zespołu. **Motyw jasny:** przyciemniony, kontrast zgodny z WCAG AA.
+- Zapis przeglądu: `docs/przeglady/2026-12-20-przeglad-0.11.0.md`.
+
 ## 0.12.0 — iteracja 11: routing modeli, zapasowy dostawca i zużycie AI (2026-12-20, ADR-26)
 
 - **Model dobrany do zadania:** ekstrakcja idzie do modelu dużego, ocena storki i kryteria do średniego, szkic do małego (tańszego, z większym limitem). Przy przyciskach „Pomocy AI” widać, który model i poziom wykona akcję, a wynik ma znacznik modelu i poziomu. Przypisanie i modele to konfiguracja, nie kod (ADR-26).

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { getUserEmail, setUserEmail } from "../api/client";
 import {
   useArtifact,
@@ -20,6 +20,22 @@ import { formatDate, LIBRARY_TYPES, OPEN_QUESTION, ROLE_LABEL } from "../lib/lab
 import { useTheme, type Theme } from "../lib/theme";
 import { useCtx, useMyRole } from "../lib/context";
 import { ArtifactDrawer } from "./ArtifactDrawer";
+
+/**
+ * Zakładka paska sekcji. Na ekranach bez własnej zakładki (np. szablony storek) zaznaczona zostaje ta, z której
+ * użytkownik tu przyszedł (`location.state.from`) — wraca się do niej linkiem „Powrót” na ekranie.
+ */
+function Tab({ to, children }: { to: string; children: React.ReactNode }) {
+  const loc = useLocation();
+  const from = (loc.state as { from?: string } | null)?.from;
+  const path = /\/szablony\/?$/.test(loc.pathname) && from ? from.split("?")[0] : loc.pathname;
+  const active = path === to || path.startsWith(`${to}/`);
+  return (
+    <Link to={to} className={active ? "active" : undefined} aria-current={active ? "page" : undefined}>
+      {children}
+    </Link>
+  );
+}
 
 /** Menu użytkownika: kto jest zalogowany, jaka rola, przełącznik użytkownika (tryb dev) i motyw. */
 function UserMenu({ role, workspaceId, projectId }: { role: ReturnType<typeof useMyRole>; workspaceId?: string; projectId?: string }) {
@@ -343,33 +359,33 @@ export function Layout() {
           </div>
           {workspaceId && (
             <nav className="tabs" aria-label="Sekcje">
-              {base && currentProcess && <NavLink to={`${base}/proc/${currentProcess}`}>Proces</NavLink>}
+              {base && currentProcess && <Tab to={`${base}/proc/${currentProcess}`}>Proces</Tab>}
               {base && (
-                <NavLink to={`${base}/biblioteka`}>
+                <Tab to={`${base}/biblioteka`}>
                   Biblioteka{library.data && <span className="count">{library.data.length}</span>}
-                </NavLink>
+                </Tab>
               )}
-              {base && <NavLink to={`${base}/mapa`}>Mapa powiązań</NavLink>}
+              {base && <Tab to={`${base}/mapa`}>Mapa powiązań</Tab>}
               {base && (
-                <NavLink to={`${base}/pytania`}>
+                <Tab to={`${base}/pytania`}>
                   Pytania do biznesu{openQuestions > 0 && <span className="count">{openQuestions}</span>}
-                </NavLink>
+                </Tab>
               )}
               {base && (
-                <NavLink to={`${base}/aktualizacja`}>
+                <Tab to={`${base}/aktualizacja`}>
                   Do aktualizacji{review.data && review.data.length > 0 && <b>{review.data.length}</b>}
-                </NavLink>
+                </Tab>
               )}
-              {base && <NavLink to={`${base}/zrodla`}>Źródła</NavLink>}
+              {base && <Tab to={`${base}/zrodla`}>Źródła</Tab>}
               {base && (
-                <NavLink to={`${base}/propozycje`}>
+                <Tab to={`${base}/propozycje`}>
                   Propozycje{pendingProposals > 0 && <b>{pendingProposals}</b>}
-                </NavLink>
+                </Tab>
               )}
-              {base && <NavLink to={`${base}/integracje`}>Integracje</NavLink>}
-              {base && (leadsProject || isAdmin) && <NavLink to={`${base}/zuzycie-ai`}>Zużycie AI</NavLink>}
-              <NavLink to={`${base ?? `/w/${workspaceId}`}/zespol`}>Zespół</NavLink>
-              <NavLink to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</NavLink>
+              {base && <Tab to={`${base}/integracje`}>Integracje</Tab>}
+              {base && (leadsProject || isAdmin) && <Tab to={`${base}/zuzycie-ai`}>Zużycie AI</Tab>}
+              <Tab to={`${base ?? `/w/${workspaceId}`}/zespol`}>Zespół</Tab>
+              <Tab to={base ? `${base}/historia` : `/w/${workspaceId}/historia`}>Historia</Tab>
             </nav>
           )}
         </div>

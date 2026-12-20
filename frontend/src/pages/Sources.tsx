@@ -80,7 +80,7 @@ type Mode = "file" | "text" | "examples";
 function AddSource({ projectId }: { projectId: string }) {
   const ai = useAiStatus();
   const demo = ai.data?.demo_materials ?? false;
-  const [mode, setMode] = useState<Mode>("examples");
+  const [mode, setMode] = useState<Mode>("file");
   const current = !demo && mode === "examples" ? "file" : mode;
   const tabs: [Mode, string][] = [
     ["file", "Plik"],

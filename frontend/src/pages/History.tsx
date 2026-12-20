@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAudit, useMembers } from "../api/hooks";
 import { HistoryList } from "../components/HistoryList";
+import type { Schemas } from "../api/client";
 import { HISTORY_FILTERS, PAGE } from "../lib/history";
+import { ORIGIN_LABEL } from "../lib/labels";
 
 /** Historia zmian przestrzeni roboczej — dziennik tylko do dopisywania, zwarty i stronicowany. */
 export function History() {
@@ -10,11 +12,12 @@ export function History() {
   const [filter, setFilter] = useState("all");
   const [limit, setLimit] = useState(PAGE * 2);
   const [person, setPerson] = useState("");
+  const [origin, setOrigin] = useState<Schemas["Origin"] | "">("");
   const [query, setQuery] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const actions = HISTORY_FILTERS.find(([k]) => k === filter)![2];
-  const audit = useAudit(workspaceId, actions, limit);
+  const audit = useAudit(workspaceId, actions, limit, origin || undefined);
   const members = useMembers(workspaceId);
 
   // Filtry osoby, klucza i daty działają na wczytanych wpisach; „Pokaż starsze” wczytuje kolejne.
@@ -27,7 +30,7 @@ export function History() {
   const events = audit.data?.filter(
     (e) => (!person || e.actor_id === person) && (!q || e.summary.toLowerCase().includes(q)) && (!from || day(e) >= from) && (!to || day(e) <= to),
   );
-  const narrowed = !!(person || q || from || to);
+  const narrowed = !!(person || origin || q || from || to);
 
   return (
     <>
@@ -44,6 +47,17 @@ export function History() {
             {people.map(([id, name]) => (
               <option key={id} value={id!}>
                 {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Kto zmienił
+          <select value={origin} onChange={(e) => { setOrigin(e.target.value as Schemas["Origin"] | ""); setLimit(PAGE * 2); }}>
+            <option value="">Człowiek i AI</option>
+            {(Object.keys(ORIGIN_LABEL) as Schemas["Origin"][]).map((o) => (
+              <option key={o} value={o}>
+                {o === "ai" ? "tylko AI" : o === "human" ? "tylko człowiek" : `tylko: ${ORIGIN_LABEL[o]}`}
               </option>
             ))}
           </select>
@@ -65,6 +79,7 @@ export function History() {
             className="btn link small"
             onClick={() => {
               setPerson("");
+              setOrigin("");
               setQuery("");
               setFrom("");
               setTo("");
