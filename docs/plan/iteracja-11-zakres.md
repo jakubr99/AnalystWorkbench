@@ -14,7 +14,7 @@
 | Tabela cen w konfiguracji, koszt liczy kod | Gotowa (iteracja 8) | `AWB_AI_PRICES`, `cost_of` |
 | Poziomy modeli „mały / średni / duży” | **Tylko w konfiguracji.** `AWB_AI_MODEL` nadpisuje wszystkie poziomy, więc na demo każda operacja idzie do jednego modelu | `config.py`, `tier_model` |
 | Zestaw referencyjny ekstrakcji i skrypt oceny | W PR 31 (ADR-24), czeka na przegląd | `examples/.../ocena-ekstrakcji/`, `python -m app.ai.evaluate` |
-| Licznik zapytań i dzienny limit, pamięć wyników | W PR #33 (iteracja 10, ADR-25) | `ai_operations.requests`, `AWB_AI_DAILY_REQUEST_LIMIT` |
+| Licznik zapytań i dzienny limit, pamięć wyników | W wersji 0.11.0 (iteracja 10, PR #33, ADR-25) | `ai_operations.requests`, `AWB_AI_DAILY_REQUEST_LIMIT` |
 
 Z tego wynika, że „drugi dostawca” nie oznacza już nowego kodu adaptera. Brakuje trzech rzeczy: **wyboru modelu do rodzaju operacji**, **przełączenia na drugiego dostawcę po wyczerpaniu limitu** i **pomiaru**, który pokaże, czy tańszy lub drugi model wystarcza.
 
