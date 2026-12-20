@@ -1,4 +1,4 @@
-/** Treść dokumentacji (/przewodnik). Stan wg iteracji 11 (wersja 0.11.0 do czasu jej zamknięcia); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
+/** Treść dokumentacji (/przewodnik). Stan wg iteracji 11 (wersja 0.12.0); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
 
 export const SECTIONS = [
   { id: "cel", title: "1. Cel i problem" },
@@ -151,7 +151,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["9", "Asystent storki I (0.10.0)", "Kreator storki jako osobna strona, szablony wymuszane przed weryfikacją, podpowiedzi na żywo bez AI, odwołania „#”, storka z odpowiedzi na pytanie."],
   ["—", "Jakość ekstrakcji (0.10.1, ADR-24)", "Poprawka do iteracji 8: status ustalenia, przebieg ustaleń, kryteria z cytatem, walidacja skryptem, ocena na zestawie testowym (transkrypty 07 i 08)."],
   ["10", "Asystent storki II (0.11.0)", "Pomoc AI w kreatorze: ocena storki (wynik liczy skrypt), uzupełnienie kryteriów ze statusem ustalenia, redakcja ze szkicu, propozycje do szkicu z wersją „z pomocą AI”, pamięć wyników, dzienny limit zapytań, „Jak widzi model”."],
-  ["11", "Routing modeli i zużycie AI (do przeglądu)", "Model dobrany do rodzaju operacji (duży, średni, mały), limity per model, zapasowy dostawca za zgodą analityka, panel „Zużycie AI” lidera, test kontraktu adapterów (Gemini, Mistral, OpenAI), skrypt porównania modeli (ADR-26)."],
+  ["11", "Routing modeli i zużycie AI (0.12.0)", "Model dobrany do rodzaju operacji (duży, średni, mały), limity per model, zapasowy dostawca za zgodą analityka, panel „Zużycie AI” lidera, test kontraktu adapterów (Gemini, Mistral, OpenAI), skrypt porównania modeli (ADR-26)."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
@@ -160,7 +160,7 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
     "Klucz bez karty płatniczej — można uruchomić prawdziwe AI bez kosztów.",
     "Duży limit tokenów na minutę i długi kontekst: cały transkrypt (ok. 5–15 tys. tokenów z promptem skilla) idzie w jednym zapytaniu.",
     "Dzienny limit zapytań wystarcza na demo: jedna ekstrakcja to 1–2 zapytania. Routing (ADR-26): Flash jako model duży i średni, Flash-Lite (większy limit) jako mały — limit liczy się osobno dla każdego modelu.",
-    "Zapasowy dostawca (np. Mistral, UE) jest używany wyłącznie po wyczerpaniu limitu i za zgodą analityka — dane trafiają wtedy do innej firmy.",
+    "Zapasowy dostawca (np. Mistral, UE) jest używany wyłącznie po wyczerpaniu limitu i za zgodą analityka — dane trafiają wtedy do innej firmy. Na demo nie jest jeszcze skonfigurowany (backlog): po wyczerpaniu limitu akcje danego modelu czekają do 9:00.",
     "Wymuszanie schematu wyniku (structured outputs) przez warstwę zgodną z OpenAI, a w razie problemów tryb json_object; walidacja i jedno ponowienie w potoku (ADR-15) chronią przed słabszym JSON-em.",
   ],
   rejected: [
