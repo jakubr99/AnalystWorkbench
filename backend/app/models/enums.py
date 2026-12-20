@@ -314,3 +314,22 @@ PROPOSAL_STATUS_LABEL_PL = {
 }
 # Powody odrzucenia podpowiadane w interfejsie (analityk może wpisać własny).
 PROPOSAL_REJECT_REASONS = ["poza zakresem", "duplikat", "błędna interpretacja", "już zadane"]
+
+
+# Planowanie (ADR-27) — stany liczone przy odczycie (nie w bazie): stan sprintu i stan terminu gotowości storki.
+SPRINT_STATE_LABEL_PL = {
+    "undated": "bez dat",
+    "planned": "planowany",
+    "active": "trwa",
+    "to_close": "do zamknięcia",
+    "overdue": "przeterminowany",
+    "closed": "zamknięty",
+}
+DUE_STATE_LABEL_PL = {
+    "ok": "w terminie",
+    "due_soon": "zbliża się termin",
+    "overdue": "po terminie",
+    "done_on_time": "gotowa na czas",
+    "done_late": "gotowa po terminie",
+    "none": "bez terminu",
+}

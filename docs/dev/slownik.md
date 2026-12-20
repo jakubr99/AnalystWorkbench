@@ -125,6 +125,19 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Zużycie AI (ADR-26) | `services/ai_usage.py`, `GET /projects/{id}/ai-usage`, `pages/AiUsage.tsx` | zakładka „Zużycie AI” lidera zespołu |
 | Wymyślone wymaganie | sekcja `zakazane` w `*-oczekiwane.json`, miara `wymyslone_wymagania` | „wymyślone wymagania” w ocenie — treść, której rozmowa nie uzasadnia |
 
+## Planowanie i pulpit lidera (iteracja 12, ADR-27)
+
+| Pojęcie | W kodzie | W interfejsie |
+|---|---|---|
+| Sprint | `Sprint` (`number`, `name`, `starts_on`, `ends_on`, `goal`), `artifacts.sprint_id`, `/projects/{id}/sprints` | sprint, „Sprint 8 · 11–22 sty · planowany” |
+| Stan sprintu | `services/planning.sprint_state`: `undated`, `planned`, `active`, `to_close`, `overdue`, `closed` (`SPRINT_STATE_LABEL_PL`) | bez dat, planowany, trwa, do zamknięcia, przeterminowany, zamknięty |
+| Zamknięcie sprintu | `POST /sprints/{id}/close` (`move` / `unassign`), `sprints.closed_at` | „Zamknij sprint”, „przenieś do następnego sprintu”, „zostaw bez sprintu” |
+| Termin gotowości | `artifacts.due_date` (ręczny), `ArtifactOut.due`, `due_source` (`sprint` / `manual`) | termin gotowości, „do 7 sty” |
+| Stan terminu | `due_state`: `ok`, `due_soon`, `overdue`, `done_on_time`, `done_late`, `none` (`DUE_STATE_LABEL_PL`) | w terminie, zbliża się termin („za 2 dni”), po terminie, gotowa na czas, gotowa po terminie, bez terminu |
+| Bufor gotowości | `projects.ready_buffer_days` | „bufor gotowości (dni robocze)” |
+| Limit w toku | `projects.wip_limit` | limit storek w toku na analityka |
+| Pulpit lidera | `GET /projects/{id}/dashboard`, `services/dashboard.py`, `scope` team / process / mine | Pulpit, „Moje terminy” |
+
 ## Pojęcia planowane (jeszcze nie w kodzie)
 
 Pakiet wiedzy w aplikacji (ADR-06), uwagi analiz (FINDING) — zob. dokument główny. Gdy powstaną, dopisz je tutaj.

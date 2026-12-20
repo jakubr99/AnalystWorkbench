@@ -25,6 +25,9 @@ export const STATUS_LABEL: Record<Schemas["ArtifactStatus"], string> = {
 };
 
 /** Kolejność statusów storki w przepływie pracy analitycznej (ADR-13). */
+/** Statusy storki, których zamknięcie sprintu nie przenosi — gotowe i bez terminu; zgodne z READY | NO_DUE w backend/app/services/planning.py. */
+export const CLOSE_KEEPS_STATUSES: Schemas["ArtifactStatus"][] = ["approved", "handed_over", "on_hold", "cancelled"];
+
 export const STORY_STATUSES: Schemas["ArtifactStatus"][] = [
   "draft",
   "in_analysis",
@@ -289,4 +292,67 @@ export function formatCost(cost?: number | null): string {
   if (cost == null) return "koszt nieznany";
   if (cost === 0) return "0 USD";
   return `${cost < 0.01 ? cost.toFixed(4) : cost.toFixed(2)} USD`;
+}
+
+// ---------------------------------------------------------------- planowanie (ADR-27; zgodne z models/enums.py)
+
+export const SPRINT_STATE_LABEL: Record<Schemas["SprintRef"]["state"], string> = {
+  undated: "bez dat",
+  planned: "planowany",
+  active: "trwa",
+  to_close: "do zamknięcia",
+  overdue: "przeterminowany",
+  closed: "zamknięty",
+};
+export const SPRINT_STATE_TONE: Record<Schemas["SprintRef"]["state"], string> = {
+  undated: "",
+  planned: "",
+  active: "brand",
+  to_close: "warn",
+  overdue: "danger",
+  closed: "ok",
+};
+
+export const DUE_STATE_LABEL: Record<Schemas["ArtifactOut"]["due_state"], string> = {
+  ok: "w terminie",
+  due_soon: "zbliża się termin",
+  overdue: "po terminie",
+  done_on_time: "gotowa na czas",
+  done_late: "gotowa po terminie",
+  none: "bez terminu",
+};
+
+const MONTHS_SHORT = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
+
+/** „7 sty” z daty ISO (bez strefy — data kalendarzowa). */
+export const shortDate = (iso?: string | null) => {
+  if (!iso) return "";
+  const [, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTHS_SHORT[m - 1]}`;
+};
+
+/** „11–22 sty” albo „28 gru – 3 sty”. */
+export const dateRange = (from?: string | null, to?: string | null) => {
+  if (!from || !to) return "bez dat";
+  const [, m1, d1] = from.split("-").map(Number);
+  const [, m2, d2] = to.split("-").map(Number);
+  return m1 === m2 ? `${d1}–${d2} ${MONTHS_SHORT[m1 - 1]}` : `${shortDate(from)} – ${shortDate(to)}`;
+};
+
+const dniRobocze = (n: number) => pluralPl(n, "dzień roboczy", "dni robocze", "dni roboczych");
+
+/** Znaczek terminu storki: szary „do 7 sty”, pomarańczowy „za 2 dni”, czerwony „3 dni po terminie”. */
+export function dueBadge(a: { due?: string | null; due_state: Schemas["ArtifactOut"]["due_state"]; due_days?: number | null }) {
+  if (!a.due || a.due_state === "none") return null;
+  if (a.due_state === "overdue") {
+    const n = Math.abs(a.due_days ?? 0);
+    return { tone: "danger", text: n ? `${n} ${dniRobocze(n)} po terminie` : "po terminie", title: `Termin gotowości: ${shortDate(a.due)}` };
+  }
+  if (a.due_state === "due_soon") {
+    const n = a.due_days ?? 0;
+    return { tone: "warn", text: n ? `za ${n} ${n === 1 ? "dzień" : "dni"}` : "termin dziś", title: `Termin gotowości: ${shortDate(a.due)}` };
+  }
+  if (a.due_state === "done_late") return { tone: "", text: "gotowa po terminie", title: `Termin gotowości: ${shortDate(a.due)}` };
+  if (a.due_state === "done_on_time") return null;
+  return { tone: "", text: `do ${shortDate(a.due)}`, title: "Termin gotowości (storka ma być zatwierdzona)" };
 }

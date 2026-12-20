@@ -2,6 +2,14 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — iteracja 12: sprinty, terminy gotowości i pulpit lidera (2026-12-20, ADR-27)
+
+- **Sprinty z datami (PR 1):** sprint to byt projektu z numerem, nazwą, datami i celem (API: `/projects/{id}/sprints`, kolejne sprinty bez przerw, kontrola nakładania się dat). Po dacie końca sprint jest „do zamknięcia” albo „przeterminowany”, a zamknięcie zatwierdza lider zespołu z decyzją o niegotowych storkach.
+- **Sprint i termin storki bez nowej wersji:** zmiana sprintu nie tworzy wersji treści ani „Do aktualizacji”; w historii wpis „Przeniesiono A-03 ze Sprintu 7 do Sprintu 8”. Termin gotowości = start sprintu minus bufor (dni robocze) albo termin ręczny. W kreatorze, oknie dodawania i panelu storki pole „Sprint” to lista sprintów projektu, obok „Termin gotowości”; na wierszach znaczek terminu.
+- **Pulpit lidera (API):** `GET /projects/{id}/dashboard` — po terminie, zbliża się termin z ryzykiem, gotowość następnego sprintu, terminy dotrzymane, obłożenie analityków i na sprinty, dziury w planie, czeka na weryfikację, pytania blokujące terminy, przeniesienia, zależności w złej kolejności, „Do aktualizacji” > 5 dni; zakres wg roli.
+- **Ekrany (PR 2):** Zespół → zakładka „Sprinty — {projekt}”: lista sprintów ze stanem i paskiem gotowości, dodawanie sprintu i kilku kolejnych naraz, zmiana dat i celu, usunięcie pustego sprintu, zamknięcie z decyzją dla każdej niegotowej storki (wcześniejsze zamknięcie — z potwierdzeniem), ponowne otwarcie, ustawienia planowania (długość sprintu, bufor, „zbliża się termin”, limit pracy w toku). Nowa zakładka „Pulpit” (od roli analityka): kafle KPI z rozwijanymi listami, tabela obłożenia z „ponad limit”, mapa obłożenia na sprinty, filtry proces / analityk / sprint; lider procesu widzi swój proces, analityk „Moje terminy”. Przewodnik: moduł „Sprinty i pulpit lidera”, ADR-27, iteracja 12, przesunięty plan.
+- **Migracja:** liczby sprintu z treści storek → sprinty bez dat (lider uzupełnia daty); dane demo dostają daty względem dnia uruchomienia.
+
 ## Niewydane — poprawki po przeglądzie 0.12.0 (2026-12-20, ADR-28)
 
 - **Szablony storek:** wymagane sekcje wybiera się spośród nagłówków szkieletu; podgląd „Co sprawdzi Gotowość” pokazuje wszystkie wymagania przed zapisem; nowy szablon domyślnie wymaga 1 kryterium i nie wymaga scenariusza negatywnego; serwer odrzuca (422) wymaganą sekcję spoza szkieletu.

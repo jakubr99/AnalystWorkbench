@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import type { Artifact, Member, Process } from "../api/client";
+import type { Artifact, Member, Process, SprintRef } from "../api/client";
 import { useArtifacts, useMe, useMembers, useProcesses } from "../api/hooks";
 import { ArtifactCard, ItemRow } from "../components/ItemRow";
 import { useMyRole } from "../lib/context";
 import type { Schemas } from "../api/client";
-import { canEdit, LIBRARY_TYPES, pluralPl, STATUS_LABEL, STORY_STATUSES } from "../lib/labels";
+import { canEdit, dateRange, LIBRARY_TYPES, pluralPl, SPRINT_STATE_LABEL, SPRINT_STATE_TONE, STATUS_LABEL, STORY_STATUSES } from "../lib/labels";
 
 type View = "kroki" | "sprinty" | "linia";
 const VIEWS: [View, string][] = [
@@ -236,24 +236,35 @@ function StepsView({ process, items, members, editable, onAdd }: { process: Proc
 }
 
 function SprintsView({ process, items, members }: { process: Process; items: Artifact[]; members?: Member[] }) {
-  const sprintOf = (a: Artifact) => {
-    const s = (a.attributes as Record<string, unknown>).sprint;
-    return typeof s === "number" ? s : null;
-  };
-  const sprints = [...new Set(items.map(sprintOf))].sort((x, y) => (x ?? Infinity) - (y ?? Infinity));
+  // Sprint storki to pole planowania (ADR-27): grupy po numerze sprintu, na końcu „Bez sprintu”.
+  const groups = new Map<string, { sprint: SprintRef | null; items: Artifact[] }>();
+  for (const a of items) {
+    const key = a.sprint?.id ?? "brak";
+    if (!groups.has(key)) groups.set(key, { sprint: a.sprint ?? null, items: [] });
+    groups.get(key)!.items.push(a);
+  }
+  const ordered = [...groups.values()].sort((x, y) => (x.sprint?.number ?? Infinity) - (y.sprint?.number ?? Infinity));
   const stepCode = (a: Artifact) => process.steps.find((s) => s.id === a.step_id)?.code;
   if (items.length === 0) return <div className="empty">Brak storek w tym procesie.</div>;
   return (
     <>
-      {sprints.map((sprint) => {
-        const here = items
-          .filter((a) => sprintOf(a) === sprint)
-          .sort((x, y) => (stepCode(x) ?? "").localeCompare(stepCode(y) ?? "", "pl", { numeric: true }));
+      {ordered.map(({ sprint, items: inSprint }) => {
+        const here = [...inSprint].sort((x, y) => (stepCode(x) ?? "").localeCompare(stepCode(y) ?? "", "pl", { numeric: true }));
         return (
-          <div key={String(sprint)} data-sprint={sprint ?? "brak"}>
+          <div key={sprint?.id ?? "brak"} data-sprint={sprint?.number ?? "brak"}>
             <Group
               count={here.length}
-              head={sprint === null ? <span className="name">Bez sprintu</span> : <><span className="code">Sprint {sprint}</span></>}
+              head={
+                sprint === null ? (
+                  <span className="name">Bez sprintu</span>
+                ) : (
+                  <>
+                    <span className="code">{sprint.name}</span>
+                    <span className="muted small">{dateRange(sprint.starts_on, sprint.ends_on)}</span>
+                    <span className={`chip ${SPRINT_STATE_TONE[sprint.state]}`}>{SPRINT_STATE_LABEL[sprint.state]}</span>
+                  </>
+                )
+              }
             >
               {here.map((a) => (
                 <ItemRow key={a.id} a={a} members={members} extra={<span className={`chip${a.step_id ? " brand" : ""}`}>{a.step_id ? `krok ${stepCode(a)}` : "bez kroku"}</span>} />

@@ -1635,6 +1635,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/sprints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sprinty projektu i ustawienia */
+        get: operations["list_sprints_api_v1_projects__project_id__sprints_get"];
+        put?: never;
+        /** Dodaj sprint (lider zespołu projektu, administrator) */
+        post: operations["create_sprint_api_v1_projects__project_id__sprints_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/sprints/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dodaj kolejne sprinty bez przerw (lider zespołu projektu, administrator) */
+        post: operations["generate_sprints_api_v1_projects__project_id__sprints_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sprints/{sprint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Usuń sprint bez storek */
+        delete: operations["delete_sprint_api_v1_sprints__sprint_id__delete"];
+        options?: never;
+        head?: never;
+        /** Zmień sprint (daty, nazwa, cel) */
+        patch: operations["update_sprint_api_v1_sprints__sprint_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/sprints/{sprint_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zamknij sprint — decyzja o niegotowych storkach (lider zespołu projektu) */
+        post: operations["close_sprint_api_v1_sprints__sprint_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sprints/{sprint_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Otwórz ponownie zamknięty sprint */
+        post: operations["reopen_sprint_api_v1_sprints__sprint_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/planning-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Ustawienia planowania: długość sprintu, bufor gotowości, próg terminu, limit w toku */
+        patch: operations["update_settings_api_v1_projects__project_id__planning_settings_patch"];
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pulpit lidera: terminy, obłożenie, przepływ, spójność (zakres zależy od roli) */
+        get: operations["get_dashboard_api_v1_projects__project_id__dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2068,6 +2189,16 @@ export interface components {
              * @default []
              */
             link_story_ids: string[];
+            /**
+             * Sprint Id
+             * @description Sprint storki (pole planowania, ADR-27)
+             */
+            sprint_id?: string | null;
+            /**
+             * Due Date
+             * @description Ręczny termin gotowości (ma pierwszeństwo przed sprintem)
+             */
+            due_date?: string | null;
         };
         /** ArtifactOut */
         ArtifactOut: {
@@ -2137,6 +2268,26 @@ export interface components {
              * @default []
              */
             flagged_for_review: components["schemas"]["ArtifactSummary"][];
+            /** Sprint Id */
+            sprint_id?: string | null;
+            sprint?: components["schemas"]["SprintRef"] | null;
+            /** Due Date */
+            due_date?: string | null;
+            /** Due */
+            due?: string | null;
+            /** Due Source */
+            due_source?: ("sprint" | "manual") | null;
+            /**
+             * Due State
+             * @default none
+             * @enum {string}
+             */
+            due_state: "ok" | "due_soon" | "overdue" | "done_on_time" | "done_late" | "none";
+            /**
+             * Due Days
+             * @description Dni robocze do terminu (ujemne — po terminie)
+             */
+            due_days?: number | null;
         };
         /**
          * ArtifactStatus
@@ -2195,6 +2346,10 @@ export interface components {
              * @description Przyjęte w edytorze propozycje asystenta AI (pochodzenie, ADR-25)
              */
             ai_proposal_ids?: string[] | null;
+            /** Sprint Id */
+            sprint_id?: string | null;
+            /** Due Date */
+            due_date?: string | null;
         };
         /** AuditOut */
         AuditOut: {
@@ -2287,6 +2442,301 @@ export interface components {
             speaker?: string | null;
             /** Start Ms */
             start_ms?: number | null;
+        };
+        /** DashboardAddressee */
+        DashboardAddressee: {
+            /** Name */
+            name: string;
+            /** Count */
+            count: number;
+        };
+        /** DashboardDeadlines */
+        DashboardDeadlines: {
+            sprint: components["schemas"]["DashboardSprint"];
+            /** Total */
+            total: number;
+            /** On Time */
+            on_time: number;
+            /** Items */
+            items: components["schemas"]["DashboardStory"][];
+        };
+        /** DashboardDependencyTarget */
+        DashboardDependencyTarget: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            status: components["schemas"]["ArtifactStatus"];
+            /** Sprint Name */
+            sprint_name: string | null;
+            /** Due */
+            due: string | null;
+        };
+        /** DashboardGaps */
+        DashboardGaps: {
+            /** No Owner */
+            no_owner: components["schemas"]["DashboardStory"][];
+            /** No Sprint */
+            no_sprint: components["schemas"]["DashboardStory"][];
+            /** No Step */
+            no_step: components["schemas"]["DashboardStory"][];
+            /** Undated Sprints */
+            undated_sprints: components["schemas"]["DashboardSprint"][];
+        };
+        /** DashboardLoadCell */
+        DashboardLoadCell: {
+            /** Count */
+            count: number;
+            /** Ids */
+            ids: string[];
+        };
+        /** DashboardLoadRow */
+        DashboardLoadRow: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** Cells */
+            cells: components["schemas"]["DashboardLoadCell"][];
+        };
+        /** DashboardMoved */
+        DashboardMoved: {
+            sprint: components["schemas"]["DashboardSprint"];
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["DashboardStory"][];
+        };
+        /** DashboardNextSprint */
+        DashboardNextSprint: {
+            sprint: components["schemas"]["DashboardSprint"];
+            /** Total */
+            total: number;
+            /** Ready */
+            ready: number;
+            /** Percent */
+            percent: number | null;
+            /** By Status */
+            by_status: {
+                [key: string]: number;
+            };
+            /** Workdays To Due */
+            workdays_to_due: number | null;
+            /** Items */
+            items: components["schemas"]["DashboardStory"][];
+        };
+        /**
+         * DashboardOut
+         * @description Pulpit lidera: `scope` = team (lider zespołu), process (lider procesu — jego storki), mine (moje terminy).
+         */
+        DashboardOut: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "team" | "process" | "mine";
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            settings: components["schemas"]["PlanningSettings"];
+            /** Processes */
+            processes: components["schemas"]["DashboardProcess"][];
+            /** Sprints Attention */
+            sprints_attention: components["schemas"]["DashboardSprint"][];
+            /** Overdue */
+            overdue: components["schemas"]["DashboardStory"][];
+            /** Due Soon */
+            due_soon: components["schemas"]["DashboardStory"][];
+            next_sprint: components["schemas"]["DashboardNextSprint"] | null;
+            /** Deadlines Kept */
+            deadlines_kept: components["schemas"]["DashboardDeadlines"][];
+            /** Workload */
+            workload: components["schemas"]["DashboardWorkload"][];
+            sprint_load: components["schemas"]["DashboardSprintLoad"];
+            gaps: components["schemas"]["DashboardGaps"];
+            waiting_review: components["schemas"]["DashboardWaiting"];
+            blocking_questions: components["schemas"]["DashboardQuestions"];
+            moved_last_sprint: components["schemas"]["DashboardMoved"] | null;
+            /** Wrong Order */
+            wrong_order: components["schemas"]["DashboardWrongOrder"][];
+            stale_review: components["schemas"]["DashboardStale"];
+        };
+        /** DashboardProcess */
+        DashboardProcess: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** DashboardQuestion */
+        DashboardQuestion: {
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Number */
+            number: number;
+            /** Text */
+            text: string;
+            /** Addressees */
+            addressees: string[];
+            /** Priority */
+            priority: string;
+            status: components["schemas"]["QuestionStatus"];
+            /** Age Days */
+            age_days: number;
+            story: components["schemas"]["DashboardStory"];
+        };
+        /** DashboardQuestions */
+        DashboardQuestions: {
+            /** Items */
+            items: components["schemas"]["DashboardQuestion"][];
+            /** By Addressee */
+            by_addressee: components["schemas"]["DashboardAddressee"][];
+            /** Oldest Days */
+            oldest_days: number | null;
+        };
+        /** DashboardSprint */
+        DashboardSprint: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Name */
+            name: string;
+            /** Starts On */
+            starts_on: string | null;
+            /** Ends On */
+            ends_on: string | null;
+            /** Goal */
+            goal: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "undated" | "planned" | "active" | "to_close" | "overdue" | "closed";
+            /** Due */
+            due: string | null;
+            /** Story Count */
+            story_count: number;
+            /** Ready Count */
+            ready_count: number;
+            /** Not Ready Count */
+            not_ready_count: number;
+        };
+        /** DashboardSprintLoad */
+        DashboardSprintLoad: {
+            /** Sprints */
+            sprints: components["schemas"]["DashboardSprint"][];
+            /** Rows */
+            rows: components["schemas"]["DashboardLoadRow"][];
+        };
+        /** DashboardStale */
+        DashboardStale: {
+            /** Items */
+            items: components["schemas"]["DashboardStory"][];
+            /** Share */
+            share: number;
+            /** Total Review Required */
+            total_review_required: number;
+        };
+        /** DashboardStory */
+        DashboardStory: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            status: components["schemas"]["ArtifactStatus"];
+            /** Owner Id */
+            owner_id: string | null;
+            /** Owner Name */
+            owner_name: string | null;
+            /** Step */
+            step: string | null;
+            /** Sprint Name */
+            sprint_name: string | null;
+            /** Due */
+            due: string | null;
+            /**
+             * Due State
+             * @enum {string}
+             */
+            due_state: "ok" | "due_soon" | "overdue" | "done_on_time" | "done_late" | "none";
+            /**
+             * Days
+             * @description Dni robocze do terminu (ujemne — po terminie)
+             */
+            days?: number | null;
+            /**
+             * Reasons
+             * @default []
+             */
+            reasons: string[];
+            /**
+             * Risk
+             * @default false
+             */
+            risk: boolean;
+            /** Waiting Days */
+            waiting_days?: number | null;
+        };
+        /** DashboardWaiting */
+        DashboardWaiting: {
+            /** Items */
+            items: components["schemas"]["DashboardStory"][];
+            /** Median Days 30 */
+            median_days_30: number | null;
+        };
+        /** DashboardWorkload */
+        DashboardWorkload: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Name */
+            name: string;
+            /** In Progress */
+            in_progress: number;
+            /** In Review */
+            in_review: number;
+            /** Done Current */
+            done_current: number;
+            /** Limit */
+            limit: number;
+            /** Over Limit */
+            over_limit: boolean;
+            /** Items */
+            items: components["schemas"]["DashboardStory"][];
+        };
+        /** DashboardWrongOrder */
+        DashboardWrongOrder: {
+            story: components["schemas"]["DashboardStory"];
+            depends_on: components["schemas"]["DashboardDependencyTarget"];
+            /** Reason */
+            reason: string;
         };
         /**
          * DevUserOut
@@ -2853,6 +3303,44 @@ export interface components {
             email?: string | null;
             /** Display Name */
             display_name?: string | null;
+        };
+        /**
+         * PlanningOut
+         * @description Sprinty projektu z ustawieniami i informacją, czy użytkownik może nimi zarządzać.
+         */
+        PlanningOut: {
+            settings: components["schemas"]["PlanningSettings"];
+            /** Sprints */
+            sprints: components["schemas"]["SprintOut"][];
+            /** Can Manage */
+            can_manage: boolean;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+        };
+        /** PlanningSettings */
+        PlanningSettings: {
+            /** Sprint Length Days */
+            sprint_length_days: number;
+            /** Ready Buffer Days */
+            ready_buffer_days: number;
+            /** Due Soon Days */
+            due_soon_days: number;
+            /** Wip Limit */
+            wip_limit: number;
+        };
+        /** PlanningSettingsUpdate */
+        PlanningSettingsUpdate: {
+            /** Sprint Length Days */
+            sprint_length_days?: number | null;
+            /** Ready Buffer Days */
+            ready_buffer_days?: number | null;
+            /** Due Soon Days */
+            due_soon_days?: number | null;
+            /** Wip Limit */
+            wip_limit?: number | null;
         };
         /** ProcessCreate */
         ProcessCreate: {
@@ -3659,6 +4147,171 @@ export interface components {
             /** Process Id */
             process_id?: string | null;
             kind?: components["schemas"]["SourceKind"] | null;
+        };
+        /**
+         * SprintCloseIn
+         * @description Decyzja o niegotowych storkach: `move` — do następnego sprintu, `unassign` — bez sprintu.
+         */
+        SprintCloseIn: {
+            /**
+             * Default Action
+             * @default move
+             * @enum {string}
+             */
+            default_action: "move" | "unassign";
+            /**
+             * Decisions
+             * @description Wyjątki dla pojedynczych storek (id → decyzja)
+             * @default {}
+             */
+            decisions: {
+                [key: string]: "move" | "unassign";
+            };
+        };
+        /** SprintCloseOut */
+        SprintCloseOut: {
+            sprint: components["schemas"]["SprintOut"];
+            /** Moved Count */
+            moved_count: number;
+            /** Unassigned Count */
+            unassigned_count: number;
+            /** Moved */
+            moved: components["schemas"]["ArtifactSummary"][];
+            /** Unassigned */
+            unassigned: components["schemas"]["ArtifactSummary"][];
+        };
+        /** SprintCreate */
+        SprintCreate: {
+            /**
+             * Number
+             * @description Domyślnie kolejny numer w projekcie
+             */
+            number?: number | null;
+            /**
+             * Name
+             * @description Domyślnie „Sprint {numer}”
+             */
+            name?: string | null;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /** Goal */
+            goal?: string | null;
+        };
+        /** SprintGenerate */
+        SprintGenerate: {
+            /**
+             * Count
+             * @description Ile sprintów dodać
+             */
+            count: number;
+            /**
+             * Starts On
+             * @description Domyślnie dzień po końcu ostatniego sprintu
+             */
+            starts_on?: string | null;
+            /**
+             * Length Days
+             * @description Domyślnie z ustawień projektu
+             */
+            length_days?: number | null;
+        };
+        /** SprintOut */
+        SprintOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Number */
+            number: number;
+            /** Name */
+            name: string;
+            /** Starts On */
+            starts_on: string | null;
+            /** Ends On */
+            ends_on: string | null;
+            /** Goal */
+            goal: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Closed By */
+            closed_by: string | null;
+            /**
+             * State
+             * @default undated
+             * @enum {string}
+             */
+            state: "undated" | "planned" | "active" | "to_close" | "overdue" | "closed";
+            /**
+             * Due
+             * @description Termin gotowości storek sprintu
+             */
+            due?: string | null;
+            /**
+             * Story Count
+             * @default 0
+             */
+            story_count: number;
+            /**
+             * Ready Count
+             * @default 0
+             */
+            ready_count: number;
+            /**
+             * Not Ready Count
+             * @default 0
+             */
+            not_ready_count: number;
+        };
+        /**
+         * SprintRef
+         * @description Sprint w skrócie — przy storce i w kafelkach pulpitu.
+         */
+        SprintRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Name */
+            name: string;
+            /** Starts On */
+            starts_on: string | null;
+            /** Ends On */
+            ends_on: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "undated" | "planned" | "active" | "to_close" | "overdue" | "closed";
+        };
+        /** SprintUpdate */
+        SprintUpdate: {
+            /** Number */
+            number?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Ends On */
+            ends_on?: string | null;
+            /** Goal */
+            goal?: string | null;
         };
         /** StatusChange */
         StatusChange: {
@@ -5201,6 +5854,9 @@ export interface operations {
                 category?: string | null;
                 status?: components["schemas"]["ArtifactStatus"][] | null;
                 include_workspace?: boolean;
+                sprint_id?: string | null;
+                /** @description Stan terminu gotowości storki */
+                due_state?: ("ok" | "due_soon" | "overdue" | "done_on_time" | "done_late" | "none")[] | null;
                 limit?: number;
                 offset?: number;
             };
@@ -8130,6 +8786,334 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiUsageTodayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sprints_api_v1_projects__project_id__sprints_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanningOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_sprint_api_v1_projects__project_id__sprints_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SprintCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    generate_sprints_api_v1_projects__project_id__sprints_generate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SprintGenerate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_sprint_api_v1_sprints__sprint_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                sprint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_sprint_api_v1_sprints__sprint_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                sprint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SprintUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_sprint_api_v1_sprints__sprint_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                sprint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SprintCloseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintCloseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_sprint_api_v1_sprints__sprint_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                sprint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SprintOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_settings_api_v1_projects__project_id__planning_settings_patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanningSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanningSettings"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard_api_v1_projects__project_id__dashboard_get: {
+        parameters: {
+            query?: {
+                process_id?: string | null;
+                owner_id?: string | null;
+                sprint_id?: string | null;
+            };
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
                 };
             };
             /** @description Validation Error */

@@ -23,6 +23,12 @@ export type Proposal = Schemas["ProposalOut"];
 export type AiOperation = Schemas["AiOperationOut"];
 export type StoryTemplate = Schemas["StoryTemplateOut"];
 export type StoryCheck = Schemas["StoryCheckOut"];
+export type Sprint = Schemas["SprintOut"];
+export type SprintRef = Schemas["SprintRef"];
+export type Dashboard = Schemas["DashboardOut"];
+export type DashboardStory = Schemas["DashboardStory"];
+export type DueState = Schemas["ArtifactOut"]["due_state"];
+export type SprintState = Schemas["SprintRef"]["state"];
 
 const USER_KEY = "awb.userEmail";
 

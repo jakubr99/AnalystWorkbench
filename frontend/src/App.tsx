@@ -2,6 +2,7 @@ import { Guide } from "./pages/Guide";
 import { Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { AiUsage } from "./pages/AiUsage";
+import { Dashboard } from "./pages/Dashboard";
 import { Admin } from "./pages/Admin";
 import { Board } from "./pages/Board";
 import { History } from "./pages/History";
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="w/:workspaceId/p/:projectId/mapa" element={<Graph />} />
         <Route path="w/:workspaceId/p/:projectId/integracje" element={<Integrations />} />
         <Route path="w/:workspaceId/p/:projectId/zuzycie-ai" element={<AiUsage />} />
+        <Route path="w/:workspaceId/p/:projectId/pulpit" element={<Dashboard />} />
         <Route path="w/:workspaceId/p/:projectId/zrodla" element={<Sources />} />
         <Route path="w/:workspaceId/p/:projectId/zrodla/:sourceId" element={<SourceDetail />} />
         <Route path="w/:workspaceId/p/:projectId/propozycje" element={<Proposals />} />
