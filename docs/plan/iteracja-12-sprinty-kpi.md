@@ -1,6 +1,6 @@
 # Iteracja 12 — zakres: sprinty z datami, termin storki i pulpit lidera
 
-> Status: **propozycja do akceptacji Jakuba** (2026-12-20), bez kodu. Odpowiada na punkty 2 i 3 z uwag Jakuba do wersji 0.12.0 (pozostałe punkty tej wiadomości realizuje osobny PR poprawek, zapis: `docs/przeglady/2026-12-20-przeglad-0.12.0.md`). Każda decyzja, która zmienia zakres lub sposób działania, jest założeniem **Z12-n** z rekomendacją (sekcja 9). Kod powstaje dopiero po akceptacji.
+> Status: **zaakceptowany przez Jakuba 2026-12-20**: Z12-2 w wersji Jakuba (zamknięcie sprintu zatwierdza lider, stan „przeterminowany”), pozostałe założenia Z12-1 i Z12-3…Z12-11 według rekomendacji. Propozycja z 2026-12-20, bez kodu. Odpowiada na punkty 2 i 3 z uwag Jakuba do wersji 0.12.0 (pozostałe punkty tej wiadomości realizuje osobny PR poprawek, zapis: `docs/przeglady/2026-12-20-przeglad-0.12.0.md`). Każda decyzja, która zmienia zakres lub sposób działania, jest założeniem **Z12-n** z rekomendacją (sekcja 9). Kod powstaje dopiero po akceptacji.
 >
 > Proponowany numer decyzji: **ADR-27** (uzgodnione z równoległym PR poprawek, który używa ADR-28).
 
@@ -171,7 +171,9 @@ Klucze i liczby zostaną dopasowane do `seed/kredyt.py` przy kodzie (sekcja „S
 
 **Gotowe, gdy:** lider definiuje sprinty z datami; storka ma sprint z listy i wyliczony termin; zmiana sprintu nie tworzy wersji; pulpit pokazuje KPI oznaczone **M** z rozwinięciem list; analityk widzi „Moje terminy”; przechodzą backend, front, e2e i obraz Docker.
 
-## 9. Założenia do akceptacji Jakuba
+## 9. Założenia (przyjęte 2026-12-20)
+
+Jakub przyjął wszystkie założenia według rekomendacji, z wyjątkiem Z12-2, które rozstrzygnął inaczej (wiersz niżej).
 
 | # | Założenie | Rekomendacja | Alternatywa |
 |---|---|---|---|
