@@ -110,6 +110,7 @@ test("lider: zamknięte Sprinty 4–5 z przeniesieniem niegotowych storek widać
   await expect(s4.getByRole("button", { name: "Otwórz ponownie" })).toBeVisible();
   // Okno decyzji dla niegotowych storek sprawdza test backendu (zamknięcie sprintu) i zamknięcie nowego sprintu wyżej.
   await nav(page).getByRole("link", { name: "Historia" }).click();
+  await page.getByPlaceholder("np. A-01 albo R-01").fill("Zamknięto Sprint 5");
   await expect(page.getByText(/Zamknięto Sprint 5/).first()).toBeVisible();
   await shot(page, "06-zamkniecie-sprintu");
 });
