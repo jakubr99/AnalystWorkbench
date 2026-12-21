@@ -3,7 +3,7 @@
   "info": {
     "title": "Analyst Workbench API",
     "description": "Żywy model wymagań: przestrzenie, projekty, procesy, artefakty z wersjami, relacje, aktualność (podejrzane powiązania), analiza wpływu i dziennik audytu.",
-    "version": "0.17.0"
+    "version": "0.17.1"
   },
   "paths": {
     "/health": {
@@ -7134,6 +7134,92 @@
         }
       }
     },
+    "/api/v1/projects/{project_id}/integrations/{system}/simulation/remote-delete": {
+      "post": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Symulacja: element usunięty po stronie systemu (np. zgłoszenie skasowane w Jirze)",
+        "operationId": "simulate_remote_delete_api_v1_projects__project_id__integrations__system__simulation_remote_delete_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "system",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/IntegrationSystem"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationRemoteChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{project_id}/integrations/{system}/simulation/remote-change": {
       "post": {
         "tags": [
@@ -8906,6 +8992,91 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/proposals/{proposal_id}/missing-decision": {
+      "post": {
+        "tags": [
+          "Propozycje"
+        ],
+        "summary": "Element usunięty w systemie: anuluj storkę i odłącz, tylko odłącz albo utwórz ponownie",
+        "operationId": "missing_decision_api_v1_proposals__proposal_id__missing_decision_post",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Proposal Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissingDecisionIn"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -13658,6 +13829,11 @@
             "type": "integer",
             "title": "Conflicts"
           },
+          "missing": {
+            "type": "integer",
+            "title": "Missing",
+            "default": 0
+          },
           "pending": {
             "type": "integer",
             "title": "Pending"
@@ -16489,6 +16665,25 @@
           "role"
         ],
         "title": "MemberOut"
+      },
+      "MissingDecisionIn": {
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "cancel",
+              "unlink",
+              "recreate"
+            ],
+            "title": "Decision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "title": "MissingDecisionIn",
+        "description": "Element usunięty w systemie (uwaga 140): anuluj storkę i odłącz, tylko odłącz albo utwórz ponownie."
       },
       "NoteCreate": {
         "properties": {

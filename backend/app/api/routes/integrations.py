@@ -528,6 +528,25 @@ def simulate_reset(project_id: uuid.UUID, system: IntegrationSystem, session: Se
 
 
 @router.post(
+    "/projects/{project_id}/integrations/{system}/simulation/remote-delete",
+    status_code=204,
+    summary="Symulacja: element usunięty po stronie systemu (np. zgłoszenie skasowane w Jirze)",
+)
+def simulate_remote_delete(
+    project_id: uuid.UUID,
+    system: IntegrationSystem,
+    body: SimulationRemoteChange,
+    session: SessionDep,
+    user: UserDep,
+):
+    project = load_project(session, user, project_id, Role.analyst)
+    if system == IntegrationSystem.teams:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Usuwanie symulujemy tylko w Jirze i Confluence.")
+    simulator = svc.remote(get_simulator, session, system, project)
+    svc.remote(simulator.simulate_remote_delete, svc.container(project, system), body.external_id)
+
+
+@router.post(
     "/projects/{project_id}/integrations/{system}/simulation/remote-change",
     response_model=ExternalItemOut,
     summary="Symulacja: zmiana wprowadzona po stronie systemu (np. zespół w Jirze)",

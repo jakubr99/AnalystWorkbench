@@ -2,6 +2,14 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.17.1 — poprawka: zgłoszenie usunięte w Jirze (2026-12-21)
+
+Bez migracji bazy. Uwaga 140 z testu HIPO.
+
+- **„Sprawdź zmiany w Jirze i Confluence”** wykrywa elementy usunięte w systemie i tworzy w skrzynce propozycję „usunięte w Jirze” (dotąd liczone po cichu, a przy storce zostawał martwy link).
+- **Decyzja analityka:** „Anuluj storkę i odłącz” (storka zatwierdzona lub przekazana przechodzi przez „w analizie” do „anulowanej”), „Tylko odłącz” albo „Utwórz ponownie w Jirze” (nowe zgłoszenie przez kolejkę wysyłki). Storki nie są kasowane — treść, wersje i historia zostają; odrzucona propozycja nie wraca.
+- **Symulacja:** przycisk „Symuluj usunięcie” przy elemencie Jiry i Confluence (`…/simulation/remote-delete`).
+
 ## 0.17.0 — iteracja 16: dostęp per projekt, panel „Użytkownicy” i projekt HIPO (2026-12-21, ADR-32)
 
 Bez migracji bazy. Uwagi z testu na projekcie HIPO (backlog 135–139), zakres Z16-1…Z16-11.

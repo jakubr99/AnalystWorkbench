@@ -196,6 +196,12 @@ class MockAdapter(IntegrationAdapter):
     def simulate_remote_change(self, project_key: str, external_id: str) -> ExternalItem:
         raise IntegrationNotSupported(f"{self.label}: symulacja zmian nie jest dostępna.")
 
+    def simulate_remote_delete(self, project_key: str, external_id: str) -> None:
+        """Ktoś usunął element w systemie (uwaga 140) — „Sprawdź zmiany” pokaże propozycję z decyzją."""
+        self._call()
+        self.session.delete(self._record(project_key, external_id))
+        self.session.flush()
+
 
 # ---------------------------------------------------------------- Jira
 

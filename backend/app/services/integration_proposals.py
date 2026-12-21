@@ -25,6 +25,7 @@ from app.integrations.base import ExternalItem
 from app.integrations.registry import PROJECT_MODES, PROJECT_SIMULATION, get_adapter, is_simulated, mode
 from app.models import (
     Artifact,
+    ArtifactStatus,
     ArtifactType,
     ExternalLink,
     IntegrationOutbox,
@@ -41,6 +42,7 @@ from app.models import (
     SyncStatus,
     User,
 )
+from app.models.enums import STATUS_LABEL_PL
 from app.services import artifacts as artifacts_svc
 from app.services import audit, outbox
 from app.services import integrations as integ
@@ -444,7 +446,9 @@ def check_changes(session: Session, project: Project, *, actor: User) -> dict[st
             .order_by(ExternalLink.system, ExternalLink.created_at)
         )
     )
-    counts = {"created": 0, "conflicts": 0, "pending": 0, "rejected": 0, "synced": 0, "local_changes": 0}
+    counts = {
+        "created": 0, "conflicts": 0, "missing": 0, "pending": 0, "rejected": 0, "synced": 0, "local_changes": 0,
+    }  # fmt: skip
     unavailable: list[str] = []
     created: list[str] = []
     simulated = is_simulated(project)
@@ -459,6 +463,15 @@ def check_changes(session: Session, project: Project, *, actor: User) -> dict[st
                 select(Proposal).where(Proposal.external_link_id == link.id, Proposal.status == ProposalStatus.pending)
             )
         )
+        if st.status == SyncStatus.missing:
+            # Element usunięty w systemie: propozycja z decyzją analityka, bez cichego kasowania (uwaga 140).
+            outcome = _missing_proposal(session, project, link, open_)
+            counts[outcome] = counts.get(outcome, 0) + 1
+            if outcome == "created":
+                created.append(f"{session.get(Artifact, link.artifact_id).key} ✕ {link.external_id} (usunięte)")
+                counts["missing"] = counts.get("missing", 0) + 1
+            continue
+        open_ = [p for p in open_ if not p.payload.get("missing")]
         if st.status not in (SyncStatus.remote_changes, SyncStatus.conflict):
             # Zmiany już uwzględnione inną drogą (wysłane, nadpisane) — propozycja straciła sens.
             for p in open_:
@@ -508,10 +521,118 @@ def check_changes(session: Session, project: Project, *, actor: User) -> dict[st
             session, project, actor, "integration.proposals_created",
             f"Sprawdzono zmiany w systemach: {counts['created']} propozycji aktualizacji"
             + (f", w tym {counts['conflicts']} konfliktów" if counts["conflicts"] else "")
+            + (f", {counts['missing']} usuniętych w systemie" if counts["missing"] else "")
             + (f" ({', '.join(created)})" if created else ""),
             simulated, counts=counts,
         )  # fmt: skip
     return {**counts, "checked": len(links), "unavailable": unavailable}
+
+
+MISSING_DECISIONS = ("cancel", "unlink", "recreate")
+
+
+def _missing_proposal(session: Session, project: Project, link: ExternalLink, open_: list[Proposal]) -> str:
+    """Propozycja „usunięte w systemie”: jedna na powiązanie; po odrzuceniu nie wraca (analityk zdecydował)."""
+    if any(p.payload.get("missing") for p in open_):
+        return "pending"
+    rejected = session.scalar(
+        select(Proposal.id).where(
+            Proposal.external_link_id == link.id,
+            Proposal.status == ProposalStatus.rejected,
+            Proposal.payload["missing"].as_boolean().is_(True),
+        )
+    )
+    if rejected:
+        return "rejected"
+    artifact = session.get(Artifact, link.artifact_id)
+    where = integ.loc(link.system)
+    session.add(
+        Proposal(
+            origin=ProposalOrigin.integration,
+            workspace_id=project.workspace_id,
+            project_id=project.id,
+            ref=link.external_id[:20],
+            kind=ProposalKind.update_artifact,
+            artifact_type=artifact.type,
+            target_artifact_id=artifact.id,
+            target_version=artifact.current_version,
+            step_id=artifact.step_id,
+            payload={
+                "missing": True,
+                "title": artifact.title,
+                "conflict": False,
+                "diff": [],
+                "rationale": (
+                    f"{link.external_id} nie istnieje już w {where} (usunięte albo przeniesione). Treść {artifact.key} "
+                    "w AWB zostaje. Zdecyduj: anuluj storkę i odłącz, tylko odłącz albo utwórz zgłoszenie ponownie."
+                ),
+            },
+            citations=[],
+            external_link_id=link.id,
+            external_ref={
+                "system": link.system.value,
+                "external_id": link.external_id,
+                "url": link.external_url,
+                "kind": link.external_kind,
+                "missing": True,
+            },  # fmt: skip
+        )
+    )
+    return "created"
+
+
+def resolve_missing(session: Session, proposal: Proposal, decision: str, *, actor: User, access) -> Proposal:
+    """Decyzja dla elementu usuniętego w systemie: historia i treść w AWB zostają, nic nie jest kasowane."""
+    from app.services import proposals as psvc
+    from app.services import workflow
+
+    psvc._require_pending(proposal)
+    if not proposal.payload.get("missing"):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Ta decyzja dotyczy elementów usuniętych w systemie."
+        )
+    if decision not in MISSING_DECISIONS:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Nieznana decyzja.")
+    link = session.get(ExternalLink, proposal.external_link_id) if proposal.external_link_id else None
+    artifact = session.get(Artifact, proposal.target_artifact_id) if proposal.target_artifact_id else None
+    if link is None or artifact is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Powiązanie z systemem już nie istnieje — odrzuć propozycję.")
+    st = integ.state_of(session, link)
+    if st.status == SyncStatus.unavailable:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, st.message)
+    if st.status != SyncStatus.missing:
+        psvc._decided(proposal, actor, ProposalStatus.superseded, f"{link.external_id} znów jest w systemie")
+        return proposal
+    system, external_id = link.system, link.external_id
+    if decision == "recreate" and (
+        artifact.type != ArtifactType.story or artifact.status not in integ.PUSHABLE_STATUSES
+    ):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Ponownie do {integ.gen(system)} wysyłamy tylko zatwierdzone storki (ADR-13) — {artifact.key} "
+            f"ma status „{STATUS_LABEL_PL[artifact.status.value]}”. Wybierz „Tylko odłącz”.",
+        )
+    proposal.external_link_id = None
+    integ.unlink(session, link, actor=actor)
+    summary = {"unlink": "odłączono powiązanie", "cancel": "anulowano storkę i odłączono powiązanie",
+               "recreate": f"odłączono i wysłano storkę ponownie do {integ.gen(system)}"}[decision]  # fmt: skip
+    if decision == "cancel" and artifact.status != ArtifactStatus.cancelled:
+        note = f"zgłoszenie {external_id} usunięte w {integ.loc(system)}"
+        if ArtifactStatus.cancelled not in workflow._transitions(artifact):
+            # „zatwierdzona” i „przekazana” nie przechodzą wprost do „anulowanej” — przez „w analizie”.
+            workflow.change_status(session, artifact, access, actor, ArtifactStatus.in_analysis, note)
+        workflow.change_status(session, artifact, access, actor, ArtifactStatus.cancelled, note)
+    if decision == "recreate":
+        session.flush()
+        outbox.enqueue_story(session, artifact, actor=actor, reason=f"{external_id} usunięte w systemie")
+    proposal.result_artifact_id = artifact.id
+    psvc._decided(proposal, actor, ProposalStatus.accepted, summary)
+    psvc._record(
+        session, proposal, actor, "proposal.accepted",
+        f"{artifact.key} ↔ {external_id} (usunięte w {integ.loc(system)}): {summary}",
+        decision=decision, result_artifact_id=str(artifact.id),
+    )  # fmt: skip
+    return proposal
 
 
 def _supersede(session: Session, proposal: Proposal, actor: User, why: str) -> None:
@@ -546,6 +667,11 @@ def accept(
     from app.services import proposals as psvc
 
     psvc._require_pending(proposal)
+    if proposal.payload.get("missing"):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Element usunięto w systemie — wybierz: anuluj storkę, tylko odłącz albo utwórz ponownie.",
+        )
     edited = bool(payload)
     content = psvc._content(proposal.payload, payload)
     step_id = psvc._check_step(session, proposal, step_id)
@@ -674,7 +800,11 @@ def keep_awb(session: Session, proposal: Proposal, *, actor: User) -> Proposal:
     from app.services import proposals as psvc
 
     psvc._require_pending(proposal)
-    if proposal.origin != ProposalOrigin.integration or proposal.kind != ProposalKind.update_artifact:
+    if (
+        proposal.origin != ProposalOrigin.integration
+        or proposal.kind != ProposalKind.update_artifact
+        or proposal.payload.get("missing")
+    ):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "Tę decyzję podejmuje się dla zmian z systemu zewnętrznego."
         )
