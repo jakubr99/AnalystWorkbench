@@ -12,6 +12,7 @@ from app.api.deps import (
     accessible_project_ids,
     load_process,
     load_project,
+    load_project_or_admin,
     project_role,
     require_process_editor,
     require_project_team_lead,
@@ -177,7 +178,7 @@ def update_project(project_id: uuid.UUID, body: ProjectUpdate, session: SessionD
 
 @router.get("/projects/{project_id}/processes", response_model=list[ProcessOut])
 def list_processes(project_id: uuid.UUID, session: SessionDep, user: UserDep, include_archived: bool = False):
-    load_project(session, user, project_id, Role.viewer)
+    load_project_or_admin(session, user, project_id, Role.viewer)  # administrator widzi strukturę (ADR-16)
     q = select(Process).where(Process.project_id == project_id)
     if not include_archived:
         q = q.where(Process.archived.is_(False))

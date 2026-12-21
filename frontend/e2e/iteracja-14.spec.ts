@@ -31,17 +31,17 @@ test("Pobierz z Jiry → skrzynka propozycji → storka z krokiem i powiązaniem
   await loginAs(page, LEAD);
   const k = await kred(page, LEAD);
   await page.goto(`${k.base}/integracje`);
-  // Ustawienia integracji projektu (lider zespołu): słownik etykieta → krok i domyślne miejsce publikacji.
+  // Ustawienia integracji projektu: lider widzi podsumowanie (słownik etykiet), zmienia je administrator.
   const settings = page.getByRole("group", { name: "Ustawienia integracji projektu" });
+  await expect(settings.locator("summary")).toContainText("etykiet w słowniku kroków");
   await settings.locator("summary").click();
-  await expect(settings).toContainText("Słownik: etykieta lub komponent zgłoszenia → krok procesu");
-  await expect(settings.locator("input[value='scoring']")).toBeVisible();
-  await expect(settings.getByRole("button", { name: "Zapisz ustawienia" })).toBeVisible();
+  await expect(settings).toContainText("zmienia administrator systemu");
+  await expect(settings.getByRole("button", { name: "Zapisz ustawienia" })).toHaveCount(0);
   await shot(page, "01-integracje-ustawienia");
   await settings.locator("summary").click();
 
   const inbox = page.getByRole("region", { name: "Z systemów do skrzynki propozycji" });
-  await inbox.getByRole("button", { name: "Pobierz z Jiry" }).click();
+  await inbox.getByRole("button", { name: "Pobierz nowe zgłoszenia" }).click();
   await expect(inbox.getByRole("note", { name: "Wynik" })).toContainText(/Pobrano z Jiry \d+ propozycji storek/);
   await inbox.getByRole("link", { name: "Otwórz skrzynkę propozycji" }).click();
   await expect(page).toHaveURL(/propozycje\?pochodzenie=jira/);
@@ -125,7 +125,7 @@ test("konflikt AWB ↔ Jira: różnice w skrzynce, „Zostaw wersję AWB i wyśl
   const row = page.getByRole("region", { name: "Powiązania i synchronizacja" }).locator(`[data-link='${key}']`);
   await expect(row.locator("[data-sync]")).toHaveText("konflikt");
   const inbox = page.getByRole("region", { name: "Z systemów do skrzynki propozycji" });
-  await inbox.getByRole("button", { name: "Sprawdź zmiany w Jirze i Confluence" }).click();
+  await inbox.getByRole("button", { name: "Sprawdź zmiany" }).click();
   await expect(inbox.getByRole("note", { name: "Wynik" })).toContainText("w tym konflikty");
   await inbox.getByRole("link", { name: "Otwórz skrzynkę propozycji" }).click();
 

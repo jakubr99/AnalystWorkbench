@@ -63,7 +63,7 @@ test("zgłoszenie usunięte w Jirze → propozycja z decyzją → anuluj storkę
   const row = page.getByRole("region", { name: "Powiązania i synchronizacja" }).locator(`[data-link='${key}']`);
   await expect(row.locator("[data-sync]")).toHaveText("usunięte w systemie");
   const inbox = page.getByRole("region", { name: "Z systemów do skrzynki propozycji" });
-  await inbox.getByRole("button", { name: "Sprawdź zmiany w Jirze i Confluence" }).click();
+  await inbox.getByRole("button", { name: "Sprawdź zmiany" }).click();
   await expect(inbox.getByRole("note", { name: "Wynik" })).toContainText("usunięte w systemie: 1");
   await inbox.getByRole("link", { name: "Otwórz skrzynkę propozycji" }).click();
 

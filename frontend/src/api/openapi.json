@@ -6551,7 +6551,7 @@
         "tags": [
           "Integracje"
         ],
-        "summary": "Zmień ustawienia integracji projektu (lider zespołu)",
+        "summary": "Zmień ustawienia integracji projektu (administrator albo lider zespołu)",
         "operationId": "put_settings_api_v1_projects__project_id__integrations_settings_put",
         "parameters": [
           {
@@ -13850,6 +13850,11 @@
             "type": "integer",
             "title": "Local Changes"
           },
+          "withdrawn": {
+            "type": "integer",
+            "title": "Withdrawn",
+            "default": 0
+          },
           "unavailable": {
             "items": {
               "type": "string"
@@ -16414,6 +16419,11 @@
             "type": "boolean",
             "title": "Truncated",
             "default": false
+          },
+          "withdrawn": {
+            "type": "integer",
+            "title": "Withdrawn",
+            "default": 0
           }
         },
         "type": "object",

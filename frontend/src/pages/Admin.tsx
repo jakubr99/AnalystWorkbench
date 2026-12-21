@@ -1,4 +1,5 @@
 import { IntegrationConnection } from "../components/IntegrationConnection";
+import { IntegrationSettingsEditor } from "../components/IntegrationQueue";
 import { useState } from "react";
 import type { Schemas } from "../api/client";
 import {
@@ -561,10 +562,11 @@ function ProjectIntegrations({ p }: { p: Proj }) {
       <h3>Integracje: Atlassian Cloud</h3>
       <p className="small muted">
         Jira i Confluence projektu działają w symulacji albo — gdy serwer ma dane połączenia — w prawdziwej witrynie Atlassian
-        Cloud. Teams zawsze w symulacji. Pozostałe ustawienia integracji (klucz projektu w Jirze, słownik kroków, miejsce
-        publikacji) zmienia lider zespołu w zakładce Integracje projektu.
+        Cloud. Teams zawsze w symulacji.
       </p>
       <IntegrationConnection projectId={p.id} onDone={setMessage} />
+      <h3>Ustawienia integracji</h3>
+      <IntegrationSettingsEditor projectId={p.id} onDone={setMessage} />
       {message && (
         <p className="small" role="status">
           {message}

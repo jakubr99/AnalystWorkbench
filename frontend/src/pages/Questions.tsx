@@ -6,7 +6,7 @@ import { ChipSelect } from "../components/ChipSelect";
 import { NewQuestion, QuestionStatusChip } from "../components/Questions";
 import { useMyRole } from "../lib/context";
 import { useOpenArtifact } from "../lib/navigation";
-import { OPEN_QUESTION, PRIORITY_LABEL, QUESTION_STATUS_LABEL, QUESTION_STATUSES } from "../lib/labels";
+import { NO_NEW_QUESTIONS_STATUSES, OPEN_QUESTION, PRIORITY_LABEL, QUESTION_STATUS_LABEL, QUESTION_STATUSES } from "../lib/labels";
 
 type Q = Schemas["ProjectQuestionOut"];
 const PRIORITY_ORDER = ["krytyczny", "wysoki", "sredni", "niski"];
@@ -62,7 +62,7 @@ export function Questions() {
                 Storka, której dotyczy pytanie
                 <select value={storyId} onChange={(e) => setStoryId(e.target.value)} autoFocus>
                   <option value="">— wybierz storkę —</option>
-                  {(stories.data ?? []).map((s) => (
+                  {(stories.data ?? []).filter((s) => !NO_NEW_QUESTIONS_STATUSES.includes(s.status)).map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.key} · {s.title}
                     </option>
