@@ -834,3 +834,7 @@ button.kpi { text-align: left; cursor: pointer; font: inherit; width: 100%; }
 .toggle-pill:has(input:checked) { background: color-mix(in srgb, var(--brand) 18%, transparent); border-color: var(--brand); color: var(--ink); font-weight: 600; }
 .toggle-pill:has(input:checked) .tick { display: inline; color: var(--brand); }
 .toggle-pill:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* iteracja 17 (ADR-33): raport scenariuszy testowych i podpowiedź kroku */
+.ai-report { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; max-height: 320px; overflow: auto; margin: 4px 0; padding: 8px; background: var(--paper-2, #f6f6f4); border-radius: 6px; }
+.step-hint { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }

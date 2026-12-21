@@ -62,6 +62,8 @@ type Payload = {
   diff?: Schemas["ExternalLinkOut"]["diff"];
   labels?: string[];
   step_match?: { match: string; step: string } | null;
+  /** Podpowiedź kroku (ADR-33): skrypt albo AI; krok ustawia analityk. */
+  step_suggestion?: { step_id: string | null; step: string | null; by: "skrypt" | "AI"; confidence: number; rationale: string } | null;
 };
 /** Skąd przyszła propozycja z integracji: zgłoszenie Jiry albo strona Confluence. */
 type ExternalRef = {
@@ -495,6 +497,27 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
               </option>
             ))}
           </select>
+          {pl.step_suggestion && (
+            <span className="step-hint small" data-testid="step-suggestion">
+              {pl.step_suggestion.step_id ? (
+                <>
+                  Podpowiedź: <b>{pl.step_suggestion.step}</b>
+                  <span className={`chip ${pl.step_suggestion.by === "AI" ? "ai" : ""}`}>{pl.step_suggestion.by}</span>
+                  <span className="chip">pewność {Math.round(pl.step_suggestion.confidence * 100)}%</span>
+                  {stepId !== pl.step_suggestion.step_id && (
+                    <button type="button" className="btn link small" onClick={() => setStepId(pl.step_suggestion!.step_id!)}>
+                      Użyj podpowiedzi
+                    </button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span className={`chip ${pl.step_suggestion.by === "AI" ? "ai" : ""}`}>{pl.step_suggestion.by}</span> nie pasuje do żadnego kroku
+                </>
+              )}
+              {pl.step_suggestion.rationale && <span className="muted">— {pl.step_suggestion.rationale}</span>}
+            </span>
+          )}
           {needsStep && <span className="small muted">Storka z {SYSTEM_GENITIVE[sys]} musi mieć krok procesu — wybierz go przed akceptacją.</span>}
         </label>
       )}
@@ -820,6 +843,12 @@ export function ProposalList({
         </div>
       )}
       {decide.isError && <p className="error">{decide.error.message}</p>}
+      {editable && (
+        <StepSuggestBar
+          projectId={projectId}
+          waiting={pending.filter((p) => p.origin === "integration" && p.kind === "new_artifact" && p.artifact_type === "story" && !p.step_id)}
+        />
+      )}
       {list.data.length === 0 && <div className="empty">{empty}</div>}
       {list.data.map((p) => (
         <ProposalCard
@@ -834,6 +863,60 @@ export function ProposalList({
         />
       ))}
     </>
+  );
+}
+
+/**
+ * „Zaproponuj kroki” (uwaga 132, ADR-33): propozycje z integracji bez kroku dostają podpowiedź — najpierw skrypt
+ * (słowa nazwy kroku i storek w kroku), resztę jedną paczką AI. Krok ustawia analityk przy akceptacji.
+ */
+function StepSuggestBar({ projectId, waiting }: { projectId: string; waiting: Proposal[] }) {
+  const suggest = useSuggestSteps(projectId);
+  const [opId, setOpId] = useState<string | undefined>();
+  const [info, setInfo] = useState<string | null>(null);
+  const result = useAiActionResult(opId);
+  const withoutHint = waiting.filter((p) => !payloadOf(p).step_suggestion);
+  if (waiting.length === 0) return null;
+  const op = result.data?.operation;
+  const running = op && (op.status === "queued" || op.status === "running");
+  const run = (force: boolean) =>
+    suggest.mutate(
+      { use_ai: true, force, provider_slot: "primary" },
+      {
+        onSuccess: (d) => {
+          setOpId(d.operation?.id);
+          setInfo(
+            `Skrypt podpowiedział krok dla ${d.by_script} ${pluralPl(d.by_script, "propozycji", "propozycji", "propozycji")}` +
+              (d.for_ai ? `; ${d.for_ai} ${d.cached ? "z zapamiętanego wyniku AI" : "przekazano AI jednym zapytaniem"}.` : "; AI nie było potrzebne."),
+          );
+        },
+      },
+    );
+  return (
+    <div className="notice step-suggest" role="group" aria-label="Podpowiedź kroków">
+      <b>{waiting.length} {pluralPl(waiting.length, "propozycja", "propozycje", "propozycji")} z integracji bez kroku.</b>{" "}
+      {withoutHint.length > 0 ? (
+        <button type="button" className="btn sm" disabled={suggest.isPending || !!running} onClick={() => run(false)}>
+          Zaproponuj kroki
+        </button>
+      ) : (
+        <>
+          Każda ma podpowiedź — wybierz krok i zaakceptuj.{" "}
+          <button type="button" className="btn link small" disabled={suggest.isPending || !!running} onClick={() => run(true)}>
+            Podpowiedz ponownie
+          </button>
+        </>
+      )}
+      <span className="small muted"> Najpierw skrypt, a dla reszty jedno zapytanie do AI. Krok ustawiasz Ty.</span>
+      {info && (
+        <p className="small" role="status" style={{ margin: "4px 0 0" }}>
+          {info}
+          {running && " Model pracuje…"}
+          {op?.status === "failed" && <span className="error"> {op.error}</span>}
+        </p>
+      )}
+      {suggest.isError && <p className="error small">{suggest.error.message}</p>}
+    </div>
   );
 }
 

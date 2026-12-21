@@ -122,6 +122,7 @@ function StoryForm(props: {
   source?: Artifact;
   defaultStepId?: string;
 }) {
+  const [aiParams] = useSearchParams();
   const { workspaceId, projectId, artifact: a, processes, question, source } = props;
   const navigate = useNavigate();
   const location = useLocation();
@@ -573,6 +574,8 @@ function StoryForm(props: {
             acceptance_criteria: criteria,
           }}
           apply={applyProposal}
+          needsUpdate={!!a?.review_required}
+          autoAction={a?.review_required && aiParams.get("ai") === "rule_update" ? "rule_update" : null}
           onAskQuestion={a ? async (text) => void (await askQuestion.mutateAsync({ text, addressees: ["Biznes/Produkt"], priority: "sredni" })) : undefined}
         />
         <AssistPanel

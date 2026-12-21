@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Proposal, Schemas } from "../api/client";
 import {
+  useAcceptProposal,
   useAiUsage,
   useDraftDecision,
+  useRejectProposal,
   useStoryAssist,
   useStoryAssistPreview,
   useStoryAssistResult,
@@ -41,15 +43,62 @@ type Summary = {
   dropped?: number;
   dropped_items?: { title: string; reason: string }[];
   open_points?: string[];
+  // iteracja 17 (ADR-33)
+  verdict?: "impact" | "no_impact";
+  verdict_rationale?: string;
+  changed_keys?: string[];
+  mode?: "gaps" | "compliance";
+  assumptions?: string[];
+  scenario_count?: number;
+  uncovered_criteria?: number[];
+  markdown?: string;
+};
+
+/** Pytanie zaproponowane przez asystenta (payload propozycji `new_question`, ADR-33). */
+type QuestionChange = {
+  question: { text: string; addressees: string[]; priority: string };
+  criterion: number | null;
+  rationale: string;
+  checklist_area: string | null;
+  mode: "gaps" | "compliance";
+  warnings: string[];
 };
 
 const ACTIONS: { action: StoryAiAction; label: string; hint: string }[] = [
   { action: "quality", label: "Oceń storkę (AI)", hint: "Ocena 0–100: skrypt sprawdza formę i język, model — testowalność, słownik, NFR, wartość." },
   { action: "criteria", label: "Uzupełnij kryteria", hint: "Brakujące scenariusze: negatywne, brzegowe i wynikające z powiązanych reguł." },
   { action: "draft", label: "Zredaguj ze szkicu", hint: "Notatka w punktach albo mail → storka w wybranym szablonie." },
+  { action: "questions", label: "Zaproponuj pytania (AI)", hint: "Czego storka nie rozstrzyga: pytania do biznesu z adresatami. Trafiają do skrzynki propozycji." },
+  { action: "compliance", label: "Obszary do potwierdzenia (AI)", hint: "Pytania do Compliance, Prawnego, Bezpieczeństwa i Ryzyka — bez przesądzania treści przepisów." },
+  { action: "scenarios", label: "Scenariusze testowe (AI)", hint: "Scenariusze Zakładając / Gdy / Wtedy z odwołaniem do kryteriów. Raport, storka się nie zmienia." },
 ];
-const KIND: Record<StoryAiAction, Schemas["AiOperationKind"]> = { quality: "story_quality", criteria: "story_criteria", draft: "story_draft" };
-const ACTION_LABEL: Record<StoryAiAction, string> = { quality: "Ocena storki", criteria: "Nowe kryteria akceptacji", draft: "Storka ze szkicu" };
+/** Akcja z banera „Do aktualizacji” — widoczna tylko dla storki, w której zmieniło się coś, od czego zależy. */
+const UPDATE_ACTION = {
+  action: "rule_update" as StoryAiAction,
+  label: "Dostosuj do zmiany (AI)",
+  hint: "Porównuje zmianę w powiązanych elementach z treścią i kryteriami storki: proponuje poprawki albo werdykt „bez wpływu”.",
+};
+/** Akcje, które potrzebują zapisanej storki (pytania trafiają do skrzynki, zmiana wynika z powiązań). */
+const NEEDS_SAVED: StoryAiAction[] = ["rule_update", "questions", "compliance"];
+const KIND: Record<StoryAiAction, Schemas["AiOperationKind"]> = {
+  quality: "story_quality",
+  criteria: "story_criteria",
+  draft: "story_draft",
+  rule_update: "story_rule_update",
+  questions: "story_questions",
+  compliance: "story_questions",
+  scenarios: "story_test_scenarios",
+};
+const ACTION_LABEL: Record<StoryAiAction, string> = {
+  quality: "Ocena storki",
+  criteria: "Nowe kryteria akceptacji",
+  draft: "Storka ze szkicu",
+  rule_update: "Dostosowanie do zmiany",
+  questions: "Pytania do storki",
+  compliance: "Obszary do potwierdzenia z Compliance i Prawnym",
+  scenarios: "Scenariusze testowe",
+};
+const PRIORITY_LABEL: Record<string, string> = { krytyczny: "krytyczny", wysoki: "wysoki", sredni: "średni", niski: "niski" };
 const SEVERITY_TONE: Record<string, string> = { krytyczna: "danger", wysoka: "danger", średnia: "warn", niska: "" };
 const SCORE_TONE = (score: number) => (score >= 85 ? "ok" : score >= 50 ? "warn" : "danger");
 const requests = (n: number) => (n === 1 ? "zapytanie" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "zapytania" : "zapytań");
@@ -65,6 +114,10 @@ export function StoryAiPanel(props: {
   draft: Schemas["StoryCheckIn"];
   apply: (p: Proposal, text?: string, dryRun?: boolean) => boolean;
   onAskQuestion?: (text: string) => Promise<void>;
+  /** Storka „Do aktualizacji” — pokazuje „Dostosuj do zmiany (AI)”. */
+  needsUpdate?: boolean;
+  /** Akcja uruchamiana raz po otwarciu (np. z banera „Do aktualizacji” w panelu storki). */
+  autoAction?: StoryAiAction | null;
 }) {
   const usage = useAiUsage();
   const run = useStoryAssist(props.projectId);
@@ -98,6 +151,15 @@ export function StoryAiPanel(props: {
         },
       },
     );
+  const saved = !!props.draft.artifact_id;
+  const actions = props.needsUpdate ? [UPDATE_ACTION, ...ACTIONS] : ACTIONS;
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!props.autoAction || autoStarted.current || !usage.data || !saved) return;
+    autoStarted.current = true;
+    start(props.autoAction);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.autoAction, usage.data, saved]);
   const showInput = (action: StoryAiAction) =>
     preview.mutate(
       { action, body: body(action) },
@@ -133,13 +195,17 @@ export function StoryAiPanel(props: {
         <p className="small warn-text">Darmowy plan AI: dostawca może używać danych do trenowania — wpisuj tylko dane fikcyjne.</p>
       )}
       <div className="ai-actions">
-        {ACTIONS.map((a) => (
+        {actions.map((a) => (
           <div key={a.action} className="ai-action">
             <button
               type="button"
-              className="btn sm"
-              title={a.hint}
-              disabled={(blockedFor(a.action) && !(a.action === "draft" && u?.secondary && !u.secondary.blocked)) || run.isPending}
+              className={`btn sm${a.action === "rule_update" ? " pri" : ""}`}
+              title={!saved && NEEDS_SAVED.includes(a.action) ? "Najpierw zapisz storkę." : a.hint}
+              disabled={
+                (blockedFor(a.action) && !(a.action === "draft" && u?.secondary && !u.secondary.blocked)) ||
+                run.isPending ||
+                (!saved && NEEDS_SAVED.includes(a.action))
+              }
               onClick={() => (a.action === "draft" ? setSketchOpen((o) => !o) : start(a.action))}
             >
               {a.label}
@@ -187,7 +253,7 @@ export function StoryAiPanel(props: {
       {shown && (
         <div className="ai-preview">
           <div className="row" style={{ justifyContent: "space-between" }}>
-            <b className="small">Tak model zobaczy „{ACTIONS.find((a) => a.action === shown.action)?.label}” — bez zapytania</b>
+            <b className="small">Tak model zobaczy „{actions.find((a) => a.action === shown.action)?.label}” — bez zapytania</b>
             <button type="button" className="btn link small" onClick={() => setShown(null)}>
               Zamknij
             </button>
@@ -224,7 +290,9 @@ function AiResult(props: {
   if (!d) return <p className="small muted">Ładowanie wyniku…</p>;
   const op = d.operation;
   const s = op.result_summary as Summary;
-  const pending = d.proposals.filter((p) => p.status === "pending");
+  const questions = d.proposals.filter((p) => p.kind === "new_question");
+  const changes = d.proposals.filter((p) => p.kind !== "new_question");
+  const pending = changes.filter((p) => p.status === "pending");
 
   const accept = async (p: Proposal, text?: string) => {
     setError(null);
@@ -325,15 +393,47 @@ function AiResult(props: {
               </ul>
             </details>
           )}
-          {d.proposals.length === 0 && op.provider !== "skrypt" && <p className="small muted">Brak propozycji zmian.</p>}
+          {s.verdict && (
+            <p className={`small ${s.verdict === "no_impact" ? "ok-text" : "warn-text"}`} data-testid="ai-verdict">
+              <b>{s.verdict === "no_impact" ? "Bez wpływu na storkę." : "Zmiana dotyczy storki."}</b>{" "}
+              {s.changed_keys && s.changed_keys.length > 0 && <>Zmienione: {s.changed_keys.join(", ")}. </>}
+              {s.verdict_rationale}
+            </p>
+          )}
+          {s.markdown !== undefined && <ScenariosReport s={s} />}
+          {questions.length > 0 && (
+            <p className="small muted" style={{ marginBottom: 0 }}>
+              Pytania czekają też w skrzynce propozycji projektu. Dodane trafiają do zakładki „Pytania” storki.
+            </p>
+          )}
+          {(s.assumptions ?? []).length > 0 && (
+            <details className="small">
+              <summary>Założenia modelu ({s.assumptions!.length})</summary>
+              <ul>
+                {s.assumptions!.map((x, n) => (
+                  <li key={n}>{x}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {d.proposals.length === 0 && op.provider !== "skrypt" && s.markdown === undefined && s.verdict !== "no_impact" && (
+            <p className="small muted">Brak propozycji{props.action === "questions" || props.action === "compliance" ? " pytań" : " zmian"}.</p>
+          )}
           {pending.length > 1 && (
             <button type="button" className="btn sm" style={{ justifySelf: "start" }} onClick={() => void acceptAll()} disabled={decide.isPending}>
               Przyjmij wszystkie ({pending.length})
             </button>
           )}
           {error && <p className="error small">{error}</p>}
+          {questions.length > 0 && (
+            <ul className="ai-proposals">
+              {questions.map((p) => (
+                <QuestionCard key={p.id} p={p} />
+              ))}
+            </ul>
+          )}
           <ul className="ai-proposals">
-            {d.proposals.map((p) => (
+            {changes.map((p) => (
               <ChangeCard
                 key={p.id}
                 p={p}
@@ -488,6 +588,89 @@ function ChangeCard(props: {
           </button>
         )
       )}
+    </li>
+  );
+}
+
+/** Scenariusze testowe (ADR-33): raport do skopiowania — storka i jej wersje się nie zmieniają. */
+function ScenariosReport({ s }: { s: Summary }) {
+  const [copied, setCopied] = useState(false);
+  const uncovered = s.uncovered_criteria ?? [];
+  return (
+    <div className="ai-scenarios" data-testid="ai-scenarios">
+      <p className="small" style={{ margin: "4px 0" }}>
+        <b>{s.scenario_count ?? 0}</b> {s.scenario_count === 1 ? "scenariusz" : "scenariuszy"}
+        {uncovered.length === 0 ? " — każde kryterium ma co najmniej jeden." : ""} Raport nie zmienia storki — skopiuj go do narzędzia testów.
+      </p>
+      <pre className="ai-report">{s.markdown}</pre>
+      <div className="row" style={{ gap: 6 }}>
+        <button
+          type="button"
+          className="btn sm"
+          onClick={() => void navigator.clipboard?.writeText(s.markdown ?? "").then(() => setCopied(true), () => setCopied(false))}
+        >
+          Kopiuj raport
+        </button>
+        {copied && <span className="small ok-text">Skopiowano.</span>}
+      </div>
+      {(s.open_points ?? []).length > 0 && (
+        <>
+          <p className="small" style={{ marginBottom: 2 }}>
+            <b>Do ustalenia przed testami:</b>
+          </p>
+          <ul className="small" style={{ marginTop: 0 }}>
+            {s.open_points!.map((x, n) => (
+              <li key={n}>{x}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Pytanie z asystenta: „Dodaj do pytań” przyjmuje propozycję ze skrzynki (powstaje pytanie przy storce). */
+function QuestionCard({ p }: { p: Proposal }) {
+  const c = p.payload as unknown as QuestionChange;
+  const accept = useAcceptProposal();
+  const reject = useRejectProposal();
+  const [error, setError] = useState<string | null>(null);
+  const decided = p.status !== "pending";
+  const busy = accept.isPending || reject.isPending;
+  const fail = (e: Error) => setError(e.message);
+  return (
+    <li className={`ai-change ${decided ? `decided ${p.status}` : ""}`} data-testid="ai-question">
+      <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+        <b>Pytanie</b>
+        {c.question.addressees.map((a) => (
+          <span key={a} className="chip">
+            {a}
+          </span>
+        ))}
+        <span className="chip">priorytet {PRIORITY_LABEL[c.question.priority] ?? c.question.priority}</span>
+        {c.criterion && <span className="chip">kryterium {c.criterion}</span>}
+        {c.checklist_area && <span className="chip">{c.checklist_area}</span>}
+        {decided && <span className={`chip ${p.status === "rejected" ? "" : "ok"}`}>{p.status === "rejected" ? "odrzucone" : "dodane do pytań"}</span>}
+      </div>
+      <span>{c.question.text}</span>
+      {!decided && c.rationale && <span className="small muted">{c.rationale}</span>}
+      {!decided &&
+        c.warnings.map((w, n) => (
+          <span key={n} className="small warn-text">
+            {w}
+          </span>
+        ))}
+      {!decided && (
+        <div className="row" style={{ gap: 6 }}>
+          <button type="button" className="btn sm pri" disabled={busy} onClick={() => accept.mutate({ id: p.id }, { onError: fail })}>
+            Dodaj do pytań
+          </button>
+          <button type="button" className="btn sm" disabled={busy} onClick={() => reject.mutate({ id: p.id, reason: null }, { onError: fail })}>
+            Odrzuć
+          </button>
+        </div>
+      )}
+      {error && <span className="error small">{error}</span>}
     </li>
   );
 }
