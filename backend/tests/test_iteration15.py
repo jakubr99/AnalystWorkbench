@@ -587,3 +587,10 @@ def test_dane_logowania_bez_bialych_znakow_i_podpowiedzi_przy_401(monkeypatch, f
     assert TOKEN not in check.detail
     fake.fail(r"/myself", 401, {}, {"X-Seraph-LoginReason": "AUTHENTICATION_DENIED"})
     assert "CAPTCHA" in jira.check_connection("KRED")[0].detail
+
+
+def test_zly_format_emaila_atlassian(monkeypatch, owner, project, fake):
+    _configure(monkeypatch, atlassian_email="jan@@example.com")
+    assert not http.configured(get_settings())
+    result = owner.post(f"/projects/{project['id']}/integrations/check-connection", 200).json()
+    assert result["ok"] is False and "dokładnie jedna „@”" in result["checks"][0]["detail"]

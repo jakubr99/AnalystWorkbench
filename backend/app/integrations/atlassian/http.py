@@ -8,6 +8,7 @@ zwrócony przez Atlassian (bez nagłówków żądania).
 import hashlib
 import json
 import logging
+import re
 import threading
 from typing import Any
 from urllib.parse import urlsplit
@@ -47,7 +48,7 @@ def masked_email(email: str | None) -> str:
     """E-mail konta w komunikacie — tylko początek nazwy i domena (np. ja***@example.com)."""
     if not email or "@" not in email:
         return "brak"
-    name, domain = email.split("@", 1)
+    name, domain = email.rsplit("@", 1)
     return f"{name[:2]}***@{domain}"
 
 
@@ -62,6 +63,11 @@ def site_url(settings: Settings) -> str:
         raise AtlassianNotConfigured(
             "Serwer nie ma danych połączenia z Atlassian Cloud (AWB_ATLASSIAN_BASE_URL, AWB_ATLASSIAN_EMAIL, "
             "AWB_ATLASSIAN_API_TOKEN) — ustawia je administrator serwera."
+        )
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", settings.atlassian_email):
+        raise AtlassianNotConfigured(
+            f"AWB_ATLASSIAN_EMAIL ma nieprawidłową postać ({masked_email(settings.atlassian_email)}) — wpisz jeden "
+            "adres e-mail konta, które utworzyło token (dokładnie jedna „@”)."
         )
     parts = urlsplit(raw)
     host = (parts.hostname or "").lower()
