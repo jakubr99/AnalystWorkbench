@@ -1,6 +1,6 @@
 # Iteracja 15 — prawdziwe adaptery Jira Cloud i Confluence Cloud (propozycja zakresu)
 
-**Stan:** propozycja do decyzji Jakuba. **Data:** 2026-12-21. **Baza:** `main` po iteracji 14 (0.15.0, PR 57).
+**Stan:** przyjęta — Jakub 2026-12-21 19:12: wszystkie założenia Z15-1…Z15-11 według rekomendacji (uwaga 132 → iteracja 16). Kod — iteracja 15, dwa PR. **Data:** 2026-12-21. **Baza:** `main` po iteracji 14 (0.15.0, PR 57).
 **Wykonał:** Claude, model Opus 5.5. **Agenci pomocniczy:** nie używano (sam dokument planu, bez zmian w kodzie).
 
 Źródła planu: sekcja 11 dokumentu głównego (wiersz 15), `docs/plan/iteracje-8-plus.md` (opis „Iteracja 13 — Prawdziwe adaptery”, po przesunięciu = 15), `docs/plan/iteracja-14-integracje.md` (Z14-1, Z14-10, Z14-12 i sekcja 3 „Co Jakub musi zrobić”), ADR-13, ADR-21, ADR-30, backlog (`docs/iteracje.md`). Zasada Jakuba z 2026-12-20: nie dokładamy pomysłów spoza planu, zaplanowanego rozwoju nie obcinamy. Ten zakres to dokładnie wiersz 15 planu: adaptery REST za tym samym interfejsem co symulacja, konfiguracja per projekt, testy kontraktu. Nic poza tym nie dochodzi; to, co niżej wygląda na „ekran”, to minimum potrzebne, żeby prawdziwe połączenie dało się włączyć i sprawdzić bez konsoli.
@@ -128,7 +128,7 @@ Wersja 0.16.0 i CHANGELOG — raz, przy zamknięciu iteracji, osobnym PR.
 
 ## 7. Wszystkie otwarte wpisy backlogu (`docs/iteracje.md`, stan na `main` 0.15.0)
 
-Wpisy, które nie są „zrobione” ani „odrzucone”, oraz te, których status jest już nieaktualny. Rekomendacja — propozycja, decyduje Jakub; statusy w tabeli backlogu zmienię według tej kolumny po Twojej decyzji (w tym PR poprawiłem tylko fakty: 81, 122, 125, 131 — zrobione i scalone).
+Wpisy, które nie są „zrobione” ani „odrzucone”, oraz te, których status jest już nieaktualny. Rekomendacje przyjęte przez Jakuba 2026-12-21; statusy w tabeli backlogu zmienione według tej kolumny.
 
 | # | Wpis (skrót) | Stan dziś | Rekomendacja |
 |---|---|---|---|
