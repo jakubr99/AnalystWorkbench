@@ -13,7 +13,7 @@ import {
   useUnlink,
 } from "../api/hooks";
 import { confirmDialog } from "../components/ConfirmDialog";
-import { RemoteState, SimulationBadge, SyncActions, SyncChip, SyncDiff, SyncHistory } from "../components/Integrations";
+import { ExternalUrl, RemoteState, SimulationBadge, SyncActions, SyncChip, SyncDiff, SyncHistory } from "../components/Integrations";
 import { InboxBar, IntegrationSettingsPanel, OutboxSection, PublishButton } from "../components/IntegrationQueue";
 import { RichContent } from "../components/RichText";
 import { canEdit, DIRECTION_LABEL, formatDate, SYSTEM_GENITIVE, SYSTEM_LABEL, SYSTEM_LOCATIVE } from "../lib/labels";
@@ -59,17 +59,26 @@ export function Integrations() {
       </>
     );
   const info = overview.data.systems.find((s) => s.system === system)!;
+  const live = overview.data.mode === "live";
 
   return (
     <>
       <h1 className="row" style={{ gap: 10 }}>
-        Integracje <SimulationBadge />
+        Integracje <SimulationBadge live={live} />
       </h1>
-      <div className="notice sim-notice" role="note">
-        <b>Tryb symulacji.</b> Jira, Confluence i Teams są tu imitowane przez aplikację: dane są fikcyjne, odpowiedzi
-        mają opóźnienie, a awarię można włączyć na żądanie. <b>Nic nie trafia do prawdziwych systemów.</b> Docelowo te
-        same ekrany będą działać z prawdziwym API — po zmianie konfiguracji serwera.
-      </div>
+      {live ? (
+        <div className="notice cloud-notice" role="note">
+          <b>Atlassian Cloud.</b> Jira i Confluence tego projektu to prawdziwe systemy w witrynie{" "}
+          {overview.data.systems.find((s) => s.system === "jira")?.base_url}. <b>Wysyłka z AWB zmienia prawdziwe zgłoszenia i strony.</b>{" "}
+          Teams pozostaje symulacją z przykładowymi nagraniami.
+        </div>
+      ) : (
+        <div className="notice sim-notice" role="note">
+          <b>Tryb symulacji.</b> Jira, Confluence i Teams są tu imitowane przez aplikację: dane są fikcyjne, odpowiedzi
+          mają opóźnienie, a awarię można włączyć na żądanie. <b>Nic nie trafia do prawdziwych systemów.</b> Te same ekrany
+          działają z prawdziwą Jirą i Confluence Cloud, gdy administrator przełączy projekt na Atlassian Cloud.
+        </div>
+      )}
       <p className="lead wide">
         AWB jest źródłem prawdy dla treści wymagań, Jira — dla realizacji (ADR-13). Nic z systemów nie zmienia modelu bez
         Twojej decyzji: zgłoszenia, zmiany i konflikty trafiają do skrzynki propozycji, tak jak wyniki AI (ADR-30). To, co
@@ -96,7 +105,7 @@ export function Integrations() {
       <p className="small muted hint">{SYSTEM_ABOUT[system]}</p>
       <SystemToolbar projectId={projectId!} info={info} editable={editable} onDone={show} />
       {system === "confluence" && editable && <PublishButton projectId={projectId!} currentProcess={currentProcess} onDone={show} />}
-      <SystemPanel key={system} projectId={projectId!} system={system} editable={editable} onDone={show} />
+      <SystemPanel key={system} projectId={projectId!} system={system} editable={editable} live={!info.simulated} onDone={show} />
       {toast && (
         <div className="toast" role="status">
           {toast}
@@ -185,7 +194,7 @@ function LinkRow(props: { link: ExternalLink; editable: boolean; onDone: (m: str
       <div className="row">
         <RemoteState link={link} />
         <span className="small muted">ostatnia synchronizacja {formatDate(link.last_synced_at)}</span>
-        {link.external_url && <span className="small muted ext-url" title="Adres w systemie (symulowany — nie otwiera się)">{link.external_url}</span>}
+        <ExternalUrl url={link.external_url} live={!link.simulated} />
       </div>
       {link.message && <p className="small error">{link.message}</p>}
       <SyncDiff link={link} />
@@ -206,6 +215,16 @@ function LinkRow(props: { link: ExternalLink; editable: boolean; onDone: (m: str
 function SystemToolbar(props: { projectId: string; info: Schemas["IntegrationSystemOut"]; editable: boolean; onDone: (m: string) => void }) {
   const { info } = props;
   const sim = useSimulation(props.projectId, info.system);
+  if (!info.simulated)
+    return (
+      <div className="sim-toolbar row" aria-label={`Stan systemu ${info.label}`}>
+        <SimulationBadge live system={info.system} />
+        <a className="small ext-url" href={info.base_url ?? undefined} target="_blank" rel="noopener noreferrer">
+          {info.base_url}
+        </a>
+        <span className="small muted">· odczyt i zapis · stan połączenia: „Sprawdź połączenie” w ustawieniach integracji</span>
+      </div>
+    );
   return (
     <div className="sim-toolbar row" aria-label={`Stan systemu ${info.label}`}>
       <span className={`chip ${info.available ? "ok" : "danger"}`}>{info.available ? "dostępny" : "niedostępny (symulowana awaria)"}</span>
@@ -247,7 +266,7 @@ function SystemToolbar(props: { projectId: string; info: Schemas["IntegrationSys
   );
 }
 
-function SystemPanel(props: { projectId: string; system: IntegrationSystem; editable: boolean; onDone: (m: string) => void }) {
+function SystemPanel(props: { projectId: string; system: IntegrationSystem; editable: boolean; live: boolean; onDone: (m: string) => void }) {
   const items = useExternalItems(props.projectId, props.system);
   const [selected, setSelected] = useState<string>();
   const current = selected ?? items.data?.[0]?.external_id;
@@ -278,7 +297,7 @@ function SystemPanel(props: { projectId: string; system: IntegrationSystem; edit
   );
 }
 
-function Preview(props: { projectId: string; system: IntegrationSystem; externalId: string; editable: boolean; onDone: (m: string) => void }) {
+function Preview(props: { projectId: string; system: IntegrationSystem; externalId: string; editable: boolean; live: boolean; onDone: (m: string) => void }) {
   const item = useExternalItem(props.projectId, props.system, props.externalId);
   if (item.isPending) return <div className="ext-preview muted">Łączenie z {SYSTEM_GENITIVE[props.system]}…</div>;
   if (item.isError) return <div className="ext-preview error">{item.error.message}</div>;
@@ -287,11 +306,9 @@ function Preview(props: { projectId: string; system: IntegrationSystem; external
     <article className={`ext-preview sys-${props.system}`} aria-label={`Podgląd w ${SYSTEM_LOCATIVE[props.system]}`}>
       <div className="ext-preview-head">
         <span className="small">
-          Podgląd: {SYSTEM_LABEL[props.system]} <SimulationBadge />
+          Podgląd: {SYSTEM_LABEL[props.system]} <SimulationBadge live={props.live} system={props.system} />
         </span>
-        <span className="small muted ext-url" title="Adres symulowany — nie otwiera się">
-          {i.url}
-        </span>
+        <ExternalUrl url={i.url} live={props.live} />
       </div>
       {props.system === "jira" && <JiraIssue i={i} />}
       {props.system === "confluence" && <ConfluencePage i={i} />}
@@ -417,7 +434,7 @@ function TeamsMeeting({ i, projectId }: { i: ExternalItem; projectId: string }) 
   );
 }
 
-function ItemActions(props: { projectId: string; system: IntegrationSystem; i: ExternalItem; editable: boolean; onDone: (m: string) => void }) {
+function ItemActions(props: { projectId: string; system: IntegrationSystem; i: ExternalItem; editable: boolean; live: boolean; onDone: (m: string) => void }) {
   const { i, system } = props;
   const { workspaceId } = useParams();
   const navigate = useNavigate();
@@ -490,7 +507,7 @@ function ItemActions(props: { projectId: string; system: IntegrationSystem; i: E
           <span className="small muted">dalej ekstrakcja propozycji jak z transkryptu (Źródła)</span>
         </div>
       ) : null}
-      {system !== "teams" && (
+      {system !== "teams" && !props.live && (
         <div className="row">
           <button
             className="btn sm ghost"

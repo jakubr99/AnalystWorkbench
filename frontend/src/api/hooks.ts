@@ -774,6 +774,38 @@ export function useSaveIntegrationSettings(projectId: string) {
   });
 }
 
+/** Tryb integracji projektu: symulacja albo Atlassian Cloud (ADR-31) — zmienia administrator systemu. */
+export function useSetIntegrationMode(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (mode: Schemas["IntegrationModeIn"]["mode"]) =>
+      unwrap(
+        api.PUT("/api/v1/projects/{project_id}/integrations/mode", { params: { path: { project_id: projectId } }, body: { mode } }),
+      ),
+    onSuccess: (data) => {
+      qc.setQueryData(["integration-settings", projectId], data);
+      return Promise.all([
+        qc.invalidateQueries({ queryKey: ["integrations", projectId] }),
+        qc.invalidateQueries({ queryKey: ["integration-items", projectId] }),
+        qc.invalidateQueries({ queryKey: ["integration-links"] }),
+        qc.invalidateQueries({ queryKey: ["confluence-spaces", projectId] }),
+        qc.invalidateQueries({ queryKey: ["confluence-pages", projectId] }),
+        qc.invalidateQueries({ queryKey: ["audit"] }),
+      ]);
+    },
+  });
+}
+
+/** „Sprawdź połączenie” (A-6): lista kontrolna po polsku. */
+export function useCheckConnection(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.POST("/api/v1/projects/{project_id}/integrations/check-connection", { params: { path: { project_id: projectId } } })),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["audit"] }),
+  });
+}
+
 export const useConfluenceSpaces = (projectId?: string, enabled = true) =>
   useQuery({
     queryKey: ["confluence-spaces", projectId],

@@ -1,3 +1,4 @@
+import { IntegrationConnection, modeSummary } from "./IntegrationConnection";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { IntegrationSettings, Schemas } from "../api/client";
@@ -50,7 +51,8 @@ export function InboxBar({ projectId, editable, onDone }: { projectId: string; e
                   `Pobrano z Jiry ${r.created} propozycji storek` +
                   (r.without_step ? ` (bez dopasowanego kroku: ${r.without_step} — wybierzesz go przy akceptacji)` : "") +
                   (skipped ? `; pominięto ${skipped} (powiązane z AWB albo już w skrzynce)` : "") +
-                  ".";
+                  "." +
+                  (r.truncated ? " W Jirze jest więcej zgłoszeń — pobrano najnowsze; kolejne pobierzesz po decyzji o tych." : "");
                 setResult({ text, system: "jira" });
                 onDone(text);
               },
@@ -152,11 +154,13 @@ export function IntegrationSettingsPanel({ projectId, onDone }: { projectId: str
         <b>Ustawienia integracji projektu</b>
         <span className="small muted">
           {" "}
-          — {settings.data.step_mapping?.length ?? 0} etykiet w słowniku kroków · publikacja: {settings.data.confluence_space}
+          — tryb: {modeSummary(settings.data)} · projekt w Jirze: {settings.data.jira_project_key} ·{" "}
+          {settings.data.step_mapping?.length ?? 0} etykiet w słowniku kroków · publikacja: {settings.data.confluence_space}
           {settings.data.confluence_parent_title ? ` / ${settings.data.confluence_parent_title}` : ""}
           {settings.data.can_edit ? "" : " · zmienia lider zespołu"}
         </span>
       </summary>
+      <IntegrationConnection projectId={projectId} onDone={onDone} />
       <SettingsForm key={JSON.stringify(settings.data)} projectId={projectId} initial={settings.data} onDone={onDone} />
     </details>
   );
@@ -167,6 +171,7 @@ function SettingsForm({ projectId, initial, onDone }: { projectId: string; initi
   const save = useSaveIntegrationSettings(projectId);
   const [mapping, setMapping] = useState<Mapping[]>(initial.step_mapping ?? []);
   const [types, setTypes] = useState<string[]>(initial.jira_issue_types ?? []);
+  const [jiraKey, setJiraKey] = useState(initial.jira_project_key ?? "");
   const [space, setSpace] = useState(initial.confluence_space ?? "");
   const [parent, setParent] = useState(initial.confluence_parent_id ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -176,6 +181,19 @@ function SettingsForm({ projectId, initial, onDone }: { projectId: string; initi
   const ro = !initial.can_edit;
   return (
     <div className="settings-form">
+      <fieldset disabled={ro}>
+        <legend className="small">Projekt w Jirze</legend>
+        <div className="row">
+          <input
+            aria-label="Klucz projektu w Jirze"
+            value={jiraKey}
+            maxLength={50}
+            style={{ width: 120, textTransform: "uppercase" }}
+            onChange={(e) => setJiraKey(e.target.value.toUpperCase())}
+          />
+          <span className="small muted">klucz projektu, z którego pobieramy zgłoszenia i w którym tworzymy nowe (domyślnie klucz projektu AWB)</span>
+        </div>
+      </fieldset>
       <fieldset disabled={ro}>
         <legend className="small">Typy zgłoszeń pobieranych domyślnie z Jiry</legend>
         {initial.issue_types_available.map((t) => (
@@ -257,6 +275,7 @@ function SettingsForm({ projectId, initial, onDone }: { projectId: string; initi
             onClick={() => {
               setError(null);
               const body: Schemas["IntegrationSettingsIn"] = {
+                jira_project_key: jiraKey.trim() || null,
                 jira_issue_types: types,
                 step_mapping: mapping.filter((m) => m.match.trim() && m.step_id),
                 confluence_space: space || null,

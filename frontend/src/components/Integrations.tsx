@@ -15,11 +15,34 @@ import {
   SYSTEM_LOCATIVE,
 } from "../lib/labels";
 
-/** Wyraźne oznaczenie, że systemy zewnętrzne są symulowane (dane fikcyjne, nic nie wychodzi poza aplikację). */
-export function SimulationBadge() {
+/** Wyraźne oznaczenie trybu: systemy symulowane (dane fikcyjne, nic nie wychodzi poza aplikację) albo prawdziwa
+ * Jira / Confluence Cloud (ADR-31). Teams jest zawsze symulacją (Z14-10). */
+export function SimulationBadge({ live = false, system }: { live?: boolean; system?: ExternalLink["system"] }) {
+  if (live && system !== "teams")
+    return (
+      <span className="chip cloud" title="Projekt korzysta z prawdziwej witryny Atlassian Cloud — zmiany trafiają do Jiry i Confluence.">
+        {system === "jira" ? "Jira Cloud" : system === "confluence" ? "Confluence Cloud" : "Atlassian Cloud"}
+      </span>
+    );
   return (
     <span className="chip sim" title="Jira, Confluence i Teams są imitowane w aplikacji — dane fikcyjne, nic nie trafia do prawdziwych systemów.">
       symulacja
+    </span>
+  );
+}
+
+/** Adres elementu w systemie: prawdziwy — odnośnik otwierany w nowej karcie, symulowany — sam tekst. */
+export function ExternalUrl({ url, live }: { url?: string | null; live: boolean }) {
+  if (!url) return null;
+  if (live)
+    return (
+      <a className="small ext-url" href={url} target="_blank" rel="noopener noreferrer">
+        {url}
+      </a>
+    );
+  return (
+    <span className="small muted ext-url" title="Adres symulowany — nie otwiera się">
+      {url}
     </span>
   );
 }
@@ -294,7 +317,7 @@ export function ArtifactIntegrations({ a, editable, onDone }: { a: Artifact; edi
   const push = useSendToJira(a.id);
   const queuedStory = useOutboxForArtifact(a);
   const [error, setError] = useState<string | null>(null);
-  if (overview.data?.mode !== "mock" && overview.data?.mode !== undefined) return null;
+  if (overview.data?.mode === "off") return null;
   const jira = links.data?.find((l) => l.system === "jira");
   const others = links.data?.filter((l) => l.system !== "jira") ?? [];
   const canHandOver = a.type === "story" && !!a.project_id && !jira && (a.status === "approved" || a.status === "handed_over");
@@ -308,7 +331,7 @@ export function ArtifactIntegrations({ a, editable, onDone }: { a: Artifact; edi
             <b>
               {SYSTEM_LABEL[link.system]} · {link.external_id}
             </b>
-            <SimulationBadge />
+            <SimulationBadge live={!link.simulated} system={link.system} />
             <SyncChip link={link} />
             <RemoteState link={link} />
           </div>
@@ -324,7 +347,8 @@ export function ArtifactIntegrations({ a, editable, onDone }: { a: Artifact; edi
       {canHandOver && (
         <div className="row">
           <span className="small">
-            Storka jest zatwierdzona — można ją przekazać do realizacji w Jirze <SimulationBadge />
+            Storka jest zatwierdzona — można ją przekazać do realizacji w Jirze{" "}
+            <SimulationBadge live={overview.data?.mode === "live"} system="jira" />
           </span>
           {editable && !queuedStory && (
             <button
