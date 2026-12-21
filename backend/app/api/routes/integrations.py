@@ -1,4 +1,4 @@
-"""Integracje (ADR-21): Jira, Confluence i Teams — podgląd, import, przekazywanie, synchronizacja, symulacja."""
+"""Integracje (ADR-21, ADR-30): Jira, Confluence i Teams — podgląd, kolejka wysyłki, propozycje, symulacja."""
 
 import uuid
 
@@ -13,7 +13,6 @@ from app.api.deps import (
     load_process,
     load_project,
     require_project_team_lead,
-    require_role,
 )
 from app.integrations.base import ExternalItem
 from app.integrations.registry import get_adapter, get_simulator, mode
@@ -26,9 +25,7 @@ from app.schemas import (
     ExternalItemOut,
     ExternalLinkOut,
     ExternalLinkRef,
-    IntegrationImport,
     IntegrationLinkCreate,
-    IntegrationPublish,
     IntegrationSettingsIn,
     IntegrationSettingsOut,
     IntegrationsOverview,
@@ -254,83 +251,7 @@ def artifact_links(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
 # ---------------------------------------------------------------- zapis: AWB → system
 
 
-@router.post(
-    "/artifacts/{artifact_id}/integrations/jira/push",
-    deprecated=True,
-    response_model=ExternalLinkOut,
-    summary="Przekaż storkę do Jiry (nowe zgłoszenie) albo wyślij jej zmiany",
-)
-def push_to_jira(artifact_id: uuid.UUID, body: IntegrationSync, session: SessionDep, user: UserDep):
-    artifact = load_artifact(session, user, artifact_id, Role.analyst)
-    membership = require_role(session, user, artifact.workspace_id, Role.analyst)
-    link = svc.push_story_to_jira(session, artifact, actor=user, membership=membership, force=body.force)
-    return _link_out(session, svc.state_of(session, link))
-
-
-@router.post(
-    "/projects/{project_id}/integrations/confluence/publish",
-    deprecated=True,
-    response_model=ExternalLinkOut,
-    summary="Opublikuj w Confluence rejestr pytań do biznesu albo specyfikację procesu",
-)
-def publish(project_id: uuid.UUID, body: IntegrationPublish, session: SessionDep, user: UserDep):
-    project = load_project(session, user, project_id, Role.analyst)
-    process = None
-    if body.subject == svc.SUBJECT_SPEC:
-        if body.process_id is None:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Wskaż proces do opublikowania.")
-        process, process_project = load_process(session, user, body.process_id, Role.analyst)
-        if process_project.id != project.id:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Proces nie należy do tego projektu.")
-    link = svc.publish_page(session, project, body.subject, actor=user, process=process, force=body.force)
-    return _link_out(session, svc.state_of(session, link))
-
-
-@router.post(
-    "/integrations/links/{link_id}/push",
-    deprecated=True,
-    response_model=ExternalLinkOut,
-    summary="Wyślij zmiany z AWB do systemu zewnętrznego",
-)
-def push_link(link_id: uuid.UUID, body: IntegrationSync, session: SessionDep, user: UserDep):
-    link = _load_link(session, user, link_id, Role.analyst)
-    svc.push_link(session, link, actor=user, force=body.force)
-    return _link_out(session, svc.state_of(session, link))
-
-
 # ---------------------------------------------------------------- odczyt: system → AWB
-
-
-@router.post(
-    "/integrations/links/{link_id}/pull",
-    deprecated=True,
-    response_model=ExternalLinkOut,
-    summary="Przyjmij zmiany z systemu zewnętrznego (nowa wersja artefaktu)",
-)
-def pull_link(link_id: uuid.UUID, body: IntegrationSync, session: SessionDep, user: UserDep):
-    link = _load_link(session, user, link_id, Role.analyst)
-    svc.pull_link(session, link, actor=user, force=body.force)
-    return _link_out(session, svc.state_of(session, link))
-
-
-@router.post(
-    "/projects/{project_id}/integrations/{system}/items/{external_id}/import",
-    deprecated=True,
-    response_model=ExternalLinkOut,
-    status_code=status.HTTP_201_CREATED,
-    summary="Importuj element systemu do AWB (zgłoszenie → storka, strona → element biblioteki)",
-)
-def import_item(
-    project_id: uuid.UUID,
-    system: IntegrationSystem,
-    external_id: str,
-    body: IntegrationImport,
-    session: SessionDep,
-    user: UserDep,
-):
-    project = load_project(session, user, project_id, Role.analyst)
-    link = svc.import_item(session, project, system, external_id, actor=user, type_=body.type, step_id=body.step_id)
-    return _link_out(session, svc.state_of(session, link))
 
 
 @router.post(

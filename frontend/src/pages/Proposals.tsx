@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
 import { useSources } from "../api/hooks";
 import { ProposalList } from "../components/Proposals";
@@ -15,7 +15,15 @@ const TYPES: Schemas["ArtifactType"][] = [
   "decision",
 ];
 
-/** Skrzynka propozycji: wszystko, co zaproponował model, czeka tu na decyzję analityka (ADR-19). */
+/** Filtr pochodzenia: AI albo konkretny system zewnętrzny (ADR-30). Wartość w adresie: `?pochodzenie=jira`. */
+const ORIGINS = [
+  { value: "", label: "wszystkie pochodzenia" },
+  { value: "ai", label: "AI (ze źródeł)" },
+  { value: "jira", label: "Jira" },
+  { value: "confluence", label: "Confluence" },
+] as const;
+
+/** Skrzynka propozycji: wszystko, co zaproponował model albo system zewnętrzny, czeka tu na decyzję analityka (ADR-19, ADR-30). */
 export function Proposals() {
   const { workspaceId, projectId } = useParams();
   const role = useMyRole(workspaceId);
@@ -24,6 +32,14 @@ export function Proposals() {
   const [status, setStatus] = useState<"pending" | "all">("pending");
   const [type, setType] = useState<Schemas["ArtifactType"] | "">("");
   const [sourceId, setSourceId] = useState("");
+  const [params, setParams] = useSearchParams();
+  const origin = ORIGINS.some((o) => o.value === params.get("pochodzenie")) ? (params.get("pochodzenie") ?? "") : "";
+  const setOrigin = (v: string) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set("pochodzenie", v);
+    else next.delete("pochodzenie");
+    setParams(next, { replace: true });
+  };
   return (
     <>
       <AiViews current="propozycje" />
@@ -31,10 +47,12 @@ export function Proposals() {
       <p className="lead">
         Storki, reguły, pojęcia, decyzje i pytania zaproponowane przez AI na
         podstawie{" "}
-        <Link to={`/w/${workspaceId}/p/${projectId}/zrodla`}>źródeł</Link>. Nic
-        nie trafia do modelu wymagań bez Twojej decyzji: zaakceptuj, popraw albo
-        odrzuć z powodem. Każda propozycja pokazuje cytaty, na których się
-        opiera.
+        <Link to={`/w/${workspaceId}/p/${projectId}/zrodla`}>źródeł</Link> oraz
+        zgłoszenia i zmiany pobrane z Jiry i Confluence (
+        <Link to={`/w/${workspaceId}/p/${projectId}/integracje`}>Integracje</Link>
+        ). Nic nie trafia do modelu wymagań bez Twojej decyzji: zaakceptuj,
+        popraw albo odrzuć z powodem. Propozycja AI pokazuje cytaty, na których
+        się opiera, a propozycja z integracji — zgłoszenie albo różnice wersji.
       </p>
       {role === "viewer" && (
         <div className="notice plain">
@@ -80,6 +98,17 @@ export function Proposals() {
           ))}
         </select>
         <select
+          aria-label="Pochodzenie"
+          value={origin}
+          onChange={(e) => setOrigin(e.target.value)}
+        >
+          {ORIGINS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <select
           aria-label="Źródło"
           value={sourceId}
           onChange={(e) => setSourceId(e.target.value)}
@@ -102,6 +131,11 @@ export function Proposals() {
               : { status: "pending" }),
             ...(type ? { type } : {}),
             ...(sourceId ? { source_id: sourceId } : {}),
+            ...(origin === "ai"
+              ? { origin: "ai" as const }
+              : origin
+                ? { origin: "integration" as const, system: origin }
+                : {}),
           }}
           empty={
             status === "pending"

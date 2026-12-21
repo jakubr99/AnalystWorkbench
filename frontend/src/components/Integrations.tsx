@@ -1,9 +1,19 @@
 import { htmlDiff, wordDiff, type Piece } from "../lib/wordDiff";
 import { confirmDialog } from "./ConfirmDialog";
 import { useState } from "react";
-import type { Artifact, ExternalLink } from "../api/client";
-import { useArtifactIntegrations, useIntegrations, usePushToJira, useSyncLink } from "../api/hooks";
-import { formatDate, SYNC_TONE, syncLabel, SYSTEM_GENITIVE, SYSTEM_LABEL, SYSTEM_LOCATIVE } from "../lib/labels";
+import { Link, useParams } from "react-router-dom";
+import type { Artifact, ExternalLink, OutboxJob } from "../api/client";
+import { useArtifactIntegrations, useCheckChanges, useIntegrations, useOutbox, useRetryJob, useSendLink, useSendToJira } from "../api/hooks";
+import {
+  formatDate,
+  OUTBOX_STATUS_LABEL,
+  OUTBOX_STATUS_TONE,
+  SYNC_TONE,
+  syncLabel,
+  SYSTEM_GENITIVE,
+  SYSTEM_LABEL,
+  SYSTEM_LOCATIVE,
+} from "../lib/labels";
 
 /** Wyraźne oznaczenie, że systemy zewnętrzne są symulowane (dane fikcyjne, nic nie wychodzi poza aplikację). */
 export function SimulationBadge() {
@@ -42,7 +52,7 @@ function DiffText({ lines, kind }: { lines: Piece[][]; kind: "add" | "del" }) {
 type Diff = ExternalLink["diff"][number];
 
 /** Wiersze różnic AWB ↔ system (pole po polu, kolorem zmienione słowa). */
-function DiffRows({ diff, where }: { diff: Diff[]; where: string }) {
+export function DiffRows({ diff, where }: { diff: Diff[]; where: string }) {
   return (
     <>
       <p className="small muted diff-legend">
@@ -148,61 +158,118 @@ export function SyncHistory({ link }: { link: ExternalLink }) {
   );
 }
 
-/** Przyciski synchronizacji zależne od stanu: wyślij / przyjmij, przy konflikcie z wyborem strony. */
+/** Zadanie wysyłki w kolejce (ADR-30): stan, liczba prób, ostatni błąd, „Ponów teraz”. */
+export function JobState({ job, editable, onDone }: { job: OutboxJob; editable: boolean; onDone?: (msg: string) => void }) {
+  const retry = useRetryJob();
+  const waiting = job.status === "queued" || job.status === "retrying";
+  return (
+    <span className="row job-state" data-job={job.status}>
+      <span className={`chip ${OUTBOX_STATUS_TONE[job.status]}`}>{OUTBOX_STATUS_LABEL[job.status]}</span>
+      {job.attempts > 0 && job.status !== "sent" && (
+        <span className="small muted">
+          próba {job.attempts} z {job.max_attempts}
+          {job.status === "retrying" && job.next_attempt_at && `, kolejna ${formatDate(job.next_attempt_at)}`}
+        </span>
+      )}
+      {job.status === "sent" && job.sent_at && <span className="small muted">{formatDate(job.sent_at)}</span>}
+      {job.last_error && job.status !== "sent" && <span className="small error">{job.last_error}</span>}
+      {editable && job.status !== "sent" && job.status !== "queued" && (
+        <button
+          className="btn sm"
+          disabled={retry.isPending}
+          onClick={() => retry.mutate(job.id, { onSuccess: () => onDone?.(`Ponowiono wysyłkę: ${job.subject_label}.`) })}
+        >
+          Ponów teraz
+        </button>
+      )}
+      {waiting && job.status === "queued" && <span className="small muted">wysyłanie w ciągu kilku sekund…</span>}
+    </span>
+  );
+}
+
+/**
+ * Przyciski zależne od stanu (ADR-30): zmiany w AWB wysyłasz przez kolejkę; zmiany w systemie i konflikty rozstrzygasz
+ * w skrzynce propozycji („Sprawdź zmiany”). Strony generowane z AWB można tylko nadpisać wersją z AWB.
+ */
 export function SyncActions({ link, editable, onDone }: { link: ExternalLink; editable: boolean; onDone: (msg: string) => void }) {
-  const sync = useSyncLink();
+  const send = useSendLink();
+  const check = useCheckChanges(link.project_id);
+  const { workspaceId } = useParams();
   const [error, setError] = useState<string | null>(null);
+  const [checked, setChecked] = useState(false);
   if (!editable) return null;
   const gen = SYSTEM_GENITIVE[link.system];
   const loc = SYSTEM_LOCATIVE[link.system];
-  const run = (direction: "push" | "pull", force = false) => {
+  const run = (force = false) => {
     setError(null);
-    // mutateAsync, nie mutate z wywołaniami zwrotnymi: po synchronizacji wiersz znika z listy „Do podjęcia”
-    // (przegląd 0.12.0, uwaga 6), a wywołania zwrotne mutate nie działają po odmontowaniu komponentu.
-    sync.mutateAsync({ id: link.id, direction, force }).then(
-      () => onDone(direction === "push" ? `Wysłano zmiany do ${gen} (${link.external_id}).` : `Przyjęto zmiany z ${gen} (${link.external_id}).`),
+    // mutateAsync: po zleceniu wiersz może zniknąć z listy (filtr „Do podjęcia”), a wywołania zwrotne mutate nie
+    // działają po odmontowaniu komponentu (przegląd 0.12.0, uwaga 6).
+    send.mutateAsync({ id: link.id, force }).then(
+      () => onDone(`Zlecono wysyłkę do ${gen} (${link.external_id}) — w kolejce wysyłki.`),
       (e: Error) => setError(e.message),
     );
   };
-  const canPull = link.subject_type === "artifact";
+  const isArtifact = link.subject_type === "artifact";
   const s = link.sync_status;
+  const busy = send.isPending || check.isPending;
+  const queued = link.pending_job?.status === "queued";
   return (
     <span className="row sync-actions">
       {s === "local_changes" && (
-        <button className="btn sm pri" disabled={sync.isPending} onClick={() => run("push")}>
+        <button className="btn sm pri" disabled={busy || queued} onClick={() => run()}>
           Wyślij zmiany do {gen}
         </button>
       )}
-      {s === "remote_changes" && canPull && (
-        <button className="btn sm pri" disabled={sync.isPending} onClick={() => run("pull")}>
-          Przyjmij zmiany z {gen}
-        </button>
+      {(s === "remote_changes" || s === "conflict") && isArtifact && (
+        <>
+          <button
+            className="btn sm pri"
+            disabled={busy}
+            onClick={() => {
+              setError(null);
+              check.mutateAsync().then(
+                (r) => {
+                  setChecked(true);
+                  onDone(
+                    r.created
+                      ? `Sprawdzono zmiany: ${r.created} propozycji w skrzynce${r.conflicts ? ` (konflikty: ${r.conflicts})` : ""}.`
+                      : "Sprawdzono zmiany — propozycje już czekają w skrzynce.",
+                  );
+                },
+                (e: Error) => setError(e.message),
+              );
+            }}
+          >
+            Sprawdź zmiany
+          </button>
+          <span className="small muted">
+            {s === "conflict" ? "Konflikt" : `Zmiany z ${gen}`} rozstrzygasz w{" "}
+            <Link to={`/w/${workspaceId}/p/${link.project_id}/propozycje?pochodzenie=${link.system}`}>skrzynce propozycji</Link>
+            {checked && " — propozycja czeka na decyzję"}.
+          </span>
+        </>
       )}
-      {(s === "remote_changes" || s === "conflict") && (
+      {(s === "remote_changes" || s === "conflict") && !isArtifact && (
         <button
           className="btn sm"
-          disabled={sync.isPending}
+          disabled={busy || queued}
           onClick={async () => {
-            if (await confirmDialog({ title: "Nadpisać zmiany?", message: `Zmiany wprowadzone w ${loc} zostaną nadpisane wersją z AWB.`, confirmLabel: "Nadpisz", danger: true }))
-              run("push", true);
+            if (
+              await confirmDialog({
+                title: "Nadpisać zmiany?",
+                message: `Ta strona jest generowana z AWB. Zmiany wprowadzone w ${loc} zostaną nadpisane wersją z AWB.`,
+                confirmLabel: "Nadpisz",
+                danger: true,
+              })
+            )
+              run(true);
           }}
         >
           Nadpisz wersją z AWB
         </button>
       )}
-      {s === "conflict" && canPull && (
-        <button
-          className="btn sm"
-          disabled={sync.isPending}
-          onClick={async () => {
-            if (await confirmDialog({ title: "Nadpisać zmiany w AWB?", message: `Zmiany w AWB zostaną nadpisane wersją z ${gen}. Powstanie nowa wersja artefaktu.`, confirmLabel: "Nadpisz", danger: true }))
-              run("pull", true);
-          }}
-        >
-          Przyjmij wersję z {gen}
-        </button>
-      )}
-      {sync.isPending && <span className="small muted">Łączenie z {gen}…</span>}
+      {link.pending_job && <JobState job={link.pending_job} editable={editable} onDone={onDone} />}
+      {busy && <span className="small muted">Łączenie z {gen}…</span>}
       {error && <span className="error small">{error}</span>}
     </span>
   );
@@ -224,7 +291,8 @@ export function RemoteState({ link }: { link: ExternalLink }) {
 export function ArtifactIntegrations({ a, editable, onDone }: { a: Artifact; editable: boolean; onDone: (msg: string) => void }) {
   const overview = useIntegrations(a.project_id ?? undefined);
   const links = useArtifactIntegrations(a.id);
-  const push = usePushToJira(a.id);
+  const push = useSendToJira(a.id);
+  const queuedStory = useOutboxForArtifact(a);
   const [error, setError] = useState<string | null>(null);
   if (overview.data?.mode !== "mock" && overview.data?.mode !== undefined) return null;
   const jira = links.data?.find((l) => l.system === "jira");
@@ -258,24 +326,31 @@ export function ArtifactIntegrations({ a, editable, onDone }: { a: Artifact; edi
           <span className="small">
             Storka jest zatwierdzona — można ją przekazać do realizacji w Jirze <SimulationBadge />
           </span>
-          {editable && (
+          {editable && !queuedStory && (
             <button
               className="btn sm pri"
               disabled={push.isPending}
               onClick={() => {
                 setError(null);
                 push.mutate(false, {
-                  onSuccess: (l) => onDone(`Przekazano ${a.key} do Jiry jako ${l.external_id} (symulacja).`),
+                  onSuccess: () => onDone(`Zlecono przekazanie ${a.key} do Jiry — w kolejce wysyłki (symulacja).`),
                   onError: (e) => setError(e.message),
                 });
               }}
             >
-              {push.isPending ? "Łączenie z Jirą…" : "Przekaż do Jiry"}
+              Przekaż do Jiry
             </button>
           )}
+          {queuedStory && <JobState job={queuedStory} editable={editable} onDone={onDone} />}
           {error && <span className="error small">{error}</span>}
         </div>
       )}
     </section>
   );
+}
+
+/** Otwarte zadanie „przekaż do Jiry” storki, której jeszcze nie ma w Jirze (powiązanie powstaje po wysłaniu). */
+function useOutboxForArtifact(a: Artifact): OutboxJob | undefined {
+  const jobs = useOutbox(a.type === "story" ? (a.project_id ?? undefined) : undefined);
+  return jobs.data?.find((j) => j.artifact_id === a.id && j.action === "push_story" && j.status !== "sent");
 }

@@ -67,18 +67,15 @@ Router `integrations` (tag „Integracje”). Endpointy:
 | `GET /projects/{id}/integrations` | czytelnik | systemy, tryb (symulacja / wyłączone), dostępność |
 | `GET /projects/{id}/integrations/{system}/items` i `/items/{external_id}` (+ `/file`) | czytelnik | lista, podgląd, plik transkryptu |
 | `GET /projects/{id}/integrations/links`, `GET /artifacts/{id}/integrations` | czytelnik | powiązania i stan synchronizacji; pole `history` — ostatnie synchronizacje (do 10, z dziennika audytu: kto, kiedy, kierunek i zakres różnic `diff` z chwili synchronizacji), także dla powiązań zsynchronizowanych |
-| `POST /artifacts/{id}/integrations/jira/push` | analityk | przekazanie storki do Jiry / wysłanie zmian — **przestarzałe** (ADR-30), zastąpione przez `…/jira/send` |
-| `POST /projects/{id}/integrations/confluence/publish` | analityk | rejestr pytań albo specyfikacja procesu → strona — **przestarzałe** (ADR-30), zastąpione przez `…/confluence/publications` |
-| `POST /integrations/links/{id}/push` i `/pull` | analityk | wyślij zmiany / przyjmij zmiany — **przestarzałe** (ADR-30): wysyłka przez `…/send`, przyjmowanie przez propozycje |
-| `POST /projects/{id}/integrations/{system}/items/{id}/import` i `/link` | analityk | import do AWB (**przestarzałe**, ADR-30: import tylko przez propozycje i źródła) / powiązanie z istniejącym artefaktem |
+| `POST /projects/{id}/integrations/{system}/items/{id}/link` | analityk | powiązanie elementu z istniejącym artefaktem (import do AWB — tylko przez propozycje i źródła, ADR-30) |
 | `DELETE /integrations/links/{id}` | analityk | odłączenie (element w systemie zostaje) |
 | `PUT …/simulation/outage`, `POST …/simulation/reset`, `POST …/simulation/remote-change` | analityk | sterowanie symulacją; tylko w trybie `mock` (inaczej 409) |
 
-Kody specyficzne dla integracji (wyjątki `IntegrationError`, komunikat po polsku): **503** — system niedostępny (awaria, losowa awaria; warto ponowić), **422** — system odrzucił dane (walidacja po jego stronie, np. za długi tytuł), **409** — konflikt synchronizacji (zmiany po drugiej stronie; ponowienie z `force: true` tylko po świadomej decyzji), integracje wyłączone lub operacja nieobsługiwana (np. zapis do Teams), storka niezatwierdzona do przekazania do Jiry; 404 — element nie istnieje w systemie; **502** — inny błąd systemu zewnętrznego (domyślny kod `IntegrationError`). Akcje audytu: `integration.pushed`, `integration.updated`, `integration.pulled`, `integration.imported`, `integration.linked`, `integration.published`, `integration.unlinked`, `integration.simulation_reset` (przywrócenie danych symulacji); w trybie symulacji `summary` kończy się dopiskiem „(symulacja)”, a `data` ma `system`, `external_id`, `simulated`.
+Kody specyficzne dla integracji (wyjątki `IntegrationError`, komunikat po polsku): **503** — system niedostępny (awaria, losowa awaria; warto ponowić), **422** — system odrzucił dane (walidacja po jego stronie, np. za długi tytuł), **409** — konflikt synchronizacji (zmiany po drugiej stronie; ponowienie z `force: true` tylko po świadomej decyzji), integracje wyłączone lub operacja nieobsługiwana (np. zapis do Teams), storka niezatwierdzona do przekazania do Jiry; 404 — element nie istnieje w systemie; **502** — inny błąd systemu zewnętrznego (domyślny kod `IntegrationError`). Akcje audytu (zapisuje je też wątek kolejki wysyłki i akceptacja propozycji z integracji): `integration.pushed`, `integration.updated`, `integration.pulled`, `integration.imported`, `integration.linked`, `integration.published`, `integration.unlinked`, `integration.simulation_reset` (przywrócenie danych symulacji); w trybie symulacji `summary` kończy się dopiskiem „(symulacja)”, a `data` ma `system`, `external_id`, `simulated`.
 
 ### Integracje przez skrzynkę i kolejkę wysyłki (iteracja 14, ADR-30)
 
-Endpointy oznaczone w OpenAPI jako `deprecated` (synchroniczne push / pull / import / publish) znikną razem z przyciskami w PR 2 iteracji 14. Nowe (tagi „Integracje”, „Propozycje”, „Źródła”):
+Dawne synchroniczne endpointy push / pull / import / publish zostały usunięte w PR 2 iteracji 14 (wysyłka tylko przez kolejkę, przyjmowanie zmian i import przez propozycje). Endpointy (tagi „Integracje”, „Propozycje”, „Źródła”):
 
 | Ścieżka | Rola | Zakres |
 |---|---|---|
@@ -86,7 +83,7 @@ Endpointy oznaczone w OpenAPI jako `deprecated` (synchroniczne push / pull / imp
 | `POST /integrations/links/{id}/send` | analityk | zadanie wysyłki zmian powiązanego elementu (202); `force` tylko po świadomej decyzji |
 | `POST /projects/{id}/integrations/confluence/publications` | analityk | publikacja w Confluence (202): `subject` = `question_register` / `process_spec` / `collection`, dla zestawienia `kind` (stories / library), `artifact_ids`, `title`; miejsce: `space`, `parent_id`, `parent_title`; `force` |
 | `GET /projects/{id}/integrations/outbox` | czytelnik | kolejka wysyłki projektu (ostatnie zadania ze stanem, próbami i błędem) |
-| `POST /integrations/outbox/{id}/retry` | analityk | ponowienie zadania w stanie „błąd — ponów ręcznie” |
+| `POST /integrations/outbox/{id}/retry` | analityk | „Ponów teraz”: zadanie w stanie „ponawianie” albo „błąd — ponów ręcznie” wraca do kolejki natychmiast (nie dotyczy „wysłane”) |
 | `POST /projects/{id}/integrations/jira/fetch` `{issue_types}` | analityk | pobranie zgłoszeń z Jiry jako propozycje (domyślnie Story, Z14-3) |
 | `POST /projects/{id}/integrations/check` | analityk | „Sprawdź zmiany”: propozycje aktualizacji i konfliktów dla powiązań |
 | `GET /projects/{id}/integrations/settings`, `PUT …/settings` | czytelnik (pole `can_edit`) / **lider zespołu projektu** (`require_project_team_lead`) | typy zgłoszeń, mapowanie etykieta/komponent → krok, domyślne miejsce publikacji; wpis `integration.settings_changed` |

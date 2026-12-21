@@ -674,13 +674,6 @@ class ExternalLinkOut(BaseModel):
     history: list[SyncEventOut] = []
 
 
-class IntegrationImport(BaseModel):
-    """Import elementu: zgłoszenie z Jiry → storka (krok procesu), strona z Confluence → element biblioteki (typ)."""
-
-    type: ArtifactType | None = None
-    step_id: uuid.UUID | None = None
-
-
 class IntegrationLinkCreate(BaseModel):
     artifact_id: uuid.UUID
 
@@ -688,12 +681,6 @@ class IntegrationLinkCreate(BaseModel):
 class IntegrationSync(BaseModel):
     """`force` — nadpisz zmiany po drugiej stronie (po świadomej decyzji analityka)."""
 
-    force: bool = False
-
-
-class IntegrationPublish(BaseModel):
-    subject: Literal["question_register", "process_spec"]
-    process_id: uuid.UUID | None = None
     force: bool = False
 
 

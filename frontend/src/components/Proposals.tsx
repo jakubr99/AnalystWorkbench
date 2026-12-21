@@ -5,6 +5,7 @@ import {
   useAcceptProposal,
   useArtifacts,
   useDecideProposals,
+  useKeepAwb,
   useProcesses,
   useProposals,
   useProvenance,
@@ -28,10 +29,15 @@ import {
   PROPOSAL_STATUS_TONE,
   REJECT_REASONS,
   TYPE_LABEL,
+  SYSTEM_GENITIVE,
+  SYSTEM_LABEL,
+  SYSTEM_LOCATIVE,
 } from "../lib/labels";
 import { useOpenArtifact } from "../lib/navigation";
 import { confirmDiscard } from "../lib/unsaved";
 import { TypePill } from "./Avatar";
+import { confirmDialog } from "./ConfirmDialog";
+import { DiffRows } from "./Integrations";
 
 type Question = { text?: string; addressees?: string[]; priority?: string };
 /** Kryterium z cytatem (ADR-24); `replaces` — zastępowane kryterium celu aktualizacji. */
@@ -49,10 +55,28 @@ type Payload = {
   criteria_dropped?: { text: string; reason: string }[];
   warnings?: string[];
   converted_from?: { artifact_type?: string | null; status?: string } | null;
+  /** Propozycje z integracji (ADR-30). */
+  conflict?: boolean;
+  diff?: Schemas["ExternalLinkOut"]["diff"];
+  labels?: string[];
+  step_match?: { match: string; step: string } | null;
+};
+/** Skąd przyszła propozycja z integracji: zgłoszenie Jiry albo strona Confluence. */
+type ExternalRef = {
+  system: Schemas["IntegrationSystem"];
+  external_id: string;
+  url?: string | null;
+  kind?: string;
+  revision?: string | number;
+  status?: string | null;
+  issue_type?: string | null;
+  sprint?: string | null;
+  assignee?: string | null;
 };
 type Step = { id: string; label: string };
 
 const payloadOf = (p: Proposal) => p.payload as Payload;
+const refOf = (p: Proposal) => (p.origin === "integration" ? ((p.external_ref ?? null) as ExternalRef | null) : null);
 
 /** Kolejność zbiorczej akceptacji: najpierw nowe elementy (storki), potem aktualizacje, na końcu pytania do nich. */
 const ORDER: Record<Schemas["ProposalKind"], number> = { new_artifact: 0, update_artifact: 1, new_question: 2, draft_change: 3 };
@@ -222,6 +246,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
   const open = useOpenArtifact();
   const accept = useAcceptProposal();
   const reject = useRejectProposal();
+  const keepAwb = useKeepAwb();
   const [stepId, setStepId] = useState(p.step_id ?? "");
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState(REJECT_REASONS[0]);
@@ -232,6 +257,23 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
   const pending = p.status === "pending";
   const isStory = p.kind === "new_artifact" && p.artifact_type === "story";
   const title = pl.title ?? pl.question?.text ?? p.ref;
+  const ext = refOf(p);
+  const sys = ext?.system ?? "jira";
+  const needsStep = !!ext && isStory && !stepId;
+  const doKeepAwb = async () => {
+    const ok = await confirmDialog({
+      title: "Zostawić wersję AWB?",
+      message: `Zmiany z ${SYSTEM_GENITIVE[sys]} (${ext?.external_id}) zostaną odrzucone, a wersja z AWB trafi do kolejki wysyłki i nadpisze treść w ${SYSTEM_LOCATIVE[sys]}.`,
+      confirmLabel: "Zostaw wersję AWB i wyślij",
+      danger: true,
+    });
+    if (!ok) return;
+    setError(null);
+    keepAwb
+      .mutateAsync(p.id)
+      .then(() => onDone(`Zostawiono wersję AWB — wysyłka do ${SYSTEM_GENITIVE[sys]} w kolejce (symulacja).`))
+      .catch((e: Error) => setError(e.message));
+  };
 
   const doAccept = (body: Omit<Schemas["ProposalAcceptIn"], "id"> = {}) => {
     setError(null);
@@ -259,18 +301,42 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
     <article className={`proposal ${pending ? "" : "decided"}`} aria-label={`Propozycja ${p.ref}: ${title}`}>
       <header className="proposal-head">
         {editable && pending && <input type="checkbox" aria-label={`Zaznacz propozycję ${p.ref}`} checked={selected} onChange={onToggle} />}
-        <span className="chip ai" title="Propozycja wygenerowana przez model językowy">AI</span>
+        {ext ? (
+          <span className="chip sim" data-origin={ext.system} title={`Propozycja z ${SYSTEM_GENITIVE[ext.system]} (symulacja) — bez udziału AI`}>
+            {SYSTEM_LABEL[ext.system]}
+          </span>
+        ) : (
+          <span className="chip ai" title="Propozycja wygenerowana przez model językowy">AI</span>
+        )}
         <span className="chip">{PROPOSAL_KIND_LABEL[p.kind]}</span>
-        {p.artifact_type && <TypePill type={p.artifact_type} label={TYPE_LABEL[p.artifact_type]} />}
+        {p.artifact_type && p.kind !== "update_artifact" && <TypePill type={p.artifact_type} label={TYPE_LABEL[p.artifact_type]} />}
         {p.kind === "update_artifact" && p.target && <TypePill type={p.target.type} label={TYPE_LABEL[p.target.type]} />}
         {p.kind === "new_question" && <TypePill type="question" label="Pytanie" />}
         <b className="proposal-title">{title}</b>
+        {pl.conflict && <span className="chip warn">konflikt</span>}
         <FindingChip status={pl.finding_status} />
         {confidenceLabel(p.confidence)}
         {!pending && <span className={`chip ${PROPOSAL_STATUS_TONE[p.status]}`}>{PROPOSAL_STATUS_LABEL[p.status]}</span>}
       </header>
 
-      {showSource && p.source_title && p.source_id && workspaceId && projectId && (
+      {ext && (
+        <p className="small muted ext-ref" style={{ margin: "2px 0 6px" }}>
+          {ext.kind === "page" ? "Strona" : "Zgłoszenie"} w {SYSTEM_LOCATIVE[ext.system]}:{" "}
+          {ext.url ? (
+            <a href={ext.url} target="_blank" rel="noreferrer">
+              {ext.external_id}
+            </a>
+          ) : (
+            ext.external_id
+          )}
+          {ext.issue_type && <> · {ext.issue_type}</>}
+          {ext.status && <> · status: {ext.status}</>}
+          {ext.sprint && <> · {ext.sprint}</>}
+          {ext.assignee && <> · {ext.assignee}</>}
+          {ext.revision != null && <> · wersja {ext.revision}</>}
+        </p>
+      )}
+      {showSource && !ext && p.source_title && p.source_id && workspaceId && projectId && (
         <p className="small muted" style={{ margin: "2px 0 6px" }}>
           Źródło: <Link to={`/w/${workspaceId}/p/${projectId}/zrodla/${p.source_id}`}>{p.source_title}</Link>
         </p>
@@ -293,15 +359,27 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
             <button className="btn link" onClick={() => open(p.target!.id)}>
               {p.target.key} · {p.target.title}
             </button>{" "}
-            <span className="muted">(wersja {p.target_version} w chwili ekstrakcji)</span>
+            <span className="muted">
+              (wersja {p.target_version} w chwili {ext ? "sprawdzenia zmian" : "ekstrakcji"})
+            </span>
           </p>
-          {p.target.changed_since && pending && (
+          {!ext && p.target.changed_since && pending && (
             <div className="notice" role="note">
               {p.target.key} zmienił się po ekstrakcji (teraz wersja {p.target.version}). Akceptacja niczego nie nadpisze — propozycja
               zostanie oznaczona jako nieaktualna.
             </div>
           )}
-          <UpdateChanges p={p} />
+          {ext ? (
+            pl.diff?.length ? (
+              <div className="sync-diff" aria-label={`Różnice ${p.target.key} ↔ ${ext.external_id}`}>
+                <DiffRows diff={pl.diff} where={SYSTEM_LOCATIVE[sys]} />
+              </div>
+            ) : (
+              <p className="small muted">Treść w {SYSTEM_LOCATIVE[sys]} nie różni się od AWB.</p>
+            )
+          ) : (
+            <UpdateChanges p={p} />
+          )}
         </>
       ) : (
         <>
@@ -356,9 +434,20 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
           </ul>
         </details>
       )}
+      {ext && !!pl.labels?.length && (
+        <p className="small muted">
+          Etykiety: {pl.labels.join(", ")}
+          {pl.step_match && (
+            <>
+              {" "}
+              · krok dopasowany po „{pl.step_match.match}”: {pl.step_match.step}
+            </>
+          )}
+        </p>
+      )}
       {pl.rationale && (
         <p className="small muted">
-          <b>Uzasadnienie modelu:</b> {pl.rationale}
+          <b>{ext ? "Skąd ta propozycja:" : "Uzasadnienie modelu:"}</b> {pl.rationale}
         </p>
       )}
       <Citations citations={p.citations} sourceId={p.source_id} />
@@ -367,13 +456,14 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
         <label className="field small" style={{ maxWidth: 420 }}>
           Krok procesu
           <select value={stepId} onChange={(e) => setStepId(e.target.value)} aria-label={`Krok procesu dla ${p.ref}`}>
-            <option value="">— bez kroku —</option>
+            <option value="">{ext ? "— wybierz krok —" : "— bez kroku —"}</option>
             {steps.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
               </option>
             ))}
           </select>
+          {needsStep && <span className="small muted">Storka z {SYSTEM_GENITIVE[sys]} musi mieć krok procesu — wybierz go przed akceptacją.</span>}
         </label>
       )}
 
@@ -381,10 +471,15 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
 
       {pending && editable && !rejecting && (
         <div className="row proposal-actions">
-          <button className="btn sm pri" disabled={accept.isPending} onClick={() => doAccept()}>
-            Akceptuj
+          <button className="btn sm pri" disabled={accept.isPending || needsStep} onClick={() => doAccept()}>
+            {ext && p.kind === "update_artifact" ? `Przyjmij wersję z ${SYSTEM_GENITIVE[sys]}` : "Akceptuj"}
           </button>
-          <button className="btn sm" onClick={() => setEditing(true)}>
+          {ext && p.kind === "update_artifact" && (
+            <button className="btn sm" disabled={keepAwb.isPending} onClick={() => void doKeepAwb()}>
+              Zostaw wersję AWB i wyślij
+            </button>
+          )}
+          <button className="btn sm" disabled={needsStep && p.kind !== "update_artifact"} onClick={() => setEditing(true)}>
             Popraw i akceptuj
           </button>
           <button className="btn sm danger" onClick={() => setRejecting(true)}>
@@ -516,8 +611,9 @@ function EditProposalDialog({
           )}
         </p>
         <p className="muted small" style={{ marginTop: 0 }}>
-          Zmień treść zaproponowaną przez model. Po zapisie element powstaje (albo zmienia się) z Twoją poprawką, a w historii
-          zostaje ślad, że pochodzi z propozycji AI.
+          {p.origin === "integration"
+            ? "Zmień treść przed przyjęciem. Po zapisie element powstaje (albo zmienia się) z Twoją poprawką, a poprawiona wersja trafia do kolejki wysyłki, żeby system zewnętrzny miał tę samą treść."
+            : "Zmień treść zaproponowaną przez model. Po zapisie element powstaje (albo zmienia się) z Twoją poprawką, a w historii zostaje ślad, że pochodzi z propozycji AI."}
         </p>
         <form
           className="form"
