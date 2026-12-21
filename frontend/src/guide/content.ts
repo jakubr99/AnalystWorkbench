@@ -1,4 +1,4 @@
-/** Treść dokumentacji (/przewodnik). Stan wg iteracji 14 (w przeglądzie; wersja wydania do podbicia przy zamknięciu iteracji); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
+/** Treść dokumentacji (/przewodnik). Stan wg iteracji 14 (0.15.0); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
 
 export const SECTIONS = [
   { id: "cel", title: "1. Cel i problem" },
@@ -176,7 +176,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["11", "Routing modeli i zużycie AI (0.12.0)", "Model dobrany do rodzaju operacji (duży, średni, mały), limity per model, zapasowy dostawca za zgodą analityka, panel „Zużycie AI” lidera, test kontraktu adapterów (Gemini, Mistral, OpenAI), skrypt porównania modeli (ADR-26)."],
   ["12", "Sprinty, terminy i pulpit lidera (0.13.0)", "Sprinty z datami i celem, termin gotowości storki (ze sprintu albo ręczny), stany „do zamknięcia” i „przeterminowany”, zamknięcie sprintu przez lidera z decyzją dla niegotowych storek, pulpit lidera z KPI (terminy, obciążenie, pytania blokujące, kolejność zależności), widok lidera procesu i „Moje terminy” analityka (ADR-27)."],
   ["13", "Dopracowanie (0.14.0)", "Bez nowych funkcji: dane przykładowe z przetworzonymi transkryptami i realistycznym planem, pasek zakładek w trzech grupach (10 pozycji zamiast 12), „Źródła i propozycje” jako jedna zakładka, mapa w Bibliotece, szablony w Zespole, rzadkie akcje storki w menu „Więcej”, tabela stanu modułów M0–M10 (ADR-29)."],
-  ["14", "Integracje przez skrzynkę propozycji (w przeglądzie)", "Pobieranie z Jiry i sprawdzanie zmian w Jirze i Confluence jako propozycje w skrzynce (z różnicami i rozstrzyganiem konfliktów), kolejka wysyłki z ponawianiem, wybór co i gdzie publikować w Confluence, strona Confluence jako źródło, ustawienia integracji projektu (ADR-30). Usunięto dawne przyciski „Importuj do AWB” i „Przyjmij zmiany z Jiry”. Na symulacji. PR 1 (#55, backend) i PR 2 (ekrany)."],
+  ["14", "Integracje przez skrzynkę propozycji (0.15.0)", "Pobieranie z Jiry i sprawdzanie zmian w Jirze i Confluence jako propozycje w skrzynce (z różnicami i rozstrzyganiem konfliktów), kolejka wysyłki z ponawianiem, wybór co i gdzie publikować w Confluence, strona Confluence jako źródło, ustawienia integracji projektu (ADR-30). Usunięto dawne przyciski „Importuj do AWB” i „Przyjmij zmiany z Jiry”. Na symulacji."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
@@ -203,7 +203,7 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
 
 export const PLAN: [string, string][] = [
   ["11", "Dopisanie wyniku porównania modeli (Flash i Flash-Lite), uruchomionego przez Jakuba po iteracji."],
-  ["14", "Integracje przez skrzynkę propozycji — w przeglądzie (PR 1 backend, PR 2 ekrany). Podpowiedź kroku przez AI (I-8) — iteracja 15+ do decyzji."],
+  ["14+", "Podpowiedź kroku procesu przez AI dla storek z Jiry (I-8, uwaga 132) — do decyzji."],
   ["15–17", "Opcjonalnie: prawdziwe adaptery Jira/Confluence, skille analityczne projektu, tryb MCP."],
   ["18", "Szlif i oddanie."],
 ];
