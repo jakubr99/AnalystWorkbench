@@ -11,20 +11,23 @@ Propozycje z integracji mają `origin = integration` i nie mają operacji AI —
 Przyjęcie tworzy wersję z pochodzeniem „import” (`artifact_versions.proposal_id` wskazuje propozycję).
 """
 
+import re
 import uuid
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db import utcnow
 from app.integrations.base import ExternalItem
-from app.integrations.registry import get_adapter
+from app.integrations.registry import PROJECT_MODES, PROJECT_SIMULATION, get_adapter, is_simulated, mode
 from app.models import (
     Artifact,
     ArtifactType,
     ExternalLink,
+    IntegrationOutbox,
     IntegrationSystem,
     LinkDirection,
     Origin,
@@ -43,6 +46,7 @@ from app.services import audit, outbox
 from app.services import integrations as integ
 from app.services.graph import _analyze, _similar
 
+JIRA_KEY = re.compile(r"^[A-Z][A-Z0-9_]{1,49}$")
 DEFAULT_ISSUE_TYPES = ["Story"]
 # Typy zgłoszeń z Jiry, które można pobrać jako propozycje storek (Z14-3: Story domyślnie, reszta filtrem).
 ISSUE_TYPES = ["Story", "Epic", "Zadanie techniczne", "Błąd"]
@@ -61,6 +65,8 @@ def settings_of(session: Session, project: Project) -> dict[str, Any]:
         if m.get("match") and m.get("step_id") in steps
     ]
     return {
+        "mode": raw.get("mode") if raw.get("mode") in PROJECT_MODES else PROJECT_SIMULATION,
+        "jira_project_key": integ.jira_key(project),
         "jira_issue_types": list(raw.get("jira_issue_types") or DEFAULT_ISSUE_TYPES),
         "step_mapping": mapping,
         "confluence_space": raw.get("confluence_space") or project.key,
@@ -95,7 +101,17 @@ def update_settings(session: Session, project: Project, data: dict[str, Any], *,
     types = [t for t in data.get("jira_issue_types") or DEFAULT_ISSUE_TYPES if t in ISSUE_TYPES]
     if not types:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Wybierz co najmniej jeden typ zgłoszeń z Jiry.")
+    jira_project_key = str(data.get("jira_project_key") or "").strip().upper() or None
+    if jira_project_key and not JIRA_KEY.match(jira_project_key):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Klucz projektu w Jirze to wielkie litery i cyfry, zaczyna się od litery (np. KRED).",
+        )
+    raw = project.integration_settings or {}
     new = {
+        # Tryb integracji zmienia tylko administrator (`set_mode`) — tutaj go zachowujemy.
+        **({"mode": raw["mode"]} if raw.get("mode") else {}),
+        "jira_project_key": jira_project_key,
         "jira_issue_types": types,
         "step_mapping": mapping,
         "confluence_space": (data.get("confluence_space") or "").strip() or None,
@@ -114,11 +130,137 @@ def update_settings(session: Session, project: Project, data: dict[str, Any], *,
         action="integration.settings_changed",
         entity_type="project",
         entity_id=project.id,
-        summary=f"Zmieniono ustawienia integracji projektu {project.key}: typy zgłoszeń {', '.join(types)}, "
+        summary=f"Zmieniono ustawienia integracji projektu {project.key}: projekt w Jirze "
+        f"{jira_project_key or project.key}, typy zgłoszeń {', '.join(types)}, "
         f"słownik kroków ({len(mapping)}), miejsce publikacji w Confluence: {place}",
         data=new,
     )
     return settings_of(session, project)
+
+
+def mode_blockers(session: Session, project: Project) -> list[str]:
+    """Co blokuje zmianę trybu integracji projektu (A-4): powiązania wskazywałyby na elementy innego systemu."""
+    links = session.scalar(select(func.count()).select_from(ExternalLink).where(ExternalLink.project_id == project.id))
+    jobs = session.scalar(
+        select(func.count())
+        .select_from(IntegrationOutbox)
+        .where(IntegrationOutbox.project_id == project.id, IntegrationOutbox.status.in_(outbox.OPEN_STATUSES))
+    )
+    proposals = session.scalar(
+        select(func.count())
+        .select_from(Proposal)
+        .where(
+            Proposal.project_id == project.id,
+            Proposal.origin == ProposalOrigin.integration,
+            Proposal.status == ProposalStatus.pending,
+        )
+    )
+    blockers = []
+    if links:
+        blockers.append(f"powiązania z Jirą lub Confluence ({links}) — odłącz je w zakładce Integracje")
+    if jobs:
+        blockers.append(f"otwarte zadania w kolejce wysyłki ({jobs})")
+    if proposals:
+        blockers.append(f"propozycje z integracji czekające na decyzję ({proposals}) — przyjmij albo odrzuć je")
+    return blockers
+
+
+def set_mode(session: Session, project: Project, new_mode: str, *, actor: User) -> dict[str, Any]:
+    """Przełącz projekt między symulacją a Atlassian Cloud (A-4, Z15-1) — administrator systemu."""
+    from app.integrations.atlassian.http import configured, site_url
+
+    if new_mode not in PROJECT_MODES:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Nieznany tryb integracji.")
+    current = settings_of(session, project)["mode"]
+    if new_mode == current:
+        return settings_of(session, project)
+    if new_mode != PROJECT_SIMULATION:
+        if mode() != "live":
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "Serwer działa w trybie symulacji — przełączenie projektu na Atlassian Cloud wymaga "
+                "AWB_INTEGRATIONS_MODE=live w ustawieniach serwera.",
+            )
+        if not configured(get_settings()):
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "Serwer nie ma danych połączenia z Atlassian Cloud (AWB_ATLASSIAN_BASE_URL, AWB_ATLASSIAN_EMAIL, "
+                "AWB_ATLASSIAN_API_TOKEN) — ustawia je administrator serwera.",
+            )
+    blockers = mode_blockers(session, project)
+    if blockers:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Nie można zmienić trybu integracji projektu, dopóki są: " + "; ".join(blockers) + ".",
+        )
+    project.integration_settings = {**(project.integration_settings or {}), "mode": new_mode}
+    session.flush()
+    where_ = (
+        f"Atlassian Cloud ({site_url(get_settings()).removeprefix('https://')})"
+        if new_mode != PROJECT_SIMULATION
+        else "symulację"
+    )
+    audit.record(
+        session,
+        workspace_id=project.workspace_id,
+        actor=actor,
+        action="integration.mode_changed",
+        entity_type="project",
+        entity_id=project.id,
+        summary=f"Projekt {project.key} przełączono na {where_}",
+        data={"from": current, "to": new_mode},
+    )
+    return settings_of(session, project)
+
+
+def check_connection(session: Session, project: Project, *, actor: User) -> dict[str, Any]:
+    """„Sprawdź połączenie” (A-6): lista kontrolna po polsku. Gdy serwer ma tryb `live`, sprawdzamy Atlassian Cloud
+    także dla projektu jeszcze na symulacji — żeby upewnić się przed przełączeniem."""
+    from app.integrations.atlassian.http import AtlassianNotConfigured
+    from app.integrations.base import ConnectionCheck, IntegrationError
+
+    settings = settings_of(session, project)
+    space = settings["confluence_space"]
+    if mode() == "off":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Integracje są wyłączone w konfiguracji.")
+    target = "atlassian" if mode() == "live" else "simulation"
+    checks: list[ConnectionCheck] = []
+    if target == "atlassian":
+        from app.integrations.atlassian.confluence import ConfluenceCloudAdapter
+        from app.integrations.atlassian.jira import JiraCloudAdapter
+
+        try:
+            jira, confluence = JiraCloudAdapter(get_settings()), ConfluenceCloudAdapter(get_settings())
+        except AtlassianNotConfigured as e:
+            checks = [ConnectionCheck("Dane połączenia z Atlassian Cloud", False, e.message)]
+        else:
+            checks = jira.check_connection(settings["jira_project_key"])
+            if checks and checks[0].ok is not False:
+                checks += confluence.check_connection(space)
+    else:
+        for system, key in (
+            (IntegrationSystem.jira, settings["jira_project_key"]),
+            (IntegrationSystem.confluence, space),
+        ):
+            try:
+                checks += get_adapter(session, system, project).check_connection(key)
+            except IntegrationError as e:
+                checks.append(ConnectionCheck(integ.label(system), False, e.message))
+    ok = all(c.ok is not False for c in checks)
+    if not ok:
+        failed = [c for c in checks if c.ok is False]
+        audit.record(
+            session,
+            workspace_id=project.workspace_id,
+            actor=actor,
+            action="integration.connection_checked",
+            entity_type="project",
+            entity_id=project.id,
+            summary=f"Sprawdzenie połączenia integracji projektu {project.key} nie powiodło się: "
+            + "; ".join(f"{c.label} — {c.detail}" for c in failed)[:900],
+            data={"target": target, "failed": [c.label for c in failed]},
+        )
+    return {"target": target, "ok": ok, "checks": [vars(c) for c in checks]}
 
 
 def match_step(item: ExternalItem, mapping: list[dict[str, str]], steps: dict[str, ProcessStep]):
@@ -182,10 +324,11 @@ def fetch_jira(
     session: Session, project: Project, *, actor: User, issue_types: list[str] | None = None
 ) -> dict[str, Any]:
     """„Pobierz z Jiry”: zgłoszenia projektu → propozycje storek (I-1, I-2). Powiązane i czekające pomijamy."""
-    adapter = integ.remote(get_adapter, session, IntegrationSystem.jira, project.workspace_id)
+    adapter = integ.remote(get_adapter, session, IntegrationSystem.jira, project)
     settings = settings_of(session, project)
     types = [t for t in (issue_types or settings["jira_issue_types"]) if t in ISSUE_TYPES] or DEFAULT_ISSUE_TYPES
-    items = integ.remote(adapter.list_items, project.key)
+    items = integ.remote(adapter.list_items, integ.jira_key(project))
+    truncated = bool(getattr(adapter, "truncated", False))
     linked = set(
         session.scalars(
             select(ExternalLink.external_id).where(
@@ -249,11 +392,12 @@ def fetch_jira(
         session, project, actor, "integration.proposals_created",
         f"Pobrano z Jiry {counts['created']} propozycji storek"
         + (f" ({counts['without_step']} bez dopasowanego kroku)" if counts["without_step"] else "")
-        + (f"; pominięto {skipped} (powiązane z AWB albo już w skrzynce)" if skipped else ""),
-        adapter.simulated, system="jira", issue_types=types, counts=counts,
+        + (f"; pominięto {skipped} (powiązane z AWB albo już w skrzynce)" if skipped else "")
+        + (" — w Jirze jest więcej zgłoszeń, pobrano najnowsze" if truncated else ""),
+        adapter.simulated, system="jira", issue_types=types, counts=counts, truncated=truncated,
         external_ids=[p.ref for p in created],
     )  # fmt: skip
-    return {**counts, "issue_types": types}
+    return {**counts, "issue_types": types, "truncated": truncated}
 
 
 def _update_payload(st: integ.LinkState, session: Session) -> dict[str, Any]:
@@ -294,7 +438,7 @@ def check_changes(session: Session, project: Project, *, actor: User) -> dict[st
     counts = {"created": 0, "conflicts": 0, "pending": 0, "rejected": 0, "synced": 0, "local_changes": 0}
     unavailable: list[str] = []
     created: list[str] = []
-    simulated = integ.mode() == "mock"
+    simulated = is_simulated(project)
     for st in integ.states(session, links):
         link = st.link
         if st.status == SyncStatus.unavailable:
@@ -399,7 +543,7 @@ def accept(
     ref = proposal.external_ref or {}
     external_id = ref.get("external_id")
     system = IntegrationSystem(ref.get("system", "jira"))
-    simulated = integ.mode() == "mock"
+    simulated = is_simulated(session.get(Project, proposal.project_id), system)
     criteria = [str(c) for c in content.get("acceptance_criteria") or [] if str(c).strip()]
     note = f"Z {integ.gen(system)} ({external_id}) — przyjęto ze skrzynki propozycji"
 
@@ -542,6 +686,6 @@ def keep_awb(session: Session, proposal: Proposal, *, actor: User) -> Proposal:
         f"Rozstrzygnięto {'konflikt' if proposal.payload.get('conflict') else 'zmiany'} "
         f"{integ._subject(link, session)} ↔ {ref.get('external_id')}: zostawiono wersję AWB, wysyłka do "
         f"{integ.gen(system)} w kolejce",
-        integ.mode() == "mock", decision="awb", proposal_id=str(proposal.id),
+        is_simulated(session.get(Project, link.project_id), system), decision="awb", proposal_id=str(proposal.id),
     )  # fmt: skip
     return proposal

@@ -400,7 +400,7 @@ def create_from_confluence(
     from app.models import IntegrationSystem
     from app.services.integrations import remote
 
-    adapter = remote(get_adapter, session, IntegrationSystem.confluence, project.workspace_id)
+    adapter = remote(get_adapter, session, IntegrationSystem.confluence, project)
     space = (project.integration_settings or {}).get("confluence_space") or project.key
     item = remote(adapter.get_item, space, page_id)
     text = page_markdown(item.title, item.body_html)

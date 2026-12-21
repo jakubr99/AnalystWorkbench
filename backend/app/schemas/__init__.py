@@ -568,7 +568,9 @@ class IntegrationSystemOut(BaseModel):
 
 
 class IntegrationsOverview(BaseModel):
-    mode: Literal["mock", "off"]
+    """`mode` projektu: mock (symulacja), live (Atlassian Cloud, ADR-31), off (wyłączone)."""
+
+    mode: Literal["mock", "off", "live"]
     systems: list[IntegrationSystemOut]
 
 
@@ -715,6 +717,8 @@ class StepMappingItem(BaseModel):
 
 
 class IntegrationSettingsIn(BaseModel):
+    # Klucz projektu w Jirze (iteracja 15); puste = klucz projektu AWB.
+    jira_project_key: str | None = Field(default=None, max_length=50)
     jira_issue_types: list[str] = Field(default_factory=lambda: ["Story"], max_length=10)
     step_mapping: list[StepMappingItem] = Field(default_factory=list, max_length=100)
     confluence_space: str | None = Field(default=None, max_length=200)
@@ -725,6 +729,33 @@ class IntegrationSettingsIn(BaseModel):
 class IntegrationSettingsOut(IntegrationSettingsIn):
     issue_types_available: list[str]
     can_edit: bool = False
+    # Tryb integracji projektu (ADR-31, Z15-1): zapisany wybór administratora i tryb faktycznie działający.
+    mode: Literal["simulation", "atlassian"] = "simulation"
+    server_mode: Literal["mock", "off", "live"] = "mock"
+    effective_mode: Literal["mock", "off", "live"] = "mock"
+    can_change_mode: bool = False
+    atlassian_configured: bool = False
+    atlassian_site: str | None = None
+    # Co blokuje zmianę trybu (powiązania, kolejka, propozycje) — tylko dla administratora.
+    mode_blockers: list[str] = []
+
+
+class IntegrationModeIn(BaseModel):
+    mode: Literal["simulation", "atlassian"]
+
+
+class ConnectionCheckItem(BaseModel):
+    label: str
+    ok: bool | None = Field(description="True — spełnione, False — błąd, null — ostrzeżenie")
+    detail: str | None = None
+
+
+class ConnectionCheckOut(BaseModel):
+    """„Sprawdź połączenie” (A-6): `target` — co sprawdzono (Atlassian Cloud albo symulację)."""
+
+    target: Literal["atlassian", "simulation"]
+    ok: bool
+    checks: list[ConnectionCheckItem]
 
 
 class JiraFetchIn(BaseModel):
@@ -741,6 +772,8 @@ class JiraFetchOut(BaseModel):
     other_type: int
     without_step: int
     issue_types: list[str]
+    # Pobrano najnowsze `AWB_JIRA_FETCH_LIMIT` zgłoszeń — w Jirze jest ich więcej (Z15-5).
+    truncated: bool = False
 
 
 class ChangesCheckOut(BaseModel):

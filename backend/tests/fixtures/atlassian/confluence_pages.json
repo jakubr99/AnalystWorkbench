@@ -1,0 +1,17 @@
+{"results": [
+ {"id": "1001", "status": "current", "title": "Kredyt gotówkowy — strona główna", "spaceId": "65537", "parentId": null,
+  "parentType": null, "authorId": "5b10a2844c20165700ede21g", "createdAt": "2026-12-01T08:00:00.000Z",
+  "version": {"number": 2, "createdAt": "2026-12-05T08:00:00.000Z", "message": "", "minorEdit": false, "authorId": "5b10a2844c20165700ede21g"},
+  "body": {"storage": {"value": "<p>Strona projektu.</p>", "representation": "storage"}},
+  "_links": {"webui": "/spaces/KRED/overview", "editui": "/pages/resumedraft.action?draftId=1001", "tinyui": "/x/AQE"}},
+ {"id": "1002", "status": "current", "title": "Analiza — AWB", "spaceId": "65537", "parentId": "1001",
+  "parentType": "page", "authorId": "5b10a2844c20165700ede21g", "createdAt": "2026-12-01T08:10:00.000Z",
+  "version": {"number": 1, "createdAt": "2026-12-01T08:10:00.000Z", "message": "", "minorEdit": false, "authorId": "5b10a2844c20165700ede21g"},
+  "body": {"storage": {"value": "<p>Strony publikowane z Analyst Workbench.</p>", "representation": "storage"}},
+  "_links": {"webui": "/spaces/KRED/pages/1002/Analiza+AWB", "tinyui": "/x/AgE"}},
+ {"id": "1003", "status": "current", "title": "Regulamin promocji „Kredyt na start”", "spaceId": "65537", "parentId": "1001",
+  "parentType": "page", "authorId": "5b10a2844c20165700ede21g", "createdAt": "2026-12-02T08:10:00.000Z",
+  "version": {"number": 4, "createdAt": "2026-12-06T08:10:00.000Z", "message": "", "minorEdit": false, "authorId": "5b10a2844c20165700ede21g"},
+  "body": {"storage": {"value": "<h2>Warunki</h2><p>Promocja obejmuje klientów w wieku 18&ndash;26 lat.</p><ul><li><p>Kwota do 20&#160;000 zł.</p></li><li><p>Bez prowizji przy spłacie w terminie.</p></li></ul><ac:structured-macro ac:name=\"info\"><ac:rich-text-body><p>Do potwierdzenia z Compliance.</p></ac:rich-text-body></ac:structured-macro>", "representation": "storage"}},
+  "_links": {"webui": "/spaces/KRED/pages/1003/Regulamin", "tinyui": "/x/AwE"}}
+]}

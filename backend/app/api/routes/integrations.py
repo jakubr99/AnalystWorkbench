@@ -12,20 +12,28 @@ from app.api.deps import (
     load_artifact,
     load_process,
     load_project,
+    load_project_for_lead,
+    load_project_or_admin,
     require_project_team_lead,
+    require_structure_admin,
 )
+from app.config import get_settings as get_app_settings
+from app.integrations.atlassian.http import AtlassianNotConfigured, site_url
+from app.integrations.atlassian.http import configured as atlassian_configured
 from app.integrations.base import ExternalItem
-from app.integrations.registry import get_adapter, get_simulator, mode
+from app.integrations.registry import effective_mode, get_adapter, get_simulator, is_simulated, mode
 from app.models import Artifact, ExternalLink, IntegrationOutbox, IntegrationSystem, Process, Project, Role, User
 from app.schemas import (
     ArtifactSummary,
     ChangesCheckOut,
     ConfluencePageOut,
     ConfluenceSpaceOut,
+    ConnectionCheckOut,
     ExternalItemOut,
     ExternalLinkOut,
     ExternalLinkRef,
     IntegrationLinkCreate,
+    IntegrationModeIn,
     IntegrationSettingsIn,
     IntegrationSettingsOut,
     IntegrationsOverview,
@@ -116,7 +124,7 @@ def _link_out(
         artifact=ArtifactSummary.model_validate(artifact) if artifact else None,
         process_id=link.process_id,
         direction=link.direction,
-        simulated=mode() == "mock",
+        simulated=is_simulated(session.get(Project, link.project_id), link.system),
         sync_status=st.status,
         message=st.message,
         remote_title=item.title if item else None,
@@ -170,8 +178,10 @@ def overview(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.viewer)
     if mode() == "off":
         return IntegrationsOverview(mode="off", systems=[])
-    systems = [svc.remote(get_adapter, session, s, project.workspace_id).info() for s in IntegrationSystem]
-    return IntegrationsOverview(mode=mode(), systems=[IntegrationSystemOut(**i.__dict__) for i in systems])
+    systems = [svc.remote(get_adapter, session, s, project).info() for s in IntegrationSystem]
+    return IntegrationsOverview(
+        mode=effective_mode(project), systems=[IntegrationSystemOut(**i.__dict__) for i in systems]
+    )
 
 
 @router.get(
@@ -181,8 +191,8 @@ def overview(project_id: uuid.UUID, session: SessionDep, user: UserDep):
 )
 def list_items(project_id: uuid.UUID, system: IntegrationSystem, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.viewer)
-    adapter = svc.remote(get_adapter, session, system, project.workspace_id)
-    items = svc.remote(adapter.list_items, project.key)
+    adapter = svc.remote(get_adapter, session, system, project)
+    items = svc.remote(adapter.list_items, svc.container(project, system))
     links = _links_by_external(session, project, system)
     return [_item_out(session, i, links) for i in items]
 
@@ -194,8 +204,8 @@ def list_items(project_id: uuid.UUID, system: IntegrationSystem, session: Sessio
 )
 def get_item(project_id: uuid.UUID, system: IntegrationSystem, external_id: str, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.viewer)
-    adapter = svc.remote(get_adapter, session, system, project.workspace_id)
-    item = svc.remote(adapter.get_item, project.key, external_id)
+    adapter = svc.remote(get_adapter, session, system, project)
+    item = svc.remote(adapter.get_item, svc.container(project, system), external_id)
     return _item_out(session, item, _links_by_external(session, project, system))
 
 
@@ -207,8 +217,8 @@ def get_item_file(
     project_id: uuid.UUID, system: IntegrationSystem, external_id: str, session: SessionDep, user: UserDep
 ):
     project = load_project(session, user, project_id, Role.viewer)
-    adapter = svc.remote(get_adapter, session, system, project.workspace_id)
-    filename, media_type, data = svc.remote(adapter.file, project.key, external_id)
+    adapter = svc.remote(get_adapter, session, system, project)
+    filename, media_type, data = svc.remote(adapter.file, svc.container(project, system), external_id)
     return Response(data, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
@@ -384,10 +394,18 @@ def check_changes(project_id: uuid.UUID, session: SessionDep, user: UserDep):
 
 
 def _settings_out(session, project: Project, user) -> IntegrationSettingsOut:
+    settings = get_app_settings()
+    live = mode() == "live"
     return IntegrationSettingsOut(
         **inbox.settings_of(session, project),
         issue_types_available=inbox.ISSUE_TYPES,
         can_edit=user.is_admin or is_project_team_lead(session, user, project),
+        server_mode=mode(),
+        effective_mode=effective_mode(project),
+        can_change_mode=user.is_admin,
+        atlassian_configured=live and atlassian_configured(settings),
+        atlassian_site=atlassian_site(settings) if live else None,
+        mode_blockers=inbox.mode_blockers(session, project) if user.is_admin else [],
     )
 
 
@@ -397,8 +415,41 @@ def _settings_out(session, project: Project, user) -> IntegrationSettingsOut:
     summary="Ustawienia integracji projektu",
 )
 def get_settings_(project_id: uuid.UUID, session: SessionDep, user: UserDep):
-    project = load_project(session, user, project_id, Role.viewer)
+    project, _ = load_project_or_admin(session, user, project_id, Role.viewer)
     return _settings_out(session, project, user)
+
+
+def atlassian_site(settings) -> str | None:
+    try:
+        return site_url(settings).removeprefix("https://")
+    except AtlassianNotConfigured:
+        return None
+
+
+@router.put(
+    "/projects/{project_id}/integrations/mode",
+    response_model=IntegrationSettingsOut,
+    summary="Przełącz projekt między symulacją a Atlassian Cloud (administrator systemu)",
+)
+def put_mode(project_id: uuid.UUID, body: IntegrationModeIn, session: SessionDep, user: UserDep):
+    project, _ = load_project_or_admin(session, user, project_id, Role.viewer)
+    require_structure_admin(session, user, project.workspace_id)
+    if mode() == "off":
+        raise HTTPException(status.HTTP_409_CONFLICT, "Integracje są wyłączone w konfiguracji.")
+    inbox.set_mode(session, project, body.mode, actor=user)
+    return _settings_out(session, project, user)
+
+
+@router.post(
+    "/projects/{project_id}/integrations/check-connection",
+    response_model=ConnectionCheckOut,
+    summary="Sprawdź połączenie z Jirą i Confluence (administrator, lider zespołu)",
+)
+def check_connection(project_id: uuid.UUID, session: SessionDep, user: UserDep):
+    project, _ = load_project_for_lead(
+        session, user, project_id, "Połączenie sprawdza administrator albo lider zespołu projektu."
+    )
+    return ConnectionCheckOut(**inbox.check_connection(session, project, actor=user))
 
 
 @router.put(
@@ -420,7 +471,7 @@ def put_settings(project_id: uuid.UUID, body: IntegrationSettingsIn, session: Se
 )
 def list_spaces(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.viewer)
-    adapter = svc.remote(get_adapter, session, IntegrationSystem.confluence, project.workspace_id)
+    adapter = svc.remote(get_adapter, session, IntegrationSystem.confluence, project)
     return [ConfluenceSpaceOut(**vars(c)) for c in svc.remote(adapter.list_containers)]
 
 
@@ -431,7 +482,7 @@ def list_spaces(project_id: uuid.UUID, session: SessionDep, user: UserDep):
 )
 def list_parent_pages(project_id: uuid.UUID, space: str, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.viewer)
-    adapter = svc.remote(get_adapter, session, IntegrationSystem.confluence, project.workspace_id)
+    adapter = svc.remote(get_adapter, session, IntegrationSystem.confluence, project)
     return [ConfluencePageOut(**vars(p)) for p in svc.remote(adapter.list_parents, space)]
 
 
@@ -439,7 +490,7 @@ def list_parent_pages(project_id: uuid.UUID, space: str, session: SessionDep, us
 
 
 def _system_out(session, project: Project, system: IntegrationSystem) -> IntegrationSystemOut:
-    return IntegrationSystemOut(**svc.remote(get_adapter, session, system, project.workspace_id).info().__dict__)
+    return IntegrationSystemOut(**svc.remote(get_adapter, session, system, project).info().__dict__)
 
 
 @router.put(
@@ -451,7 +502,7 @@ def simulate_outage(
     project_id: uuid.UUID, system: IntegrationSystem, body: SimulationOutage, session: SessionDep, user: UserDep
 ):
     project = load_project(session, user, project_id, Role.analyst)
-    svc.remote(get_simulator, session, system, project.workspace_id).set_outage(body.enabled)
+    svc.remote(get_simulator, session, system, project).set_outage(body.enabled)
     return _system_out(session, project, system)
 
 
@@ -462,7 +513,7 @@ def simulate_outage(
 )
 def simulate_reset(project_id: uuid.UUID, system: IntegrationSystem, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.analyst)
-    svc.remote(get_simulator, session, system, project.workspace_id).reset()
+    svc.remote(get_simulator, session, system, project).reset()
     audit.record(
         session,
         workspace_id=project.workspace_id,
@@ -489,6 +540,6 @@ def simulate_remote_change(
     user: UserDep,
 ):
     project = load_project(session, user, project_id, Role.analyst)
-    simulator = svc.remote(get_simulator, session, system, project.workspace_id)
+    simulator = svc.remote(get_simulator, session, system, project)
     item = svc.remote(simulator.simulate_remote_change, project.key, body.external_id)
     return _item_out(session, item, _links_by_external(session, project, system))

@@ -1,4 +1,4 @@
-"""Interfejs adaptera systemu zewnętrznego — wspólny dla symulacji i (docelowo) prawdziwego API.
+"""Interfejs adaptera systemu zewnętrznego — wspólny dla symulacji i prawdziwego API (ADR-21, ADR-31).
 
 Reszta aplikacji (serwis `services/integrations.py`, API) zna tylko ten interfejs. Podmiana symulacji na prawdziwą
 Jirę czy Confluence = nowa klasa z tymi samymi metodami i wpis w `registry.py`; serwis, API i ekran się nie zmieniają.
@@ -22,9 +22,21 @@ class IntegrationError(Exception):
 
 
 class IntegrationUnavailable(IntegrationError):
-    """System nie odpowiada (awaria, przekroczony czas, limit zapytań) — warto ponowić później."""
+    """System nie odpowiada (awaria, przekroczony czas, limit zapytań) — warto ponowić później.
+
+    `retry_after` — po ilu sekundach system pozwala ponowić (nagłówek `Retry-After` przy 429/503)."""
 
     http_status = 503
+
+    def __init__(self, message: str, retry_after: int | None = None):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+class IntegrationAccessDenied(IntegrationError):
+    """Nieprawidłowy token albo brak uprawnień konta (401/403) — ponawianie nic nie da, potrzebny administrator."""
+
+    http_status = 502
 
 
 class IntegrationRejected(IntegrationError):
@@ -100,6 +112,15 @@ class ParentPage:
 
 
 @dataclass
+class ConnectionCheck:
+    """Jeden punkt listy „Sprawdź połączenie” (A-6): `ok` — True (spełnione), False (błąd), None (ostrzeżenie)."""
+
+    label: str
+    ok: bool | None
+    detail: str | None = None
+
+
+@dataclass
 class SystemInfo:
     system: IntegrationSystem
     label: str
@@ -143,6 +164,17 @@ class IntegrationAdapter(ABC):
     def list_parents(self, container: str) -> list[ParentPage]:
         """Strony przestrzeni, pod którymi można opublikować nową stronę."""
         raise IntegrationNotSupported(f"{self.label} nie ma stron nadrzędnych.")
+
+    def check_connection(self, project_key: str) -> list[ConnectionCheck]:
+        """Lista kontrolna połączenia dla projektu (konto, projekt lub przestrzeń, uprawnienia)."""
+        info = self.info()
+        return [
+            ConnectionCheck(
+                f"{self.label}: symulacja",
+                info.available,
+                "Dane lokalne AWB — połączenie zawsze dostępne." if info.available else "Włączona symulowana awaria.",
+            )
+        ]
 
     def file(self, project_key: str, external_id: str) -> tuple[str, str, bytes]:
         raise IntegrationNotSupported(f"{self.label} nie udostępnia plików do pobrania.")

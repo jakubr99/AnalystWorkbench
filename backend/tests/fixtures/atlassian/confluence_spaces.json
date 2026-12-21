@@ -1,0 +1,6 @@
+{"results": [
+ {"id": "65537", "key": "KRED", "name": "Kredyt gotówkowy", "type": "global", "status": "current", "homepageId": "1001",
+  "_links": {"webui": "/spaces/KRED"}},
+ {"id": "65538", "key": "~5b10a284", "name": "Konto demo AWB", "type": "personal", "status": "current", "homepageId": "2001",
+  "_links": {"webui": "/spaces/~5b10a284"}}
+], "_links": {"base": "https://awb-test.atlassian.net/wiki"}}

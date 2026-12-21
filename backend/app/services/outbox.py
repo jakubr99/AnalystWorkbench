@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import utcnow
-from app.integrations.registry import mode
+from app.integrations.registry import is_simulated
 from app.models import (
     Artifact,
     ArtifactType,
@@ -63,7 +63,7 @@ def _record(session: Session, job: IntegrationOutbox, actor: User | None, action
         action=action,
         entity_type=entity_type,
         entity_id=entity_id,
-        summary=summary + (" (symulacja)" if mode() == "mock" else ""),
+        summary=summary + (" (symulacja)" if is_simulated(session.get(Project, job.project_id), job.system) else ""),
         data={"system": job.system.value, "outbox_id": str(job.id), "subject": job.subject_key, **data},
     )
 
@@ -327,6 +327,11 @@ def _execute(session: Session, job: IntegrationOutbox, actor: User) -> ExternalL
     return integ.push_story_to_jira(session, artifact, actor=actor, membership=membership, force=force)
 
 
+def _retry_after(e: HTTPException) -> int | None:
+    value = (e.headers or {}).get("Retry-After")
+    return int(value) if value and str(value).isdigit() else None
+
+
 def run_job(session: Session, job: IntegrationOutbox) -> IntegrationOutbox:
     """Jedna próba wysyłki. Błąd systemu → ponowienie wg `RETRY_MINUTES`; odrzucenie → od razu „błąd”."""
     actor = session.get(User, job.requested_by) if job.requested_by else None
@@ -334,7 +339,7 @@ def run_job(session: Session, job: IntegrationOutbox) -> IntegrationOutbox:
     job.attempts += 1
     job.last_attempt_at = now
     job.updated_at = now
-    retriable, message = False, None
+    retriable, message, retry_after = False, None, None
     try:
         if actor is None:
             raise HTTPException(status.HTTP_409_CONFLICT, "Osoba, która zleciła wysyłkę, nie istnieje.")
@@ -342,6 +347,7 @@ def run_job(session: Session, job: IntegrationOutbox) -> IntegrationOutbox:
             link = _execute(session, job, actor)
     except HTTPException as e:
         retriable, message = e.status_code == status.HTTP_503_SERVICE_UNAVAILABLE, str(e.detail)
+        retry_after = _retry_after(e)
     except Exception:  # noqa: BLE001 — błąd jednego zadania nie zatrzymuje kolejki
         log.exception("Błąd wysyłki %s", job.id)
         retriable, message = True, "Nieoczekiwany błąd podczas wysyłki — spróbujemy ponownie."
@@ -356,8 +362,13 @@ def run_job(session: Session, job: IntegrationOutbox) -> IntegrationOutbox:
     job.last_error = message
     if retriable and job.attempts < MAX_ATTEMPTS:
         job.status = OutboxStatus.retrying
-        job.next_attempt_at = now + timedelta(minutes=RETRY_MINUTES[job.attempts - 1])
-        when = f"kolejna za {RETRY_MINUTES[job.attempts - 1]} min"
+        wait = timedelta(minutes=RETRY_MINUTES[job.attempts - 1])
+        # System podał, kiedy wolno ponowić (`Retry-After` przy 429/503) — nie próbujemy wcześniej.
+        if retry_after and timedelta(seconds=retry_after) > wait:
+            wait = timedelta(seconds=retry_after)
+        job.next_attempt_at = now + wait
+        minutes = max(1, round(wait.total_seconds() / 60))
+        when = f"kolejna za {minutes} min"
     else:
         job.status = OutboxStatus.failed
         when = "ponów ręcznie" if retriable else "nie ponawiamy — popraw przyczynę i ponów ręcznie"
