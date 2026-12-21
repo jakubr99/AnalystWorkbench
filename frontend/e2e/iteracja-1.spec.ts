@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settle } from "./helpers";
+import { settle, ensureUser } from "./helpers";
 
 /** Iteracja 1 — scenariusz z dokumentu (sekcja 10): zmiana reguły R-01 → storki do przeglądu → przegląd → historia. */
 
@@ -72,6 +72,7 @@ test("nowa storka dodana w kroku procesu", async ({ page }) => {
 test("czytelnik nie może edytować", async ({ page, request }) => {
   const lead = { "X-User-Email": "lider@bank.example.com" };
   const teams = await (await request.get("/api/v1/teams", { headers: lead })).json();
+  await ensureUser(request, "audytor@bank.example.com", "Audytor");
   await request.put(`/api/v1/teams/${teams[0].id}/members`, {
     headers: lead,
     data: { email: "audytor@bank.example.com", display_name: "Audytor", role: "viewer" },
