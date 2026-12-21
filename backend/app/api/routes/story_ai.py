@@ -23,7 +23,7 @@ from app.services import story_ai
 router = APIRouter(tags=["Asystent AI storki"])
 
 
-def _draft(session, project: Project, body: StoryAssistIn) -> story_ai.Draft:
+def _draft(session, project: Project, body: StoryAssistIn, action: str) -> story_ai.Draft:
     template = None
     if body.template_id:
         template = session.get(StoryTemplate, body.template_id)
@@ -42,6 +42,7 @@ def _draft(session, project: Project, body: StoryAssistIn) -> story_ai.Draft:
         step_id=body.step_id,
         sketch=body.sketch,
         extra_people=[p.strip() for p in body.extra_people if p.strip()],
+        mode=story_ai.QUESTION_MODE_OF_ACTION.get(action),
     )
 
 
@@ -59,7 +60,7 @@ def _load(session, user, project_id: uuid.UUID, body: StoryAssistIn):
 
 
 def assist_out(session, op: AiOperation, cached: bool) -> StoryAssistOut:
-    action = next(a for a, k in story_ai.ACTIONS.items() if k == op.kind)
+    action = story_ai.action_of(op)
     proposals = list(session.scalars(select(Proposal).where(Proposal.operation_id == op.id).order_by(Proposal.ref)))
     return StoryAssistOut(
         operation=operation_out(session, op), action=action, cached=cached, proposals=proposals_out(session, proposals)
@@ -69,7 +70,8 @@ def assist_out(session, op: AiOperation, cached: bool) -> StoryAssistOut:
 @router.post(
     "/projects/{project_id}/story-assist/{action}",
     response_model=StoryAssistOut,
-    summary="Akcja asystenta AI na szkicu storki: oceń, uzupełnij kryteria, zredaguj ze szkicu",
+    summary="Akcja asystenta AI na storce: oceń, uzupełnij kryteria, zredaguj ze szkicu, dostosuj do zmiany, "
+    "pytania (luki, Compliance), scenariusze testowe",
 )
 def run_action(
     project_id: uuid.UUID,
@@ -85,7 +87,7 @@ def run_action(
         project=project,
         artifact=artifact,
         kind=story_ai.ACTIONS[action],
-        draft=_draft(session, project, body),
+        draft=_draft(session, project, body, action),
         actor=user,
         force=body.force,
         provider_slot=body.provider_slot.value,
@@ -105,7 +107,9 @@ def preview_action(
 ):
     project, artifact = _load(session, user, project_id, body)
     try:
-        data = story_ai.preview(session, project, artifact, story_ai.ACTIONS[action], _draft(session, project, body))
+        data = story_ai.preview(
+            session, project, artifact, story_ai.ACTIONS[action], _draft(session, project, body, action)
+        )
     except story_ai.AiError as exc:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(exc)) from exc
     return StoryAssistPreviewOut(**data)

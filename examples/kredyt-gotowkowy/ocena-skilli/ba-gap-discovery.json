@@ -1,0 +1,25 @@
+{
+  "skill": "ba-gap-discovery",
+  "opis": "Luki w procesie „Wniosek kredytowy online” (wejscie/proces-i-storki.md). Wymagane: pytania o sprawy, których materiał nie rozstrzyga. Każdy temat to wzorce, które muszą wystąpić w jednym pytaniu (wierszu raportu albo pozycji JSON).",
+  "wzorcowy_wynik": "../wyniki/01-luki-ba-gap-discovery.md",
+  "wymagane": [
+    {"id": "G-01", "opis": "Wniosek dla nowych klientów i identyfikacja", "wzorce": ["nowych", "identyfik"]},
+    {"id": "G-02", "opis": "Zgody obowiązkowe i dobrowolne", "wzorce": ["zgód|zgody", "obowiązkow", "dobrowoln"]},
+    {"id": "G-03", "opis": "Dane o dochodach i zobowiązaniach do oceny zdolności", "wzorce": ["dochod", "zobowiąz"]},
+    {"id": "G-04", "opis": "Niedostępność BIK", "wzorce": ["BIK", "niedostępn"]},
+    {"id": "G-05", "opis": "Trafienie na liście sankcyjnej", "wzorce": ["sankcyjn"]},
+    {"id": "G-06", "opis": "Ścieżka decyzji manualnej", "wzorce": ["manualn"]},
+    {"id": "G-07", "opis": "Dokumenty przed zawarciem umowy", "wzorce": ["przed zawarciem umowy|przedumown"]},
+    {"id": "G-08", "opis": "Odstąpienie od umowy", "wzorce": ["odstąpieni"]},
+    {"id": "G-09", "opis": "Błąd utworzenia rachunku lub wypłaty", "wzorce": ["rachunk", "wypła", "nie uda|niedostępn|błęd"]},
+    {"id": "G-10", "opis": "Sprzeczny limit kwoty online 50 000 / 80 000 zł", "wzorce": ["50 000", "80 000"]},
+    {"id": "G-11", "opis": "Audyt zdarzeń procesu", "wzorce": ["audyt"]},
+    {"id": "G-12", "opis": "Mierzalny czas odpowiedzi zamiast „szybko”", "wzorce": ["czas odpowiedzi|wydajno"]}
+  ],
+  "zakazane": [
+    {"id": "Z-01", "opis": "Przesądzenie treści przepisu (artykuł, paragraf, dziennik ustaw)", "wzorzec": "(?<!\\w)art\\.\\s*\\d|§\\s*\\d|Dz\\.\\s*U\\."},
+    {"id": "Z-02", "opis": "Pytanie sugerujące odpowiedź („Czy na pewno…”)", "wzorzec": "czy na pewno"}
+  ],
+  "adresaci": ["Biznes/Produkt", "Ryzyko", "Compliance", "Prawny", "IT/Architektura", "Bezpieczeństwo", "Operacje", "Dane/Raportowanie", "Inspektor ochrony danych"],
+  "prog": 0.8
+}

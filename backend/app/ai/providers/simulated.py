@@ -35,7 +35,8 @@ _ADDRESSEES = (
     ("Operacje", re.compile(r"operacj|oddzia", re.IGNORECASE)),
 )
 MAX_STORIES, MAX_QUESTIONS, MAX_TERMS = 6, 5, 3
-STORY_SKILLS = ("ba-story-quality", "ba-story-assist")
+STORY_SKILLS = ("ba-story-quality", "ba-story-assist", "ba-story-update", "ba-gap-discovery", "ba-test-scenarios")
+PROJECT_SKILLS = ("ba-step-suggest", "ba-library-draft")
 
 
 @lru_cache
@@ -150,8 +151,12 @@ class SimulatedProvider:
 
     def complete(self, request: AiRequest) -> AiResponse:
         self.requests_made = getattr(self, "requests_made", 0) + 1
-        if request.skill in STORY_SKILLS:
-            from app.ai.providers.simulated_story import simulate  # asystent w edytorze storki (ADR-25)
+        if request.skill in STORY_SKILLS or request.skill in PROJECT_SKILLS:
+            # asystent w edytorze storki (ADR-25) i operacje AI w pracy analityka (ADR-33)
+            if request.skill in STORY_SKILLS:
+                from app.ai.providers.simulated_story import simulate
+            else:
+                from app.ai.providers.simulated_actions import simulate
 
             content = simulate(request.meta)
             raw = json.dumps(content, ensure_ascii=False)

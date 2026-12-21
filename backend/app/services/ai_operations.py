@@ -26,7 +26,7 @@ from app.ai.validate import check, parse_output
 from app.config import get_settings
 from app.db import utcnow
 from app.models import AiOperation, AiOperationKind, AiOperationStatus, Origin, Source, User
-from app.models.enums import STORY_AI_KINDS
+from app.models.enums import PROJECT_AI_KINDS, STORY_AI_KINDS
 from app.services import ai_usage, audit
 from app.services.proposals import decision_log_out, save_proposals
 from app.services.sources import masked_fragments, masker_for
@@ -235,7 +235,7 @@ def _fail(session: Session, op: AiOperation, message: str) -> None:
     op.status = AiOperationStatus.failed
     op.error = message
     op.finished_at = utcnow()
-    if op.kind in STORY_AI_KINDS:
+    if op.kind in STORY_AI_KINDS or op.kind in PROJECT_AI_KINDS:
         from app.services.story_ai import _fail as story_fail
 
         story_fail(session, op, message)
@@ -260,6 +260,10 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
         from app.services import story_ai  # asystent w edytorze storki (ADR-25); lokalnie — unikamy importu cyklicznego
 
         return story_ai.run(session, op)
+    if op.kind in PROJECT_AI_KINDS:
+        from app.services import ai_actions  # podpowiedź kroku, treść elementu biblioteki (ADR-33)
+
+        return ai_actions.run(session, op)
     settings = get_settings()
     source = session.get(Source, op.source_id) if op.source_id else None
     if source is None:
@@ -412,6 +416,10 @@ def fail_stale(session: Session) -> int:
         .with_for_update(skip_locked=True)
     ).all()
     for op in stale:
-        again = "uruchom akcję asystenta ponownie" if op.kind in STORY_AI_KINDS else "uruchom ekstrakcję ponownie"
+        again = (
+            "uruchom ekstrakcję ponownie"
+            if op.kind == AiOperationKind.extract_from_source
+            else "uruchom akcję AI ponownie"
+        )
         _fail(session, op, f"Operacja została przerwana (np. restart aplikacji) — {again}.")
     return len(stale)

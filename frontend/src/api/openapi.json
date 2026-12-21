@@ -10019,7 +10019,7 @@
         "tags": [
           "Asystent AI storki"
         ],
-        "summary": "Akcja asystenta AI na szkicu storki: oceń, uzupełnij kryteria, zredaguj ze szkicu",
+        "summary": "Akcja asystenta AI na storce: oceń, uzupełnij kryteria, zredaguj ze szkicu, dostosuj do zmiany, pytania (luki, Compliance), scenariusze testowe",
         "operationId": "run_action_api_v1_projects__project_id__story_assist__action__post",
         "parameters": [
           {
@@ -10040,7 +10040,11 @@
               "enum": [
                 "quality",
                 "criteria",
-                "draft"
+                "draft",
+                "rule_update",
+                "questions",
+                "compliance",
+                "scenarios"
               ],
               "type": "string",
               "title": "Action"
@@ -10139,7 +10143,11 @@
               "enum": [
                 "quality",
                 "criteria",
-                "draft"
+                "draft",
+                "rule_update",
+                "questions",
+                "compliance",
+                "scenarios"
               ],
               "type": "string",
               "title": "Action"
@@ -10420,6 +10428,251 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AiUsageTodayOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/proposals/suggest-steps": {
+      "post": {
+        "tags": [
+          "Operacje AI na projekcie"
+        ],
+        "summary": "Zaproponuj kroki dla propozycji z integracji bez kroku: najpierw skrypt, potem AI dla reszty",
+        "operationId": "suggest_steps_api_v1_projects__project_id__proposals_suggest_steps_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepSuggestIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StepSuggestOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/library-draft": {
+      "post": {
+        "tags": [
+          "Operacje AI na projekcie"
+        ],
+        "summary": "Zaproponuj treść reguły albo pojęcia z kandydata do biblioteki (AI) — wynik wypełnia formularz",
+        "operationId": "library_draft_api_v1_projects__project_id__library_draft_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryDraftIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiActionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ai-actions/{operation_id}": {
+      "get": {
+        "tags": [
+          "Operacje AI na projekcie"
+        ],
+        "summary": "Wynik operacji AI na projekcie",
+        "operationId": "get_result_api_v1_ai_actions__operation_id__get",
+        "parameters": [
+          {
+            "name": "operation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Operation Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiActionOut"
                 }
               }
             }
@@ -11971,6 +12224,32 @@
         "title": "AiAcceptanceOut",
         "description": "Decyzje o propozycjach AI: przyjęte (bez poprawki i z poprawką), odrzucone, czekające."
       },
+      "AiActionOut": {
+        "properties": {
+          "operation": {
+            "$ref": "#/components/schemas/AiOperationOut"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "steps",
+              "library"
+            ],
+            "title": "Action"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation",
+          "action"
+        ],
+        "title": "AiActionOut"
+      },
       "AiModelUsageOut": {
         "properties": {
           "model": {
@@ -12029,7 +12308,12 @@
           "extract_from_source",
           "story_quality",
           "story_criteria",
-          "story_draft"
+          "story_draft",
+          "story_rule_update",
+          "story_questions",
+          "story_test_scenarios",
+          "step_suggest",
+          "library_draft"
         ],
         "title": "AiOperationKind"
       },
@@ -16438,6 +16722,40 @@
         ],
         "title": "JiraFetchOut"
       },
+      "LibraryDraftIn": {
+        "properties": {
+          "fingerprint": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Fingerprint",
+            "description": "Odcisk kandydata do biblioteki"
+          },
+          "artifact_type": {
+            "type": "string",
+            "enum": [
+              "rule",
+              "term"
+            ],
+            "title": "Artifact Type",
+            "default": "rule"
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "default": false
+          },
+          "provider_slot": {
+            "$ref": "#/components/schemas/AiProviderSlot",
+            "default": "primary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fingerprint"
+        ],
+        "title": "LibraryDraftIn"
+      },
       "LinkDirection": {
         "type": "string",
         "enum": [
@@ -20262,6 +20580,69 @@
         ],
         "title": "StepQuestionOut"
       },
+      "StepSuggestIn": {
+        "properties": {
+          "use_ai": {
+            "type": "boolean",
+            "title": "Use Ai",
+            "description": "false = tylko skrypt, bez zapytania do modelu",
+            "default": true
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "description": "Podpowiedz ponownie także propozycjom, które mają już podpowiedź",
+            "default": false
+          },
+          "provider_slot": {
+            "$ref": "#/components/schemas/AiProviderSlot",
+            "default": "primary"
+          }
+        },
+        "type": "object",
+        "title": "StepSuggestIn"
+      },
+      "StepSuggestOut": {
+        "properties": {
+          "by_script": {
+            "type": "integer",
+            "title": "By Script"
+          },
+          "for_ai": {
+            "type": "integer",
+            "title": "For Ai"
+          },
+          "cached": {
+            "type": "boolean",
+            "title": "Cached",
+            "default": false
+          },
+          "operation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiOperationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalOut"
+            },
+            "type": "array",
+            "title": "Proposals",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "by_script",
+          "for_ai"
+        ],
+        "title": "StepSuggestOut"
+      },
       "StepUpdate": {
         "properties": {
           "code": {
@@ -20421,7 +20802,11 @@
             "enum": [
               "quality",
               "criteria",
-              "draft"
+              "draft",
+              "rule_update",
+              "questions",
+              "compliance",
+              "scenarios"
             ],
             "title": "Action"
           },

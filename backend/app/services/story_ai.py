@@ -46,6 +46,7 @@ from app.models import (
 )
 from app.models.enums import AI_OPERATION_KIND_LABEL_PL, STORY_AI_KINDS
 from app.services import ai_usage, audit
+from app.services import story_ai_extra as followup
 from app.services.content import sanitize_html
 from app.services.masking import Masker
 from app.services.story_assist import _AMBIGUOUS, _KEY, _NEGATIVE, _STORY_FORM, _words, to_text
@@ -56,12 +57,31 @@ ACTIONS: dict[str, AiOperationKind] = {
     "quality": AiOperationKind.story_quality,
     "criteria": AiOperationKind.story_criteria,
     "draft": AiOperationKind.story_draft,
+    # Iteracja 17 (ADR-33): „pytania” i „compliance” to dwa tryby tej samej operacji (Draft.mode).
+    "rule_update": AiOperationKind.story_rule_update,
+    "questions": AiOperationKind.story_questions,
+    "compliance": AiOperationKind.story_questions,
+    "scenarios": AiOperationKind.story_test_scenarios,
 }
+QUESTION_MODE_OF_ACTION = {"questions": "gaps", "compliance": "compliance"}
 SKILL_OF = {
     AiOperationKind.story_quality: "ba-story-quality",
     AiOperationKind.story_criteria: "ba-story-assist",
     AiOperationKind.story_draft: "ba-story-assist",
+    AiOperationKind.story_rule_update: "ba-story-update",
+    AiOperationKind.story_questions: "ba-gap-discovery",
+    AiOperationKind.story_test_scenarios: "ba-test-scenarios",
 }
+NEW_KINDS = (AiOperationKind.story_rule_update, AiOperationKind.story_questions, AiOperationKind.story_test_scenarios)
+
+
+def action_of(op: AiOperation) -> str:
+    """Nazwa akcji z operacji: tryb pytań jest w wejściu (`mode`)."""
+    if op.kind == AiOperationKind.story_questions:
+        return "compliance" if (op.input or {}).get("mode") == "compliance" else "questions"
+    return next(a for a, k in ACTIONS.items() if k == op.kind)
+
+
 ACTIVE = (AiOperationStatus.queued, AiOperationStatus.running)
 SCRIPT_PROVIDER = "skrypt"
 TIMEZONE = ZoneInfo("Europe/Warsaw")
@@ -113,9 +133,15 @@ class Draft:
     step_id: uuid.UUID | None = None
     sketch: str | None = None
     extra_people: list[str] = field(default_factory=list)
+    mode: str | None = None  # tryb pytań: gaps | compliance (ADR-33)
+    changes: list[dict] = field(default_factory=list)  # „Dostosuj do zmiany”: zmienione elementy z chwili zlecenia
 
     def as_input(self) -> dict[str, Any]:
+        extra_fields = {"mode": self.mode} if self.mode else {}
+        if self.changes:
+            extra_fields["changes"] = self.changes
         return {
+            **extra_fields,
             "title": self.title,
             "body": self.body,
             "criteria": self.criteria,
@@ -136,7 +162,16 @@ def draft_from_input(session: Session, data: dict[str, Any]) -> Draft:
         step_id=uuid.UUID(data["step_id"]) if data.get("step_id") else None,
         sketch=data.get("sketch"),
         extra_people=data.get("extra_people") or [],
+        mode=data.get("mode"),
+        changes=data.get("changes") or [],
     )
+
+
+def enrich(session: Session, kind: AiOperationKind, artifact: Artifact | None, draft: Draft) -> Draft:
+    """Wejście z bazy, którego nie ma w szkicu: zmiany elementów, od których zależy storka (uwaga 88)."""
+    if kind == AiOperationKind.story_rule_update and artifact is not None:
+        draft.changes = followup.changes_for(session, artifact)
+    return draft
 
 
 # ---------------------------------------------------------------- dzienny limit (O-4) — liczy `ai_usage` (ADR-26)
@@ -211,6 +246,7 @@ class Prepared:
     input_hash: str
     gherkin: bool
     sections: list[str]
+    existing_questions: list[str] = field(default_factory=list)
 
 
 def _people(session: Session, workspace_id: uuid.UUID, extra: list[str]) -> list[str]:
@@ -273,16 +309,28 @@ def prepare(
     gherkin = any(_GHERKIN.search(c) for c in [*template_criteria, *draft.criteria])
     sections = list(draft.template.required_sections) if draft.template else []
     script = script_findings(draft) if kind == AiOperationKind.story_quality else []
+    if kind in NEW_KINDS:
+        followup.require_input(kind.value, draft, artifact)
+    existing = followup.story_questions(session, artifact) if kind == AiOperationKind.story_questions else []
+    for c in draft.changes:  # zmienione elementy mogą być źródłem kryterium (`source_refs`)
+        changed = session.scalar(select(Artifact).where(Artifact.workspace_id == project.workspace_id,
+                                                        Artifact.key == c["key"]))  # fmt: skip
+        if changed is not None:
+            ctx.library.setdefault(changed.key, changed)
 
     parts = []
-    if kind != AiOperationKind.story_quality:
+    if kind in (AiOperationKind.story_criteria, AiOperationKind.story_draft):
         parts.append(f"Tryb: {'criteria' if kind == AiOperationKind.story_criteria else 'draft'}")
     parts.append("<kontekst_projektu>\n" + masker.mask(ctx.text) + "\n</kontekst_projektu>")
     parts.append(
         "<storka>\n" + masker.mask(_story_block(draft, artifact.key if artifact else None, gherkin, sections))
         + "\n</storka>"
     )  # fmt: skip
-    if kind == AiOperationKind.story_quality:
+    if draft.changes:
+        parts.append("<zmiany>\n" + masker.mask(followup.changes_block(draft.changes)) + "\n</zmiany>")
+    if kind in NEW_KINDS:
+        parts += [masker.mask(x) for x in followup.instruction(kind.value, draft, existing)]
+    elif kind == AiOperationKind.story_quality:
         checked = "; ".join(f"{f['check']} ({f['severity']}): {f['comment']}" for f in script) or "brak uwag"
         parts.append("Już sprawdzone przez skrypt (nie zgłaszaj tych kodów: Q01, Q02, Q03, Q05, Q06, Q10): " + checked)
         parts.append("Oceń storkę w trybie aplikacji (jedna storka) i zaproponuj poprawki jako zmiany „było → jest”.")
@@ -305,6 +353,11 @@ def prepare(
         ],
         "sections": sections,
         "gherkin": gherkin,
+        "question_mode": draft.mode,
+        "changes": masker.mask_all(draft.changes),
+        "existing_questions": [masker.mask(q) for q in existing],
+        "step": f"{ctx.step.code} {ctx.step.name}" if ctx.step else None,
+        "key": artifact.key if artifact else None,
     }
     request = AiRequest(
         skill=skill.name,
@@ -320,12 +373,13 @@ def prepare(
     # (znaczniki numerowane po kolei), a nie mogą dzielić wyniku — odmaskowany wynik zawierałby cudze dane.
     raw = json.dumps(draft.as_input(), ensure_ascii=False, sort_keys=True)
     digest = hashlib.sha256(f"{kind.value}\n{skill.version}\n{user}\n{raw}".encode()).hexdigest()
-    return Prepared(kind, request, masker, ctx, script, digest, gherkin, sections)
+    return Prepared(kind, request, masker, ctx, script, digest, gherkin, sections, existing)
 
 
 def preview(session: Session, project: Project, artifact: Artifact | None, kind: AiOperationKind, draft: Draft):
     """„Jak widzi model” — zamaskowane wejście bez zapytania."""
     gate(kind, draft)
+    enrich(session, kind, artifact, draft)
     p = prepare(session, project, artifact, kind, draft)
     return {
         "skill": p.request.skill,
@@ -356,6 +410,7 @@ def request_action(
 ) -> tuple[AiOperation, bool]:
     """Bramka → pamięć wyników → (wynik skryptu albo) operacja w kolejce. Zwraca operację i znacznik „z pamięci”."""
     gate(kind, draft)
+    enrich(session, kind, artifact, draft)
     try:
         prepared = prepare(session, project, artifact, kind, draft)
     except AiError as exc:
@@ -505,7 +560,8 @@ class AssistOut(BaseModel):
 
 
 def _parse(kind: AiOperationKind, content: dict | None):
-    model = QualityOut if kind == AiOperationKind.story_quality else AssistOut
+    fallback = QualityOut if kind == AiOperationKind.story_quality else AssistOut
+    model = followup.OUTPUT_MODELS.get(kind.value) or fallback
     if content is None:
         return None, "odpowiedź nie jest poprawnym JSON"
     try:
@@ -735,6 +791,12 @@ def run(session: Session, op: AiOperation) -> AiOperation:
                 raise AiError(f"Model zwrócił wynik niezgodny ze schematem także po ponowieniu ({error[:300]}).")
             if op.kind == AiOperationKind.story_quality:
                 outcome = validate_quality(res, draft, prepared)
+            elif op.kind == AiOperationKind.story_rule_update:
+                outcome = followup.validate_update(res, draft, prepared)
+            elif op.kind == AiOperationKind.story_questions:
+                outcome = followup.validate_questions(res, draft, prepared, prepared.existing_questions)
+            elif op.kind == AiOperationKind.story_test_scenarios:
+                outcome = followup.validate_scenarios(res, draft, prepared, artifact.key if artifact else None)
             else:
                 outcome = validate_assist(res, draft, prepared)
             saved = _save(session, op, artifact, outcome, prepared.masker)
@@ -767,7 +829,13 @@ def run(session: Session, op: AiOperation) -> AiOperation:
         }
     )
     what = f"storki {artifact.key}" if artifact else "nowej storki"
-    extra = f", ocena {op.result_summary['score']}/100" if "score" in op.result_summary else ""
+    detail = f", ocena {op.result_summary['score']}/100" if "score" in op.result_summary else ""
+    if op.kind == AiOperationKind.story_test_scenarios:
+        detail = f", {op.result_summary.get('scenario_count', 0)} scenariuszy testowych (raport, bez zmiany storki)"
+    elif op.kind == AiOperationKind.story_rule_update:
+        detail = ", werdykt: " + ("bez wpływu" if op.result_summary.get("verdict") == "no_impact" else "do zmiany")
+    elif op.kind == AiOperationKind.story_questions:
+        detail = " (pytania do skrzynki propozycji)"
     audit.record(
         session,
         workspace_id=op.workspace_id,
@@ -777,7 +845,7 @@ def run(session: Session, op: AiOperation) -> AiOperation:
         entity_type="ai_operation",
         entity_id=op.id,
         summary=f"Asystent AI ({AI_OPERATION_KIND_LABEL_PL[op.kind.value]}) dla {what}: {len(saved)} propozycji"
-        + extra
+        + detail
         + (f", {len(outcome.dropped)} odrzucone przez walidację" if outcome.dropped else "")
         + f" (model {op.model}, zapytań: {op.requests})",
         data={"project_id": str(op.project_id), "artifact_id": str(op.artifact_id) if op.artifact_id else None},
@@ -793,6 +861,26 @@ def _save(
     for n, change in enumerate(outcome.changes, 1):
         payload = masker.unmask(change)
         confidence = payload.pop("confidence", None)
+        if op.kind == AiOperationKind.story_questions:
+            # Pytania do biznesu trafiają do skrzynki propozycji jako `new_question` (Z17-5), nie do szkicu.
+            p = Proposal(
+                operation_id=op.id,
+                workspace_id=op.workspace_id,
+                project_id=op.project_id,
+                ref=f"P-{n:02d}",
+                kind=ProposalKind.new_question,
+                artifact_type=None,
+                target_artifact_id=artifact.id,
+                target_version=artifact.current_version,
+                story_ref=artifact.key,
+                step_id=artifact.step_id,
+                payload=followup.question_payload(payload, artifact.key),
+                citations=[],
+                confidence=confidence,
+            )
+            session.add(p)
+            saved.append(p)
+            continue
         p = Proposal(
             operation_id=op.id,
             workspace_id=op.workspace_id,

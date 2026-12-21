@@ -89,7 +89,9 @@ def proposals_out(session: Session, proposals: list[Proposal]) -> list[ProposalO
             ProposalOut.model_validate(p).model_copy(
                 update={
                     "citations": citations[p.id],
-                    "source_title": titles.get(p.source_id) if p.origin == ProposalOrigin.ai else source_label(p),
+                    "source_title": (titles.get(p.source_id) or p.payload.get("origin_label"))
+                    if p.origin == ProposalOrigin.ai
+                    else source_label(p),
                     "decided_by_name": names.get(p.decided_by),
                     "result_artifact_key": keys.get(p.result_artifact_id),
                     "target": ProposalTarget(**target) if target else None,

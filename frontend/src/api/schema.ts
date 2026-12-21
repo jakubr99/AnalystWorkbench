@@ -1781,7 +1781,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Akcja asystenta AI na szkicu storki: oceń, uzupełnij kryteria, zredaguj ze szkicu */
+        /** Akcja asystenta AI na storce: oceń, uzupełnij kryteria, zredaguj ze szkicu, dostosuj do zmiany, pytania (luki, Compliance), scenariusze testowe */
         post: operations["run_action_api_v1_projects__project_id__story_assist__action__post"];
         delete?: never;
         options?: never;
@@ -1849,6 +1849,57 @@ export interface paths {
         };
         /** Zapytania do AI dziś i dzienny limit */
         get: operations["usage_today_api_v1_ai_usage_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/proposals/suggest-steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zaproponuj kroki dla propozycji z integracji bez kroku: najpierw skrypt, potem AI dla reszty */
+        post: operations["suggest_steps_api_v1_projects__project_id__proposals_suggest_steps_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/library-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zaproponuj treść reguły albo pojęcia z kandydata do biblioteki (AI) — wynik wypełnia formularz */
+        post: operations["library_draft_api_v1_projects__project_id__library_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai-actions/{operation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wynik operacji AI na projekcie */
+        get: operations["get_result_api_v1_ai_actions__operation_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2193,6 +2244,20 @@ export interface components {
             /** Unchanged Rate */
             unchanged_rate: number | null;
         };
+        /** AiActionOut */
+        AiActionOut: {
+            operation: components["schemas"]["AiOperationOut"];
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "steps" | "library";
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+        };
         /**
          * AiModelUsageOut
          * @description Zapytania do jednego modelu od początku doby limitu i jego własny limit (ADR-26).
@@ -2214,7 +2279,7 @@ export interface components {
          * AiOperationKind
          * @enum {string}
          */
-        AiOperationKind: "extract_from_source" | "story_quality" | "story_criteria" | "story_draft";
+        AiOperationKind: "extract_from_source" | "story_quality" | "story_criteria" | "story_draft" | "story_rule_update" | "story_questions" | "story_test_scenarios" | "step_suggest" | "library_draft";
         /** AiOperationOut */
         AiOperationOut: {
             /**
@@ -3749,6 +3814,27 @@ export interface components {
              */
             withdrawn: number;
         };
+        /** LibraryDraftIn */
+        LibraryDraftIn: {
+            /**
+             * Fingerprint
+             * @description Odcisk kandydata do biblioteki
+             */
+            fingerprint: string;
+            /**
+             * Artifact Type
+             * @default rule
+             * @enum {string}
+             */
+            artifact_type: "rule" | "term";
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
+            /** @default primary */
+            provider_slot: components["schemas"]["AiProviderSlot"];
+        };
         /**
          * LinkDirection
          * @description Kierunek, w którym powstało powiązanie z systemem zewnętrznym.
@@ -5104,6 +5190,41 @@ export interface components {
             status: components["schemas"]["QuestionStatus"];
             story: components["schemas"]["ArtifactSummary"];
         };
+        /** StepSuggestIn */
+        StepSuggestIn: {
+            /**
+             * Use Ai
+             * @description false = tylko skrypt, bez zapytania do modelu
+             * @default true
+             */
+            use_ai: boolean;
+            /**
+             * Force
+             * @description Podpowiedz ponownie także propozycjom, które mają już podpowiedź
+             * @default false
+             */
+            force: boolean;
+            /** @default primary */
+            provider_slot: components["schemas"]["AiProviderSlot"];
+        };
+        /** StepSuggestOut */
+        StepSuggestOut: {
+            /** By Script */
+            by_script: number;
+            /** For Ai */
+            for_ai: number;
+            /**
+             * Cached
+             * @default false
+             */
+            cached: boolean;
+            operation?: components["schemas"]["AiOperationOut"] | null;
+            /**
+             * Proposals
+             * @default []
+             */
+            proposals: components["schemas"]["ProposalOut"][];
+        };
         /** StepUpdate */
         StepUpdate: {
             /** Code */
@@ -5163,7 +5284,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "quality" | "criteria" | "draft";
+            action: "quality" | "criteria" | "draft" | "rule_update" | "questions" | "compliance" | "scenarios";
             /**
              * Cached
              * @default false
@@ -9867,7 +9988,7 @@ export interface operations {
             };
             path: {
                 project_id: string;
-                action: "quality" | "criteria" | "draft";
+                action: "quality" | "criteria" | "draft" | "rule_update" | "questions" | "compliance" | "scenarios";
             };
             cookie?: never;
         };
@@ -9906,7 +10027,7 @@ export interface operations {
             };
             path: {
                 project_id: string;
-                action: "quality" | "criteria" | "draft";
+                action: "quality" | "criteria" | "draft" | "rule_update" | "questions" | "compliance" | "scenarios";
             };
             cookie?: never;
         };
@@ -10027,6 +10148,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiUsageTodayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_steps_api_v1_projects__project_id__proposals_suggest_steps_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StepSuggestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepSuggestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_draft_api_v1_projects__project_id__library_draft_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryDraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_result_api_v1_ai_actions__operation_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                operation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiActionOut"];
                 };
             };
             /** @description Validation Error */

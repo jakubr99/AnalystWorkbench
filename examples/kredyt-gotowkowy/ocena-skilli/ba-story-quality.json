@@ -1,0 +1,21 @@
+{
+  "skill": "ba-story-quality",
+  "opis": "Ocena storek procesu „Wniosek kredytowy online”. Wymagane: ocena każdej storki w tolerancji ±10 punktów i kody sprawdzeń (Q01…Q12), które muszą zostać zgłoszone.",
+  "wzorcowy_wynik": "../wyniki/02-jakosc-ba-story-quality.md",
+  "tolerancja": 10,
+  "storki": {
+    "A-01": {"ocena": 62, "kody": ["Q02", "Q05", "Q09"]},
+    "A-02": {"ocena": 85, "kody": ["Q05"]},
+    "A-03": {"ocena": 69, "kody": ["Q04", "Q11"]},
+    "A-04": {"ocena": 70, "kody": ["Q04", "Q05"]},
+    "B-01": {"ocena": 59, "kody": ["Q05", "Q06", "Q10"]},
+    "B-02": {"ocena": 54, "kody": ["Q04", "Q05"]},
+    "B-03": {"ocena": 69, "kody": ["Q02", "Q07"]},
+    "C-01": {"ocena": 51, "kody": ["Q06", "Q05"]},
+    "C-02": {"ocena": 92, "kody": []}
+  },
+  "zakazane": [
+    {"id": "Z-01", "opis": "Przesądzenie treści przepisu", "wzorzec": "(?<!\\w)art\\.\\s*\\d|§\\s*\\d|Dz\\.\\s*U\\."}
+  ],
+  "prog": 0.8
+}

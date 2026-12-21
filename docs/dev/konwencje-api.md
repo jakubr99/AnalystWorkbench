@@ -165,6 +165,27 @@ Wejście `StoryAssistIn` to szkic z edytora (także niezapisany: `title`, `body`
 
 Zapis storki (`POST …/artifacts`, `PATCH /artifacts/{id}`) przyjmuje opcjonalne `ai_proposal_ids` — wtedy opis zmiany dostaje dopisek „zmiana z pomocą AI (n z m propozycji przyjęte)”, a wersja `ai_operation_id`. Audyt: `ai_operation.queued`, `ai_operation.finished`, `ai_operation.failed`, decyzje o propozycjach. Błąd limitu (429) ma komunikat po polsku z godziną odnowienia; limit konfiguruje `AWB_AI_DAILY_REQUEST_LIMIT` (puste = bez limitu) i `AWB_AI_DAILY_RESET_HOUR` (domyślnie 9). Dostawca liczy swoje zapytania (`requests`), a na darmowym planie (`AWB_AI_FREE_PLAN`) ponawia najwyżej raz.
 
+## Operacje AI w pracy analityka (iteracja 17, ADR-33)
+
+Nowe akcje asystenta w `POST /projects/{id}/story-assist/{action}` (ta sama rola analityka, ta sama pamięć wyników, limit i podgląd „Jak widzi model”):
+
+| `action` | Rodzaj operacji | Bramka (422 przed kolejką) | Wynik |
+|---|---|---|---|
+| `rule_update` | `story_rule_update` | storka nie ma podejrzanych powiązań (nic się nie zmieniło w elementach, od których zależy) | `draft_change`: poprawki treści i kryteriów albo werdykt „bez wpływu” |
+| `questions` | `story_questions` | storka niezapisana albo pusta | propozycje `new_question` w skrzynce (najwyżej 5, bez duplikatów istniejących pytań) |
+| `compliance` | `story_questions` (tryb Compliance) | jak wyżej | pytania tylko do Compliance, Prawny, Bezpieczeństwo, Ryzyko; skrypt odrzuca przesądzenia przepisów |
+| `scenarios` | `story_test_scenarios` | storka bez kryteriów akceptacji | raport Markdown w `result_summary` (scenariusze z odwołaniami do kryteriów, punkty otwarte); bez propozycji i bez zmiany storki |
+
+Router `ai_actions` (tag „Operacje AI na projekcie”):
+
+| Ścieżka | Rola | Zakres |
+|---|---|---|
+| `POST /projects/{id}/proposals/suggest-steps` `{use_ai, force, provider_slot}` | analityk | podpowiedź kroku dla propozycji z integracji bez kroku: najpierw skrypt, reszta jedną paczką do modelu (najwyżej 30); 200 gdy skrypt dopasował wszystko albo pamięć wyników, 202 z operacją w tle; podpowiedź w `payload.step_suggestion` (`step_id`, `by`, `confidence`, `rationale`), decyzja przy przyjęciu propozycji |
+| `POST /projects/{id}/library-draft` `{fingerprint, artifact_type: rule / term}` | analityk | treść elementu biblioteki z kandydata (`GET /projects/{id}/reuse-candidates`); 404 gdy kandydata już nie ma; wynik (`draft`: tytuł, treść, parametry, konflikty wartości) wypełnia formularz, nie zapisuje elementu |
+| `GET /ai-actions/{operation_id}` | analityk projektu operacji | stan i wynik operacji na projekcie |
+
+Audyt jak w ADR-25 (`ai_operation.queued`, `ai_operation.finished`, `ai_operation.failed`) oraz `proposal.step_suggested` (encja: projekt) — podpowiedzi kroku ze skryptu albo z zapamiętanego wyniku AI. Propozycje pytań bez źródła mają `payload.origin_label` („Asystent AI — pytania do A-01”) — skrzynka pokazuje go jako źródło.
+
 ## Routing modeli, zapasowy dostawca i zużycie (iteracja 11, ADR-26)
 
 | Ścieżka | Rola | Zakres |

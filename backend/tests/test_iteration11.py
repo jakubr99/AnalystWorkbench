@@ -52,7 +52,10 @@ def routed(env):
 
 def test_routing_domyslny_i_nadpisanie_poziomu():
     s = Settings()
-    assert [routing.tier_for(k, s) for k in routing.DEFAULT_TIER_OF] == ["large", "medium", "medium", "small"]
+    # iteracja 17 (Z17-4): dostosuj do zmiany i pytania — średni; scenariusze, kroki, treść biblioteki — mały
+    assert [routing.tier_for(k, s) for k in routing.DEFAULT_TIER_OF] == [
+        "large", "medium", "medium", "small", "medium", "medium", "small", "small", "small"
+    ]  # fmt: skip
     s = Settings(ai_tier_of={"story_draft": "medium"})
     assert routing.tier_for("story_draft", s) == "medium"
 

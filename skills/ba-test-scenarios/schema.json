@@ -1,0 +1,25 @@
+{
+  "$comment": "Wynik skilla ba-test-scenarios (iteracja 17, ADR-33). Czyta go backend/app/services/story_ai.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scenarios", "open_points"],
+  "properties": {
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "kind", "criteria_refs", "given", "when", "then"],
+        "properties": {
+          "title": {"type": "string"},
+          "kind": {"type": "string", "enum": ["pozytywny", "negatywny", "brzegowy"]},
+          "criteria_refs": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+          "given": {"type": "string"},
+          "when": {"type": "string"},
+          "then": {"type": "string"}
+        }
+      }
+    },
+    "open_points": {"type": "array", "items": {"type": "string"}}
+  }
+}

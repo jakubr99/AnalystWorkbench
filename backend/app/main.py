@@ -16,6 +16,7 @@ from app import __version__
 from app.api.errors import add_validation_handler
 from app.api.routes import (
     ai,
+    ai_actions,
     artifacts,
     audit,
     graph,
@@ -148,6 +149,7 @@ def create_app() -> FastAPI:
         ai,
         story_templates,
         story_ai,
+        ai_actions,
         planning,
         users,
     ):

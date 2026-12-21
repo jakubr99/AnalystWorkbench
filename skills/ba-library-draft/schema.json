@@ -1,0 +1,21 @@
+{
+  "$comment": "Wynik skilla ba-library-draft (iteracja 17, ADR-33). Czyta go backend/app/services/ai_actions.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "body", "parameters", "conflicts", "rationale"],
+  "properties": {
+    "title": {"type": "string"},
+    "body": {"type": "string"},
+    "parameters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "value"],
+        "properties": {"name": {"type": "string"}, "value": {"type": "string"}}
+      }
+    },
+    "conflicts": {"type": "array", "items": {"type": "string"}},
+    "rationale": {"type": "string"}
+  }
+}

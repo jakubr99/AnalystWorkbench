@@ -1,0 +1,22 @@
+{
+  "$comment": "Wynik skilla ba-step-suggest (iteracja 17, ADR-33). Czyta go backend/app/services/ai_actions.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["assignments"],
+  "properties": {
+    "assignments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ref", "step", "confidence", "rationale"],
+        "properties": {
+          "ref": {"type": "string"},
+          "step": {"type": ["string", "null"]},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "rationale": {"type": "string"}
+        }
+      }
+    }
+  }
+}

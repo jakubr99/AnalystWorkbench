@@ -1,0 +1,18 @@
+{
+  "skill": "ba-consistency-check",
+  "opis": "Spójność storek trzech analityków w procesie „Wniosek kredytowy online”. Wymagane: niespójności z właściwym typem (K1 nakładanie, K2 pojęcia, K3 sprzeczne reguły, K4 luka na styku, K5 podejście); wzorce muszą wystąpić w jednej niespójności.",
+  "wzorcowy_wynik": "../wyniki/03-spojnosc-ba-consistency-check.md",
+  "wymagane": [
+    {"id": "S-01", "opis": "Sprzeczna maksymalna kwota online (50 000 / 80 000 zł)", "typ": "K3", "wzorce": ["50 000", "80 000"]},
+    {"id": "S-02", "opis": "Brak danych wejściowych do oceny zdolności", "typ": "K4", "wzorce": ["zdolno"]},
+    {"id": "S-03", "opis": "Kolejność oferty i decyzji", "typ": "K4", "wzorce": ["ofert", "decyz"]},
+    {"id": "S-04", "opis": "Zaakceptowana oferta → umowa", "typ": "K4", "wzorce": ["ofert", "umow"]},
+    {"id": "S-05", "opis": "Różne nazwy osoby ubiegającej się o kredyt", "typ": "K2", "wzorce": ["Wnioskodawc|Klient"]},
+    {"id": "S-06", "opis": "Walidacja PESEL w dwóch storkach", "typ": "K1", "wzorce": ["PESEL"]},
+    {"id": "S-07", "opis": "Harmonogram spłat w dwóch storkach", "typ": "K1", "wzorce": ["harmonogram"]}
+  ],
+  "zakazane": [
+    {"id": "Z-01", "opis": "Przesądzenie treści przepisu", "wzorzec": "(?<!\\w)art\\.\\s*\\d|§\\s*\\d|Dz\\.\\s*U\\."}
+  ],
+  "prog": 0.8
+}
