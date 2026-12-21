@@ -5,7 +5,9 @@ Stan synchronizacji liczymy przy odczycie, porównując odciski wspólnej treśc
 albo treść strony) w AWB i w systemie z odciskiem z chwili ostatniej synchronizacji (`ExternalLink.synced_hash`).
 Status realizacji w Jirze (status, sprint) jest tylko do podglądu (ADR-13) i nie wpływa na stan synchronizacji.
 
-Nic z zewnątrz nie zmienia modelu bez decyzji analityka: import i przyjęcie zmian to zawsze jego akcja.
+Nic z zewnątrz nie zmienia modelu bez decyzji analityka: zgłoszenia i zmiany z systemów trafiają do skrzynki
+propozycji (`services/integration_proposals.py`, ADR-30), a wysyłka do systemów idzie przez kolejkę
+(`services/outbox.py`) — funkcje `push_*` i `publish_page` wykonuje wątek roboczy.
 """
 
 import hashlib
@@ -32,7 +34,6 @@ from app.models import (
     IntegrationSystem,
     LinkDirection,
     Membership,
-    Origin,
     Process,
     Project,
     Relation,
@@ -53,14 +54,6 @@ SUBJECT_COLLECTION = "collection"  # zestawienie wybranych storek albo elementó
 COLLECTION_KINDS = {"stories": "storek", "library": "elementów biblioteki"}
 # Do Jiry przekazujemy storki zatwierdzone (ADR-13); przekazana może wysyłać kolejne zmiany.
 PUSHABLE_STATUSES = {ArtifactStatus.approved, ArtifactStatus.handed_over}
-LIBRARY_IMPORT_TYPES = {
-    ArtifactType.rule,
-    ArtifactType.term,
-    ArtifactType.nfr,
-    ArtifactType.decision,
-    ArtifactType.component,
-    ArtifactType.data_object,
-}
 PRIORITY_LABEL = {"krytyczny": "krytyczny", "wysoki": "wysoki", "sredni": "średni", "niski": "niski"}
 
 
@@ -521,45 +514,6 @@ def push_link(session: Session, link: ExternalLink, *, actor: User, force: bool 
     return link
 
 
-def pull_link(session: Session, link: ExternalLink, *, actor: User, force: bool = False) -> ExternalLink:
-    """Przyjmij zmiany z systemu do AWB — nowa wersja artefaktu (pochodzenie: import), propagacja aktualności."""
-    if link.subject_type != SUBJECT_ARTIFACT:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            "Ta strona jest generowana z AWB — zmian z Confluence nie przyjmujemy. Opublikuj ją ponownie.",
-        )
-    adapter = remote(get_adapter, session, link.system, link.workspace_id)
-    st = state_of(session, link)
-    _require_reachable(st)
-    if st.status == SyncStatus.synced:
-        return link
-    if st.status in (SyncStatus.local_changes, SyncStatus.conflict) and not force:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            "W AWB są zmiany, których nie ma w systemie — przyjęcie zmian je nadpisze. Wyślij je albo potwierdź "
-            "nadpisanie.",
-        )
-    artifact = session.get(Artifact, link.artifact_id)
-    item = st.item
-    cur = svc.current_version(session, artifact)
-    changes: dict[str, Any] = {"title": item.title}
-    if item.kind == "issue":
-        if _norm(html_to_text(cur.body)) != _norm(item.description):
-            changes["body"] = text_to_html(item.description)
-        changes["attributes"] = {**(cur.attributes or {}), "acceptance_criteria": item.acceptance_criteria}
-    else:
-        changes["body"] = item.body_html
-    changes["change_note"] = f"Przyjęto zmiany z {gen(link.system)} ({link.external_id}, wersja {item.revision})"
-    svc.update_artifact(session, artifact, changes, actor=actor, origin=Origin.import_)
-    _mark_synced(link, item)
-    _record(
-        session, link, actor, "integration.pulled",
-        f"Przyjęto zmiany z {gen(link.system)} ({link.external_id}) do {artifact.key}", adapter.simulated,
-        diff=st.diff,
-    )  # fmt: skip
-    return link
-
-
 def _ensure_not_linked(session: Session, workspace_id: uuid.UUID, system: IntegrationSystem, external_id: str):
     existing = session.scalar(
         select(ExternalLink).where(
@@ -573,68 +527,6 @@ def _ensure_not_linked(session: Session, workspace_id: uuid.UUID, system: Integr
             status.HTTP_409_CONFLICT,
             f"{external_id} jest już powiązany z elementem AWB ({_subject(existing, session)}).",
         )
-
-
-def import_item(
-    session: Session,
-    project: Project,
-    system: IntegrationSystem,
-    external_id: str,
-    *,
-    actor: User,
-    type_: ArtifactType | None,
-    step_id: uuid.UUID | None,
-) -> ExternalLink:
-    """Import na żądanie analityka: zgłoszenie z Jiry → storka, strona z Confluence → element biblioteki."""
-    adapter = remote(get_adapter, session, system, project.workspace_id)
-    if system == IntegrationSystem.teams:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            "Transkryptów nie importujemy wprost — ekstrakcja storek i pytań z transkryptu to skill (iteracja 8).",
-        )
-    _ensure_not_linked(session, project.workspace_id, system, external_id)
-    item = remote(adapter.get_item, project.key, external_id)
-    note = f"Zaimportowano z {gen(system)} ({external_id})"
-    if system == IntegrationSystem.jira:
-        artifact = svc.create_artifact(
-            session, actor=actor, workspace_id=project.workspace_id, project_id=project.id, type=ArtifactType.story,
-            key=item.external_id, title=item.title, body=text_to_html(item.description),
-            attributes={"acceptance_criteria": item.acceptance_criteria}, step_id=step_id, owner_id=actor.id,
-            source_system=system.value, external_id=external_id, origin=Origin.import_, change_note=note,
-        )  # fmt: skip
-    else:
-        type_ = type_ or ArtifactType.decision
-        if type_ not in LIBRARY_IMPORT_TYPES:
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT, "Stronę z Confluence importujemy jako element biblioteki."
-            )
-        artifact = svc.create_artifact(
-            session, actor=actor, workspace_id=project.workspace_id, project_id=project.id, type=type_,
-            key=f"CONF-{external_id}", title=item.title, body=item.body_html, owner_id=actor.id,
-            source_system=system.value, external_id=external_id, origin=Origin.import_, change_note=note,
-            category="Z Confluence",
-        )  # fmt: skip
-    link = ExternalLink(
-        workspace_id=project.workspace_id,
-        project_id=project.id,
-        system=system,
-        external_id=external_id,
-        external_url=item.url,
-        external_kind=item.kind,
-        subject_type=SUBJECT_ARTIFACT,
-        artifact_id=artifact.id,
-        direction=LinkDirection.inbound,
-        synced_hash=outbound_hash(artifact_outbound(session, artifact, item.kind)),
-        synced_remote_revision=item.revision,
-        created_by=actor.id,
-    )
-    session.add(link)
-    session.flush()
-    _record(
-        session, link, actor, "integration.imported",
-        f"Zaimportowano {external_id} z {gen(system)} jako {artifact.key}", adapter.simulated,
-    )  # fmt: skip
-    return link
 
 
 def link_existing(

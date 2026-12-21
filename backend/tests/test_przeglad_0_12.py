@@ -1,6 +1,7 @@
 """Poprawki z przeglądu 0.12.0: szablon wymaga tylko tego, co widać w szkielecie (uwaga 1), historia synchronizacji
 z zakresem różnic (uwaga 7), zużycie AI „od początku” (uwaga 9)."""
 
+from .integration_helpers import pull, push_story
 from .test_integrations import _links, story  # noqa: F401 — fixture storki zatwierdzonej
 
 TEMPLATE = {
@@ -53,15 +54,14 @@ def test_wymagana_sekcja_musi_byc_w_szkielecie(owner, workspace, project):
 
 def test_historia_synchronizacji_zachowuje_zakres_roznic(owner, project, story):  # noqa: F811
     """Uwaga 7: po synchronizacji różnice znikają ze stanu, ale zostają w historii powiązania."""
-    owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={})
-    [link] = _links(owner, project)
+    link = push_story(owner, project, story)
     assert [e["action"] for e in link["history"]] == ["integration.pushed"]
     assert link["history"][0]["diff"] == [] and link["history"][0]["actor"]
 
     owner.post(
         f"/projects/{project['id']}/integrations/jira/simulation/remote-change", 200, json={"external_id": "KRED-150"}
     )
-    pulled = owner.post(f"/integrations/links/{link['id']}/pull", 200, json={}).json()
+    pulled = pull(owner, project, link)
     assert pulled["sync_status"] == "synced" and pulled["diff"] == []
     last = pulled["history"][0]
     assert last["action"] == "integration.pulled" and last["label"] == "przyjęto zmiany do AWB"

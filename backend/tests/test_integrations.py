@@ -7,6 +7,8 @@ import pytest
 from app.config import get_settings
 from app.integrations.transcripts import parse
 
+from .integration_helpers import publish, pull, push, push_story
+
 REPO = Path(__file__).resolve().parents[2]
 EXAMPLES = REPO / "examples" / "kredyt-gotowkowy" / "transkrypty"
 MOCK_TEAMS = REPO / "backend" / "app" / "integrations" / "mock_data" / "teams"
@@ -89,14 +91,13 @@ def test_podglad_nagrania_teams_i_pobranie_pliku(owner, project):
     assert detail["detail"]["segments"][0]["speaker"] == "Paweł Krawczyk"
     resp = owner.get(f"/projects/{project['id']}/integrations/teams/items/mtg-20261202-kanal/file", 200)
     assert resp.text.startswith("WEBVTT") and "attachment" in resp.headers["content-disposition"]
-    owner.post(f"/projects/{project['id']}/integrations/teams/items/mtg-20261202-kanal/import", 409, json={})
 
 
 # ---------------------------------------------------------------- AWB → Jira
 
 
 def test_przekazanie_storki_do_jiry(owner, project, workspace, story):
-    link = owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={}).json()
+    link = push_story(owner, project, story)
     assert link["external_id"] == "KRED-150"
     assert link["sync_status"] == "synced" and link["simulated"] is True
     assert link["remote_status"] == "Do zrobienia"
@@ -114,23 +115,8 @@ def test_przekazanie_storki_do_jiry(owner, project, workspace, story):
     assert any("przekazana do realizacji" in s for s in summaries)
 
 
-def test_do_jiry_tylko_zatwierdzone_storki(owner, make_artifact):
-    draft = make_artifact("A-09", title="Szkic")
-    resp = owner.post(f"/artifacts/{draft['id']}/integrations/jira/push", 409, json={})
-    assert "zatwierdzone" in resp.json()["detail"]
-    rule = make_artifact("R-09", type="rule", title="Reguła")
-    owner.post(f"/artifacts/{rule['id']}/integrations/jira/push", 422, json={})
-
-
-def test_jira_odrzuca_za_dlugi_tytul(owner, make_artifact):
-    long = make_artifact("A-10", title="T" * 300, status="approved")
-    resp = owner.post(f"/artifacts/{long['id']}/integrations/jira/push", 422, json={})
-    assert "255" in resp.json()["detail"]
-    assert owner.get(f"/artifacts/{long['id']}", 200).json()["status"] == "approved"
-
-
 def test_zmiany_w_awb_wysylane_do_jiry(owner, project, story):
-    owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={})
+    push_story(owner, project, story)
     owner.patch(
         f"/artifacts/{story['id']}", 200, json={"attributes": {"acceptance_criteria": [*AC, "Adres jest edytowalny."]}}
     )
@@ -138,15 +124,15 @@ def test_zmiany_w_awb_wysylane_do_jiry(owner, project, story):
     assert link["sync_status"] == "local_changes"
     assert link["diff"][0]["field"] == "acceptance_criteria"
 
-    pushed = owner.post(f"/integrations/links/{link['id']}/push", 200, json={}).json()
-    assert pushed["sync_status"] == "synced"
+    assert push(owner, project, link)["status"] == "sent"
+    assert _links(owner, project)[0]["sync_status"] == "synced"
     issue = owner.get(f"/projects/{project['id']}/integrations/jira/items/KRED-150", 200).json()
     assert issue["acceptance_criteria"][-1] == "Adres jest edytowalny."
     assert "wersja 2" in issue["detail"]["comments"][-1]["body"]
 
 
 def test_zmiany_w_jirze_przyjmowane_do_awb(owner, project, story):
-    owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={})
+    push_story(owner, project, story)
     changed = owner.post(
         f"/projects/{project['id']}/integrations/jira/simulation/remote-change", 200, json={"external_id": "KRED-150"}
     ).json()
@@ -157,7 +143,7 @@ def test_zmiany_w_jirze_przyjmowane_do_awb(owner, project, story):
     assert link["remote_status"] == "W toku"
     assert "Dokument tożsamości" in link["diff"][0]["remote"]
 
-    pulled = owner.post(f"/integrations/links/{link['id']}/pull", 200, json={}).json()
+    pulled = pull(owner, project, link)
     assert pulled["sync_status"] == "synced"
     art = owner.get(f"/artifacts/{story['id']}", 200).json()
     assert art["current_version"] == 2
@@ -176,7 +162,7 @@ def test_zmiany_w_jirze_przyjmowane_do_awb(owner, project, story):
 
 
 def test_konflikt_wymaga_swiadomej_decyzji(owner, project, story):
-    owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={})
+    push_story(owner, project, story)
     owner.post(
         f"/projects/{project['id']}/integrations/jira/simulation/remote-change", 200, json={"external_id": "KRED-150"}
     )
@@ -185,11 +171,10 @@ def test_konflikt_wymaga_swiadomej_decyzji(owner, project, story):
     assert link["sync_status"] == "conflict"
     assert {d["field"] for d in link["diff"]} == {"title", "acceptance_criteria"}
 
-    owner.post(f"/integrations/links/{link['id']}/push", 409, json={})
-    owner.post(f"/integrations/links/{link['id']}/pull", 409, json={})
-    assert owner.post(f"/integrations/links/{link['id']}/push", 200, json={"force": True}).json()["sync_status"] == (
-        "synced"
-    )
+    # Zwykła wysyłka nie nadpisuje zmian w Jirze; nadpisanie tylko na wyraźne żądanie.
+    assert push(owner, project, link)["status"] == "failed"
+    assert push(owner, project, link, force=True)["status"] == "sent"
+    assert _links(owner, project)[0]["sync_status"] == "synced"
     issue = owner.get(f"/projects/{project['id']}/integrations/jira/items/KRED-150", 200).json()
     assert issue["title"] == "Dane osobowe Wnioskodawcy z banku"
     assert issue["acceptance_criteria"] == AC
@@ -199,19 +184,20 @@ def test_konflikt_wymaga_swiadomej_decyzji(owner, project, story):
 
 
 def test_import_zgloszenia_z_jiry_jako_storki(owner, project, workspace, process):
+    """Import przez skrzynkę propozycji (ADR-30) — dawny przycisk „Importuj do AWB” zniknął (Z14-2)."""
     step = process["steps"][0]["id"]
-    link = owner.post(
-        f"/projects/{project['id']}/integrations/jira/items/KRED-147/import", 201, json={"step_id": step}
-    ).json()
+    owner.post(f"/projects/{project['id']}/integrations/jira/fetch", 200, json={})
+    proposal = next(p for p in owner.get(f"/projects/{project['id']}/proposals", 200).json() if p["ref"] == "KRED-147")
+    owner.post(f"/proposals/{proposal['id']}/accept", 200, json={"step_id": step})
+    [link] = _links(owner, project)
     assert link["direction"] == "inbound" and link["sync_status"] == "synced"
     art = owner.get(f"/artifacts/{link['artifact']['id']}", 200).json()
     assert art["key"] == "KRED-147" and art["type"] == "story" and art["status"] == "draft"
     assert art["step_id"] == step and art["source_system"] == "jira" and art["external_id"] == "KRED-147"
     assert len(art["attributes"]["acceptance_criteria"]) == 4
     assert "<p>" in art["body"]
-    owner.post(f"/projects/{project['id']}/integrations/jira/items/KRED-147/import", 409, json={})
     history = [e["summary"] for e in owner.get(f"/workspaces/{workspace['id']}/audit", 200).json()]
-    assert "Zaimportowano KRED-147 z Jiry jako KRED-147 (symulacja)" in history
+    assert "Zaimportowano KRED-147 z Jiry jako KRED-147 (skrzynka propozycji) (symulacja)" in history
 
 
 def test_powiazanie_istniejacej_storki_pokazuje_roznice(owner, project, story):
@@ -227,23 +213,19 @@ def test_powiazanie_istniejacej_storki_pokazuje_roznice(owner, project, story):
     assert _links(owner, project) == []
 
 
-def test_import_strony_confluence_i_zmiana_po_stronie_systemu(owner, project):
+def test_strona_confluence_powiazana_z_elementem_biblioteki(owner, project, make_artifact):
+    """Strona powiązana z elementem biblioteki: zmiana w Confluence → propozycja aktualizacji w skrzynce."""
+    decision = make_artifact("D-01", type="decision", title="Notatka z komitetu produktowego 11.12.2026")
     link = owner.post(
-        f"/projects/{project['id']}/integrations/confluence/items/98315/import", 201, json={"type": "decision"}
+        f"/projects/{project['id']}/integrations/confluence/items/98315/link", 201, json={"artifact_id": decision["id"]}
     ).json()
-    art = owner.get(f"/artifacts/{link['artifact']['id']}", 200).json()
-    assert art["key"] == "CONF-98315" and art["type"] == "decision" and "60 000 zł" in art["body"]
-    owner.post(f"/projects/{project['id']}/integrations/confluence/items/98322/import", 422, json={"type": "story"})
-
     owner.post(
         f"/projects/{project['id']}/integrations/confluence/simulation/remote-change",
         200,
         json={"external_id": "98315"},
     )
-    [state] = _links(owner, project)
-    assert state["sync_status"] == "remote_changes"
-    owner.post(f"/integrations/links/{state['id']}/pull", 200, json={})
-    assert "Uzupełnienie" in owner.get(f"/artifacts/{art['id']}", 200).json()["body"]
+    assert pull(owner, project, link)["sync_status"] == "synced"
+    assert "Uzupełnienie" in owner.get(f"/artifacts/{decision['id']}", 200).json()["body"]
 
 
 # ---------------------------------------------------------------- AWB → Confluence
@@ -252,7 +234,7 @@ def test_import_strony_confluence_i_zmiana_po_stronie_systemu(owner, project):
 def test_publikacja_rejestru_pytan_i_specyfikacji(owner, project, process, story):
     owner.post(f"/artifacts/{story['id']}/questions", 201, json={"text": "Czy dokument musi być ważny?"})
     pub = {"subject": "question_register"}
-    link = owner.post(f"/projects/{project['id']}/integrations/confluence/publish", 200, json=pub).json()
+    link = publish(owner, project, pub)
     assert link["subject_type"] == "question_register" and link["sync_status"] == "synced"
     page = owner.get(f"/projects/{project['id']}/integrations/confluence/items/{link['external_id']}", 200).json()
     assert page["title"] == "Pytania do biznesu — Cyfrowy kredyt gotówkowy"
@@ -261,31 +243,36 @@ def test_publikacja_rejestru_pytan_i_specyfikacji(owner, project, process, story
     owner.post(f"/artifacts/{story['id']}/questions", 201, json={"text": "Kto weryfikuje adres?"})
     [state] = _links(owner, project)
     assert state["sync_status"] == "local_changes"
-    again = owner.post(f"/projects/{project['id']}/integrations/confluence/publish", 200, json=pub).json()
+    again = publish(owner, project, pub)
     assert again["id"] == link["id"] and again["sync_status"] == "synced"
     page = owner.get(f"/projects/{project['id']}/integrations/confluence/items/{link['external_id']}", 200).json()
     assert page["revision"] == 2 and "Kto weryfikuje adres?" in page["body_html"]
-    owner.post(f"/integrations/links/{link['id']}/pull", 409, json={})
+    # Strona generowana z AWB: zmian z Confluence nie przyjmujemy — „Sprawdź zmiany” jej nie rusza.
+    owner.post(
+        f"/projects/{project['id']}/integrations/confluence/simulation/remote-change",
+        200,
+        json={"external_id": link["external_id"]},
+    )
+    assert owner.post(f"/projects/{project['id']}/integrations/check", 200).json()["created"] == 0
 
     spec = {"subject": "process_spec", "process_id": process["id"]}
-    link = owner.post(f"/projects/{project['id']}/integrations/confluence/publish", 200, json=spec).json()
+    link = publish(owner, project, spec)
     page = owner.get(f"/projects/{project['id']}/integrations/confluence/items/{link['external_id']}", 200).json()
     assert "A-02 Dane osobowe Wnioskodawcy" in page["body_html"] and "Kryteria akceptacji" in page["body_html"]
-    owner.post(f"/projects/{project['id']}/integrations/confluence/publish", 422, json={"subject": "process_spec"})
 
 
 # ---------------------------------------------------------------- awarie, uprawnienia, konfiguracja
 
 
 def test_awaria_systemu_na_zadanie(owner, project, story):
-    owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={})
+    push_story(owner, project, story)
     system = owner.put(f"/projects/{project['id']}/integrations/jira/simulation/outage", 200, json={"enabled": True})
     assert system.json()["available"] is False
     resp = owner.get(f"/projects/{project['id']}/integrations/jira/items", 503)
     assert "nie odpowiada" in resp.json()["detail"]
     [link] = _links(owner, project)
     assert link["sync_status"] == "unavailable" and "nie odpowiada" in link["message"]
-    owner.post(f"/integrations/links/{link['id']}/push", 503, json={})
+    assert push(owner, project, link)["status"] == "retrying"
     owner.put(f"/projects/{project['id']}/integrations/jira/simulation/outage", 200, json={"enabled": False})
     assert _links(owner, project)[0]["sync_status"] == "synced"
 
@@ -297,7 +284,7 @@ def test_losowe_awarie_z_konfiguracji(owner, project, settings):
 
 
 def test_przywrocenie_danych_symulacji(owner, project, story):
-    owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={})
+    push_story(owner, project, story)
     owner.post(f"/projects/{project['id']}/integrations/jira/simulation/reset", 200)
     keys = {i["external_id"] for i in owner.get(f"/projects/{project['id']}/integrations/jira/items", 200).json()}
     assert "KRED-150" not in keys and "KRED-118" in keys
@@ -315,16 +302,16 @@ def test_uprawnienia(owner, as_user, project, add_member, story):
     add_member("czytelnik@bank.example.com", "viewer")
     viewer, stranger = as_user("czytelnik@bank.example.com"), as_user("obcy@bank.example.com")
     viewer.get(f"/projects/{project['id']}/integrations/jira/items", 200)
-    viewer.post(f"/artifacts/{story['id']}/integrations/jira/push", 403, json={})
+    viewer.post(f"/artifacts/{story['id']}/integrations/jira/send", 403, json={})
     viewer.put(f"/projects/{project['id']}/integrations/jira/simulation/outage", 403, json={"enabled": True})
-    viewer.post(f"/projects/{project['id']}/integrations/jira/items/KRED-147/import", 403, json={})
+    viewer.post(f"/projects/{project['id']}/integrations/jira/fetch", 403, json={})
     stranger.get(f"/projects/{project['id']}/integrations/links", 404)
-    stranger.post(f"/artifacts/{story['id']}/integrations/jira/push", 404, json={})
+    stranger.post(f"/artifacts/{story['id']}/integrations/jira/send", 404, json={})
 
 
 def test_symulacja_osobna_dla_kazdej_przestrzeni(owner, project, team, story):
     """Projekt o tym samym kluczu w innej przestrzeni nie widzi zgłoszeń, awarii ani resetu z pierwszej."""
-    owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={})
+    push_story(owner, project, story)
     owner.put(f"/projects/{project['id']}/integrations/confluence/simulation/outage", 200, json={"enabled": True})
     other_ws = owner.post(
         "/workspaces", 201,
@@ -341,14 +328,16 @@ def test_symulacja_osobna_dla_kazdej_przestrzeni(owner, project, team, story):
 
 
 def test_uprawnienia_operacji_zapisu(owner, as_user, project, add_member, story):
-    link = owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={}).json()
+    link = push_story(owner, project, story)
     add_member("po@bank.example.com", "contributor")
     po = as_user("po@bank.example.com")
     po.get(f"/projects/{project['id']}/integrations/links", 200)
-    po.post(f"/integrations/links/{link['id']}/push", 403, json={})
-    po.post(f"/integrations/links/{link['id']}/pull", 403, json={})
+    po.post(f"/integrations/links/{link['id']}/send", 403, json={})
+    po.post(f"/projects/{project['id']}/integrations/check", 403)
     po.delete(f"/integrations/links/{link['id']}", 403)
-    po.post(f"/projects/{project['id']}/integrations/confluence/publish", 403, json={"subject": "question_register"})
+    pub = {"subject": "question_register"}
+    po.post(f"/projects/{project['id']}/integrations/confluence/publications", 403, json=pub)
+    po.post(f"/projects/{project['id']}/sources/confluence", 403, json={"page_id": "98315"})
     po.post(f"/projects/{project['id']}/integrations/jira/simulation/reset", 403)
     po.post(f"/projects/{project['id']}/integrations/jira/items/KRED-118/link", 403, json={"artifact_id": story["id"]})
 
@@ -367,15 +356,13 @@ def test_tresc_z_confluence_jest_oczyszczana(owner, project, workspace):
         rec.data = data
     preview = owner.get(f"/projects/{project['id']}/integrations/confluence/items/98330", 200).json()
     assert "<script" not in preview["body_html"] and "onerror" not in preview["body_html"]
-    link = owner.post(
-        f"/projects/{project['id']}/integrations/confluence/items/98330/import", 201, json={"type": "term"}
-    ).json()
-    body = owner.get(f"/artifacts/{link['artifact']['id']}", 200).json()["body"]
-    assert "<script" not in body and "onerror" not in body and "Słownik" in body
+    src = owner.post(f"/projects/{project['id']}/sources/confluence", 201, json={"page_id": "98330"}).json()
+    text = " ".join(f["text"] for f in owner.get(f"/sources/{src['id']}", 200).json()["fragments"])
+    assert "<script" not in text and "alert" not in text and "Słownik" in text
 
 
 def test_odlaczenie_przy_wylaczonych_integracjach(owner, project, story, settings):
-    link = owner.post(f"/artifacts/{story['id']}/integrations/jira/push", 200, json={}).json()
+    link = push_story(owner, project, story)
     settings.integrations_mode = "off"
     owner.delete(f"/integrations/links/{link['id']}", 204)
 

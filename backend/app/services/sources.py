@@ -374,10 +374,11 @@ def load_example(session: Session, project: Project, *, actor: User, name: str, 
 
 def page_markdown(title: str, body_html: str | None) -> str:
     """Strona Confluence jako tekst ze strukturą (skrypt, ADR-15): tytuł, nagłówki „##”, listy „- ”, akapity."""
+    from app.services.content import sanitize_html
     from app.services.integrations import html_to_structured_text
 
     lines = [f"# {title}", ""]
-    for line in html_to_structured_text(body_html).splitlines():
+    for line in html_to_structured_text(sanitize_html(body_html or "")).splitlines():
         line = line.strip()
         if not line:
             continue
