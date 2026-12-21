@@ -210,6 +210,11 @@ export const AI_OPERATION_KIND_LABEL: Record<Schemas["AiOperationKind"], string>
   story_quality: "ocena storki",
   story_criteria: "uzupełnienie kryteriów akceptacji",
   story_draft: "storka ze szkicu",
+  story_rule_update: "dostosowanie storki do zmiany",
+  story_questions: "pytania do biznesu dla storki",
+  story_test_scenarios: "scenariusze testowe",
+  step_suggest: "podpowiedź kroku procesu",
+  library_draft: "treść elementu biblioteki",
 };
 
 /** Poziom modelu (ADR-26): rodzaj operacji → poziom → model z konfiguracji. */

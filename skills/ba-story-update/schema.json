@@ -1,0 +1,40 @@
+{
+  "$comment": "Wynik skilla ba-story-update (iteracja 17, ADR-33). Czyta go backend/app/services/story_ai.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "rationale", "fixes", "criteria"],
+  "properties": {
+    "verdict": {"type": "string", "enum": ["impact", "no_impact"]},
+    "rationale": {"type": "string"},
+    "fixes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["index", "before", "after", "rationale"],
+        "properties": {
+          "index": {"type": "integer", "minimum": 1},
+          "before": {"type": "string"},
+          "after": {"type": "string"},
+          "rationale": {"type": "string"}
+        }
+      }
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "kind", "status", "source_refs", "confidence", "rationale"],
+        "properties": {
+          "text": {"type": "string"},
+          "kind": {"type": "string", "enum": ["negatywny", "brzegowy", "z_reguly", "pozytywny"]},
+          "status": {"type": "string", "enum": ["confirmed", "assumption", "open"]},
+          "source_refs": {"type": "array", "items": {"type": "string"}},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "rationale": {"type": "string"}
+        }
+      }
+    }
+  }
+}

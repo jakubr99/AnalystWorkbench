@@ -29,6 +29,12 @@ def simulate(meta: dict) -> dict:
         return _quality(meta)
     if mode == "story_criteria":
         return {**_empty(), "criteria": _criteria(meta)}
+    if mode == "story_rule_update":
+        return _update(meta)
+    if mode == "story_questions":
+        return _questions(meta)
+    if mode == "story_test_scenarios":
+        return _scenarios(meta)
     return _draft(meta)
 
 
@@ -199,3 +205,220 @@ def _draft(meta: dict) -> dict:
         missing.append("Nie wiadomo, jaką wartość daje funkcja (korzyść).")
     return {"title": title, "role": role, "goal": goal, "benefit": benefit, "sections": sections,
             "criteria": criteria, "missing": missing}  # fmt: skip
+
+
+# ---------------------------------------------------------------- iteracja 17 (ADR-33)
+
+_WORD = re.compile(r"[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]{3,}")
+_STOP = {
+    "jest",
+    "przez",
+    "oraz",
+    "który",
+    "która",
+    "które",
+    "jako",
+    "chcę",
+    "aby",
+    "dla",
+    "się",
+    "lub",
+    "albo",
+    "przy",
+    "jeśli",
+    "jeżeli",
+    "wnioskodawca",
+    "system",
+    "wniosku",
+    "wniosek",
+    "tylko",
+    "może",
+}
+_NUM = re.compile(r"\d+(?:[,.]\d+)?\s*%?")
+_NEGATIVE_CUE = re.compile(r"(?<!\w)(nie|bez|błęd\w*|odrzuc\w*|brak\w*)(?!\w)", re.IGNORECASE)
+_LIMIT_CUE = re.compile(r"(?<!\w)(od|do|maks\w*|min\w*|limit\w*|próg\w*|tylko|co najmniej)(?!\w)|\d", re.IGNORECASE)
+
+
+def _stems(text: str) -> set[str]:
+    return {w.lower()[:5] for w in _WORD.findall(text or "") if w.lower() not in _STOP}
+
+
+def _update(meta: dict) -> dict:
+    criteria = meta.get("criteria", [])
+    fixes, new, touched = [], [], []
+    for ch in meta.get("changes", []):
+        before = f"{ch.get('title_before') or ''} {ch.get('body_before') or ''}"
+        after = f"{ch.get('title_after') or ''} {ch.get('body_after') or ''}"
+        added = [n.strip() for n in _NUM.findall(after) if n.strip() not in _NUM.findall(before)]
+        stems = _stems(ch.get("title_after") or "")
+        hit = next((i for i, c in enumerate(criteria, 1) if ch["key"] in c or len(stems & _stems(c)) >= 2), None)
+        if hit is None:
+            continue
+        touched.append(ch["key"])
+        crit = criteria[hit - 1].rstrip(".")
+        if added:
+            fixes.append(
+                {
+                    "index": hit,
+                    "before": criteria[hit - 1],
+                    "after": f"{crit} — zgodnie z {ch['key']} ({', '.join(dict.fromkeys(added))}).",
+                    "rationale": f"{ch['key']} podaje teraz wartość: {', '.join(dict.fromkeys(added))}.",
+                }
+            )
+        else:
+            new.append(
+                {
+                    "text": f"[DO USTALENIA: jak nowa treść {ch['key']} zmienia kryterium „{crit[:80]}”]",
+                    "kind": "z_reguly",
+                    "status": "open",
+                    "source_refs": [ch["key"]],
+                    "confidence": 0.4,
+                    "rationale": f"Treść {ch['key']} zmieniła się bez nowej wartości — do sprawdzenia.",
+                }
+            )
+    if not touched:
+        keys = ", ".join(c["key"] for c in meta.get("changes", [])) or "elementu"
+        return {
+            "verdict": "no_impact",
+            "rationale": f"Kryteria storki nie korzystają ze zmienionej treści {keys}.",
+            "fixes": [],
+            "criteria": [],
+        }
+    return {
+        "verdict": "impact",
+        "rationale": f"Zmiana {', '.join(touched)} dotyczy kryteriów storki.",
+        "fixes": fixes,
+        "criteria": new,
+    }
+
+
+def _questions(meta: dict) -> dict:
+    criteria = meta.get("criteria", [])
+    full = " ".join([meta.get("title", ""), meta.get("text", ""), *criteria])
+    step = meta.get("step") or "tym kroku"
+    role = _role(meta)
+    out: list[dict] = []
+
+    def ask(text: str, who: list[str], priority: str, area: str, why: str, criterion: int | None = None) -> None:
+        out.append(
+            {
+                "text": text,
+                "addressees": who,
+                "priority": priority,
+                "criterion": criterion,
+                "rationale": why,
+                "checklist_area": area,
+            }
+        )
+
+    if meta.get("question_mode") == "compliance":
+        if re.search(r"zgod|oświadcz", full, re.I):
+            ask(
+                "Które zgody i oświadczenia w tej storce wymagają potwierdzenia z Compliance i czy każdy "
+                "wnioskodawca składa je osobno?",
+                ["Compliance", "Prawny"],
+                "krytyczny",
+                "zgody",
+                "Storka zbiera zgody — ich zakres wymaga potwierdzenia, aplikacja nie przesądza przepisów.",
+            )
+        if re.search(r"dane osobow|PESEL|dochod|kontakt|zobowiąz", full, re.I):
+            ask(
+                "Jakie dane osobowe zbiera ta storka i jaki okres ich przechowywania potwierdzi Prawny?",
+                ["Prawny"],
+                "wysoki",
+                "dane osobowe",
+                "Storka przetwarza dane osobowe wnioskodawców.",
+            )
+        if re.search(r"umow|RRSO|harmonogram|koszt|opłat", full, re.I):
+            ask(
+                "Jakie informacje muszą zobaczyć kredytobiorcy przed podpisaniem i czy ich zakres potwierdzi "
+                "Compliance?",
+                ["Compliance"],
+                "wysoki",
+                "obowiązki informacyjne",
+                "Storka dotyczy umowy lub kosztów kredytu.",
+            )
+        if not out:
+            ask(
+                "Czy ta storka dotyka obszarów wymagających potwierdzenia z Compliance (np. obowiązki informacyjne, "
+                "przechowywanie danych)?",
+                ["Compliance"],
+                "sredni",
+                "przegląd ogólny",
+                "Tryb symulacji: ogólne pytanie kontrolne, bez rozpoznanego obszaru.",
+            )
+        return {"questions": out[:3], "assumptions": ["Tryb symulacji: pytania z wzorców, bez modelu."]}
+    if not any(_NEGATIVE_CUE.search(c) for c in criteria):
+        ask(
+            f"Co ma się stać, gdy {role} poda niepełne albo błędne dane w kroku {step}?",
+            ["Biznes/Produkt"],
+            "wysoki",
+            "scenariusze negatywne",
+            "Kryteria nie opisują ścieżki błędu.",
+        )
+    if hit := next((i for i, c in enumerate(criteria, 1) if _LIMIT_CUE.search(c)), None):
+        ask(
+            "Kto ustala wartości graniczne użyte w tej storce i jak często mogą się zmieniać?",
+            ["Ryzyko", "Biznes/Produkt"],
+            "sredni",
+            "parametry",
+            f"Kryterium {hit} zawiera limit lub zakres.",
+            hit,
+        )
+    if re.search(r"szkic|wróci|zapis", full, re.I):
+        ask(
+            "Jak długo niedokończony wniosek ma być dostępny do powrotu i co dzieje się z nim potem?",
+            ["Biznes/Produkt", "Operacje"],
+            "sredni",
+            "cykl życia danych",
+            "Storka mówi o zapisie lub powrocie.",
+        )
+    if re.search(r"doradc|kolejk|potwierdz", full, re.I):
+        ask(
+            "Kto i w jakim czasie obsługuje wniosek po tym kroku?",
+            ["Operacje"],
+            "sredni",
+            "obsługa i SLA",
+            "Storka przekazuje wniosek dalej, ale nie mówi, w jakim czasie.",
+        )
+    if not out:
+        ask(
+            f"Czy w kroku {step} są wyjątki od standardowej ścieżki, które storka powinna obsłużyć?",
+            ["Biznes/Produkt"],
+            "niski",
+            "wyjątki",
+            "Tryb symulacji: pytanie kontrolne.",
+        )
+    return {"questions": out[:4], "assumptions": ["Tryb symulacji: pytania z wzorców, bez modelu."]}
+
+
+def _scenarios(meta: dict) -> dict:
+    criteria = meta.get("criteria", [])
+    role = _role(meta)
+    step = meta.get("step") or "storki"
+    scenarios, open_points = [], []
+    for i, c in enumerate(criteria, 1):
+        crit = c.rstrip(".")
+        scenarios.append(
+            {
+                "title": f"K{i}: {crit[:70]}",
+                "kind": "pozytywny",
+                "criteria_refs": [i],
+                "given": f"{role} jest w kroku {step} i ma poprawne dane",
+                "when": "wykonuje działanie opisane w kryterium",
+                "then": crit,
+            }
+        )
+        if _LIMIT_CUE.search(c) or _NEGATIVE_CUE.search(c):
+            scenarios.append(
+                {
+                    "title": f"K{i}: poza warunkiem — {crit[:55]}",
+                    "kind": "negatywny",
+                    "criteria_refs": [i],
+                    "given": f"{role} ma dane niespełniające warunku z K{i}",
+                    "when": "próbuje przejść dalej",
+                    "then": "nie przechodzi dalej i widzi komunikat [DO USTALENIA: treść komunikatu]",
+                }
+            )
+            open_points.append(f"K{i}: treść komunikatu przy niespełnionym warunku.")
+    return {"scenarios": scenarios[:12], "open_points": open_points}

@@ -100,6 +100,16 @@ class Masker:
             out = re.sub(rf"\b{re.escape(first)}\b", lambda _m, f=full: self._person(f), out)
         return out
 
+    def mask_all(self, value):
+        """Maskuje teksty w liście lub słowniku (rekurencyjnie); inne wartości bez zmian."""
+        if isinstance(value, str):
+            return self.mask(value)
+        if isinstance(value, list):
+            return [self.mask_all(v) for v in value]
+        if isinstance(value, dict):
+            return {k: self.mask_all(v) for k, v in value.items()}
+        return value
+
     def mask_speaker(self, speaker: str | None) -> str | None:
         if not speaker:
             return speaker

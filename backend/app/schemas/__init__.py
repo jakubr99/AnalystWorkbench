@@ -1251,7 +1251,8 @@ SourceDetailOut.model_rebuild()
 
 # ---------------------------------------------------------------- asystent AI w edytorze storki (iteracja 10, ADR-25)
 
-StoryAiAction = Literal["quality", "criteria", "draft"]
+# quality, criteria, draft — iteracja 10 (ADR-25); rule_update, questions, compliance, scenarios — iteracja 17 (ADR-33)
+StoryAiAction = Literal["quality", "criteria", "draft", "rule_update", "questions", "compliance", "scenarios"]
 
 
 class StoryAssistIn(StoryCheckIn):
@@ -1676,3 +1677,33 @@ class DashboardOut(BaseModel):
     moved_last_sprint: DashboardMoved | None
     wrong_order: list[DashboardWrongOrder]
     stale_review: DashboardStale
+
+
+# ---------------------------------------------------------------- operacje AI na projekcie (iteracja 17, ADR-33)
+
+
+class StepSuggestIn(BaseModel):
+    use_ai: bool = Field(default=True, description="false = tylko skrypt, bez zapytania do modelu")
+    force: bool = Field(default=False, description="Podpowiedz ponownie także propozycjom, które mają już podpowiedź")
+    provider_slot: AiProviderSlot = AiProviderSlot.primary
+
+
+class StepSuggestOut(BaseModel):
+    by_script: int  # propozycje, którym krok podpowiedział skrypt (bez modelu)
+    for_ai: int  # propozycje przekazane modelowi (jedno zapytanie dla całej paczki)
+    cached: bool = False
+    operation: AiOperationOut | None = None
+    proposals: list[ProposalOut] = []  # propozycje z integracji nadal bez kroku, z podpowiedziami
+
+
+class LibraryDraftIn(BaseModel):
+    fingerprint: str = Field(min_length=8, max_length=128, description="Odcisk kandydata do biblioteki")
+    artifact_type: Literal["rule", "term"] = "rule"
+    force: bool = False
+    provider_slot: AiProviderSlot = AiProviderSlot.primary
+
+
+class AiActionOut(BaseModel):
+    operation: AiOperationOut
+    action: Literal["steps", "library"]
+    cached: bool = False

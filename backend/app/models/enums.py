@@ -245,6 +245,12 @@ class AiOperationKind(StrEnum):
     story_quality = "story_quality"  # oceń storkę (ba-story-quality, jedna storka)
     story_criteria = "story_criteria"  # uzupełnij kryteria akceptacji (ba-story-assist, tryb criteria)
     story_draft = "story_draft"  # zredaguj storkę ze szkicu (ba-story-assist, tryb draft)
+    # Operacje AI w pracy analityka (iteracja 17, ADR-33): wynik zawsze do istniejącego miejsca decyzji.
+    story_rule_update = "story_rule_update"  # dostosuj storkę do zmiany reguły / pojęcia (ba-story-update)
+    story_questions = "story_questions"  # pytania do biznesu dla storki: luki albo Compliance (ba-gap-discovery)
+    story_test_scenarios = "story_test_scenarios"  # scenariusze testowe z kryteriów (ba-test-scenarios)
+    step_suggest = "step_suggest"  # krok procesu dla propozycji z integracji bez kroku (ba-step-suggest)
+    library_draft = "library_draft"  # treść elementu biblioteki z kandydata (ba-library-draft)
 
 
 AI_OPERATION_KIND_LABEL_PL = {
@@ -252,8 +258,23 @@ AI_OPERATION_KIND_LABEL_PL = {
     "story_quality": "ocena storki",
     "story_criteria": "uzupełnienie kryteriów akceptacji",
     "story_draft": "storka ze szkicu",
+    "story_rule_update": "dostosowanie storki do zmiany",
+    "story_questions": "pytania do biznesu dla storki",
+    "story_test_scenarios": "scenariusze testowe",
+    "step_suggest": "podpowiedź kroku procesu",
+    "library_draft": "treść elementu biblioteki",
 }
-STORY_AI_KINDS = (AiOperationKind.story_quality, AiOperationKind.story_criteria, AiOperationKind.story_draft)
+# Operacje na jednej storce — potok asystenta (services/story_ai.py, ADR-25 i ADR-33).
+STORY_AI_KINDS = (
+    AiOperationKind.story_quality,
+    AiOperationKind.story_criteria,
+    AiOperationKind.story_draft,
+    AiOperationKind.story_rule_update,
+    AiOperationKind.story_questions,
+    AiOperationKind.story_test_scenarios,
+)
+# Operacje na projekcie bez storki (services/ai_actions.py, ADR-33).
+PROJECT_AI_KINDS = (AiOperationKind.step_suggest, AiOperationKind.library_draft)
 
 
 class AiOperationStatus(StrEnum):

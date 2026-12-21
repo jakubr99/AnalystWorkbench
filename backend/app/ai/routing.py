@@ -21,6 +21,12 @@ DEFAULT_TIER_OF: dict[str, Tier] = {
     AiOperationKind.story_quality.value: "medium",
     AiOperationKind.story_criteria.value: "medium",
     AiOperationKind.story_draft.value: "small",
+    # Iteracja 17 (Z17-4): mały, gdzie wystarcza redakcja lub przypisanie; średni, gdzie trzeba ocenić wpływ i luki.
+    AiOperationKind.story_rule_update.value: "medium",
+    AiOperationKind.story_questions.value: "medium",
+    AiOperationKind.story_test_scenarios.value: "small",
+    AiOperationKind.step_suggest.value: "small",
+    AiOperationKind.library_draft.value: "small",
 }
 
 _HOST_LABELS = (

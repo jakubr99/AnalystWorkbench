@@ -75,7 +75,7 @@ Zdefiniowane w `models/enums.py` jako `StrEnum`; w bazie to **natywne typy enum 
 | `IntegrationSystem` | jira, confluence, teams | `INTEGRATION_SYSTEM_LABEL_PL`, `labels.ts` `SYSTEM_LABEL` |
 | `LinkDirection` | outbound (wysłane z AWB), inbound (pobrane do AWB) | `labels.ts` |
 | `SourceKind` | transcript, document, note | `SOURCE_KIND_LABEL_PL`, `labels.ts` |
-| `AiOperationKind` | extract_from_source, story_quality (oceń storkę), story_criteria (uzupełnij kryteria), story_draft (storka ze szkicu) — trzy ostatnie to „rodzaje asystenta” (`STORY_AI_KINDS`, ADR-25) | `AI_OPERATION_KIND_LABEL_PL`, `labels.ts` |
+| `AiOperationKind` | extract_from_source, story_quality (oceń storkę), story_criteria (uzupełnij kryteria), story_draft (storka ze szkicu), story_rule_update (dostosuj do zmiany), story_questions (pytania do storki: luki albo Compliance), story_test_scenarios (scenariusze testowe) — rodzaje asystenta (`STORY_AI_KINDS`, ADR-25, ADR-33); step_suggest (kroki dla propozycji z integracji), library_draft (treść elementu biblioteki z kandydata) — operacje na projekcie (`PROJECT_AI_KINDS`, ADR-33) | `AI_OPERATION_KIND_LABEL_PL`, `labels.ts` |
 | `AiOperationStatus` | queued → running → succeeded / failed | `AI_OPERATION_STATUS_LABEL_PL`, `labels.ts` |
 | `ProposalKind` | new_artifact, update_artifact („możliwa aktualizacja”), new_question, draft_change („zmiana w szkicu storki” — z asystenta w edytorze, nie trafia do skrzynki; ADR-25) | `PROPOSAL_KIND_LABEL_PL`, `labels.ts` |
 | `ProposalStatus` | pending → accepted / edited (z poprawką) / rejected / superseded (nieaktualna) | `PROPOSAL_STATUS_LABEL_PL`, `labels.ts`; powody odrzucenia: `PROPOSAL_REJECT_REASONS` (lista w kodzie, nie enum) |

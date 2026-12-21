@@ -1,0 +1,25 @@
+{
+  "$comment": "Wynik skilla ba-gap-discovery w aplikacji — pytania do jednej storki, tryby gaps i compliance (iteracja 17, ADR-33). Raport procesu (Markdown/JSON z sekcji „Format wyjścia”) zostaje dla pracy poza aplikacją. Czyta go backend/app/services/story_ai.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["questions", "assumptions"],
+  "properties": {
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "addressees", "priority", "criterion", "rationale", "checklist_area"],
+        "properties": {
+          "text": {"type": "string"},
+          "addressees": {"type": "array", "items": {"type": "string"}},
+          "priority": {"type": "string", "enum": ["krytyczny", "wysoki", "sredni", "niski"]},
+          "criterion": {"type": ["integer", "null"]},
+          "rationale": {"type": "string"},
+          "checklist_area": {"type": "string"}
+        }
+      }
+    },
+    "assumptions": {"type": "array", "items": {"type": "string"}}
+  }
+}

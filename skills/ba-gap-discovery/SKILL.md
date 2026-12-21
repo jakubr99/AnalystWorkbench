@@ -91,6 +91,29 @@ ID pytań: `P-01`, `P-02`, … w kolejności kroków.
 }
 ```
 
+### W aplikacji: pytania do jednej storki (`schema.json`)
+
+Aplikacja (akcja „Zaproponuj pytania (AI)” w storce, iteracja 17) wywołuje skill dla **jednej storki** i jej kroku. Wiadomość podaje tryb:
+
+| Tryb | Co szukać | Adresaci |
+|---|---|---|
+| `Tryb: gaps` | Luki wg checklist z `references/` dla kroku storki: brakujące scenariusze, dane, wyjątki, role, terminy | dowolni ze słownika |
+| `Tryb: compliance` | **Obszary do potwierdzenia z Compliance / Prawnym** (zgody, dane osobowe, obowiązki informacyjne, przechowywanie, wymogi nadzorcze). Pytaj, czy i jakie wymogi dotyczą storki — **nie podawaj treści przepisów, artykułów ani numerów rekomendacji** | Compliance, Prawny (wyjątkowo Bezpieczeństwo, Ryzyko) |
+
+Zasady jak wyżej, a ponadto: najwyżej 5 pytań; nie powtarzaj pytań, które storka już ma (lista w wiadomości); `criterion` — numer kryterium (1…n), którego dotyczy pytanie, albo `null`; adresaci tylko ze słownika podanego w wiadomości. Wynik w JSON:
+
+```json
+{
+  "questions": [
+    {"text": "Czy wycena nieruchomości może być zamówiona online i kto ponosi jej koszt?",
+     "addressees": ["Biznes/Produkt"], "priority": "wysoki", "criterion": 3,
+     "rationale": "Kryterium 3 dopuszcza zamówienie wyceny, ale nie mówi, kto za nią płaci.",
+     "checklist_area": "koszty i opłaty"}
+  ],
+  "assumptions": []
+}
+```
+
 ## Pakiety wiedzy
 
 - `references/checklist-ogolny.md` — obszary uniwersalne, stosowane zawsze.
