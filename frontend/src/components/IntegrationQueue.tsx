@@ -51,6 +51,7 @@ export function InboxBar({ projectId, editable, onDone }: { projectId: string; e
                   `Pobrano z Jiry ${r.created} propozycji storek` +
                   (r.without_step ? ` (bez dopasowanego kroku: ${r.without_step} — wybierzesz go przy akceptacji)` : "") +
                   (skipped ? `; pominięto ${skipped} (powiązane z AWB albo już w skrzynce)` : "") +
+                  (r.withdrawn ? `; wycofano ${r.withdrawn} propozycji ze zgłoszeń usuniętych w Jirze` : "") +
                   "." +
                   (r.truncated ? " W Jirze jest więcej zgłoszeń — pobrano najnowsze; kolejne pobierzesz po decyzji o tych." : "");
                 setResult({ text, system: "jira" });
@@ -85,11 +86,12 @@ export function InboxBar({ projectId, editable, onDone }: { projectId: string; e
             setError(null);
             check.mutate(undefined, {
               onSuccess: (r) => {
+                const gone = r.withdrawn ? ` Wycofano ${r.withdrawn} propozycji ze zgłoszeń usuniętych w Jirze.` : "";
                 const text = r.unavailable.length
                   ? `Nie wszystkie systemy odpowiedziały: ${r.unavailable.join(" ")}`
                   : r.created
-                    ? `Sprawdzono ${r.checked} powiązań: ${r.created} propozycji aktualizacji${r.conflicts ? `, w tym konflikty: ${r.conflicts}` : ""}${r.missing ? `, usunięte w systemie: ${r.missing}` : ""}.`
-                    : `Sprawdzono ${r.checked} powiązań — brak nowych zmian w systemach${r.pending ? ` (czekające propozycje: ${r.pending})` : ""}.`;
+                    ? `Sprawdzono ${r.checked} powiązań: ${r.created} propozycji aktualizacji${r.conflicts ? `, w tym konflikty: ${r.conflicts}` : ""}${r.missing ? `, usunięte w systemie: ${r.missing}` : ""}.${gone}`
+                    : `Sprawdzono ${r.checked} powiązań — brak nowych zmian w systemach${r.pending ? ` (czekające propozycje: ${r.pending})` : ""}.${gone}`;
                 setResult({ text });
                 onDone(text);
               },

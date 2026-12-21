@@ -86,7 +86,7 @@ class Visibility:
             self._keys[artifact.project_id] = self.session.scalar(
                 select(Project.key).where(Project.id == artifact.project_id)
             )
-        hidden = {"key": "", "title": "", "restricted": True, "project_key": self._keys[artifact.project_id]}
+        hidden = {"title": "", "restricted": True, "project_key": self._keys[artifact.project_id]}
         if "step_id" in type(out).model_fields:
             hidden["step_id"] = None
         return out.model_copy(update=hidden)

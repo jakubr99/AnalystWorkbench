@@ -13850,6 +13850,11 @@
             "type": "integer",
             "title": "Local Changes"
           },
+          "withdrawn": {
+            "type": "integer",
+            "title": "Withdrawn",
+            "default": 0
+          },
           "unavailable": {
             "items": {
               "type": "string"
@@ -16414,6 +16419,11 @@
             "type": "boolean",
             "title": "Truncated",
             "default": false
+          },
+          "withdrawn": {
+            "type": "integer",
+            "title": "Withdrawn",
+            "default": 0
           }
         },
         "type": "object",

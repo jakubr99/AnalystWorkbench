@@ -61,3 +61,19 @@ def test_odrzucona_propozycja_nie_wraca(owner, project, missing):
     assert result["created"] == 0 and result["rejected"] == 1
     [link] = _links(owner, project)
     assert link["sync_status"] == "missing"
+
+
+def test_usuniecie_zgloszenia_wycofuje_czekajaca_propozycje(owner, project):
+    """Uwaga z testu HIPO: propozycja z zaimportowanego zgłoszenia znika, gdy zgłoszenie usunięto w Jirze."""
+    owner.post(f"/projects/{project['id']}/integrations/jira/fetch", 200, json={})
+    before = _proposals(owner, project, status="pending")
+    assert before
+    gone = before[0]["external_ref"]["external_id"]
+    owner.post(f"/projects/{project['id']}/integrations/jira/simulation/remote-delete", 204, json={"external_id": gone})
+    result = owner.post(f"/projects/{project['id']}/integrations/check", 200).json()
+    assert result["withdrawn"] == 1
+    pending = _proposals(owner, project, status="pending")
+    assert [p["external_ref"]["external_id"] for p in pending] == [p["external_ref"]["external_id"] for p in before[1:]]
+    # Ponowne pobranie nie przywraca usuniętego zgłoszenia i nic więcej nie wycofuje.
+    again = owner.post(f"/projects/{project['id']}/integrations/jira/fetch", 200, json={}).json()
+    assert again["withdrawn"] == 0 and again["created"] == 0

@@ -2814,6 +2814,11 @@ export interface components {
             /** Local Changes */
             local_changes: number;
             /**
+             * Withdrawn
+             * @default 0
+             */
+            withdrawn: number;
+            /**
              * Unavailable
              * @default []
              */
@@ -3738,6 +3743,11 @@ export interface components {
              * @default false
              */
             truncated: boolean;
+            /**
+             * Withdrawn
+             * @default 0
+             */
+            withdrawn: number;
         };
         /**
          * LinkDirection

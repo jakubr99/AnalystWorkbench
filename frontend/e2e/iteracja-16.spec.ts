@@ -65,7 +65,7 @@ test("analityk HIPO widzi tylko swój projekt, a powiązania z KRED są wyszarzo
   await expect(page.getByText("KRED · ")).toHaveCount(0);
 
   const drawer = await openLibraryItem(page, "T-WNIOSKODAWCA");
-  await expect(drawer.locator(".rel.restricted").first()).toContainText("element projektu KRED — brak dostępu do projektu");
+  await expect(drawer.locator(".rel.restricted").first()).toContainText("w projekcie KRED — brak dostępu do projektu");
   await expect(drawer.locator(".rel:not(.restricted)").filter({ hasText: "H-01" })).toBeVisible();
   await expect(drawer.getByRole("button", { name: /Usuń powiązanie z A-0/ })).toHaveCount(0);
   await expect(drawer.getByText("A-01")).toHaveCount(0);

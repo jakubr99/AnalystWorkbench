@@ -823,6 +823,7 @@ class JiraFetchOut(BaseModel):
     issue_types: list[str]
     # Pobrano najnowsze `AWB_JIRA_FETCH_LIMIT` zgłoszeń — w Jirze jest ich więcej (Z15-5).
     truncated: bool = False
+    withdrawn: int = 0  # propozycje ze zgłoszeń usuniętych w Jirze wycofane ze skrzynki
 
 
 class ChangesCheckOut(BaseModel):
@@ -834,6 +835,7 @@ class ChangesCheckOut(BaseModel):
     rejected: int
     synced: int
     local_changes: int
+    withdrawn: int = 0  # propozycje ze zgłoszeń usuniętych w Jirze wycofane ze skrzynki
     unavailable: list[str] = []
 
 
