@@ -68,7 +68,7 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Symulacja | `AWB_INTEGRATIONS_MODE=mock`, `MockAdapter`, tabele `mock_*` | znacznik „symulacja”, dopisek „(symulacja)” w historii, „Symuluj awarię”, „Zakończ awarię”, „Przywróć dane symulacji” |
 | Powiązanie z systemem | `ExternalLink`, `LinkDirection` | powiązania i synchronizacja; „wysłane z AWB” / „pobrane do AWB” |
 | Stan synchronizacji | `SyncStatus` (liczony, nie w bazie), `synced_hash` | zsynchronizowane, zmiany w AWB, zmiany w systemie, konflikt, system niedostępny, usunięte w systemie |
-| Przekazanie do Jiry | `POST /artifacts/{id}/integrations/jira/push`, `integration.pushed` | „Przekaż do Jiry” (storka zatwierdzona) |
+| Przekazanie do Jiry | `POST /artifacts/{id}/integrations/jira/send` (kolejka wysyłki), `integration.queued` | „Przekaż do Jiry” (storka zatwierdzona) |
 | Rejestr pytań | `subject_type = question_register` | strona „rejestr pytań do biznesu” publikowana w Confluence |
 | Transkrypt | `integrations/transcripts.py` (`Segment`), `mock_data/teams/`, `examples/…/transkrypty/` | nagranie w zakładce Teams, wypowiedzi z mówcą i czasem |
 
