@@ -61,11 +61,16 @@ test("Pobierz z Jiry → skrzynka propozycji → storka z krokiem i powiązaniem
   await card.getByLabel("Krok procesu dla KRED-147").selectOption({ index: 1 });
   await card.getByRole("button", { name: "Akceptuj", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Zaakceptowano: KRED-147.");
+  // Pozostałe zgłoszenia odrzucamy zbiorczo z powodem — odrzucone nie wrócą przy kolejnym pobraniu, dopóki się nie zmienią.
+  // (Też po to, by skrzynka nie zawyżała liczników w scenariuszach innych plików.)
+  await page.getByRole("button", { name: "Zaznacz wszystkie" }).click();
+  await page.getByRole("button", { name: /^Odrzuć zaznaczone/ }).click();
+  await expect(page.getByRole("status")).toContainText(/Odrzucono: \d+ propozycj/);
+  await expect(page.getByRole("article", { name: /^Propozycja KRED-131:/ })).toHaveCount(0);
 
   // Filtr pochodzenia: propozycje AI nie mieszają się z propozycjami z Jiry.
   await page.getByLabel("Pochodzenie").selectOption("ai");
   await expect(page).toHaveURL(/pochodzenie=ai/);
-  await expect(page.getByRole("article", { name: /^Propozycja KRED-131:/ })).toHaveCount(0);
 
   // Storka powstała z powiązaniem „pobrane do AWB”.
   await page.goto(`${k.base}/integracje`);
