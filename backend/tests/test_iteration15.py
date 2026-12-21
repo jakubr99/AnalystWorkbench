@@ -574,3 +574,16 @@ def test_nieznany_tryb_integracji_nie_wywraca_startu(value, expected):
     from app.config import Settings
 
     assert Settings(integrations_mode=value).integrations_mode == expected
+
+
+def test_dane_logowania_bez_bialych_znakow_i_podpowiedzi_przy_401(monkeypatch, fake):
+    _configure(monkeypatch, atlassian_email=f"  {EMAIL}\n", atlassian_api_token=f'"{TOKEN} "\n')
+    jira = JiraCloudAdapter(get_settings())
+    assert jira.list_items("KRED")  # spacje, koniec linii i cudzysłów z panelu nie psują logowania
+
+    fake.fail(r"/myself", 401, {}, {"X-Seraph-LoginReason": "AUTHENTICATED_FAILED"})
+    [check] = jira.check_connection("KRED")
+    assert check.ok is False and "de***@example.com" in check.detail and "z zakresami" in check.detail
+    assert TOKEN not in check.detail
+    fake.fail(r"/myself", 401, {}, {"X-Seraph-LoginReason": "AUTHENTICATION_DENIED"})
+    assert "CAPTCHA" in jira.check_connection("KRED")[0].detail

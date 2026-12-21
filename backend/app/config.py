@@ -154,6 +154,16 @@ class Settings(BaseSettings):
         """Pusta zmienna środowiskowa (np. w panelu Rendera) = brak wartości."""
         return None if v in ("", None) else v
 
+    @field_validator("atlassian_base_url", "atlassian_email", "atlassian_api_token", mode="before")
+    @classmethod
+    def _strip_atlassian(cls, v):
+        """Wartość wklejona w panelu (Render) bywa ze spacją, końcem linii albo w cudzysłowie — Atlassian odrzuciłby
+        wtedy logowanie (401), choć token jest dobry."""
+        if isinstance(v, str):
+            v = v.strip().strip('"').strip("'").strip()
+            return v or None
+        return v
+
     @field_validator("integrations_mode", mode="before")
     @classmethod
     def _known_integrations_mode(cls, v):
