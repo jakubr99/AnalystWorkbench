@@ -35,8 +35,9 @@ BASE_FIELDS = [
     "summary", "description", "status", "issuetype", "labels", "components", "assignee", "reporter", "priority",
     "updated", "created", "parent", "project", SPRINT_FIELD, POINTS_FIELD,
 ]  # fmt: skip
-_KEY = re.compile(r"^[A-Z][A-Z0-9_]{0,49}-\d{1,12}$")
-_PROJECT_KEY = re.compile(r"^[A-Z][A-Z0-9_]{0,49}$")
+_KEY = re.compile(r"^[A-Z][A-Z0-9_]{1,49}-\d{1,12}$")
+# Klucz projektu Jiry: wielka litera, potem 1–49 wielkich liter, cyfr lub „_” (wspólny z ustawieniami integracji).
+PROJECT_KEY = re.compile(r"^[A-Z][A-Z0-9_]{1,49}$")
 
 # Nazwy typów zgłoszeń w witrynie po angielsku i po polsku → nazwa w AWB (Z15-6).
 ISSUE_TYPE_NAMES = {
@@ -76,7 +77,7 @@ class JiraCloudAdapter(IntegrationAdapter):
 
     def _project_key(self, project_key: str) -> str:
         key = (project_key or "").strip().upper()
-        if not _PROJECT_KEY.match(key):
+        if not PROJECT_KEY.match(key):
             raise IntegrationRejected(f"Klucz projektu Jiry „{project_key}” ma nieprawidłową postać.")
         return key
 

@@ -512,7 +512,9 @@ def _ensure_integration_demo(session: Session, project: Project, people: dict) -
     try:
         if story is not None:
             integrations.link_existing(session, project, IntegrationSystem.jira, "KRED-118", story, actor=analyst)
-            get_simulator(session, IntegrationSystem.jira, project).simulate_remote_change(project.key, "KRED-118")
+            get_simulator(session, IntegrationSystem.jira, project).simulate_remote_change(
+                integrations.jira_key(project), "KRED-118"
+            )
         integration_proposals.fetch_jira(session, project, actor=analyst)
     except (IntegrationError, HTTPException):  # losowa awaria symulacji — demo bez tej części, bez przerywania startu
         return

@@ -298,13 +298,20 @@ def jira_key(project: Project) -> str:
 
 
 def container(project: Project, system: IntegrationSystem) -> str:
-    """Kontener elementów projektu w systemie: projekt Jiry albo (Confluence, Teams) klucz projektu AWB."""
-    return jira_key(project) if system == IntegrationSystem.jira else project.key
+    """Kontener elementów projektu w systemie: projekt Jiry, przestrzeń Confluence z ustawień albo klucz projektu."""
+    if system == IntegrationSystem.jira:
+        return jira_key(project)
+    if system == IntegrationSystem.confluence:
+        return ((project.integration_settings or {}).get("confluence_space") or project.key).strip()
+    return project.key
 
 
 def where(link: ExternalLink, project: Project) -> str:
-    """Kontener elementu w systemie: przestrzeń wybrana przy publikacji albo kontener projektu."""
-    return link.container or container(project, link.system)
+    """Kontener elementu w systemie: zapisany przy powiązaniu (przestrzeń publikacji) albo — dla Jiry — projekt Jiry;
+    pusty kontener strony Confluence oznacza przestrzeń o kluczu projektu."""
+    if link.container:
+        return link.container
+    return jira_key(project) if link.system == IntegrationSystem.jira else project.key
 
 
 # ---------------------------------------------------------------- stan synchronizacji
@@ -386,7 +393,8 @@ def states(session: Session, links: list[ExternalLink]) -> list[LinkState]:
         project = session.get(Project, project_id)
         try:
             items = get_adapter(session, system, project).get_items(
-                place or container(project, system), [g.external_id for g in group]
+                place or (jira_key(project) if system == IntegrationSystem.jira else project.key),
+                [g.external_id for g in group],
             )
             error = None
         except IntegrationError as e:
@@ -556,7 +564,8 @@ def link_existing(
     if artifact_link(session, artifact, system):
         raise HTTPException(status.HTTP_409_CONFLICT, f"{artifact.key} jest już powiązany z elementem w {loc(system)}.")
     _ensure_not_linked(session, project.workspace_id, system, external_id)
-    item = remote(adapter.get_item, container(project, system), external_id)
+    place = container(project, system)
+    item = remote(adapter.get_item, place, external_id)
     if item.kind == "issue" and artifact.type != ArtifactType.story:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Zgłoszenie z Jiry wiążemy ze storką.")
     link = ExternalLink(
@@ -568,6 +577,7 @@ def link_existing(
         external_kind=item.kind,
         subject_type=SUBJECT_ARTIFACT,
         artifact_id=artifact.id,
+        container=place if system == IntegrationSystem.confluence and place != project.key else None,
         direction=LinkDirection.inbound,
         synced_hash=outbound_hash(artifact_outbound(session, artifact, item.kind)),
         synced_remote_revision=item.revision,

@@ -151,14 +151,21 @@ class ConfluenceCloudAdapter(IntegrationAdapter):
         return [self.to_item(p, space, titles.get(str(p.get("parentId")))) for p in pages]
 
     def get_item(self, project_key: str, external_id: str) -> ExternalItem:
-        return self._full(self._page(self._page_id(external_id)))
+        """Strona tylko z przestrzeni projektu — token widzi całą witrynę, czytelnik projektu nie."""
+        page_id = self._page_id(external_id)
+        space = self._space(project_key)
+        page = self._page(page_id)
+        if str(page.get("spaceId")) != str(space["id"]):
+            raise IntegrationNotFound(f"Confluence: strona {page_id} nie należy do przestrzeni {project_key}.")
+        return self._full(page)
 
     def get_items(self, project_key: str, external_ids: list[str]) -> dict[str, ExternalItem]:
         ids = sorted({i for i in external_ids if _PAGE_ID.match(i or "")})
         if not ids:
             return {}
+        space = self._space(project_key)
         pages = self._paged("/pages", {"id": ",".join(ids), "body-format": "storage"})
-        return {str(p["id"]): self.to_item(p, self._space_by_id(p.get("spaceId"))) for p in pages}
+        return {str(p["id"]): self.to_item(p, space) for p in pages if str(p.get("spaceId")) == str(space["id"])}
 
     def list_containers(self) -> list[Container]:
         spaces = self._paged("/spaces", {"status": "current"})
@@ -204,7 +211,7 @@ class ConfluenceCloudAdapter(IntegrationAdapter):
         return self._full(self._page(str(created["id"])))
 
     def update_item(self, project_key: str, external_id: str, item: OutboundItem) -> ExternalItem:
-        page_id = self._page_id(external_id)
+        page_id = self.get_item(project_key, external_id).external_id
         current = self._page(page_id)
         number = int((current.get("version") or {}).get("number") or 1) + 1
         version: dict[str, Any] = {"number": number}

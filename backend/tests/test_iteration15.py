@@ -181,7 +181,7 @@ def test_bledy_http_po_polsku_bez_tokenu(adapters, fake):
     def timeout(request):
         raise httpx.ReadTimeout("timeout", request=request)
 
-    jira.api.client._transport = httpx.MockTransport(timeout)
+    jira.api.client = httpx.Client(transport=httpx.MockTransport(timeout))
     with pytest.raises(IntegrationUnavailable, match="nie odpowiedziała"):
         jira.get_item("KRED", "KRED-1")
     # Uwierzytelnienie: Basic z e-mailem i tokenem z konfiguracji.
@@ -315,6 +315,14 @@ def test_confluence_przestrzenie_strony_i_publikacja(adapters, fake):
     assert set(many) == {"1003", page.external_id} and many["1003"].revision == 4
 
 
+def test_confluence_tylko_strony_przestrzeni_projektu(owner, live_project, fake):
+    fake.pages["2002"] = {**fake.pages["1003"], "id": "2002", "spaceId": "65538", "title": "Notatki prywatne"}
+    url = f"/projects/{live_project['id']}/integrations/confluence/items"
+    assert "nie należy do przestrzeni KRED" in owner.get(f"{url}/2002", 404).json()["detail"]
+    owner.post(f"/projects/{live_project['id']}/sources/confluence", 404, json={"page_id": "2002"})
+    assert owner.get(f"{url}/1003", 200).json()["revision"] == 4
+
+
 def test_confluence_stronicowanie_kursorem(adapters, fake):
     _, conf = adapters
     fake.pages_size = 2
@@ -366,6 +374,11 @@ def test_przelaczenie_trybu_projektu(owner, as_user, add_member, project, story,
     s = owner.get(f"/projects/{project['id']}/integrations/settings", 200).json()
     assert s["mode"] == "atlassian" and s["jira_project_key"] == "KRED"
     owner.put(f"/projects/{project['id']}/integrations/settings", 422, json={"jira_project_key": "1 zły"})
+    # Klucza Jiry nie zmieniamy przy powiązanych zgłoszeniach (stare powiązania wskazywałyby na inny projekt).
+    push_story(owner, project, story)
+    resp = owner.put(f"/projects/{project['id']}/integrations/settings", 409, json={"jira_project_key": "INNY"})
+    assert "odłącz je" in resp.json()["detail"]
+    owner.delete(f"/integrations/links/{links(owner, project)[0]['id']}", 204)
 
     audit = _audit(owner, workspace)
     changed = [e for e in audit if e["action"] == "integration.mode_changed"]
@@ -373,6 +386,13 @@ def test_przelaczenie_trybu_projektu(owner, as_user, add_member, project, story,
     # Powrót na symulację.
     assert owner.put(url, 200, json={"mode": "simulation"}).json()["effective_mode"] == "mock"
     get_settings.cache_clear()
+
+
+def test_obcy_nie_widzi_ustawien_ani_trybu(as_user, project, fake):
+    stranger = as_user("obcy@bank.example.com")
+    stranger.get(f"/projects/{project['id']}/integrations/settings", 404)
+    stranger.put(f"/projects/{project['id']}/integrations/mode", 404, json={"mode": "atlassian"})
+    stranger.post(f"/projects/{project['id']}/integrations/check-connection", 404)
 
 
 def test_klucz_jiry_inny_niz_klucz_projektu(owner, live_project, fake):

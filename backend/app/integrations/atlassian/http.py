@@ -5,8 +5,10 @@ Token nigdy nie trafia do komunikatów ani logów: w wyjątkach jest tylko kod o
 zwrócony przez Atlassian (bez nagłówków żądania).
 """
 
+import hashlib
 import json
 import logging
+import threading
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -87,19 +89,35 @@ def _reason(response: httpx.Response) -> str:
     return "; ".join(p for p in parts if p)[:300]
 
 
+_CLIENTS: dict[tuple, httpx.Client] = {}
+_LOCK = threading.Lock()
+
+
+def _shared_client(site: str, settings: Settings) -> httpx.Client:
+    """Jeden klient (pula połączeń) na witrynę, konto i token w procesie — adaptery powstają przy każdym żądaniu."""
+    token = settings.atlassian_api_token.get_secret_value()
+    key = (site, settings.atlassian_email, hashlib.sha256(token.encode()).hexdigest(), settings.atlassian_timeout_s,
+           id(TRANSPORT))  # fmt: skip
+    with _LOCK:
+        client = _CLIENTS.get(key)
+        if client is None or client.is_closed:
+            client = httpx.Client(
+                auth=(settings.atlassian_email, token),
+                timeout=settings.atlassian_timeout_s,
+                headers={"Accept": "application/json"},
+                transport=TRANSPORT,
+                follow_redirects=False,
+            )
+            _CLIENTS[key] = client
+        return client
+
+
 class AtlassianClient:
     def __init__(self, settings: Settings, label: str, prefix: str = ""):
         self.site = site_url(settings)
         self.label = label
         self.prefix = prefix
-        self.client = httpx.Client(
-            base_url=self.site + prefix,
-            auth=(settings.atlassian_email, settings.atlassian_api_token.get_secret_value()),
-            timeout=settings.atlassian_timeout_s,
-            headers={"Accept": "application/json"},
-            transport=TRANSPORT,
-            follow_redirects=False,
-        )
+        self.client = _shared_client(self.site, settings)
 
     @property
     def host(self) -> str:
@@ -115,7 +133,7 @@ class AtlassianClient:
         not_found: str | None = None,
     ) -> Any:
         try:
-            response = self.client.request(method, path, params=params, json=json_body)
+            response = self.client.request(method, self.site + self.prefix + path, params=params, json=json_body)
         except httpx.TimeoutException as e:
             raise IntegrationUnavailable(
                 f"{self.label} nie odpowiedziała w wymaganym czasie — spróbuj ponownie za chwilę."

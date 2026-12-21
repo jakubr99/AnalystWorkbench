@@ -11,7 +11,6 @@ Propozycje z integracji mają `origin = integration` i nie mają operacji AI —
 Przyjęcie tworzy wersję z pochodzeniem „import” (`artifact_versions.proposal_id` wskazuje propozycję).
 """
 
-import re
 import uuid
 from typing import Any
 
@@ -21,6 +20,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import utcnow
+from app.integrations.atlassian.jira import PROJECT_KEY
 from app.integrations.base import ExternalItem
 from app.integrations.registry import PROJECT_MODES, PROJECT_SIMULATION, get_adapter, is_simulated, mode
 from app.models import (
@@ -46,7 +46,6 @@ from app.services import audit, outbox
 from app.services import integrations as integ
 from app.services.graph import _analyze, _similar
 
-JIRA_KEY = re.compile(r"^[A-Z][A-Z0-9_]{1,49}$")
 DEFAULT_ISSUE_TYPES = ["Story"]
 # Typy zgłoszeń z Jiry, które można pobrać jako propozycje storek (Z14-3: Story domyślnie, reszta filtrem).
 ISSUE_TYPES = ["Story", "Epic", "Zadanie techniczne", "Błąd"]
@@ -102,10 +101,20 @@ def update_settings(session: Session, project: Project, data: dict[str, Any], *,
     if not types:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Wybierz co najmniej jeden typ zgłoszeń z Jiry.")
     jira_project_key = str(data.get("jira_project_key") or "").strip().upper() or None
-    if jira_project_key and not JIRA_KEY.match(jira_project_key):
+    if jira_project_key and not PROJECT_KEY.match(jira_project_key):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "Klucz projektu w Jirze to wielkie litery i cyfry, zaczyna się od litery (np. KRED).",
+        )
+    if (jira_project_key or project.key) != integ.jira_key(project) and session.scalar(
+        select(ExternalLink.id)
+        .where(ExternalLink.project_id == project.id, ExternalLink.system == IntegrationSystem.jira)
+        .limit(1)
+    ):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Nie można zmienić projektu w Jirze, dopóki storki są powiązane ze zgłoszeniami obecnego projektu — "
+            "odłącz je w zakładce Integracje.",
         )
     raw = project.integration_settings or {}
     new = {

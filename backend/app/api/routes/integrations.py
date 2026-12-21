@@ -541,5 +541,5 @@ def simulate_remote_change(
 ):
     project = load_project(session, user, project_id, Role.analyst)
     simulator = svc.remote(get_simulator, session, system, project)
-    item = svc.remote(simulator.simulate_remote_change, project.key, body.external_id)
+    item = svc.remote(simulator.simulate_remote_change, svc.container(project, system), body.external_id)
     return _item_out(session, item, _links_by_external(session, project, system))
