@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, unwrap, type Artifact, type Schemas } from "./client";
 
@@ -220,7 +221,7 @@ function useRefresh() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check", "sprints", "dashboard"].map((k) =>
+      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check", "sprints", "dashboard", "integration-outbox"].map((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       ),
     );
@@ -601,11 +602,16 @@ export const useExternalItem = (projectId: string | undefined, system: System, e
       ),
   });
 
+/** Powiązanie z zadaniem w kolejce zmienia się samo (wątek roboczy) — odświeżamy co 2 s, dopóki zadanie czeka. */
+const waitingJob = (links?: Schemas["ExternalLinkOut"][]) =>
+  links?.some((l) => l.pending_job?.status === "queued") ? 2000 : false;
+
 export const useIntegrationLinks = (projectId?: string) =>
   useQuery({
     queryKey: ["integration-links", "project", projectId],
     enabled: on(projectId),
     retry: false,
+    refetchInterval: (q) => waitingJob(q.state.data),
     queryFn: () =>
       unwrap(api.GET("/api/v1/projects/{project_id}/integrations/links", { params: { path: { project_id: projectId! } } })),
   });
@@ -615,6 +621,7 @@ export const useArtifactIntegrations = (id?: string) =>
     queryKey: ["integration-links", "artifact", id],
     enabled: on(id),
     retry: false,
+    refetchInterval: (q) => waitingJob(q.state.data),
     queryFn: () =>
       unwrap(api.GET("/api/v1/artifacts/{artifact_id}/integrations", { params: { path: { artifact_id: id! } } })),
   });
@@ -625,12 +632,13 @@ function useIntegrationRefresh() {
   return () => Promise.all([refresh(), qc.invalidateQueries({ queryKey: ["integrations"] })]);
 }
 
-export function usePushToJira(artifactId: string) {
+/** „Wyślij do Jiry” (ADR-30): zadanie trafia do kolejki wysyłki, wysyła je wątek roboczy. */
+export function useSendToJira(artifactId: string) {
   const refresh = useIntegrationRefresh();
   return useMutation({
     mutationFn: (force: boolean = false) =>
       unwrap(
-        api.POST("/api/v1/artifacts/{artifact_id}/integrations/jira/push", {
+        api.POST("/api/v1/artifacts/{artifact_id}/integrations/jira/send", {
           params: { path: { artifact_id: artifactId } },
           body: { force },
         }),
@@ -639,13 +647,11 @@ export function usePushToJira(artifactId: string) {
   });
 }
 
-export function useSyncLink() {
+export function useSendLink() {
   const refresh = useIntegrationRefresh();
   return useMutation({
-    mutationFn: ({ id, direction, force = false }: { id: string; direction: "push" | "pull"; force?: boolean }) =>
-      direction === "push"
-        ? unwrap(api.POST("/api/v1/integrations/links/{link_id}/push", { params: { path: { link_id: id } }, body: { force } }))
-        : unwrap(api.POST("/api/v1/integrations/links/{link_id}/pull", { params: { path: { link_id: id } }, body: { force } })),
+    mutationFn: ({ id, force = false }: { id: string; force?: boolean }) =>
+      unwrap(api.POST("/api/v1/integrations/links/{link_id}/send", { params: { path: { link_id: id } }, body: { force } })),
     onSuccess: refresh,
   });
 }
@@ -654,20 +660,6 @@ export function useUnlink() {
   const refresh = useIntegrationRefresh();
   return useMutation({
     mutationFn: (id: string) => unwrap(api.DELETE("/api/v1/integrations/links/{link_id}", { params: { path: { link_id: id } } })),
-    onSuccess: refresh,
-  });
-}
-
-export function useImportItem(projectId: string, system: System) {
-  const refresh = useIntegrationRefresh();
-  return useMutation({
-    mutationFn: ({ externalId, ...body }: { externalId: string } & Schemas["IntegrationImport"]) =>
-      unwrap(
-        api.POST("/api/v1/projects/{project_id}/integrations/{system}/items/{external_id}/import", {
-          params: { path: { project_id: projectId, system, external_id: externalId } },
-          body,
-        }),
-      ),
     onSuccess: refresh,
   });
 }
@@ -686,12 +678,13 @@ export function useLinkItem(projectId: string, system: System) {
   });
 }
 
-export function usePublishPage(projectId: string) {
+/** „Opublikuj w Confluence”: co i gdzie (uwaga 122) — przez kolejkę wysyłki. */
+export function usePublish(projectId: string) {
   const refresh = useIntegrationRefresh();
   return useMutation({
-    mutationFn: (body: Schemas["IntegrationPublish"]) =>
+    mutationFn: (body: Schemas["PublicationIn"]) =>
       unwrap(
-        api.POST("/api/v1/projects/{project_id}/integrations/confluence/publish", {
+        api.POST("/api/v1/projects/{project_id}/integrations/confluence/publications", {
           params: { path: { project_id: projectId } },
           body,
         }),
@@ -699,6 +692,108 @@ export function usePublishPage(projectId: string) {
     onSuccess: refresh,
   });
 }
+
+/**
+ * Kolejka wysyłki projektu. Dopóki coś czeka „w kolejce”, odpytujemy co 2 s; gdy zadanie się zakończy (wysłane albo
+ * nieudana próba), odświeżamy powiązania, artefakty i historię — wątek roboczy zmienił je poza tym oknem.
+ */
+export function useOutbox(projectId?: string) {
+  const refresh = useRefresh();
+  const query = useQuery({
+    queryKey: ["integration-outbox", projectId],
+    enabled: on(projectId),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/integrations/outbox", { params: { path: { project_id: projectId! } } })),
+    refetchInterval: (q) => (q.state.data?.some((j) => j.status === "queued") ? 2000 : false),
+  });
+  const signature = (query.data ?? []).map((j) => `${j.id}:${j.status}:${j.attempts}`).join("|");
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    if (last.current !== null && last.current !== signature) void refresh();
+    last.current = signature;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signature]);
+  return query;
+}
+
+export function useRetryJob() {
+  const refresh = useIntegrationRefresh();
+  return useMutation({
+    mutationFn: (id: string) => unwrap(api.POST("/api/v1/integrations/outbox/{job_id}/retry", { params: { path: { job_id: id } } })),
+    onSuccess: refresh,
+  });
+}
+
+/** „Pobierz z Jiry” — zgłoszenia jako propozycje storek w skrzynce. */
+export function useFetchJira(projectId: string) {
+  const refresh = useIntegrationRefresh();
+  return useMutation({
+    mutationFn: (issueTypes?: string[]) =>
+      unwrap(
+        api.POST("/api/v1/projects/{project_id}/integrations/jira/fetch", {
+          params: { path: { project_id: projectId } },
+          body: { issue_types: issueTypes ?? null },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+}
+
+/** „Sprawdź zmiany w Jirze i Confluence” — propozycje aktualizacji i konflikty w skrzynce. */
+export function useCheckChanges(projectId: string) {
+  const refresh = useIntegrationRefresh();
+  return useMutation({
+    mutationFn: () =>
+      unwrap(api.POST("/api/v1/projects/{project_id}/integrations/check", { params: { path: { project_id: projectId } } })),
+    onSuccess: refresh,
+  });
+}
+
+export const useIntegrationSettings = (projectId?: string) =>
+  useQuery({
+    queryKey: ["integration-settings", projectId],
+    enabled: on(projectId),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/projects/{project_id}/integrations/settings", { params: { path: { project_id: projectId! } } })),
+  });
+
+export function useSaveIntegrationSettings(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["IntegrationSettingsIn"]) =>
+      unwrap(
+        api.PUT("/api/v1/projects/{project_id}/integrations/settings", { params: { path: { project_id: projectId } }, body }),
+      ),
+    onSuccess: (data) => {
+      qc.setQueryData(["integration-settings", projectId], data);
+      return qc.invalidateQueries({ queryKey: ["audit"] });
+    },
+  });
+}
+
+export const useConfluenceSpaces = (projectId?: string, enabled = true) =>
+  useQuery({
+    queryKey: ["confluence-spaces", projectId],
+    enabled: on(projectId) && enabled,
+    retry: false,
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/projects/{project_id}/integrations/confluence/spaces", { params: { path: { project_id: projectId! } } }),
+      ),
+  });
+
+export const useConfluencePages = (projectId?: string, space?: string) =>
+  useQuery({
+    queryKey: ["confluence-pages", projectId, space],
+    enabled: on(projectId) && on(space),
+    retry: false,
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/projects/{project_id}/integrations/confluence/spaces/{space}/pages", {
+          params: { path: { project_id: projectId!, space: space! } },
+        }),
+      ),
+  });
 
 export function useSimulation(projectId: string, system: System) {
   const refresh = useIntegrationRefresh();
@@ -775,6 +870,21 @@ export function useLoadExample(projectId: string) {
         api.POST("/api/v1/projects/{project_id}/sources/examples/{name}", {
           params: { path: { project_id: projectId, name } },
           body: { process_id: processId ?? null },
+        }),
+      ),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["sources"] }),
+  });
+}
+
+/** Strona Confluence jako źródło „dokument” (I-5). */
+export function useAddConfluenceSource(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ pageId, processId }: { pageId: string; processId?: string | null }) =>
+      unwrap(
+        api.POST("/api/v1/projects/{project_id}/sources/confluence", {
+          params: { path: { project_id: projectId } },
+          body: { page_id: pageId, process_id: processId ?? null },
         }),
       ),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["sources"] }),
@@ -909,6 +1019,8 @@ export type ProposalQuery = {
   source_id?: string;
   operation_id?: string;
   type?: Schemas["ArtifactType"];
+  origin?: Schemas["ProposalOrigin"];
+  system?: string;
 };
 
 export const useProposals = (projectId: string | undefined, query: ProposalQuery = {}) =>
@@ -942,6 +1054,15 @@ export function useRejectProposal() {
   return useMutation({
     mutationFn: ({ id, reason }: { id: string; reason: string | null }) =>
       unwrap(api.POST("/api/v1/proposals/{proposal_id}/reject", { params: { path: { proposal_id: id } }, body: { reason } })),
+    onSuccess: refresh,
+  });
+}
+
+/** Zmiany z systemu (konflikt): zostaw wersję AWB i wyślij ją do systemu przez kolejkę (ADR-30). */
+export function useKeepAwb() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (id: string) => unwrap(api.POST("/api/v1/proposals/{proposal_id}/keep-awb", { params: { path: { proposal_id: id } } })),
     onSuccess: refresh,
   });
 }

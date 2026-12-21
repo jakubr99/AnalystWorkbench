@@ -1,33 +1,31 @@
 import { useState } from "react";
-import { Link, useOutletContext, useParams } from "react-router-dom";
+import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { getUserEmail, type ExternalItem, type ExternalLink, type IntegrationSystem, type Schemas } from "../api/client";
 import {
+  useAddConfluenceSource,
   useArtifacts,
   useExternalItem,
   useExternalItems,
-  useImportItem,
   useIntegrationLinks,
   useIntegrations,
   useLinkItem,
-  useProcesses,
-  usePublishPage,
   useSimulation,
   useUnlink,
 } from "../api/hooks";
 import { confirmDialog } from "../components/ConfirmDialog";
 import { RemoteState, SimulationBadge, SyncActions, SyncChip, SyncDiff, SyncHistory } from "../components/Integrations";
+import { InboxBar, IntegrationSettingsPanel, OutboxSection, PublishButton } from "../components/IntegrationQueue";
 import { RichContent } from "../components/RichText";
-import { canEdit, DIRECTION_LABEL, formatDate, SYSTEM_GENITIVE, SYSTEM_LABEL, SYSTEM_LOCATIVE, TYPE_LABEL } from "../lib/labels";
+import { canEdit, DIRECTION_LABEL, formatDate, SYSTEM_GENITIVE, SYSTEM_LABEL, SYSTEM_LOCATIVE } from "../lib/labels";
 import { useMyRole } from "../lib/context";
 import { useOpenArtifact } from "../lib/navigation";
 
 const SYSTEMS: IntegrationSystem[] = ["jira", "confluence", "teams"];
-const LIBRARY_IMPORT: Schemas["ArtifactType"][] = ["decision", "rule", "term", "nfr", "component", "data_object"];
 
 const SYSTEM_ABOUT: Record<IntegrationSystem, string> = {
-  jira: "Jira: zgłoszenia (storki do realizacji). Zatwierdzoną storkę z AWB przekazujesz do Jiry, a zgłoszenie z Jiry możesz zaimportować jako storkę.",
+  jira: "Jira: zgłoszenia (storki do realizacji). Zatwierdzoną storkę z AWB przekazujesz do Jiry przez kolejkę wysyłki, a zgłoszenia z Jiry trafiają do skrzynki propozycji („Pobierz z Jiry”) — storka powstaje dopiero po Twojej decyzji.",
   confluence:
-    "Confluence: strony z dokumentacją. Z AWB publikujesz rejestr pytań i specyfikację bieżącego procesu (wybranego u góry), a istniejące strony możesz zaimportować do biblioteki.",
+    "Confluence: strony z dokumentacją. Z AWB publikujesz rejestr pytań, specyfikację procesu albo zestawienie wybranych storek lub elementów biblioteki — w wybranej przestrzeni, pod wybraną stroną. Istniejącą stronę dodajesz jako źródło: reguły i pojęcia z niej przyjdą jako propozycje z cytatem, jak z transkryptu.",
   teams:
     "Teams: nagrania i transkrypty spotkań, tylko do odczytu. Transkrypty nie są dodawane ręcznie — system sam je udostępnia po spotkaniu. W symulacji to 6 przykładowych spotkań z bazy transkryptów; w wersji docelowej AWB pobierze je z Teams przez API. Do ekstrakcji propozycji transkrypt wczytujesz jako źródło (Źródła → „Z Teams (symulacja)”).",
 };
@@ -73,13 +71,15 @@ export function Integrations() {
         same ekrany będą działać z prawdziwym API — po zmianie konfiguracji serwera.
       </div>
       <p className="lead wide">
-        AWB jest źródłem prawdy dla treści wymagań, Jira — dla realizacji (ADR-13). Zatwierdzone storki przekazujesz do
-        Jiry, rejestr pytań i specyfikację procesu publikujesz w Confluence; z systemów pobierasz zgłoszenia, strony i
-        transkrypty spotkań. Zmiany po każdej stronie widać jako stan synchronizacji — decyzję, co przyjąć, podejmuje
-        analityk.
+        AWB jest źródłem prawdy dla treści wymagań, Jira — dla realizacji (ADR-13). Nic z systemów nie zmienia modelu bez
+        Twojej decyzji: zgłoszenia, zmiany i konflikty trafiają do skrzynki propozycji, tak jak wyniki AI (ADR-30). To, co
+        wysyłasz z AWB, idzie przez kolejkę wysyłki — przy awarii systemu wysyłka ponawia się sama.
       </p>
 
+      <InboxBar projectId={projectId!} editable={editable} onDone={show} />
       <LinksSection projectId={projectId!} editable={editable} onDone={show} />
+      <OutboxSection projectId={projectId!} editable={editable} onDone={show} />
+      <IntegrationSettingsPanel projectId={projectId!} onDone={show} />
 
       <h2>Systemy</h2>
       <div className="subtabs" role="tablist" aria-label="Systemy zewnętrzne">
@@ -95,7 +95,7 @@ export function Integrations() {
       </div>
       <p className="small muted hint">{SYSTEM_ABOUT[system]}</p>
       <SystemToolbar projectId={projectId!} info={info} editable={editable} onDone={show} />
-      {system === "confluence" && editable && <PublishBar projectId={projectId!} currentProcess={currentProcess} onDone={show} />}
+      {system === "confluence" && editable && <PublishButton projectId={projectId!} currentProcess={currentProcess} onDone={show} />}
       <SystemPanel key={system} projectId={projectId!} system={system} editable={editable} onDone={show} />
       {toast && (
         <div className="toast" role="status">
@@ -130,14 +130,14 @@ function LinksSection({ projectId, editable, onDone }: { projectId: string; edit
       </div>
       <p className="small muted hint">
         {filter === "attention"
-          ? "„Do podjęcia” to powiązania, które nie są zsynchronizowane: ktoś zmienił treść po stronie systemu zewnętrznego albo w AWB, wystąpił konflikt (zmiany po obu stronach) lub system nie odpowiedział. Takie powiązanie rozstrzygasz przyciskami przy nim: przyjmij zmiany, wyślij wersję z AWB albo nadpisz."
+          ? "„Do podjęcia” to powiązania, które nie są zsynchronizowane: ktoś zmienił treść po stronie systemu zewnętrznego albo w AWB, wystąpił konflikt (zmiany po obu stronach) lub system nie odpowiedział. Zmiany w AWB wysyłasz przyciskiem przy powiązaniu; zmiany w systemie i konflikty rozstrzygasz w skrzynce propozycji (przycisk „Sprawdź zmiany”)."
           : "Powiązania zgodne z systemem zewnętrznym. W „Historii synchronizacji” przy każdym z nich zobaczysz, kto, kiedy i jaki zakres różnic przeniósł."}
       </p>
       {links.isError && <p className="error">{links.error.message}</p>}
       {links.data && all.length === 0 && (
         <p className="empty">
-          Brak powiązań. Przekaż zatwierdzoną storkę do Jiry (przycisk w panelu storki), zaimportuj zgłoszenie z Jiry albo
-          opublikuj rejestr pytań w Confluence.
+          Brak powiązań. Przekaż zatwierdzoną storkę do Jiry (przycisk w panelu storki), pobierz zgłoszenia z Jiry do
+          skrzynki propozycji albo opublikuj rejestr pytań w Confluence.
         </p>
       )}
       {links.data && all.length > 0 && visible.length === 0 && (
@@ -243,34 +243,6 @@ function SystemToolbar(props: { projectId: string; info: Schemas["IntegrationSys
           </button>
         </>
       )}
-    </div>
-  );
-}
-
-function PublishBar({ projectId, currentProcess, onDone }: { projectId: string; currentProcess?: string; onDone: (m: string) => void }) {
-  const processes = useProcesses(projectId);
-  const publish = usePublishPage(projectId);
-  const [error, setError] = useState<string | null>(null);
-  const run = (body: Schemas["IntegrationPublish"]) => {
-    setError(null);
-    publish.mutate(body, {
-      onSuccess: (l) => onDone(`Opublikowano w Confluence: „${l.remote_title}” (strona ${l.external_id}).`),
-      onError: (e) => setError(e.message),
-    });
-  };
-  const chosen = currentProcess ?? processes.data?.[0]?.id ?? "";
-  const chosenName = processes.data?.find((p) => p.id === chosen)?.name;
-  return (
-    <div className="row publish-bar">
-      <span className="small muted">Publikuj z AWB:</span>
-      <button className="btn sm" disabled={publish.isPending} onClick={() => run({ subject: "question_register", force: false })}>
-        Opublikuj rejestr pytań
-      </button>
-      <button className="btn sm" disabled={publish.isPending || !chosen} onClick={() => run({ subject: "process_spec", process_id: chosen, force: false })}>
-        Opublikuj specyfikację procesu{chosenName ? ` „${chosenName}”` : ""}
-      </button>
-      {publish.isPending && <span className="small muted">Łączenie z Confluence…</span>}
-      {error && <span className="error small">{error}</span>}
     </div>
   );
 }
@@ -447,19 +419,17 @@ function TeamsMeeting({ i, projectId }: { i: ExternalItem; projectId: string }) 
 
 function ItemActions(props: { projectId: string; system: IntegrationSystem; i: ExternalItem; editable: boolean; onDone: (m: string) => void }) {
   const { i, system } = props;
-  const processes = useProcesses(props.projectId);
+  const { workspaceId } = useParams();
+  const navigate = useNavigate();
   const stories = useArtifacts(props.projectId, { type: ["story"] });
-  const importItem = useImportItem(props.projectId, system);
   const linkItem = useLinkItem(props.projectId, system);
+  const addSource = useAddConfluenceSource(props.projectId);
   const sim = useSimulation(props.projectId, system);
-  const steps = (processes.data ?? []).flatMap((p) => p.steps.map((s) => ({ ...s, process: p.name })));
-  const [stepId, setStepId] = useState("");
-  const [type, setType] = useState<Schemas["ArtifactType"]>("decision");
   const [storyId, setStoryId] = useState("");
   const [error, setError] = useState<string | null>(null);
   if (!props.editable) return null;
   const fail = (e: Error) => setError(e.message);
-  const busy = importItem.isPending || linkItem.isPending || sim.remoteChange.isPending;
+  const busy = linkItem.isPending || addSource.isPending || sim.remoteChange.isPending;
   const gen = SYSTEM_GENITIVE[system];
   const loc = SYSTEM_LOCATIVE[system];
   return (
@@ -470,27 +440,10 @@ function ItemActions(props: { projectId: string; system: IntegrationSystem; i: E
         </p>
       ) : system === "jira" ? (
         <>
-          <div className="row">
-            <select aria-label="Krok procesu dla importowanej storki" value={stepId || steps[0]?.id || ""} onChange={(e) => setStepId(e.target.value)}>
-              {steps.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.code} · {s.name}
-                </option>
-              ))}
-            </select>
-            <button
-              className="btn sm pri"
-              disabled={busy}
-              onClick={() =>
-                importItem.mutate(
-                  { externalId: i.external_id, step_id: stepId || steps[0]?.id },
-                  { onSuccess: (l) => props.onDone(`Zaimportowano ${i.external_id} jako storkę ${l.artifact?.key}.`), onError: fail },
-                )
-              }
-            >
-              Importuj do AWB jako storkę
-            </button>
-          </div>
+          <p className="small muted">
+            Nowe zgłoszenia trafiają do AWB przez skrzynkę propozycji — przycisk „Pobierz z Jiry” u góry strony. Jeśli
+            storka już jest w AWB, powiąż ją ze zgłoszeniem.
+          </p>
           <div className="row">
             <select aria-label="Storka do powiązania" value={storyId} onChange={(e) => setStoryId(e.target.value)}>
               <option value="">— istniejąca storka —</option>
@@ -516,25 +469,25 @@ function ItemActions(props: { projectId: string; system: IntegrationSystem; i: E
         </>
       ) : system === "confluence" ? (
         <div className="row">
-          <select aria-label="Typ elementu biblioteki" value={type} onChange={(e) => setType(e.target.value as Schemas["ArtifactType"])}>
-            {LIBRARY_IMPORT.map((t) => (
-              <option key={t} value={t}>
-                {TYPE_LABEL[t]}
-              </option>
-            ))}
-          </select>
           <button
             className="btn sm pri"
             disabled={busy}
             onClick={() =>
-              importItem.mutate(
-                { externalId: i.external_id, type },
-                { onSuccess: (l) => props.onDone(`Zaimportowano stronę jako ${l.artifact?.key}.`), onError: fail },
+              addSource.mutate(
+                { pageId: i.external_id },
+                {
+                  onSuccess: (src) => {
+                    props.onDone(`Dodano stronę „${i.title}” jako źródło.`);
+                    navigate(`/w/${workspaceId}/p/${props.projectId}/zrodla/${src.id}`);
+                  },
+                  onError: fail,
+                },
               )
             }
           >
-            Importuj do biblioteki
+            Dodaj jako źródło
           </button>
+          <span className="small muted">dalej ekstrakcja propozycji jak z transkryptu (Źródła)</span>
         </div>
       ) : null}
       {system !== "teams" && (
