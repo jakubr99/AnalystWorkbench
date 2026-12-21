@@ -1,6 +1,6 @@
 # Iteracja 17 — operacje AI w pracy analityka (propozycja zakresu)
 
-**Stan:** propozycja do akceptacji (założenia Z17-1…Z17-11). **Data:** 2026-12-21. **Baza kodu:** `main` po poprawce 0.17.1 (PR 67).
+**Stan:** przyjęta — Jakub 2026-12-21 22:52: wszystkie założenia Z17-1…Z17-11 i rekomendacje backlogu (sekcja 6) według rekomendacji. Kod — iteracja 17, dwa PR (+ trzeci, jeśli czas), po scaleniu poprawek z testu HIPO (Z17-9). **Data:** 2026-12-21. **Baza kodu:** `main` po poprawce 0.17.1 (PR 67).
 **Wykonał:** Claude, model Opus 5.5. **Agenci pomocniczy:** nie używano (sam dokument planu, bez zmian w kodzie).
 **Numery:** ADR-33 zarezerwowany (ostatni na `main`: ADR-32; otwartych PR brak), wpisy backlogu od 141.
 
@@ -77,7 +77,7 @@ Wersję (0.18.0) i CHANGELOG podbija osobny PR zamykający, po scaleniu PR 1 i 2
 
 ## 6. Wszystkie otwarte wpisy backlogu (`docs/iteracje.md`, stan na `main` 0.17.1)
 
-Wpisy, które nie są „zrobione”, oraz te, których status był nieaktualny. Otwartych PR nie ma (sprawdzone 2026-12-21), więc nie ma wpisów spoza `main`. Rekomendacje do akceptacji razem z Z17.
+Wpisy, które nie są „zrobione”, oraz te, których status był nieaktualny. Otwartych PR nie ma (sprawdzone 2026-12-21), więc nie ma wpisów spoza `main`. Rekomendacje przyjęte przez Jakuba 2026-12-21; statusy w tabeli backlogu zmienione według tej kolumny.
 
 | # | Wpis (skrót) | Stan dziś | Rekomendacja |
 |---|---|---|---|
