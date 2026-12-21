@@ -1,6 +1,6 @@
 # Iteracja 16 — użytkownicy, dostęp per projekt i dane HIPO (propozycja zakresu)
 
-**Stan:** propozycja do akceptacji Jakuba. **Data:** 2026-12-21. **Baza kodu:** `main` po zamknięciu iteracji 15 (0.16.0).
+**Stan:** przyjęta — Jakub 2026-12-21 20:46: wszystkie założenia Z16-1…Z16-11 według rekomendacji. Kod — iteracja 16, dwa PR. **Data:** 2026-12-21. **Baza kodu:** `main` po zamknięciu iteracji 15 (0.16.0).
 **Wykonał:** Claude, model Opus 5.5. **Agenci pomocniczy:** nie używano (sam dokument planu, bez zmian w kodzie).
 **Numery:** ADR-32 (ostatni na `main`: ADR-31, zamknięcie iteracji 15 nie dodaje ADR), wpisy backlogu od 135.
 
