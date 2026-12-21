@@ -52,6 +52,11 @@ EXAMPLES = {
         "Refinement zespołu deweloperskiego (2026-12-12)",
         "Nietestowalne kryteria, rozbieżność z Jirą, rozmowy poboczne do pominięcia.",
     ),
+    # Projekt HIPO (iteracja 18) — kopia examples/kredyt-hipoteczny/transkrypty/; scenariusz demo do oddania.
+    "10-warsztat-hipo-wycena-ltv.vtt": (
+        "HIPO: nieruchomość, wycena i LTV (2026-12-18)",
+        "Krok S4 — wycena online, próg LTV od Ryzyka (zmiana R-H01 → H-01 „Do aktualizacji”), operat szacunkowy.",
+    ),
     # Zestaw testowy oceny ekstrakcji (ADR-24) — kopia examples/kredyt-gotowkowy/ocena-ekstrakcji/.
     "07-warsztat-weryfikacja-danych-klienta.md": (
         "Zestaw testowy: warsztat weryfikacji danych klienta (2026-12-15)",

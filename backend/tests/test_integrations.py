@@ -11,6 +11,7 @@ from .integration_helpers import publish, pull, push, push_story
 
 REPO = Path(__file__).resolve().parents[2]
 EXAMPLES = REPO / "examples" / "kredyt-gotowkowy" / "transkrypty"
+EXAMPLES_HIPO = REPO / "examples" / "kredyt-hipoteczny" / "transkrypty"
 MOCK_TEAMS = REPO / "backend" / "app" / "integrations" / "mock_data" / "teams"
 
 AC = ["Dane osobowe są uzupełniane z danych banku.", "Numer PESEL jest walidowany (11 cyfr, suma kontrolna)."]
@@ -46,11 +47,11 @@ def _links(api, project):
 
 def test_transkrypty_zgodne_z_przykladami():
     """Symulacja Teams korzysta z kopii transkryptów — musi być identyczna z examples/."""
-    names = sorted(p.name for p in EXAMPLES.iterdir() if p.name[0].isdigit())
-    assert len(names) == 6
-    assert names == sorted(p.name for p in MOCK_TEAMS.iterdir())
-    for name in names:
-        assert (EXAMPLES / name).read_bytes() == (MOCK_TEAMS / name).read_bytes(), name
+    files = {p.name: p for d in (EXAMPLES, EXAMPLES_HIPO) for p in d.iterdir() if p.name[0].isdigit()}
+    assert len(files) == 7  # 6 × KRED + warsztat HIPO (iteracja 18)
+    assert sorted(files) == sorted(p.name for p in MOCK_TEAMS.iterdir())
+    for name, path in files.items():
+        assert path.read_bytes() == (MOCK_TEAMS / name).read_bytes(), name
 
 
 @pytest.mark.parametrize("name", sorted(p.name for p in MOCK_TEAMS.iterdir()))

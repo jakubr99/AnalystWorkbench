@@ -22,7 +22,7 @@ import { SprintFields } from "../components/SprintFields";
 import { StoryAiPanel, type DraftChange } from "../components/StoryAi";
 import { StatusChip } from "../components/Status";
 import { person, useMyRole } from "../lib/context";
-import { acceptanceCriteria, canEdit, flaggedKeys, KEY_PREFIX, nextKey, RELATION_LABEL, TYPE_LABEL } from "../lib/labels";
+import { acceptanceCriteria, canEdit, flaggedKeys, KEY_PREFIX, nextKey, RELATION_LABEL, storyPrefix, TYPE_LABEL } from "../lib/labels";
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
 import { useOpenArtifact } from "../lib/navigation";
@@ -196,8 +196,13 @@ function StoryForm(props: {
   const keys = useMemo(() => (all.data ?? []).map((x) => x.key), [all.data]);
   const letter = person(members.data, fields.ownerId || props.meId)?.letter;
   const suggestedKey = useMemo(
-    () => nextKey(keys, letter && keys.some((k) => k.startsWith(`${letter}-`)) ? `${letter}-` : KEY_PREFIX.story),
-    [keys, letter],
+    () =>
+      nextKey(
+        keys,
+        storyPrefix((all.data ?? []).filter((x) => x.type === "story").map((x) => x.key), letter) ??
+          (letter && keys.some((k) => k.startsWith(`${letter}-`)) ? `${letter}-` : KEY_PREFIX.story),
+      ),
+    [keys, letter, all.data],
   );
   const key = a ? a.key : fields.key || suggestedKey;
   const keyTaken = !a && keys.includes(key.trim());

@@ -1,0 +1,236 @@
+{
+  "source_file": "10-warsztat-hipo-wycena-ltv.vtt",
+  "content_sha256": "4226fae3d01c9e6ae5c2e8e21cf6201a4a6eb1436f1f5fe9baa0771f06dc3ad1",
+  "skill": "ba-transcript-extract",
+  "note": "Wzorcowy wynik skilla (Claude, poza aplikacją) — warsztat HIPO do scenariusza demo (iteracja 18): nowa storka, pytanie, aktualizacja reguły R-H01 (→ H-01 „Do aktualizacji”), pojęcie, kryterium H-04.",
+  "output": {
+    "decision_log": [
+      {
+        "topic": "Wycena nieruchomości",
+        "statement": "Wnioskodawca zamawia wycenę nieruchomości online, bezpośrednio z wniosku",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-003",
+        "quote": "wnioskodawca zamawia wycenę nieruchomości online, bezpośrednio z wniosku"
+      },
+      {
+        "topic": "Koszt wyceny",
+        "statement": "Pierwsza wycena bezpłatna dla wnioskodawcy, koszt pokrywa bank",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-005",
+        "quote": "Pierwsza wycena jest bezpłatna dla wnioskodawcy, koszt pokrywa bank."
+      },
+      {
+        "topic": "Koszt wyceny",
+        "statement": "Kto płaci za drugą wycenę — do ustalenia z działem sprzedaży",
+        "status": "open",
+        "final": true,
+        "fragment": "F-008",
+        "quote": "To do ustalenia z działem sprzedaży, zapisz jako otwarte."
+      },
+      {
+        "topic": "Wskaźnik LTV",
+        "statement": "Maksymalny LTV 80%, do 90% z ubezpieczeniem niskiego wkładu własnego; wartości jako parametr",
+        "status": "confirmed",
+        "final": true,
+        "fragment": "F-010",
+        "quote": "Maksymalny wskaźnik LTV wynosi osiemdziesiąt procent."
+      },
+      {
+        "topic": "Wartość nieruchomości do LTV",
+        "statement": "Klient wpisuje wartość nieruchomości z ogłoszenia",
+        "status": "proposed",
+        "final": false,
+        "fragment": "F-017",
+        "quote": "żeby klient sam wpisywał wartość nieruchomości z ogłoszenia"
+      },
+      {
+        "topic": "Wartość nieruchomości do LTV",
+        "statement": "Wartość z ogłoszenia odrzucona — LTV liczone z wartości z operatu",
+        "status": "rejected",
+        "final": true,
+        "fragment": "F-018",
+        "quote": "Nie, to odrzucamy."
+      }
+    ],
+    "proposals": [
+      {
+        "artifact_type": "story",
+        "target_key": null,
+        "story_ref": null,
+        "step": "S4",
+        "body": "Jako Wnioskodawca chcę zamówić wycenę nieruchomości online z poziomu wniosku, aby nie dzwonić do doradcy ani nie jechać do oddziału.",
+        "acceptance_criteria": [
+          {
+            "text": "Wnioskodawca zamawia wycenę nieruchomości online, bezpośrednio z wniosku.",
+            "fragment": "F-003",
+            "quote": "wnioskodawca zamawia wycenę nieruchomości online, bezpośrednio z wniosku",
+            "replaces": null
+          },
+          {
+            "text": "Pierwsza wycena jest bezpłatna dla wnioskodawcy — koszt pokrywa bank.",
+            "fragment": "F-005",
+            "quote": "Pierwsza wycena jest bezpłatna dla wnioskodawcy, koszt pokrywa bank.",
+            "replaces": null
+          },
+          {
+            "text": "Wnioskodawca wybiera termin oględzin z kalendarza rzeczoznawcy.",
+            "fragment": "F-006",
+            "quote": "Wnioskodawca wybiera termin oględzin z kalendarza rzeczoznawcy.",
+            "replaces": null
+          },
+          {
+            "text": "Po zamówieniu wnioskodawca dostaje potwierdzenie z datą i godziną oględzin.",
+            "fragment": "F-006",
+            "quote": "Po zamówieniu dostaje potwierdzenie z datą i godziną oględzin.",
+            "replaces": null
+          }
+        ],
+        "question": null,
+        "removed_criteria": [],
+        "ref": "N-01",
+        "kind": "new_artifact",
+        "status": "confirmed",
+        "title": "Zamówienie wyceny nieruchomości online",
+        "rationale": "Produkt wprost potwierdził zamawianie wyceny online i bezpłatną pierwszą wycenę; analityk nazwał to nową storką w kroku S4.",
+        "citations": [
+          {
+            "fragment": "F-003",
+            "quote": "wnioskodawca zamawia wycenę nieruchomości online, bezpośrednio z wniosku"
+          },
+          {
+            "fragment": "F-004",
+            "quote": "to jest nowa storka w kroku S4: zamówienie wyceny online"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "artifact_type": null,
+        "target_key": null,
+        "story_ref": "N-01",
+        "step": "S4",
+        "body": null,
+        "acceptance_criteria": [],
+        "question": {
+          "text": "Kto ponosi koszt drugiej wyceny, gdy pierwsza wycena wyszła za nisko i wnioskodawca chce kolejnej?",
+          "addressees": [
+            "Biznes/Produkt"
+          ],
+          "priority": "wysoki"
+        },
+        "removed_criteria": [],
+        "ref": "N-02",
+        "kind": "new_question",
+        "status": "open",
+        "title": "Kto płaci za drugą wycenę?",
+        "rationale": "Produkt nie zna odpowiedzi i poprosił o zapisanie sprawy jako otwartej.",
+        "citations": [
+          {
+            "fragment": "F-007",
+            "quote": "A jeśli pierwsza wycena wyjdzie za nisko i klient chce drugą? Kto wtedy płaci?"
+          },
+          {
+            "fragment": "F-008",
+            "quote": "To do ustalenia z działem sprzedaży, zapisz jako otwarte."
+          }
+        ],
+        "confidence": 0.85
+      },
+      {
+        "artifact_type": "rule",
+        "target_key": "R-H01",
+        "story_ref": null,
+        "step": null,
+        "body": "Maksymalny wskaźnik LTV wynosi 80%, a do 90%, jeśli kredyt ma ubezpieczenie niskiego wkładu własnego. Wartości są parametrem ustalanym przez Departament Ryzyka (decyzja komitetu ryzyka), nie stałą w aplikacji.",
+        "acceptance_criteria": [],
+        "question": null,
+        "removed_criteria": [],
+        "ref": "N-03",
+        "kind": "update_artifact",
+        "status": "confirmed",
+        "title": "Maksymalny wskaźnik LTV wynosi 80% (do 90% z ubezpieczeniem niskiego wkładu własnego)",
+        "rationale": "Departament Ryzyka podał wartości progu jako decyzję komitetu ryzyka i potwierdził aktualizację reguły.",
+        "citations": [
+          {
+            "fragment": "F-010",
+            "quote": "Maksymalny wskaźnik LTV wynosi osiemdziesiąt procent."
+          },
+          {
+            "fragment": "F-010",
+            "quote": "Do dziewięćdziesięciu procent, jeśli kredyt ma ubezpieczenie niskiego wkładu własnego."
+          },
+          {
+            "fragment": "F-012",
+            "quote": "Wartości mają być parametrem, nie stałą w aplikacji"
+          }
+        ],
+        "confidence": 0.9
+      },
+      {
+        "artifact_type": "term",
+        "target_key": null,
+        "story_ref": null,
+        "step": null,
+        "body": "Dokument rzeczoznawcy z wartością rynkową nieruchomości; podstawa wyliczenia wskaźnika LTV (nie wartość z ogłoszenia).",
+        "acceptance_criteria": [],
+        "question": null,
+        "removed_criteria": [],
+        "ref": "N-04",
+        "kind": "new_artifact",
+        "status": "confirmed",
+        "title": "Operat szacunkowy",
+        "rationale": "Ryzyko zaproponowało dodanie pojęcia do słownika; analityk potwierdził.",
+        "citations": [
+          {
+            "fragment": "F-015",
+            "quote": "operat szacunkowy, czyli dokument rzeczoznawcy z wartością rynkową nieruchomości"
+          },
+          {
+            "fragment": "F-018",
+            "quote": "Wartość z ogłoszenia nie jest podstawą do LTV, tylko wartość z operatu."
+          }
+        ],
+        "confidence": 0.8
+      },
+      {
+        "artifact_type": "story",
+        "target_key": "H-04",
+        "story_ref": null,
+        "step": "S4",
+        "body": null,
+        "acceptance_criteria": [
+          {
+            "text": "Wartość nieruchomości do wyliczenia LTV pochodzi z operatu szacunkowego, nie z ogłoszenia.",
+            "fragment": "F-018",
+            "quote": "Wartość z ogłoszenia nie jest podstawą do LTV, tylko wartość z operatu.",
+            "replaces": null
+          }
+        ],
+        "question": null,
+        "removed_criteria": [],
+        "ref": "N-05",
+        "kind": "update_artifact",
+        "status": "confirmed",
+        "title": "Dane nieruchomości będącej zabezpieczeniem",
+        "rationale": "Ryzyko odrzuciło wartość z ogłoszenia jako podstawę LTV — to warunek dla danych nieruchomości w H-04.",
+        "citations": [
+          {
+            "fragment": "F-018",
+            "quote": "Wartość z ogłoszenia nie jest podstawą do LTV, tylko wartość z operatu."
+          }
+        ],
+        "confidence": 0.75
+      }
+    ],
+    "not_extracted": [
+      "Organizacja spotkania (F-001, F-002, F-019) — bez wymagań.",
+      "„Do aktualizacji” dla H-01 (F-013) — wynika z powiązania H-01 → R-H01; aplikacja oznaczy storkę sama po przyjęciu N-03.",
+      "Propozycja wartości z ogłoszenia (F-017) — odrzucona w rozmowie (F-018), nie jest propozycją."
+    ],
+    "assumptions": [
+      "Pytanie o koszt drugiej wyceny przypisano nowej storce wyceny online (N-01)."
+    ]
+  }
+}

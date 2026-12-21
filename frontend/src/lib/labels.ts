@@ -130,6 +130,14 @@ export const KEY_PREFIX: Record<Schemas["ArtifactType"], string> = {
 };
 
 /** Następny wolny klucz z danym prefiksem, np. R-03 → R-04 (numeracja dwucyfrowa). */
+/** Przedrostek storek projektu (iteracja 18): inicjał właściciela, jeśli projekt go używa, inaczej jedyny wspólny
+ *  przedrostek storek projektu (HIPO: „H-”); null — zasada przestrzeni (inicjał używany w przestrzeni albo „S-”). */
+export function storyPrefix(projectStoryKeys: string[], letter?: string | null): string | null {
+  const prefixes = new Set(projectStoryKeys.filter((k) => k.includes("-")).map((k) => `${k.split("-")[0]}-`));
+  if (letter && prefixes.has(`${letter}-`)) return `${letter}-`;
+  return prefixes.size === 1 ? [...prefixes][0] : null;
+}
+
 export function nextKey(existingKeys: string[], prefix: string): string {
   const nums = existingKeys
     .filter((k) => k.startsWith(prefix))

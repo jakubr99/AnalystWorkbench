@@ -437,3 +437,12 @@ PR 71 (backend) i PR z ekranami. Zrzuty: `docs/zrzuty/iteracja-17/`, e2e: `front
 5. **Zaproponuj treść (AI)** (uwaga 94): jako lider dodaj to samo kryterium do H-03 i H-04 (np. „Okres kredytowania wynosi od 5 do 35 lat.”), Biblioteka → Kandydaci → „Zaproponuj treść (AI)” → „Utwórz regułę z tej treści” otwiera formularz z tytułem i treścią.
 6. **Ocena skilli** (uwaga 92): `cd backend && uv run python -m app.ai.evaluate_skills ba-gap-discovery` — wynik wzorcowy 100%.
 
+## Iteracja 18, PR B — scenariusz oddania na HIPO (bez nowego ADR) — jak sprawdzić
+
+1. Zaloguj się jako Gracjan Dubowski (HIPO), **Źródła i propozycje → Dodaj źródło → Teams**, wybierz „HIPO: nieruchomość, wycena i LTV (2026-12-18)”. Wynik: 19 fragmentów i 5 propozycji (nowa storka S4 „Zamówienie wyceny nieruchomości online”, pytanie, zmiana R-H01 80%/90%, pojęcie „Operat szacunkowy”, zmiana kryterium H-04).
+2. Przyjmij propozycje w skrzynce. Nowa storka dostaje przedrostek projektu (**H-xx**, nie S-xx), R-H01 ma wersję 2, a H-01 trafia do „Do aktualizacji”.
+3. W H-01 kliknij „Dostosuj do zmiany (AI)”, przyjmij propozycję kryterium i zapisz. Potem „Przekaż do Jiry”.
+4. W bibliotece otwórz R-H01 → **Wpływ zmiany → Komunikat o zmianie**: temat, „Było/Jest”, lista storek do przejrzenia i adresaci (właściciele). „Kopiuj komunikat”.
+5. W storce przy „Scenariusze testowe (AI)” jest teraz „Pobierz .md”.
+
+Zrzuty: `docs/zrzuty/oddanie/01–07`. Test e2e: `scenariusz-oddania.spec.ts`.

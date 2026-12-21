@@ -577,6 +577,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/artifacts/{artifact_id}/change-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Komunikat o zmianie: tekst do skopiowania (skrypt, bez wysyłki) */
+        get: operations["get_change_notice_api_v1_artifacts__artifact_id__change_notice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/artifacts/{artifact_id}/relations": {
         parameters: {
             query?: never;
@@ -2856,6 +2873,29 @@ export interface components {
             /** Process Id */
             process_id?: string | null;
             kind?: components["schemas"]["SourceKind"] | null;
+        };
+        /**
+         * ChangeNoticeOut
+         * @description Komunikat o zmianie (iteracja 18) — tekst do skopiowania, liczony skryptem.
+         */
+        ChangeNoticeOut: {
+            /**
+             * Artifact Id
+             * Format: uuid
+             */
+            artifact_id: string;
+            /** Subject */
+            subject: string;
+            /** Text */
+            text: string;
+            /** Recipients */
+            recipients: string[];
+            /** Stories */
+            stories: string[];
+            /** Hidden Projects */
+            hidden_projects: {
+                [key: string]: number;
+            };
         };
         /** ChangesCheckOut */
         ChangesCheckOut: {
@@ -7255,6 +7295,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImpactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_change_notice_api_v1_artifacts__artifact_id__change_notice_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangeNoticeOut"];
                 };
             };
             /** @description Validation Error */

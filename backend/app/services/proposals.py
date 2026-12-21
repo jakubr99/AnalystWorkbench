@@ -280,7 +280,10 @@ def accept(
             workspace_id=proposal.workspace_id,
             project_id=proposal.project_id,
             type=type_,
-            key=(key or "").strip() or artifacts_svc.next_key(session, proposal.workspace_id, type_, owner=actor),
+            key=(key or "").strip()
+            or artifacts_svc.next_key(
+                session, proposal.workspace_id, type_, owner=actor, project_id=proposal.project_id
+            ),
             title=str(content.get("title") or "").strip()[:500] or "Bez tytułu",
             body=text_to_html(content.get("body")),
             attributes=attributes,

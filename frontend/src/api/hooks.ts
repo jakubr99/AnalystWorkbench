@@ -226,7 +226,7 @@ function useRefresh() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check", "sprints", "dashboard", "integration-outbox", "story-assist"].map((k) =>
+      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check", "sprints", "dashboard", "integration-outbox", "story-assist", "change-notice"].map((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       ),
     );
@@ -1343,6 +1343,14 @@ export function useDraftDecision() {
     },
   });
 }
+
+/** Komunikat o zmianie (iteracja 18): tekst do skopiowania, liczony skryptem — pobierany na żądanie. */
+export const useChangeNotice = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["change-notice", id],
+    enabled: enabled && on(id),
+    queryFn: () => unwrap(api.GET("/api/v1/artifacts/{artifact_id}/change-notice", { params: { path: { artifact_id: id } } })),
+  });
 
 // ---------------------------------------------------------------- operacje AI na projekcie (iteracja 17, ADR-33)
 
