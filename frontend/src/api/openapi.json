@@ -5558,6 +5558,7 @@
         ],
         "summary": "Przekaż storkę do Jiry (nowe zgłoszenie) albo wyślij jej zmiany",
         "operationId": "push_to_jira_api_v1_artifacts__artifact_id__integrations_jira_push_post",
+        "deprecated": true,
         "parameters": [
           {
             "name": "artifact_id",
@@ -5643,6 +5644,7 @@
         ],
         "summary": "Opublikuj w Confluence rejestr pytań do biznesu albo specyfikację procesu",
         "operationId": "publish_api_v1_projects__project_id__integrations_confluence_publish_post",
+        "deprecated": true,
         "parameters": [
           {
             "name": "project_id",
@@ -5728,6 +5730,7 @@
         ],
         "summary": "Wyślij zmiany z AWB do systemu zewnętrznego",
         "operationId": "push_link_api_v1_integrations_links__link_id__push_post",
+        "deprecated": true,
         "parameters": [
           {
             "name": "link_id",
@@ -5813,6 +5816,7 @@
         ],
         "summary": "Przyjmij zmiany z systemu zewnętrznego (nowa wersja artefaktu)",
         "operationId": "pull_link_api_v1_integrations_links__link_id__pull_post",
+        "deprecated": true,
         "parameters": [
           {
             "name": "link_id",
@@ -5898,6 +5902,7 @@
         ],
         "summary": "Importuj element systemu do AWB (zgłoszenie → storka, strona → element biblioteki)",
         "operationId": "import_item_api_v1_projects__project_id__integrations__system__items__external_id__import_post",
+        "deprecated": true,
         "parameters": [
           {
             "name": "project_id",
@@ -6149,6 +6154,900 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/artifacts/{artifact_id}/integrations/jira/send": {
+      "post": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Wyślij storkę do Jiry przez kolejkę (nowe zgłoszenie albo zmiany)",
+        "operationId": "send_story_api_v1_artifacts__artifact_id__integrations_jira_send_post",
+        "parameters": [
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Artifact Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationSync"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxJobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/links/{link_id}/send": {
+      "post": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Wyślij zmiany powiązania przez kolejkę",
+        "operationId": "send_link_api_v1_integrations_links__link_id__send_post",
+        "parameters": [
+          {
+            "name": "link_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Link Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationSync"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxJobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/integrations/confluence/publications": {
+      "post": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Opublikuj w Confluence przez kolejkę: co (rejestr, specyfikacja, zestawienie) i gdzie (uwaga 122)",
+        "operationId": "publish_via_outbox_api_v1_projects__project_id__integrations_confluence_publications_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublicationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxJobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/integrations/outbox": {
+      "get": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Kolejka wysyłki: otwarte zadania i ostatnio wysłane",
+        "operationId": "list_outbox_api_v1_projects__project_id__integrations_outbox_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OutboxJobOut"
+                  },
+                  "title": "Response List Outbox Api V1 Projects  Project Id  Integrations Outbox Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/integrations/outbox/{job_id}/retry": {
+      "post": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Ponów wysyłkę teraz (także po wyczerpaniu prób)",
+        "operationId": "retry_job_api_v1_integrations_outbox__job_id__retry_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxJobOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/integrations/jira/fetch": {
+      "post": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Pobierz zgłoszenia z Jiry jako propozycje storek",
+        "operationId": "fetch_jira_api_v1_projects__project_id__integrations_jira_fetch_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JiraFetchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JiraFetchOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/integrations/check": {
+      "post": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Sprawdź zmiany w Jirze i Confluence — propozycje aktualizacji i konflikty",
+        "operationId": "check_changes_api_v1_projects__project_id__integrations_check_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangesCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/integrations/settings": {
+      "get": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Ustawienia integracji projektu",
+        "operationId": "get_settings__api_v1_projects__project_id__integrations_settings_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationSettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Zmień ustawienia integracji projektu (lider zespołu)",
+        "operationId": "put_settings_api_v1_projects__project_id__integrations_settings_put",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationSettingsIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationSettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/integrations/confluence/spaces": {
+      "get": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Przestrzenie Confluence (wybór miejsca publikacji)",
+        "operationId": "list_spaces_api_v1_projects__project_id__integrations_confluence_spaces_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConfluenceSpaceOut"
+                  },
+                  "title": "Response List Spaces Api V1 Projects  Project Id  Integrations Confluence Spaces Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/integrations/confluence/spaces/{space}/pages": {
+      "get": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Strony przestrzeni Confluence (strona nadrzędna publikacji)",
+        "operationId": "list_parent_pages_api_v1_projects__project_id__integrations_confluence_spaces__space__pages_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "space",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Space"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConfluencePageOut"
+                  },
+                  "title": "Response List Parent Pages Api V1 Projects  Project Id  Integrations Confluence Spaces  Space  Pages Get"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -6944,6 +7843,91 @@
         }
       }
     },
+    "/api/v1/projects/{project_id}/sources/confluence": {
+      "post": {
+        "tags": [
+          "Źródła"
+        ],
+        "summary": "Dodaj stronę Confluence jako źródło (dokument)",
+        "operationId": "add_confluence_source_api_v1_projects__project_id__sources_confluence_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfluenceSourceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{project_id}/sources/examples": {
       "get": {
         "tags": [
@@ -7623,6 +8607,38 @@
             }
           },
           {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ProposalOrigin"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          },
+          {
+            "name": "system",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "System"
+            }
+          },
+          {
             "name": "x-user-email",
             "in": "header",
             "required": false,
@@ -7943,6 +8959,81 @@
         }
       }
     },
+    "/api/v1/proposals/{proposal_id}/keep-awb": {
+      "post": {
+        "tags": [
+          "Propozycje"
+        ],
+        "summary": "Zmiany z systemu: zostaw wersję AWB i wyślij ją do systemu (konflikt, ADR-30)",
+        "operationId": "keep_awb_version_api_v1_proposals__proposal_id__keep_awb_post",
+        "parameters": [
+          {
+            "name": "proposal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Proposal Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{project_id}/proposals/decisions": {
       "post": {
         "tags": [
@@ -8037,7 +9128,7 @@
         "tags": [
           "Propozycje"
         ],
-        "summary": "Pochodzenie wersji z propozycji AI",
+        "summary": "Pochodzenie wersji z propozycji AI i z integracji",
         "operationId": "provenance_api_v1_artifacts__artifact_id__provenance_get",
         "parameters": [
           {
@@ -12044,6 +13135,57 @@
         ],
         "title": "Body_upload_source_api_v1_projects__project_id__sources_post"
       },
+      "ChangesCheckOut": {
+        "properties": {
+          "checked": {
+            "type": "integer",
+            "title": "Checked"
+          },
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "conflicts": {
+            "type": "integer",
+            "title": "Conflicts"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          },
+          "synced": {
+            "type": "integer",
+            "title": "Synced"
+          },
+          "local_changes": {
+            "type": "integer",
+            "title": "Local Changes"
+          },
+          "unavailable": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unavailable",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "checked",
+          "created",
+          "conflicts",
+          "pending",
+          "rejected",
+          "synced",
+          "local_changes"
+        ],
+        "title": "ChangesCheckOut"
+      },
       "CheckItemOut": {
         "properties": {
           "code": {
@@ -12132,6 +13274,80 @@
           "quote"
         ],
         "title": "CitationOut"
+      },
+      "ConfluencePageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "parent_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "ConfluencePageOut"
+      },
+      "ConfluenceSourceIn": {
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Page Id"
+          },
+          "process_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "page_id"
+        ],
+        "title": "ConfluenceSourceIn"
+      },
+      "ConfluenceSpaceOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "ConfluenceSpaceOut"
       },
       "DashboardAddressee": {
         "properties": {
@@ -13323,13 +14539,47 @@
             "enum": [
               "artifact",
               "question_register",
-              "process_spec"
+              "process_spec",
+              "collection"
             ],
             "title": "Subject Type"
           },
           "subject_label": {
             "type": "string",
             "title": "Subject Label"
+          },
+          "subject_meta": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Meta"
+          },
+          "container": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Container"
+          },
+          "pending_job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutboxJobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "artifact": {
             "anyOf": [
@@ -14064,6 +15314,137 @@
         ],
         "title": "IntegrationPublish"
       },
+      "IntegrationSettingsIn": {
+        "properties": {
+          "jira_issue_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Jira Issue Types"
+          },
+          "step_mapping": {
+            "items": {
+              "$ref": "#/components/schemas/StepMappingItem"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Step Mapping"
+          },
+          "confluence_space": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confluence Space"
+          },
+          "confluence_parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confluence Parent Id"
+          },
+          "confluence_parent_title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confluence Parent Title"
+          }
+        },
+        "type": "object",
+        "title": "IntegrationSettingsIn"
+      },
+      "IntegrationSettingsOut": {
+        "properties": {
+          "jira_issue_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Jira Issue Types"
+          },
+          "step_mapping": {
+            "items": {
+              "$ref": "#/components/schemas/StepMappingItem"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Step Mapping"
+          },
+          "confluence_space": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confluence Space"
+          },
+          "confluence_parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confluence Parent Id"
+          },
+          "confluence_parent_title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confluence Parent Title"
+          },
+          "issue_types_available": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issue Types Available"
+          },
+          "can_edit": {
+            "type": "boolean",
+            "title": "Can Edit",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "issue_types_available"
+        ],
+        "title": "IntegrationSettingsOut"
+      },
       "IntegrationSync": {
         "properties": {
           "force": {
@@ -14164,6 +15545,74 @@
           "systems"
         ],
         "title": "IntegrationsOverview"
+      },
+      "JiraFetchIn": {
+        "properties": {
+          "issue_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 10
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Types"
+          }
+        },
+        "type": "object",
+        "title": "JiraFetchIn",
+        "description": "Typy zgłoszeń do pobrania (Z14-3); puste = z ustawień integracji projektu (domyślnie Story)."
+      },
+      "JiraFetchOut": {
+        "properties": {
+          "created": {
+            "type": "integer",
+            "title": "Created"
+          },
+          "linked": {
+            "type": "integer",
+            "title": "Linked"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          },
+          "other_type": {
+            "type": "integer",
+            "title": "Other Type"
+          },
+          "without_step": {
+            "type": "integer",
+            "title": "Without Step"
+          },
+          "issue_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Issue Types"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "linked",
+          "pending",
+          "rejected",
+          "other_type",
+          "without_step",
+          "issue_types"
+        ],
+        "title": "JiraFetchOut"
       },
       "LinkDirection": {
         "type": "string",
@@ -14476,6 +15925,198 @@
           "system"
         ],
         "title": "Origin"
+      },
+      "OutboxJobOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "system": {
+            "$ref": "#/components/schemas/IntegrationSystem"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "subject_label": {
+            "type": "string",
+            "title": "Subject Label"
+          },
+          "artifact_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifact Id"
+          },
+          "link_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OutboxStatus"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "max_attempts": {
+            "type": "integer",
+            "title": "Max Attempts"
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "default": false
+          },
+          "next_attempt_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Attempt At"
+          },
+          "last_attempt_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Attempt At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "result_external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result External Id"
+          },
+          "requested_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By Name"
+          },
+          "space": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space"
+          },
+          "parent_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Title"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "project_id",
+          "system",
+          "action",
+          "subject_label",
+          "status",
+          "attempts",
+          "max_attempts",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "OutboxJobOut",
+        "description": "Zadanie wysyłki do systemu zewnętrznego (outbox, ADR-30)."
+      },
+      "OutboxStatus": {
+        "type": "string",
+        "enum": [
+          "queued",
+          "retrying",
+          "sent",
+          "failed"
+        ],
+        "title": "OutboxStatus",
+        "description": "Stan zadania wysyłki do systemu zewnętrznego (outbox, ADR-30)."
       },
       "PersonRef": {
         "properties": {
@@ -15250,6 +16891,15 @@
         ],
         "title": "ProposalKind"
       },
+      "ProposalOrigin": {
+        "type": "string",
+        "enum": [
+          "ai",
+          "integration"
+        ],
+        "title": "ProposalOrigin",
+        "description": "Skąd przyszła propozycja (ADR-30): wynik operacji AI albo integracji (zgłoszenie z Jiry, zmiana w systemie)."
+      },
       "ProposalOut": {
         "properties": {
           "id": {
@@ -15257,10 +16907,45 @@
             "format": "uuid",
             "title": "Id"
           },
+          "origin": {
+            "$ref": "#/components/schemas/ProposalOrigin",
+            "default": "ai"
+          },
           "operation_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Operation Id"
+          },
+          "external_link_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Link Id"
+          },
+          "external_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Ref"
           },
           "project_id": {
             "type": "string",
@@ -15778,8 +17463,31 @@
             "type": "array",
             "title": "Citations"
           },
+          "origin": {
+            "$ref": "#/components/schemas/ProposalOrigin",
+            "default": "ai"
+          },
           "operation": {
-            "$ref": "#/components/schemas/AiOperationOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiOperationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "external_ref": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Ref"
           }
         },
         "type": "object",
@@ -15795,11 +17503,118 @@
           "source_id",
           "source_title",
           "source_kind",
-          "citations",
-          "operation"
+          "citations"
         ],
         "title": "ProvenanceVersionOut",
         "description": "Pochodzenie wersji utworzonej z propozycji AI: źródło, cytaty, operacja (dostawca, model, tokeny, koszt)."
+      },
+      "PublicationIn": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "enum": [
+              "question_register",
+              "process_spec",
+              "collection"
+            ],
+            "title": "Subject"
+          },
+          "process_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Id"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "stories",
+                  "library"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "artifact_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Artifact Ids"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "space": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Space"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "parent_title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Title"
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject"
+        ],
+        "title": "PublicationIn",
+        "description": "Publikacja w Confluence przez kolejkę wysyłki (uwaga 122): co i gdzie. Puste miejsce = domyślne z ustawień."
       },
       "QuestionCreate": {
         "properties": {
@@ -17445,6 +19260,27 @@
           "name"
         ],
         "title": "StepIn"
+      },
+      "StepMappingItem": {
+        "properties": {
+          "match": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Match"
+          },
+          "step_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Step Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "match",
+          "step_id"
+        ],
+        "title": "StepMappingItem"
       },
       "StepOut": {
         "properties": {

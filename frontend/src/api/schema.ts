@@ -961,7 +961,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Przekaż storkę do Jiry (nowe zgłoszenie) albo wyślij jej zmiany */
+        /**
+         * Przekaż storkę do Jiry (nowe zgłoszenie) albo wyślij jej zmiany
+         * @deprecated
+         */
         post: operations["push_to_jira_api_v1_artifacts__artifact_id__integrations_jira_push_post"];
         delete?: never;
         options?: never;
@@ -978,7 +981,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Opublikuj w Confluence rejestr pytań do biznesu albo specyfikację procesu */
+        /**
+         * Opublikuj w Confluence rejestr pytań do biznesu albo specyfikację procesu
+         * @deprecated
+         */
         post: operations["publish_api_v1_projects__project_id__integrations_confluence_publish_post"];
         delete?: never;
         options?: never;
@@ -995,7 +1001,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Wyślij zmiany z AWB do systemu zewnętrznego */
+        /**
+         * Wyślij zmiany z AWB do systemu zewnętrznego
+         * @deprecated
+         */
         post: operations["push_link_api_v1_integrations_links__link_id__push_post"];
         delete?: never;
         options?: never;
@@ -1012,7 +1021,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Przyjmij zmiany z systemu zewnętrznego (nowa wersja artefaktu) */
+        /**
+         * Przyjmij zmiany z systemu zewnętrznego (nowa wersja artefaktu)
+         * @deprecated
+         */
         post: operations["pull_link_api_v1_integrations_links__link_id__pull_post"];
         delete?: never;
         options?: never;
@@ -1029,7 +1041,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Importuj element systemu do AWB (zgłoszenie → storka, strona → element biblioteki) */
+        /**
+         * Importuj element systemu do AWB (zgłoszenie → storka, strona → element biblioteki)
+         * @deprecated
+         */
         post: operations["import_item_api_v1_projects__project_id__integrations__system__items__external_id__import_post"];
         delete?: never;
         options?: never;
@@ -1066,6 +1081,177 @@ export interface paths {
         post?: never;
         /** Odłącz element AWB od systemu (element w systemie zostaje) */
         delete: operations["unlink_api_v1_integrations_links__link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{artifact_id}/integrations/jira/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wyślij storkę do Jiry przez kolejkę (nowe zgłoszenie albo zmiany) */
+        post: operations["send_story_api_v1_artifacts__artifact_id__integrations_jira_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/links/{link_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Wyślij zmiany powiązania przez kolejkę */
+        post: operations["send_link_api_v1_integrations_links__link_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/confluence/publications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Opublikuj w Confluence przez kolejkę: co (rejestr, specyfikacja, zestawienie) i gdzie (uwaga 122) */
+        post: operations["publish_via_outbox_api_v1_projects__project_id__integrations_confluence_publications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Kolejka wysyłki: otwarte zadania i ostatnio wysłane */
+        get: operations["list_outbox_api_v1_projects__project_id__integrations_outbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations/outbox/{job_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ponów wysyłkę teraz (także po wyczerpaniu prób) */
+        post: operations["retry_job_api_v1_integrations_outbox__job_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/jira/fetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pobierz zgłoszenia z Jiry jako propozycje storek */
+        post: operations["fetch_jira_api_v1_projects__project_id__integrations_jira_fetch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sprawdź zmiany w Jirze i Confluence — propozycje aktualizacji i konflikty */
+        post: operations["check_changes_api_v1_projects__project_id__integrations_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ustawienia integracji projektu */
+        get: operations["get_settings__api_v1_projects__project_id__integrations_settings_get"];
+        /** Zmień ustawienia integracji projektu (lider zespołu) */
+        put: operations["put_settings_api_v1_projects__project_id__integrations_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/confluence/spaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Przestrzenie Confluence (wybór miejsca publikacji) */
+        get: operations["list_spaces_api_v1_projects__project_id__integrations_confluence_spaces_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/confluence/spaces/{space}/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Strony przestrzeni Confluence (strona nadrzędna publikacji) */
+        get: operations["list_parent_pages_api_v1_projects__project_id__integrations_confluence_spaces__space__pages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1202,6 +1388,23 @@ export interface paths {
         /** Osoby dopisane ręcznie do maskowania przed ekstrakcją */
         put: operations["set_mask_people_api_v1_sources__source_id__mask_people_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/sources/confluence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dodaj stronę Confluence jako źródło (dokument) */
+        post: operations["add_confluence_source_api_v1_projects__project_id__sources_confluence_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1395,6 +1598,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/proposals/{proposal_id}/keep-awb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zmiany z systemu: zostaw wersję AWB i wyślij ją do systemu (konflikt, ADR-30) */
+        post: operations["keep_awb_version_api_v1_proposals__proposal_id__keep_awb_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/proposals/decisions": {
         parameters: {
             query?: never;
@@ -1419,7 +1639,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Pochodzenie wersji z propozycji AI */
+        /** Pochodzenie wersji z propozycji AI i z integracji */
         get: operations["provenance_api_v1_artifacts__artifact_id__provenance_get"];
         put?: never;
         post?: never;
@@ -2414,6 +2634,28 @@ export interface components {
             process_id?: string | null;
             kind?: components["schemas"]["SourceKind"] | null;
         };
+        /** ChangesCheckOut */
+        ChangesCheckOut: {
+            /** Checked */
+            checked: number;
+            /** Created */
+            created: number;
+            /** Conflicts */
+            conflicts: number;
+            /** Pending */
+            pending: number;
+            /** Rejected */
+            rejected: number;
+            /** Synced */
+            synced: number;
+            /** Local Changes */
+            local_changes: number;
+            /**
+             * Unavailable
+             * @default []
+             */
+            unavailable: string[];
+        };
         /** CheckItemOut */
         CheckItemOut: {
             /** Code */
@@ -2442,6 +2684,29 @@ export interface components {
             speaker?: string | null;
             /** Start Ms */
             start_ms?: number | null;
+        };
+        /** ConfluencePageOut */
+        ConfluencePageOut: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Parent Title */
+            parent_title?: string | null;
+        };
+        /** ConfluenceSourceIn */
+        ConfluenceSourceIn: {
+            /** Page Id */
+            page_id: string;
+            /** Process Id */
+            process_id?: string | null;
+        };
+        /** ConfluenceSpaceOut */
+        ConfluenceSpaceOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
         };
         /** DashboardAddressee */
         DashboardAddressee: {
@@ -2859,9 +3124,16 @@ export interface components {
              * Subject Type
              * @enum {string}
              */
-            subject_type: "artifact" | "question_register" | "process_spec";
+            subject_type: "artifact" | "question_register" | "process_spec" | "collection";
             /** Subject Label */
             subject_label: string;
+            /** Subject Meta */
+            subject_meta?: {
+                [key: string]: unknown;
+            } | null;
+            /** Container */
+            container?: string | null;
+            pending_job?: components["schemas"]["OutboxJobOut"] | null;
             artifact?: components["schemas"]["ArtifactSummary"] | null;
             /** Process Id */
             process_id?: string | null;
@@ -3134,6 +3406,39 @@ export interface components {
              */
             force: boolean;
         };
+        /** IntegrationSettingsIn */
+        IntegrationSettingsIn: {
+            /** Jira Issue Types */
+            jira_issue_types?: string[];
+            /** Step Mapping */
+            step_mapping?: components["schemas"]["StepMappingItem"][];
+            /** Confluence Space */
+            confluence_space?: string | null;
+            /** Confluence Parent Id */
+            confluence_parent_id?: string | null;
+            /** Confluence Parent Title */
+            confluence_parent_title?: string | null;
+        };
+        /** IntegrationSettingsOut */
+        IntegrationSettingsOut: {
+            /** Jira Issue Types */
+            jira_issue_types?: string[];
+            /** Step Mapping */
+            step_mapping?: components["schemas"]["StepMappingItem"][];
+            /** Confluence Space */
+            confluence_space?: string | null;
+            /** Confluence Parent Id */
+            confluence_parent_id?: string | null;
+            /** Confluence Parent Title */
+            confluence_parent_title?: string | null;
+            /** Issue Types Available */
+            issue_types_available: string[];
+            /**
+             * Can Edit
+             * @default false
+             */
+            can_edit: boolean;
+        };
         /**
          * IntegrationSync
          * @description `force` — nadpisz zmiany po drugiej stronie (po świadomej decyzji analityka).
@@ -3176,6 +3481,31 @@ export interface components {
             mode: "mock" | "off";
             /** Systems */
             systems: components["schemas"]["IntegrationSystemOut"][];
+        };
+        /**
+         * JiraFetchIn
+         * @description Typy zgłoszeń do pobrania (Z14-3); puste = z ustawień integracji projektu (domyślnie Story).
+         */
+        JiraFetchIn: {
+            /** Issue Types */
+            issue_types?: string[] | null;
+        };
+        /** JiraFetchOut */
+        JiraFetchOut: {
+            /** Created */
+            created: number;
+            /** Linked */
+            linked: number;
+            /** Pending */
+            pending: number;
+            /** Rejected */
+            rejected: number;
+            /** Other Type */
+            other_type: number;
+            /** Without Step */
+            without_step: number;
+            /** Issue Types */
+            issue_types: string[];
         };
         /**
          * LinkDirection
@@ -3292,6 +3622,73 @@ export interface components {
          * @enum {string}
          */
         Origin: "human" | "ai" | "import" | "system";
+        /**
+         * OutboxJobOut
+         * @description Zadanie wysyłki do systemu zewnętrznego (outbox, ADR-30).
+         */
+        OutboxJobOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            system: components["schemas"]["IntegrationSystem"];
+            /** Action */
+            action: string;
+            /** Subject Label */
+            subject_label: string;
+            /** Artifact Id */
+            artifact_id?: string | null;
+            /** Link Id */
+            link_id?: string | null;
+            status: components["schemas"]["OutboxStatus"];
+            /** Attempts */
+            attempts: number;
+            /** Max Attempts */
+            max_attempts: number;
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
+            /** Next Attempt At */
+            next_attempt_at?: string | null;
+            /** Last Attempt At */
+            last_attempt_at?: string | null;
+            /** Last Error */
+            last_error?: string | null;
+            /** Sent At */
+            sent_at?: string | null;
+            /** Result External Id */
+            result_external_id?: string | null;
+            /** Requested By Name */
+            requested_by_name?: string | null;
+            /** Space */
+            space?: string | null;
+            /** Parent Title */
+            parent_title?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * OutboxStatus
+         * @description Stan zadania wysyłki do systemu zewnętrznego (outbox, ADR-30).
+         * @enum {string}
+         */
+        OutboxStatus: "queued" | "retrying" | "sent" | "failed";
         /**
          * PersonRef
          * @description Osoba z katalogu (`user_id`) albo spoza niego (`email`, opcjonalnie imię i nazwisko).
@@ -3569,6 +3966,12 @@ export interface components {
          * @enum {string}
          */
         ProposalKind: "new_artifact" | "update_artifact" | "new_question" | "draft_change";
+        /**
+         * ProposalOrigin
+         * @description Skąd przyszła propozycja (ADR-30): wynik operacji AI albo integracji (zgłoszenie z Jiry, zmiana w systemie).
+         * @enum {string}
+         */
+        ProposalOrigin: "ai" | "integration";
         /** ProposalOut */
         ProposalOut: {
             /**
@@ -3576,11 +3979,16 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /**
-             * Operation Id
-             * Format: uuid
-             */
-            operation_id: string;
+            /** @default ai */
+            origin: components["schemas"]["ProposalOrigin"];
+            /** Operation Id */
+            operation_id: string | null;
+            /** External Link Id */
+            external_link_id?: string | null;
+            /** External Ref */
+            external_ref?: {
+                [key: string]: unknown;
+            } | null;
             /**
              * Project Id
              * Format: uuid
@@ -3715,7 +4123,43 @@ export interface components {
             source_kind: components["schemas"]["SourceKind"] | null;
             /** Citations */
             citations: components["schemas"]["CitationOut"][];
-            operation: components["schemas"]["AiOperationOut"];
+            /** @default ai */
+            origin: components["schemas"]["ProposalOrigin"];
+            operation?: components["schemas"]["AiOperationOut"] | null;
+            /** External Ref */
+            external_ref?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * PublicationIn
+         * @description Publikacja w Confluence przez kolejkę wysyłki (uwaga 122): co i gdzie. Puste miejsce = domyślne z ustawień.
+         */
+        PublicationIn: {
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "question_register" | "process_spec" | "collection";
+            /** Process Id */
+            process_id?: string | null;
+            /** Kind */
+            kind?: ("stories" | "library") | null;
+            /** Artifact Ids */
+            artifact_ids?: string[];
+            /** Title */
+            title?: string | null;
+            /** Space */
+            space?: string | null;
+            /** Parent Id */
+            parent_id?: string | null;
+            /** Parent Title */
+            parent_title?: string | null;
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
         };
         /** QuestionCreate */
         QuestionCreate: {
@@ -4344,6 +4788,16 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+        };
+        /** StepMappingItem */
+        StepMappingItem: {
+            /** Match */
+            match: string;
+            /**
+             * Step Id
+             * Format: uuid
+             */
+            step_id: string;
         };
         /** StepOut */
         StepOut: {
@@ -7482,6 +7936,401 @@ export interface operations {
             };
         };
     };
+    send_story_api_v1_artifacts__artifact_id__integrations_jira_send_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationSync"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_link_api_v1_integrations_links__link_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationSync"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_via_outbox_api_v1_projects__project_id__integrations_confluence_publications_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublicationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_outbox_api_v1_projects__project_id__integrations_outbox_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxJobOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_job_api_v1_integrations_outbox__job_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxJobOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fetch_jira_api_v1_projects__project_id__integrations_jira_fetch_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JiraFetchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JiraFetchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_changes_api_v1_projects__project_id__integrations_check_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangesCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_settings__api_v1_projects__project_id__integrations_settings_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_projects__project_id__integrations_settings_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_spaces_api_v1_projects__project_id__integrations_confluence_spaces_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfluenceSpaceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_parent_pages_api_v1_projects__project_id__integrations_confluence_spaces__space__pages_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                space: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfluencePageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     simulate_outage_api_v1_projects__project_id__integrations__system__simulation_outage_put: {
         parameters: {
             query?: never;
@@ -7821,6 +8670,44 @@ export interface operations {
             };
         };
     };
+    add_confluence_source_api_v1_projects__project_id__sources_confluence_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfluenceSourceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_examples_api_v1_projects__project_id__sources_examples_get: {
         parameters: {
             query?: never;
@@ -8079,6 +8966,8 @@ export interface operations {
                 source_id?: string | null;
                 operation_id?: string | null;
                 type?: components["schemas"]["ArtifactType"] | null;
+                origin?: components["schemas"]["ProposalOrigin"] | null;
+                system?: string | null;
             };
             header?: {
                 "x-user-email"?: string | null;
@@ -8200,6 +9089,40 @@ export interface operations {
                 "application/json": components["schemas"]["ProposalRejectIn"] | null;
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    keep_awb_version_api_v1_proposals__proposal_id__keep_awb_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

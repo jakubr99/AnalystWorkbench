@@ -315,7 +315,7 @@ def _reparse(session: Session, source: Source, parsed: Parsed, *, actor: User) -
         source.fragments.append(
             SourceFragment(seq=f.seq, speaker=f.speaker, start_ms=f.start_ms, end_ms=f.end_ms, text=f.text)
         )
-    keep = {k: v for k, v in source.meta.items() if k in ("origin_ref", "extra_people", "extra_terms")}
+    keep = {k: v for k, v in source.meta.items() if k in ("origin_ref", "extra_people", "extra_terms", "confluence")}
     source.meta = {**parsed.meta, "format": parsed.format, **keep}
     source.fragment_count = len(parsed.fragments)
     if parsed.format in TRANSCRIPT_FORMATS:

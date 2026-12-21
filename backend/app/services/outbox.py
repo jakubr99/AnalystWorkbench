@@ -121,7 +121,8 @@ def _enqueue(
     _record(
         session, job, actor, "integration.queued",
         f"Zlecono wysyłkę: {job.subject_label} → {integ.label(system)}"
-        + (f" ({reason})" if reason else "") + (" z nadpisaniem zmian po stronie systemu" if payload.get("force") else ""),
+        + (f" ({reason})" if reason else "")
+        + (" z nadpisaniem zmian po stronie systemu" if payload.get("force") else ""),
         force=bool(payload.get("force")),
     )  # fmt: skip
     return job

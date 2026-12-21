@@ -265,8 +265,8 @@ def _update_payload(st: integ.LinkState, session: Session) -> dict[str, Any]:
         "conflict": conflict,
         "diff": st.diff,
         "rationale": (
-            f"Zmiany po obu stronach — w AWB i w {integ.loc(item.system)} ({item.external_id}, wersja {item.revision}). "
-            "Wybierz wersję albo scal ręcznie."
+            f"Zmiany po obu stronach — w AWB i w {integ.loc(item.system)} ({item.external_id}, wersja "
+            f"{item.revision}). Wybierz wersję albo scal ręcznie."
             if conflict
             else f"Zmiany w {integ.loc(item.system)} ({item.external_id}, wersja {item.revision}) od ostatniej "
             f"synchronizacji. Przyjęcie utworzy nową wersję w AWB z treścią z {sys_gen}."
@@ -400,7 +400,6 @@ def accept(
     external_id = ref.get("external_id")
     system = IntegrationSystem(ref.get("system", "jira"))
     simulated = integ.mode() == "mock"
-    project = session.get(Project, proposal.project_id)
     criteria = [str(c) for c in content.get("acceptance_criteria") or [] if str(c).strip()]
     note = f"Z {integ.gen(system)} ({external_id}) — przyjęto ze skrzynki propozycji"
 
@@ -497,7 +496,8 @@ def accept(
             integ._record(
                 session, link, actor, "integration.conflict_resolved",
                 f"Rozstrzygnięto konflikt {target.key} ↔ {external_id}: "
-                + ("scalono ręcznie — wynik w AWB i w kolejce wysyłki" if edited else f"przyjęto wersję z {integ.gen(system)}"),
+                + ("scalono ręcznie — wynik w AWB i w kolejce wysyłki" if edited
+                   else f"przyjęto wersję z {integ.gen(system)}"),
                 simulated, decision="merged" if edited else "remote", proposal_id=str(proposal.id),
             )  # fmt: skip
         if edited:

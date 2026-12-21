@@ -331,8 +331,10 @@ def seed(
             _ensure_library(session, existing, project, people, lead)
             _ensure_sprint_dates(session, project, lead)
             _ensure_planning_demo(session, project, lead)
+            _ensure_integration_settings(session, project)
             if ai_demo:
                 _ensure_ai_demo(session, project, people)
+                _ensure_integration_demo(session, project, people)
         _ensure_templates(session, existing, lead)
         return None
 
@@ -380,8 +382,10 @@ def seed(
     _ensure_library(session, ws, project, people, lead)
     _ensure_templates(session, ws, lead)
     _ensure_planning_demo(session, project, lead)
+    _ensure_integration_settings(session, project)
     if ai_demo:
         _ensure_ai_demo(session, project, people)
+        _ensure_integration_demo(session, project, people)
     audit.record(
         session, workspace_id=ws.id, actor=lead, action="seed.loaded", entity_type="workspace", entity_id=ws.id,
         summary="Załadowano dane przykładowe: proces „Wniosek kredytowy online”",
@@ -464,6 +468,56 @@ def _ensure_ai_demo(session: Session, project: Project, people: dict) -> None:
     )
     for proposal in pending[:2]:
         psvc.accept(session, proposal, actor=analyst)
+
+
+def _ensure_integration_settings(session: Session, project: Project) -> None:
+    """Ustawienia integracji projektu (ADR-30): etykieta „scoring” z Jiry → krok S4, publikacja w Confluence pod
+    stroną „Analiza — Analyst Workbench”. Tylko gdy lider jeszcze niczego nie ustawił."""
+    if project.integration_settings:
+        return
+    step = session.scalar(
+        select(ProcessStep)
+        .join(Process, Process.id == ProcessStep.process_id)
+        .where(Process.project_id == project.id, ProcessStep.code == "S4")
+    )
+    project.integration_settings = {
+        "jira_issue_types": ["Story"],
+        "step_mapping": [{"match": "scoring", "step_id": str(step.id)}] if step else [],
+        "confluence_space": "KRED",
+        "confluence_parent_id": "98340",
+        "confluence_parent_title": "Analiza — Analyst Workbench",
+    }
+    session.flush()
+
+
+def _ensure_integration_demo(session: Session, project: Project, people: dict) -> None:
+    """Integracje przez skrzynkę propozycji widoczne od startu demo (iteracja 14): A-02 powiązana z KRED-118, w którym
+    „zespół w Jirze” dopisał kryterium (stan „zmiany w systemie” — do sprawdzenia przyciskiem), i storki z Jiry
+    czekające w skrzynce jako propozycje. Idempotentne — tylko gdy projekt nie ma jeszcze powiązań z Jirą."""
+    from fastapi import HTTPException
+
+    from app.integrations.base import IntegrationError
+    from app.integrations.registry import get_simulator
+    from app.models import ExternalLink, IntegrationSystem
+    from app.services import integration_proposals, integrations
+
+    if integrations.mode() != "mock" or session.scalar(
+        select(ExternalLink.id).where(
+            ExternalLink.project_id == project.id, ExternalLink.system == IntegrationSystem.jira
+        )
+    ):
+        return
+    analyst = people["A"]
+    story = session.scalar(select(Artifact).where(Artifact.project_id == project.id, Artifact.key == "A-02"))
+    try:
+        if story is not None:
+            integrations.link_existing(session, project, IntegrationSystem.jira, "KRED-118", story, actor=analyst)
+            get_simulator(session, IntegrationSystem.jira, project.workspace_id).simulate_remote_change(
+                project.key, "KRED-118"
+            )
+        integration_proposals.fetch_jira(session, project, actor=analyst)
+    except (IntegrationError, HTTPException):  # losowa awaria symulacji — demo bez tej części, bez przerywania startu
+        return
 
 
 def _backdate_question(session: Session, q: StoryQuestion, days: int) -> None:

@@ -709,6 +709,31 @@ export function Provenance({ artifactId, canSee }: { artifactId: string; canSee:
       </h3>
       {prov.data.map((v) => {
         const op = v.operation;
+        if (!op) {
+          // Propozycja z integracji (ADR-30): zamiast operacji AI — element systemu zewnętrznego.
+          const ref = (v.external_ref ?? {}) as { system?: string; external_id?: string; url?: string };
+          const system = ref.system === "confluence" ? "Confluence" : "Jira";
+          return (
+            <div key={v.version} className="prov-item">
+              <p className="small" style={{ margin: 0 }}>
+                <b>Wersja {v.version}</b> — {v.proposal_kind === "update_artifact" ? "zmiana" : "utworzono"} z propozycji z
+                integracji ({PROPOSAL_STATUS_LABEL[v.proposal_status]}
+                {v.decided_by_name && `: ${v.decided_by_name}`}
+                {v.decided_at && `, ${formatDate(v.decided_at)}`})
+              </p>
+              <p className="small" style={{ margin: "2px 0" }}>
+                Źródło: {system}{" "}
+                {ref.url ? (
+                  <a href={ref.url} target="_blank" rel="noreferrer">
+                    {ref.external_id}
+                  </a>
+                ) : (
+                  ref.external_id
+                )}
+              </p>
+            </div>
+          );
+        }
         const tokens = (op.input_tokens ?? 0) + (op.output_tokens ?? 0);
         return (
           <div key={v.version} className="prov-item">

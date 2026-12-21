@@ -240,6 +240,27 @@ export const PROPOSAL_STATUS_LABEL: Record<Schemas["ProposalStatus"], string> = 
   superseded: "nieaktualna",
 };
 
+/** Pochodzenie propozycji (ADR-30) — zsynchronizowane z `PROPOSAL_ORIGIN_LABEL_PL`. */
+export const PROPOSAL_ORIGIN_LABEL: Record<Schemas["ProposalOrigin"], string> = {
+  ai: "AI",
+  integration: "integracja",
+};
+
+/** Stan zadania wysyłki (outbox, ADR-30) — zsynchronizowane z `OUTBOX_STATUS_LABEL_PL`. */
+export const OUTBOX_STATUS_LABEL: Record<Schemas["OutboxStatus"], string> = {
+  queued: "w kolejce",
+  retrying: "ponawianie",
+  sent: "wysłane",
+  failed: "błąd — ponów ręcznie",
+};
+
+export const OUTBOX_STATUS_TONE: Record<Schemas["OutboxStatus"], string> = {
+  queued: "brand",
+  retrying: "warn",
+  sent: "ok",
+  failed: "danger",
+};
+
 export const PROPOSAL_STATUS_TONE: Record<Schemas["ProposalStatus"], string> = {
   pending: "brand",
   accepted: "ok",
