@@ -139,6 +139,8 @@ PR tej pracy nie zajmuje numeru iteracji („Symulowane integracje i baza transk
 
 ### Iteracja 13 — Prawdziwe adaptery Jira Cloud i Confluence (jeśli czas)
 
+> **Po przesunięciu numeracji = iteracja 15.** Zakres przyjęty (2026-12-21): [`iteracja-15-atlassian.md`](iteracja-15-atlassian.md) — tryb symulacja / Atlassian per projekt, założenia Z15-1…Z15-11.
+
 - **Cel:** pokazać, że symulacja i prawdziwy system to ten sam interfejs.
 - **Zakres:** adaptery Jira Cloud REST i Confluence REST za interfejsem z `integrations/base.py`; konfiguracja połączenia per projekt (administrator; token w sekretach środowiska, nie w bazie); mapowanie typów i statusów; testy kontraktu na nagranych odpowiedziach (bez połączenia z siecią w CI).
 - **Gotowe, gdy:** testy kontraktu przechodzą dla obu adapterów (symulacja i REST); z darmową instancją Jira Cloud (jeśli Jakub ją założy — **Z-6**) przekazanie storki tworzy prawdziwe zgłoszenie.
