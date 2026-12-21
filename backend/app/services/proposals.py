@@ -23,6 +23,7 @@ from app.models import (
     ProcessStep,
     Proposal,
     ProposalKind,
+    ProposalOrigin,
     ProposalStatus,
     Source,
     SourceFragment,
@@ -189,7 +190,12 @@ def _record(session: Session, proposal: Proposal, actor: User, action: str, summ
         entity_type="proposal",
         entity_id=proposal.id,
         summary=summary,
-        data={"project_id": str(proposal.project_id), "operation_id": str(proposal.operation_id), **data},
+        data={
+            "project_id": str(proposal.project_id),
+            "origin": proposal.origin.value,
+            **({"operation_id": str(proposal.operation_id)} if proposal.operation_id else {}),
+            **data,
+        },
     )
 
 
@@ -251,6 +257,10 @@ def accept(
     key: str | None = None,
 ) -> Proposal:
     """Akceptacja (z poprawką, gdy podano `payload`). Zwraca propozycję z `result_artifact_id` albo `superseded`."""
+    if proposal.origin == ProposalOrigin.integration:
+        from app.services import integration_proposals
+
+        return integration_proposals.accept(session, proposal, actor=actor, payload=payload, step_id=step_id, key=key)
     _require_pending(proposal)
     edited = bool(payload)
     content = _content(proposal.payload, payload)
@@ -346,15 +356,23 @@ def reject(session: Session, proposal: Proposal, *, actor: User, reason: str | N
     _require_pending(proposal)
     reason = (reason or "").strip() or None
     _decided(proposal, actor, ProposalStatus.rejected, reason)
+    origin = "AI" if proposal.origin == ProposalOrigin.ai else f"z integracji ({_external(proposal)})"
     _record(
         session,
         proposal,
         actor,
         "proposal.rejected",
-        f"Odrzucono propozycję AI „{proposal.payload.get('title', '')}”" + (f" — powód: {reason}" if reason else ""),
+        f"Odrzucono propozycję {origin} „{proposal.payload.get('title', '')}”"
+        + (f" — powód: {reason}" if reason else ""),
         reason=reason,
     )
     return proposal
+
+
+def _external(proposal: Proposal) -> str:
+    from app.services.integration_proposals import source_label
+
+    return source_label(proposal)
 
 
 def target_snapshot(session: Session, proposal: Proposal) -> dict[str, Any] | None:

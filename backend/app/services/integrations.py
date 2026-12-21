@@ -49,6 +49,8 @@ from app.services.content import sanitize_html
 SUBJECT_ARTIFACT = "artifact"
 SUBJECT_QUESTIONS = "question_register"
 SUBJECT_SPEC = "process_spec"
+SUBJECT_COLLECTION = "collection"  # zestawienie wybranych storek albo elementów biblioteki (ADR-30)
+COLLECTION_KINDS = {"stories": "storek", "library": "elementów biblioteki"}
 # Do Jiry przekazujemy storki zatwierdzone (ADR-13); przekazana może wysyłać kolejne zmiany.
 PUSHABLE_STATUSES = {ArtifactStatus.approved, ArtifactStatus.handed_over}
 LIBRARY_IMPORT_TYPES = {
@@ -249,12 +251,56 @@ def spec_page(session: Session, process: Process, author: str | None = None) -> 
     )
 
 
+def collection_title(project: Project, kind: str) -> str:
+    return f"Zestawienie {COLLECTION_KINDS[kind]} — {project.name}"
+
+
+def collection_page(
+    session: Session, project: Project, meta: dict[str, Any], author: str | None = None
+) -> OutboundItem:
+    """Zestawienie wybranych storek (z kryteriami akceptacji) albo elementów biblioteki (uwaga 122, ADR-30).
+
+    Kolejność jak na liście kluczy; artefakty usunięte albo z innego projektu pomijamy."""
+    ids = [uuid.UUID(str(i)) for i in meta.get("artifact_ids") or []]
+    found = {a.id: a for a in session.scalars(select(Artifact).where(Artifact.id.in_(ids)))} if ids else {}
+    chosen = sorted(
+        (found[i] for i in ids if i in found and found[i].workspace_id == project.workspace_id),
+        key=lambda a: a.key,
+    )
+    kind = meta.get("kind") or "stories"
+    body = [
+        f"<p>Zestawienie {COLLECTION_KINDS[kind]} projektu {_e(project.name)} ({_e(project.key)}). Strona generowana "
+        "z Analyst Workbench — źródłem prawdy dla treści wymagań jest AWB (ADR-13); zmiany wprowadzone tutaj "
+        "zostaną nadpisane przy kolejnej publikacji.</p>"
+    ]
+    for a in chosen:
+        cur = svc.current_version(session, a)
+        body.append(f"<h2>{_e(a.key)} {_e(cur.title)}</h2>")
+        body.append(f"<p><strong>Status w AWB:</strong> {_e(STATUS_LABEL_PL[a.status.value])}</p>")
+        if cur.body:
+            body.append(sanitize_html(cur.body) if "<" in cur.body else f"<p>{_e(cur.body)}</p>")
+        criteria = _criteria(cur.attributes) if a.type == ArtifactType.story else []
+        if criteria:
+            body.append("<p><strong>Kryteria akceptacji</strong></p><ol>")
+            body.extend(f"<li>{_e(c)}</li>" for c in criteria)
+            body.append("</ol>")
+    title = (meta.get("title") or "").strip() or collection_title(project, kind)
+    return OutboundItem(kind="page", title=title, body_html="".join(body), author=author)
+
+
 def local_outbound(session: Session, link: ExternalLink, author: str | None = None) -> OutboundItem:
     if link.subject_type == SUBJECT_ARTIFACT:
         return artifact_outbound(session, session.get(Artifact, link.artifact_id), link.external_kind, author)
     if link.subject_type == SUBJECT_QUESTIONS:
         return questions_page(session, session.get(Project, link.project_id), author)
+    if link.subject_type == SUBJECT_COLLECTION:
+        return collection_page(session, session.get(Project, link.project_id), link.subject_meta or {}, author)
     return spec_page(session, session.get(Process, link.process_id), author)
+
+
+def where(link: ExternalLink, project: Project) -> str:
+    """Kontener elementu w systemie: przestrzeń wybrana przy publikacji albo klucz projektu."""
+    return link.container or project.key
 
 
 # ---------------------------------------------------------------- stan synchronizacji
@@ -328,15 +374,15 @@ def compute_state(session: Session, link: ExternalLink, item: ExternalItem | Non
 
 def states(session: Session, links: list[ExternalLink]) -> list[LinkState]:
     """Stan wielu powiązań — jedno wywołanie systemu na system i projekt (jak zapytanie JQL `key in (…)`)."""
-    groups: dict[tuple[IntegrationSystem, uuid.UUID], list[ExternalLink]] = {}
+    groups: dict[tuple[IntegrationSystem, uuid.UUID, str | None], list[ExternalLink]] = {}
     for link in links:
-        groups.setdefault((link.system, link.project_id), []).append(link)
+        groups.setdefault((link.system, link.project_id, link.container), []).append(link)
     result: dict[uuid.UUID, LinkState] = {}
-    for (system, project_id), group in groups.items():
+    for (system, project_id, container), group in groups.items():
         project = session.get(Project, project_id)
         try:
             items = get_adapter(session, system, project.workspace_id).get_items(
-                project.key, [g.external_id for g in group]
+                container or project.key, [g.external_id for g in group]
             )
             error = None
         except IntegrationError as e:
@@ -377,6 +423,8 @@ def _record(session, link: ExternalLink, actor: User, action: str, summary: str,
 def _subject(link: ExternalLink, session: Session) -> str:
     if link.artifact_id:
         return session.get(Artifact, link.artifact_id).key
+    if link.subject_type == SUBJECT_COLLECTION:
+        return "zestawienie " + COLLECTION_KINDS[(link.subject_meta or {}).get("kind") or "stories"]
     return "rejestr pytań" if link.subject_type == SUBJECT_QUESTIONS else "specyfikację procesu"
 
 
@@ -451,8 +499,8 @@ def push_link(session: Session, link: ExternalLink, *, actor: User, force: bool 
     if st.status in (SyncStatus.remote_changes, SyncStatus.conflict) and not force:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            f"W {loc(link.system)} są zmiany, których nie ma w AWB. Przyjmij je albo wyślij wersję "
-            "z AWB z nadpisaniem.",
+            f"W {loc(link.system)} są zmiany, których nie ma w AWB. Sprawdź zmiany i rozstrzygnij je w skrzynce "
+            "propozycji albo wyślij wersję z AWB z nadpisaniem.",
         )
     project = session.get(Project, link.project_id)
     outbound = local_outbound(session, link, actor.display_name)
@@ -462,7 +510,7 @@ def push_link(session: Session, link: ExternalLink, *, actor: User, force: bool 
         + (f", wersja {version}" if version else "")
         + f") przez {actor.display_name}."
     )
-    item = remote(adapter.update_item, project.key, link.external_id, outbound)
+    item = remote(adapter.update_item, where(link, project), link.external_id, outbound)
     _mark_synced(link, item)
     _record(
         session, link, actor, "integration.updated",
@@ -631,6 +679,34 @@ def link_existing(
     return link
 
 
+def publication_link(
+    session: Session,
+    project: Project,
+    subject_type: str,
+    *,
+    process: Process | None = None,
+    collection: dict[str, Any] | None = None,
+) -> ExternalLink | None:
+    """Istniejąca strona dla tego samego przedmiotu publikacji — ponowna publikacja ją aktualizuje (uwaga 122).
+
+    Zestawienie jest „tym samym”, gdy ma ten sam rodzaj i ten sam zbiór artefaktów (kolejność bez znaczenia)."""
+    query = select(ExternalLink).where(
+        ExternalLink.project_id == project.id,
+        ExternalLink.system == IntegrationSystem.confluence,
+        ExternalLink.subject_type == subject_type,
+    )
+    if subject_type == SUBJECT_SPEC:
+        query = query.where(ExternalLink.process_id == process.id)
+    if subject_type != SUBJECT_COLLECTION:
+        return session.scalar(query)
+    wanted = (collection.get("kind"), sorted(str(i) for i in collection.get("artifact_ids") or []))
+    for link in session.scalars(query):
+        meta = link.subject_meta or {}
+        if (meta.get("kind"), sorted(str(i) for i in meta.get("artifact_ids") or [])) == wanted:
+            return link
+    return None
+
+
 def publish_page(
     session: Session,
     project: Project,
@@ -639,31 +715,35 @@ def publish_page(
     actor: User,
     process: Process | None = None,
     force: bool = False,
+    collection: dict[str, Any] | None = None,
+    space: str | None = None,
+    parent_id: str | None = None,
 ) -> ExternalLink:
-    """Opublikuj w Confluence dokument generowany z AWB: rejestr pytań do biznesu albo specyfikację procesu."""
+    """Opublikuj w Confluence dokument generowany z AWB: rejestr pytań, specyfikację procesu albo zestawienie storek
+    lub elementów biblioteki — pod wskazaną stroną nadrzędną w wybranej przestrzeni (uwaga 122, ADR-30).
+
+    Strona już opublikowana dla tego samego przedmiotu jest aktualizowana tam, gdzie jest (miejsce się nie zmienia)."""
     adapter = remote(get_adapter, session, IntegrationSystem.confluence, project.workspace_id)
-    query = select(ExternalLink).where(
-        ExternalLink.project_id == project.id,
-        ExternalLink.system == IntegrationSystem.confluence,
-        ExternalLink.subject_type == subject_type,
-    )
-    if subject_type == SUBJECT_SPEC:
-        query = query.where(ExternalLink.process_id == process.id)
-    link = session.scalar(query)
+    link = publication_link(session, project, subject_type, process=process, collection=collection)
     replaced = None
     if link:
         st = state_of(session, link)
         if st.status != SyncStatus.missing:
+            if subject_type == SUBJECT_COLLECTION and collection and collection.get("title"):
+                link.subject_meta = {**(link.subject_meta or {}), "title": collection["title"]}
             return push_link(session, link, actor=actor, force=force)
         replaced = link.external_id  # strona usunięta w systemie — publikujemy od nowa (wpis niżej)
         session.delete(link)
         session.flush()
-    outbound = (
-        questions_page(session, project, actor.display_name)
-        if subject_type == SUBJECT_QUESTIONS
-        else spec_page(session, process, actor.display_name)
-    )
-    item = remote(adapter.create_item, project.key, outbound)
+    if subject_type == SUBJECT_QUESTIONS:
+        outbound = questions_page(session, project, actor.display_name)
+    elif subject_type == SUBJECT_COLLECTION:
+        outbound = collection_page(session, project, collection or {}, actor.display_name)
+    else:
+        outbound = spec_page(session, process, actor.display_name)
+    outbound.parent_id = parent_id
+    container = space if space and space != project.key else None
+    item = remote(adapter.create_item, container or project.key, outbound)
     link = ExternalLink(
         workspace_id=project.workspace_id,
         project_id=project.id,
@@ -672,6 +752,8 @@ def publish_page(
         external_url=item.url,
         external_kind="page",
         subject_type=subject_type,
+        subject_meta=dict(collection) if subject_type == SUBJECT_COLLECTION else None,
+        container=container,
         process_id=process.id if process else None,
         direction=LinkDirection.outbound,
         synced_hash=remote_hash(item),
@@ -683,8 +765,9 @@ def publish_page(
     _record(
         session, link, actor, "integration.published",
         f"Opublikowano {_subject(link, session)} w Confluence: „{item.title}”"
+        + (f" (pod stroną „{item.fields.get('parent')}”)" if item.fields.get("parent") else "")
         + (f" (poprzednia strona {replaced} nie istnieje)" if replaced else ""), adapter.simulated,
-        replaced_external_id=replaced,
+        replaced_external_id=replaced, space=container or project.key, parent_id=parent_id,
     )  # fmt: skip
     return link
 

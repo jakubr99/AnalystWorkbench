@@ -36,7 +36,9 @@ from app.models.enums import (
     IntegrationSystem,
     LinkDirection,
     Origin,
+    OutboxStatus,
     ProposalKind,
+    ProposalOrigin,
     ProposalStatus,
     QuestionEntryKind,
     QuestionStatus,
@@ -148,6 +150,11 @@ class Project(Base):
     ready_buffer_days: Mapped[int] = mapped_column(Integer, default=2, server_default="2", nullable=False)
     due_soon_days: Mapped[int] = mapped_column(Integer, default=3, server_default="3", nullable=False)
     wip_limit: Mapped[int] = mapped_column(Integer, default=5, server_default="5", nullable=False)
+    # Ustawienia integracji (ADR-30, ustawia lider zespołu): typy zgłoszeń pobieranych z Jiry, słownik
+    # etykieta/komponent → krok procesu, domyślne miejsce publikacji w Confluence (przestrzeń i strona nadrzędna).
+    integration_settings: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, default=dict, server_default="{}", nullable=False
+    )
     created_at: Mapped[datetime] = _created()
 
     team: Mapped[Team | None] = relationship(lazy="joined")
@@ -499,7 +506,8 @@ class ExternalLink(Base):
         CheckConstraint(
             "(subject_type = 'artifact' AND artifact_id IS NOT NULL)"
             " OR (subject_type = 'question_register' AND artifact_id IS NULL)"
-            " OR (subject_type = 'process_spec' AND process_id IS NOT NULL)",
+            " OR (subject_type = 'process_spec' AND process_id IS NOT NULL)"
+            " OR (subject_type = 'collection' AND artifact_id IS NULL AND subject_meta IS NOT NULL)",
             name="subject",
         ),
     )
@@ -516,7 +524,12 @@ class ExternalLink(Base):
     external_url: Mapped[str | None] = mapped_column(String(500))
     # Rodzaj elementu w systemie: issue, page.
     external_kind: Mapped[str] = mapped_column(String(40), nullable=False)
-    subject_type: Mapped[str] = mapped_column(String(30), nullable=False)  # artifact | question_register | process_spec
+    # artifact | question_register | process_spec | collection (zestawienie wybranych storek / elementów biblioteki)
+    subject_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    # Zestawienie (ADR-30): {"kind": "stories" | "library", "artifact_ids": [...], "title": "..."}.
+    subject_meta: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # Kontener w systemie (przestrzeń Confluence), gdy inny niż klucz projektu — tam szukamy elementu przy odczycie.
+    container: Mapped[str | None] = mapped_column(String(200))
     artifact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("artifacts.id", ondelete="CASCADE"), index=True)
     process_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("processes.id", ondelete="CASCADE"))
     direction: Mapped[LinkDirection] = mapped_column(_enum(LinkDirection, "link_direction"), nullable=False)
@@ -680,12 +693,28 @@ class Proposal(Base):
     Niezmienna poza decyzją analityka; „popraw i akceptuj” zapisuje poprawioną treść w wersji artefaktu."""
 
     __tablename__ = "proposals"
-    __table_args__ = (Index("ix_proposals_project_status", "project_id", "status"),)
+    __table_args__ = (
+        Index("ix_proposals_project_status", "project_id", "status"),
+        CheckConstraint("origin = 'integration' OR operation_id IS NOT NULL", name="operation"),
+    )
 
     id: Mapped[uuid.UUID] = _pk()
-    operation_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("ai_operations.id", ondelete="CASCADE"), nullable=False, index=True
+    # Pochodzenie (ADR-30): AI (z operacją) albo integracja (bez operacji — nie liczy się do „Zużycia AI”).
+    origin: Mapped[ProposalOrigin] = mapped_column(
+        _enum(ProposalOrigin, "proposal_origin"),
+        default=ProposalOrigin.ai,
+        server_default=ProposalOrigin.ai.value,
+        nullable=False,
     )
+    operation_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("ai_operations.id", ondelete="CASCADE"), index=True
+    )
+    # Integracja: powiązanie, którego dotyczy aktualizacja albo konflikt, i element systemu
+    # ({system, external_id, url, revision, remote_hash, …}).
+    external_link_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("external_links.id", ondelete="SET NULL"), index=True
+    )
+    external_ref: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     workspace_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
     )
@@ -713,3 +742,45 @@ class Proposal(Base):
     decision_note: Mapped[str | None] = mapped_column(String(500))
     result_artifact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("artifacts.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = _created()
+
+
+class IntegrationOutbox(Base):
+    """Zadanie wysyłki z AWB do systemu zewnętrznego (outbox, ADR-30).
+
+    Zapisywane w transakcji żądania; wysyła je wątek roboczy (ADR-20) z ponawianiem 1, 5, 15, 60 minut. Treść
+    budowana jest w chwili wysyłki (zawsze aktualna); `content_hash` — odcisk treści z chwili zlecenia, do podglądu.
+    """
+
+    __tablename__ = "integration_outbox"
+    __table_args__ = (Index("ix_integration_outbox_status_next", "status", "next_attempt_at"),)
+
+    id: Mapped[uuid.UUID] = _pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    system: Mapped[IntegrationSystem] = mapped_column(_enum(IntegrationSystem, "integration_system"), nullable=False)
+    # push_story (storka → nowe zgłoszenie albo zmiany) | push_link (zmiany powiązania) | publish (strona w Confluence)
+    action: Mapped[str] = mapped_column(String(20), nullable=False)
+    # Przedmiot wysyłki — jedno otwarte zadanie na przedmiot (kolejne zlecenie aktualizuje istniejące).
+    subject_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    subject_label: Mapped[str] = mapped_column(String(300), nullable=False)
+    artifact_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("artifacts.id", ondelete="CASCADE"))
+    link_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("external_links.id", ondelete="SET NULL"))
+    # force, subject, process_id, artifact_ids, kind, title, space, parent_id, parent_title
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+    content_hash: Mapped[str | None] = mapped_column(String(64))
+    status: Mapped[OutboxStatus] = mapped_column(
+        _enum(OutboxStatus, "outbox_status"), default=OutboxStatus.queued, nullable=False
+    )
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    result_external_id: Mapped[str | None] = mapped_column(String(200))
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

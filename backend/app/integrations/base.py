@@ -78,6 +78,25 @@ class OutboundItem:
     labels: list[str] = field(default_factory=list)
     author: str | None = None
     comment: str | None = None  # komentarz dopisywany przy aktualizacji (np. „Zaktualizowano z AWB…”)
+    # Miejsce utworzenia strony (ADR-30): strona nadrzędna w przestrzeni przekazanej jako `project_key`.
+    parent_id: str | None = None
+
+
+@dataclass
+class Container:
+    """Miejsce w systemie, w którym można publikować (przestrzeń Confluence)."""
+
+    key: str
+    name: str
+
+
+@dataclass
+class ParentPage:
+    """Strona, pod którą można opublikować nową stronę."""
+
+    id: str
+    title: str
+    parent_title: str | None = None
 
 
 @dataclass
@@ -116,6 +135,14 @@ class IntegrationAdapter(ABC):
 
     @abstractmethod
     def update_item(self, project_key: str, external_id: str, item: OutboundItem) -> ExternalItem: ...
+
+    def list_containers(self) -> list[Container]:
+        """Przestrzenie, w których można publikować (wybór „gdzie”, uwaga 122)."""
+        raise IntegrationNotSupported(f"{self.label} nie ma przestrzeni do publikacji.")
+
+    def list_parents(self, container: str) -> list[ParentPage]:
+        """Strony przestrzeni, pod którymi można opublikować nową stronę."""
+        raise IntegrationNotSupported(f"{self.label} nie ma stron nadrzędnych.")
 
     def file(self, project_key: str, external_id: str) -> tuple[str, str, bytes]:
         raise IntegrationNotSupported(f"{self.label} nie udostępnia plików do pobrania.")
