@@ -47,7 +47,7 @@ def load_source(session: Session, user: User, source_id: uuid.UUID, minimum: Rol
     source = session.get(Source, source_id)
     if source is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
-    require_role(session, user, source.workspace_id, minimum)
+    require_role(session, user, source.workspace_id, minimum, source.project_id)
     return source
 
 
@@ -252,7 +252,7 @@ def masked_preview(source_id: uuid.UUID, session: SessionDep, user: UserDep):
 @router.post("/sources/{source_id}/archive", response_model=SourceOut, summary="Wycofaj źródło")
 def archive_source(source_id: uuid.UUID, session: SessionDep, user: UserDep):
     source = load_source(session, user, source_id, Role.analyst)
-    membership = require_role(session, user, source.workspace_id, Role.analyst)
+    membership = require_role(session, user, source.workspace_id, Role.analyst, source.project_id)
     if source.created_by != user.id and membership.role != Role.owner:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Źródło wycofuje jego autor albo lider zespołu.")
     svc.archive_source(session, source, actor=user)

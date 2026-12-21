@@ -40,8 +40,10 @@ def test_duplicate_key_rejected(owner, project, make_artifact):
     owner.post(f"/projects/{project['id']}/artifacts", 409, json={"type": "story", "key": "A-01", "title": "x"})
 
 
-def test_step_must_belong_to_project(owner, workspace, process, make_artifact):
-    other = owner.post(f"/workspaces/{workspace['id']}/projects", 201, json={"key": "INNY", "name": "Inny"}).json()
+def test_step_must_belong_to_project(owner, workspace, team, process, make_artifact):
+    other = owner.post(
+        f"/workspaces/{workspace['id']}/projects", 201, json={"key": "INNY", "name": "Inny", "team_id": team["id"]}
+    ).json()
     step_id = process["steps"][0]["id"]
     owner.post(
         f"/projects/{other['id']}/artifacts",

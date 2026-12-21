@@ -9,8 +9,10 @@ from app.api.deps import (
     SessionDep,
     UserDep,
     _get_or_404,
+    accessible_project_ids,
     load_process,
     load_project,
+    project_role,
     require_process_editor,
     require_project_team_lead,
     require_role,
@@ -18,7 +20,7 @@ from app.api.deps import (
     structure_admin_in_project,
     structure_admin_in_workspace,
 )
-from app.models import Artifact, Process, ProcessStep, Project, Role, Team, Workspace
+from app.models import Artifact, Process, ProcessStep, Project, Role, Team, User, Workspace
 from app.models.enums import ROLE_LABEL_PL
 from app.schemas import (
     ProcessCreate,
@@ -40,10 +42,17 @@ router = APIRouter(tags=["Projekty i procesy"])
 @router.get("/workspaces/{workspace_id}/projects", response_model=list[ProjectOut])
 def list_projects(workspace_id: uuid.UUID, session: SessionDep, user: UserDep, include_archived: bool = False):
     require_role(session, user, workspace_id, Role.viewer)
-    q = select(Project).where(Project.workspace_id == workspace_id)
+    # Projekty, do których osoba należy przez zespół (ADR-32) — dostęp do przestrzeni nie odsłania innych projektów.
+    q = select(Project).where(
+        Project.workspace_id == workspace_id, Project.id.in_(accessible_project_ids(session, user, workspace_id))
+    )
     if not include_archived:
         q = q.where(Project.archived.is_(False))
-    return session.scalars(q.order_by(Project.name)).all()
+    return [_with_role(session, user, p) for p in session.scalars(q.order_by(Project.name))]
+
+
+def _with_role(session, user: User, project: Project) -> ProjectOut:
+    return ProjectOut.model_validate(project).model_copy(update={"my_role": project_role(session, user, project)})
 
 
 @router.post(
@@ -88,7 +97,7 @@ def _team_or_404(session, team_id: uuid.UUID | None) -> Team | None:
 
 @router.get("/projects/{project_id}", response_model=ProjectOut)
 def get_project(project_id: uuid.UUID, session: SessionDep, user: UserDep):
-    return load_project(session, user, project_id, Role.viewer)
+    return _with_role(session, user, load_project(session, user, project_id, Role.viewer))
 
 
 @router.patch(

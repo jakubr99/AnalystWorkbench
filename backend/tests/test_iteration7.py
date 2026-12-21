@@ -1,9 +1,12 @@
 """Iteracja 7: zespoły przypisywane do projektów (ADR-18), wycofywanie projektów i procesów, usuwanie kroków."""
 
+from tests.conftest import ensure_user
+
 ANNA, JAN = "anna@bank.example.com", "jan@bank.example.com"
 
 
 def _team(owner, name, leader):
+    ensure_user(leader)
     return owner.post("/teams", 201, json={"name": name, "leader": {"email": leader}}).json()
 
 
@@ -50,8 +53,9 @@ def test_access_follows_project_teams(owner, as_user, workspace, project, team, 
     owner.patch(f"/projects/{second['id']}", 200, json={"team_id": None})
     as_user(JAN).get(f"/workspaces/{ws}", 404)
     assert as_user(ANNA).get(f"/workspaces/{ws}", 200).json()["role"] == "viewer"
+    # Historia projektu bez zespołu nie jest widoczna dla osób spoza niego (ADR-32) — także dla lidera innego projektu.
     history = owner.get(f"/workspaces/{ws}/audit?action=project", 200).json()
-    assert history[0]["summary"] == "Projekt KART: zespół „Zespół kart” → bez zespołu"
+    assert all("KART" not in h["summary"] for h in history)
 
 
 def test_project_team_change_keeps_process_leads(owner, as_user, workspace, project, process, team):

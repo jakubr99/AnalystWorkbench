@@ -37,7 +37,9 @@ def test_project_graph_includes_isolated_workspace_terms(owner, workspace, proje
 
 
 def test_dev_users_mark_accounts_without_access(client, owner, workspace, project):
-    client.get("/api/v1/me", headers={"X-User-Email": "nikt@bank.example.com"})
+    # Nieznany adres nie zakłada konta (ADR-32); konto bez zespołu dodaje administrator.
+    assert client.get("/api/v1/me", headers={"X-User-Email": "nikt@bank.example.com"}).status_code == 403
+    owner.post("/admin/users", 201, json={"email": "nikt@bank.example.com", "display_name": "Nikt"})
     users = {u["email"]: u for u in client.get("/api/v1/auth/dev-users").json()}
     assert users["wlasciciel@bank.example.com"]["has_access"] is True
     assert users["nikt@bank.example.com"]["has_access"] is False
