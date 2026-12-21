@@ -409,3 +409,17 @@ Zakres i założenia Z15-1…Z15-11: `docs/plan/iteracja-15-atlassian.md`. PR 1 
 **Uprawnienia:** tryb integracji projektu — administrator systemu; „Sprawdź połączenie” — administrator i lider zespołu; klucz projektu w Jirze, typy zgłoszeń i miejsce publikacji — lider zespołu. Audyt: `integration.mode_changed`, `integration.connection_checked` (tylko wynik negatywny).
 
 **Nie zrobione celowo (poza zakresem):** prawdziwy Teams, OAuth i webhooki, tokeny w bazie, mapowanie osób AWB ↔ konta Jiry, ładowanie danych demo do Jiry przyciskiem. Podpowiedź kroku przez AI (uwaga 132) — iteracja 16.
+
+
+## Poprawki z testu HIPO po 0.17.1 (2026-12-21) — jak sprawdzić
+
+Zrzuty: `docs/zrzuty/poprawki-0-17-2/`, e2e: `frontend/e2e/poprawki-0-17-2.spec.ts`, backend: `backend/tests/test_usuniete_w_systemie.py`.
+
+1. **Zgłoszenie usunięte w Jirze → propozycja znika.** Integracje → „Pobierz nowe zgłoszenia”, usuń zgłoszenie w Jirze (w symulacji „Symuluj usunięcie”), „Sprawdź zmiany” — propozycja ze zgłoszenia znika ze skrzynki, a komunikat mówi, ile wycofano.
+2. **Storka z odłączonym zgłoszeniem:** w „Pochodzeniu” identyfikator (np. HIPO-1) nie jest już linkiem i ma dopisek, że to zapis historii. Z „anulowanej” wracasz przyciskiem „Cofnij do szkicu”.
+3. **Pytania do biznesu:** w storce wstrzymanej, anulowanej lub przekazanej przycisk „+ Dodaj pytanie” jest wyszarzony. W zatwierdzonej nadal działa.
+4. **Ustawienia planowania:** wiersz z polami ma odstęp od listy sprintów.
+5. **Powiązania z projektu bez dostępu:** widać identyfikator (wyszarzony), tytuł jest ukryty.
+6. **Administracja → Użytkownicy:** „Pokaż nieaktywne” jako przełącznik.
+7. **Ustawienia integracji:** Administracja → Struktura → projekt → „Ustawienia integracji” (karty). Na ekranie Integracje lider widzi podsumowanie.
+8. **Integracje:** dwie karty „Nowe zgłoszenia z Jiry” i „Zmiany w powiązanych elementach”.

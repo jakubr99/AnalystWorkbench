@@ -77,3 +77,15 @@ def test_usuniecie_zgloszenia_wycofuje_czekajaca_propozycje(owner, project):
     # Ponowne pobranie nie przywraca usuniętego zgłoszenia i nic więcej nie wycofuje.
     again = owner.post(f"/projects/{project['id']}/integrations/jira/fetch", 200, json={}).json()
     assert again["withdrawn"] == 0 and again["created"] == 0
+
+
+def test_pytania_do_storki_o_statusie_koncowym_zablokowane(owner, story):  # noqa: F811
+    """Uwaga z testu HIPO: w storkach anulowanych, przekazanych i wstrzymanych nie dodajemy pytań do biznesu."""
+    assert owner.get(f"/artifacts/{story['id']}", 200).json()["status"] == "approved"
+    body = {"text": "Czy to nadal aktualne?", "addressees": [], "priority": "sredni"}
+    owner.post(f"/artifacts/{story['id']}/questions", 201, json=body)  # zatwierdzona: wolno
+    owner.post(f"/artifacts/{story['id']}/status", 200, json={"status": "on_hold"})
+    r = owner.post(f"/artifacts/{story['id']}/questions", 409, json=body)
+    assert "nowych pytań" in r.json()["detail"]
+    owner.post(f"/artifacts/{story['id']}/status", 200, json={"status": "in_analysis"})
+    owner.post(f"/artifacts/{story['id']}/questions", 201, json=body)

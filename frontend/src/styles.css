@@ -837,3 +837,15 @@ button.kpi { text-align: left; cursor: pointer; font: inherit; width: 100%; }
 .toggle-pill:has(input:checked) { background: color-mix(in srgb, var(--brand) 18%, transparent); border-color: var(--brand); color: var(--ink); font-weight: 600; }
 .toggle-pill:has(input:checked) .tick { display: inline; color: var(--brand); }
 .toggle-pill:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Ustawienia integracji projektu (Administracja): karty zamiast ramek fieldset */
+.settings-cards { display: grid; gap: 12px; max-width: 760px; margin-top: 10px; }
+.settings-card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; }
+.settings-card h4 { margin: 0; font-size: 14px; }
+.settings-card .row { gap: 8px 12px; }
+.settings-foot { justify-content: flex-start; }
+.inbox-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+.inbox-card { background: var(--surface-2); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.inbox-card h3 { margin: 0; font-size: 15px; }
+.inbox-card p { margin: 0; }
+.inbox-card .row:last-child { margin-top: auto; }

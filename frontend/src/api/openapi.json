@@ -6551,7 +6551,7 @@
         "tags": [
           "Integracje"
         ],
-        "summary": "Zmień ustawienia integracji projektu (lider zespołu)",
+        "summary": "Zmień ustawienia integracji projektu (administrator albo lider zespołu)",
         "operationId": "put_settings_api_v1_projects__project_id__integrations_settings_put",
         "parameters": [
           {

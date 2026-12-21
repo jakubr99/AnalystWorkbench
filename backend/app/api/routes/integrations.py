@@ -14,7 +14,6 @@ from app.api.deps import (
     load_project,
     load_project_for_lead,
     load_project_or_admin,
-    require_project_team_lead,
     require_structure_admin,
 )
 from app.config import get_settings as get_app_settings
@@ -455,11 +454,12 @@ def check_connection(project_id: uuid.UUID, session: SessionDep, user: UserDep):
 @router.put(
     "/projects/{project_id}/integrations/settings",
     response_model=IntegrationSettingsOut,
-    summary="Zmień ustawienia integracji projektu (lider zespołu)",
+    summary="Zmień ustawienia integracji projektu (administrator albo lider zespołu)",
 )
 def put_settings(project_id: uuid.UUID, body: IntegrationSettingsIn, session: SessionDep, user: UserDep):
-    project = load_project(session, user, project_id, Role.viewer)
-    require_project_team_lead(session, user, project, "Ustawienia integracji projektu zmienia lider zespołu projektu.")
+    project, _ = load_project_for_lead(
+        session, user, project_id, "Ustawienia integracji projektu zmienia administrator albo lider zespołu projektu."
+    )
     inbox.update_settings(session, project, body.model_dump(mode="json"), actor=user)
     return _settings_out(session, project, user)
 
@@ -470,7 +470,7 @@ def put_settings(project_id: uuid.UUID, body: IntegrationSettingsIn, session: Se
     summary="Przestrzenie Confluence (wybór miejsca publikacji)",
 )
 def list_spaces(project_id: uuid.UUID, session: SessionDep, user: UserDep):
-    project = load_project(session, user, project_id, Role.viewer)
+    project, _ = load_project_or_admin(session, user, project_id, Role.viewer)
     adapter = svc.remote(get_adapter, session, IntegrationSystem.confluence, project)
     return [ConfluenceSpaceOut(**vars(c)) for c in svc.remote(adapter.list_containers)]
 
@@ -481,7 +481,7 @@ def list_spaces(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     summary="Strony przestrzeni Confluence (strona nadrzędna publikacji)",
 )
 def list_parent_pages(project_id: uuid.UUID, space: str, session: SessionDep, user: UserDep):
-    project = load_project(session, user, project_id, Role.viewer)
+    project, _ = load_project_or_admin(session, user, project_id, Role.viewer)
     adapter = svc.remote(get_adapter, session, IntegrationSystem.confluence, project)
     return [ConfluencePageOut(**vars(p)) for p in svc.remote(adapter.list_parents, space)]
 

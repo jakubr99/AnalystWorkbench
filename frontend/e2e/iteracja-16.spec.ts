@@ -68,7 +68,8 @@ test("analityk HIPO widzi tylko swój projekt, a powiązania z KRED są wyszarzo
   await expect(drawer.locator(".rel.restricted").first()).toContainText("w projekcie KRED — brak dostępu do projektu");
   await expect(drawer.locator(".rel:not(.restricted)").filter({ hasText: "H-01" })).toBeVisible();
   await expect(drawer.getByRole("button", { name: /Usuń powiązanie z A-0/ })).toHaveCount(0);
-  await expect(drawer.getByText("A-01")).toHaveCount(0);
+  await expect(drawer.locator(".rel.restricted").first()).toContainText("A-01"); // identyfikator widać, tytułu nie
+  await expect(drawer.locator(".rel.restricted button")).toHaveCount(0);
   await shot(page, "02-powiazania-bez-dostepu");
 });
 

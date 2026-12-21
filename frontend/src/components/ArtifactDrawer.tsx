@@ -308,7 +308,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
           )}
         </>
       )}
-      {tab === "questions" && <QuestionsPanel storyId={a.id} members={members.data} canEdit={editable} canWrite={canNote} />}
+      {tab === "questions" && <QuestionsPanel storyId={a.id} storyStatus={a.status} members={members.data} canEdit={editable} canWrite={canNote} />}
       {tab === "history" && (
         <>
           <PanelSwitch

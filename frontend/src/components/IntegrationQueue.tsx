@@ -38,9 +38,36 @@ export function InboxBar({ projectId, editable, onDone }: { projectId: string; e
   return (
     <section className="inbox-bar" aria-label="Z systemów do skrzynki propozycji">
       <h2>Z systemów do skrzynki propozycji</h2>
-      <div className="row">
+      <p className="small muted" style={{ margin: 0 }}>
+        Nic z Jiry i Confluence nie zmienia storek samo — wyniki trafiają do skrzynki propozycji, gdzie decydujesz.
+      </p>
+      <div className="inbox-cards">
+        <div className="inbox-card" role="group" aria-label="Nowe zgłoszenia z Jiry">
+          <h3>Nowe zgłoszenia z Jiry</h3>
+          <p className="small muted">
+            Zgłoszenia, których nie ma jeszcze w AWB, trafią do skrzynki jako propozycje nowych storek. Zgłoszenia usunięte w
+            Jirze znikają ze skrzynki.
+          </p>
+        <div className="row">
+        <span className="small muted" id="jira-issue-types">
+          Typy zgłoszeń:
+        </span>
+        <span className="toggle-pills" role="group" aria-labelledby="jira-issue-types">
+          {available.map((t) => (
+            <label key={t} className="toggle-pill">
+              <input type="checkbox" checked={chosen.includes(t)} onChange={() => toggle(t)} />
+              <span aria-hidden="true" className="tick">
+                ✓
+              </span>
+              {t}
+            </label>
+          ))}
+        </span>
+        </div>
+
+          <div className="row">
         <button
-          className="btn pri"
+          className="btn pri sm"
           disabled={busy || chosen.length === 0}
           onClick={() => {
             setError(null);
@@ -61,26 +88,19 @@ export function InboxBar({ projectId, editable, onDone }: { projectId: string; e
             });
           }}
         >
-          Pobierz z Jiry
+          Pobierz nowe zgłoszenia
         </button>
-        <span className="small muted" id="jira-issue-types">
-          typy zgłoszeń:
-        </span>
-        <span className="toggle-pills" role="group" aria-labelledby="jira-issue-types">
-          {available.map((t) => (
-            <label key={t} className="toggle-pill">
-              <input type="checkbox" checked={chosen.includes(t)} onChange={() => toggle(t)} />
-              <span aria-hidden="true" className="tick">
-                ✓
-              </span>
-              {t}
-            </label>
-          ))}
-        </span>
-      </div>
-      <div className="row">
+          </div>
+        </div>
+        <div className="inbox-card" role="group" aria-label="Zmiany w powiązanych elementach">
+          <h3>Zmiany w powiązanych elementach</h3>
+          <p className="small muted">
+            Porównuje storki powiązane z Jirą i Confluence z tym, co jest w systemach. Zmiany, konflikty i usunięcia trafią do
+            skrzynki jako propozycje aktualizacji, z widokiem różnic.
+          </p>
+          <div className="row">
         <button
-          className="btn"
+          className="btn pri sm"
           disabled={busy}
           onClick={() => {
             setError(null);
@@ -99,11 +119,10 @@ export function InboxBar({ projectId, editable, onDone }: { projectId: string; e
             });
           }}
         >
-          Sprawdź zmiany w Jirze i Confluence
+          Sprawdź zmiany
         </button>
-        <span className="small muted">
-          zmiany w systemach i konflikty z AWB jako propozycje aktualizacji — z widokiem różnic
-        </span>
+          </div>
+        </div>
       </div>
       {busy && <p className="small muted">Łączenie z systemami…</p>}
       {result && (
@@ -154,7 +173,10 @@ export function OutboxSection({ projectId, editable, onDone }: { projectId: stri
 
 type Mapping = { match: string; step_id: string };
 
-/** Ustawienia integracji projektu (lider zespołu): typy zgłoszeń, słownik etykieta → krok, domyślne miejsce publikacji. */
+/**
+ * Ustawienia integracji projektu na ekranie Integracje: tylko podsumowanie i „Sprawdź połączenie”. Zmienia je
+ * administrator systemu w Administracji (`IntegrationSettingsEditor`).
+ */
 export function IntegrationSettingsPanel({ projectId, onDone }: { projectId: string; onDone: (m: string) => void }) {
   const settings = useIntegrationSettings(projectId);
   if (!settings.data) return null;
@@ -167,13 +189,22 @@ export function IntegrationSettingsPanel({ projectId, onDone }: { projectId: str
           — tryb: {modeSummary(settings.data)} · projekt w Jirze: {settings.data.jira_project_key} ·{" "}
           {settings.data.step_mapping?.length ?? 0} etykiet w słowniku kroków · publikacja: {settings.data.confluence_space}
           {settings.data.confluence_parent_title ? ` / ${settings.data.confluence_parent_title}` : ""}
-          {settings.data.can_edit ? "" : " · zmienia lider zespołu"}
         </span>
       </summary>
       <IntegrationConnection projectId={projectId} onDone={onDone} />
-      <SettingsForm key={JSON.stringify(settings.data)} projectId={projectId} initial={settings.data} onDone={onDone} />
+      <p className="small muted" style={{ margin: "10px 0 0" }}>
+        Klucz projektu w Jirze, typy zgłoszeń, słownik etykiet i miejsce publikacji zmienia administrator systemu w
+        Administracji (Struktura → projekt).
+      </p>
     </details>
   );
+}
+
+/** Edytor ustawień integracji projektu — w Administracji (Struktura → projekt). */
+export function IntegrationSettingsEditor({ projectId, onDone }: { projectId: string; onDone: (m: string) => void }) {
+  const settings = useIntegrationSettings(projectId);
+  if (!settings.data) return null;
+  return <SettingsForm key={JSON.stringify(settings.data)} projectId={projectId} initial={settings.data} onDone={onDone} />;
 }
 
 function SettingsForm({ projectId, initial, onDone }: { projectId: string; initial: IntegrationSettings; onDone: (m: string) => void }) {
@@ -190,9 +221,9 @@ function SettingsForm({ projectId, initial, onDone }: { projectId: string; initi
   const steps = (processes.data ?? []).flatMap((p) => p.steps.map((s) => ({ ...s, process: p.name })));
   const ro = !initial.can_edit;
   return (
-    <div className="settings-form">
-      <fieldset disabled={ro}>
-        <legend className="small">Projekt w Jirze</legend>
+    <div className="settings-cards">
+      <section className="settings-card" aria-label="Projekt w Jirze">
+        <h4>Projekt w Jirze</h4>
         <div className="row">
           <input
             aria-label="Klucz projektu w Jirze"
@@ -203,22 +234,28 @@ function SettingsForm({ projectId, initial, onDone }: { projectId: string; initi
           />
           <span className="small muted">klucz projektu, z którego pobieramy zgłoszenia i w którym tworzymy nowe (domyślnie klucz projektu AWB)</span>
         </div>
-      </fieldset>
-      <fieldset disabled={ro}>
-        <legend className="small">Typy zgłoszeń pobieranych domyślnie z Jiry</legend>
-        {initial.issue_types_available.map((t) => (
-          <label key={t} className="small check">
-            <input
-              type="checkbox"
-              checked={types.includes(t)}
-              onChange={() => setTypes(types.includes(t) ? types.filter((x) => x !== t) : [...types, t])}
-            />{" "}
-            {t}
-          </label>
-        ))}
-      </fieldset>
-      <fieldset disabled={ro}>
-        <legend className="small">Słownik: etykieta lub komponent zgłoszenia → krok procesu</legend>
+      </section>
+      <section className="settings-card" aria-label="Typy zgłoszeń">
+        <h4>Typy zgłoszeń pobieranych domyślnie z Jiry</h4>
+        <div className="toggle-pills">
+          {initial.issue_types_available.map((t) => (
+            <label key={t} className="toggle-pill">
+              <input
+                type="checkbox"
+                disabled={ro}
+                checked={types.includes(t)}
+                onChange={() => setTypes(types.includes(t) ? types.filter((x) => x !== t) : [...types, t])}
+              />
+              <span aria-hidden="true" className="tick">
+                ✓
+              </span>
+              {t}
+            </label>
+          ))}
+        </div>
+      </section>
+      <section className="settings-card" aria-label="Słownik etykiet">
+        <h4>Słownik: etykieta lub komponent zgłoszenia → krok procesu</h4>
         <p className="small muted" style={{ margin: "0 0 6px" }}>
           Krok propozycji dobiera skrypt (bez AI): pierwsza etykieta zgłoszenia, która jest w słowniku. Bez dopasowania krok
           wybierasz przy akceptacji.
@@ -256,9 +293,9 @@ function SettingsForm({ projectId, initial, onDone }: { projectId: string; initi
             Dodaj etykietę
           </button>
         )}
-      </fieldset>
-      <fieldset disabled={ro}>
-        <legend className="small">Domyślne miejsce publikacji w Confluence</legend>
+      </section>
+      <section className="settings-card" aria-label="Miejsce publikacji w Confluence">
+        <h4>Domyślne miejsce publikacji w Confluence</h4>
         <div className="row">
           <select aria-label="Domyślna przestrzeń" value={space} onChange={(e) => (setSpace(e.target.value), setParent(""))}>
             {(spaces.data ?? [{ key: space, name: space }]).map((s) => (
@@ -276,11 +313,11 @@ function SettingsForm({ projectId, initial, onDone }: { projectId: string; initi
             ))}
           </select>
         </div>
-      </fieldset>
+      </section>
       {!ro && (
-        <div className="row">
+        <div className="row settings-foot">
           <button
-            className="btn pri sm"
+            className="btn pri"
             disabled={save.isPending}
             onClick={() => {
               setError(null);

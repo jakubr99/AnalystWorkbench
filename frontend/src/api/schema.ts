@@ -1148,7 +1148,7 @@ export interface paths {
         };
         /** Ustawienia integracji projektu */
         get: operations["get_settings__api_v1_projects__project_id__integrations_settings_get"];
-        /** Zmień ustawienia integracji projektu (lider zespołu) */
+        /** Zmień ustawienia integracji projektu (administrator albo lider zespołu) */
         put: operations["put_settings_api_v1_projects__project_id__integrations_settings_put"];
         post?: never;
         delete?: never;

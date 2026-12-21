@@ -4,7 +4,7 @@ import { useCtx } from "../lib/context";
 import type { Member, Schemas } from "../api/client";
 import { useAddQuestionEntry, useAddressees, useCreateQuestion, useQuestions, useUpdateQuestion } from "../api/hooks";
 import { ChipSelect } from "./ChipSelect";
-import { ENTRY_KIND_LABEL, formatDate, OPEN_QUESTION, PRIORITY_LABEL, QUESTION_STATUS_LABEL, QUESTION_STATUSES } from "../lib/labels";
+import { ENTRY_KIND_LABEL, formatDate, NO_NEW_QUESTIONS_STATUSES, OPEN_QUESTION, PRIORITY_LABEL, QUESTION_STATUS_LABEL, QUESTION_STATUSES } from "../lib/labels";
 import { Avatar } from "./Avatar";
 
 type Question = Schemas["QuestionOut"];
@@ -16,9 +16,10 @@ export function QuestionStatusChip({ status }: { status: Schemas["QuestionStatus
 }
 
 /** Zakładka „Pytania do biznesu” w storce: pytania ze statusami i wątkiem wpisów. */
-export function QuestionsPanel({ storyId, members, canEdit, canWrite }: { storyId: string; members?: Member[]; canEdit: boolean; canWrite: boolean }) {
+export function QuestionsPanel({ storyId, storyStatus, members, canEdit, canWrite }: { storyId: string; storyStatus?: Schemas["ArtifactStatus"]; members?: Member[]; canEdit: boolean; canWrite: boolean }) {
   const questions = useQuestions(storyId);
   const [adding, setAdding] = useState(false);
+  const blocked = !!storyStatus && NO_NEW_QUESTIONS_STATUSES.includes(storyStatus);
   if (questions.isPending) return <p className="muted">Ładowanie…</p>;
   if (questions.isError) return <p className="error">{questions.error.message}</p>;
   const sorted = [...questions.data].sort(
@@ -34,7 +35,12 @@ export function QuestionsPanel({ storyId, members, canEdit, canWrite }: { storyI
             : `${open} niezamkniętych z ${questions.data.length}. Storki z niezamkniętymi pytaniami nie można zatwierdzić.`}
         </span>
         {canEdit && !adding && (
-          <button className="btn sm pri" onClick={() => setAdding(true)}>
+          <button
+            className="btn sm pri"
+            disabled={blocked}
+            title={blocked ? "Storka ma status końcowy lub wstrzymany — przywróć ją do szkicu, żeby dodać pytanie." : undefined}
+            onClick={() => setAdding(true)}
+          >
             + Dodaj pytanie
           </button>
         )}
