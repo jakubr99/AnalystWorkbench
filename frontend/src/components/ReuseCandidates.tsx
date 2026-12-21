@@ -1,9 +1,22 @@
 import { useState } from "react";
 import type { Schemas } from "../api/client";
-import { useCreateRelation, useDismissals, useDismissCandidate, useRestoreDismissal, useReuseCandidates } from "../api/hooks";
+import {
+  useAiActionResult,
+  useCreateRelation,
+  useDismissals,
+  useDismissCandidate,
+  useLibraryDraft,
+  useRestoreDismissal,
+  useReuseCandidates,
+} from "../api/hooks";
 import { formatDate, pluralPl, RELATION_LABEL } from "../lib/labels";
 
 type Candidate = Schemas["ReuseCandidateOut"];
+/** Wynik „Zaproponuj treść (AI)” (result_summary operacji `library_draft`). */
+type LibraryDraft = {
+  draft: { title: string; body: string; body_html: string; parameters: { name: string; value: string }[]; conflicts: string[]; story_keys: string[] };
+  warnings: string[];
+};
 const num = new Intl.NumberFormat("pl-PL");
 const showNumber = (n: string) => (/^\d+$/.test(n) ? num.format(Number(n)) : n);
 
@@ -27,7 +40,7 @@ export function ReuseCandidates({
   projectId?: string;
   canCreate: boolean;
   onOpen: (id: string, ac?: number) => void;
-  onCreateRule: (title: string, storyIds: string[]) => void;
+  onCreateRule: (title: string, storyIds: string[], body?: string, type?: "rule" | "term") => void;
 }) {
   const candidates = useReuseCandidates(projectId);
   const dismissed = useDismissals(projectId);
@@ -69,7 +82,7 @@ function CandidateCard({
   projectId: string;
   canCreate: boolean;
   onOpen: (id: string, ac?: number) => void;
-  onCreateRule: (title: string, storyIds: string[]) => void;
+  onCreateRule: (title: string, storyIds: string[], body?: string, type?: "rule" | "term") => void;
 }) {
   const link = useCreateRelation();
   const dismiss = useDismissCandidate(projectId);
@@ -77,6 +90,15 @@ function CandidateCard({
   const [reason, setReason] = useState("");
   const stories = [...new Map(c.occurrences.map((o) => [o.story.id, o.story])).values()];
   const lib = c.library;
+  // „Zaproponuj treść (AI)” (uwaga 94, ADR-33): wynik trafia do formularza nowej reguły.
+  const draft = useLibraryDraft(projectId);
+  const [opId, setOpId] = useState<string | undefined>();
+  const result = useAiActionResult(opId);
+  const op = result.data?.operation;
+  const drafting = !!op && (op.status === "queued" || op.status === "running");
+  const proposal = op?.status === "succeeded" ? (op.result_summary as unknown as LibraryDraft) : null;
+  const startDraft = (force: boolean) =>
+    draft.mutate({ fingerprint: c.fingerprint, artifact_type: "rule", force, provider_slot: "primary" }, { onSuccess: (d) => setOpId(d.operation.id) });
   const libLink = lib && (
     <button className="btn link" onClick={() => onOpen(lib.id)}>
       {lib.key}
@@ -127,6 +149,11 @@ function CandidateCard({
               Utwórz regułę i powiąż ze storkami
             </button>
           )}
+          {c.kind === "repeated" && (
+            <button className="btn sm" disabled={draft.isPending || drafting} onClick={() => startDraft(false)} title="AI zredaguje tytuł i treść reguły z fragmentów storek. Wynik wypełni formularz — nic się nie zapisze bez Ciebie.">
+              Zaproponuj treść (AI)
+            </button>
+          )}
           {lib && c.suggested_relation && (
             <button
               className="btn sm pri"
@@ -143,6 +170,44 @@ function CandidateCard({
           <button className="btn sm" onClick={() => setDismissing(true)}>
             Odrzuć
           </button>
+        </div>
+      )}
+      {canCreate && (drafting || op?.status === "failed" || draft.isError || proposal) && (
+        <div className="ai-result" data-testid="library-draft">
+          {drafting && (
+            <p className="small muted" role="status">
+              Model redaguje treść reguły…
+            </p>
+          )}
+          {(op?.status === "failed" || draft.isError) && <p className="error small">{op?.error ?? draft.error?.message}</p>}
+          {proposal && (
+            <>
+              <p className="small" style={{ margin: 0 }}>
+                <span className="chip ai">AI</span> <b>{proposal.draft.title}</b>
+              </p>
+              <p className="small" style={{ margin: 0 }}>
+                {proposal.draft.body}
+              </p>
+              {proposal.draft.parameters.length > 0 && (
+                <p className="small muted" style={{ margin: 0 }}>
+                  Parametry: {proposal.draft.parameters.map((x) => `${x.name} = ${x.value}`).join("; ")}
+                </p>
+              )}
+              {[...proposal.draft.conflicts, ...proposal.warnings].map((w, n) => (
+                <p key={n} className="small warn-text" style={{ margin: 0 }}>
+                  {w}
+                </p>
+              ))}
+              <div className="row">
+                <button className="btn sm pri" onClick={() => onCreateRule(proposal.draft.title, stories.map((s) => s.id), proposal.draft.body_html, "rule")}>
+                  Utwórz regułę z tej treści
+                </button>
+                <button className="btn link small" disabled={draft.isPending} onClick={() => startDraft(true)}>
+                  Zaproponuj ponownie
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
       {canCreate && !dismissing && c.kind === "library_match" && c.linked && (
