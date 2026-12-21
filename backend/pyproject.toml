@@ -1,6 +1,6 @@
 [project]
 name = "awb-backend"
-version = "0.16.0"
+version = "0.17.0"
 description = "Analyst Workbench — backend (API, model wymagań, importy, warstwa AI)"
 requires-python = ">=3.13"
 dependencies = [

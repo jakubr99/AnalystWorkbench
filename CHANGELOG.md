@@ -2,6 +2,16 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.17.0 — iteracja 16: dostęp per projekt, panel „Użytkownicy” i projekt HIPO (2026-12-21, ADR-32)
+
+Bez migracji bazy. Uwagi z testu na projekcie HIPO (backlog 135–139), zakres Z16-1…Z16-11.
+
+- **Dostęp do treści per projekt (PR 64):** rolę w projekcie wyznacza zespół projektu; osoba spoza zespołu dostaje 404 na projekt, procesy, storki, sprinty, integracje, pulpit i historię. Elementy wspólne przestrzeni widzą wszyscy z przestrzeni, ale powiązania, wpływ zmiany, „Do aktualizacji” i historia nie ujawniają kluczy ani tytułów z projektów bez dostępu.
+- **Konta zakłada administrator:** panel „Użytkownicy” (dodaj, zmień, dezaktywuj, aktywuj, usuń konto bez śladów pracy); logowanie nieznanym adresem nie tworzy już konta, a zespół wybiera osoby tylko z listy. Dezaktywacja usuwa z zespołów (blokada dla lidera procesu, jedynego lidera zespołu i ostatniego administratora).
+- **Zakres elementu biblioteki:** „Zmień zakres…” (lider zespołu) — udostępnienie całej przestrzeni albo zawężenie do projektu, bez nowej wersji; zawężenie blokują powiązania z innych projektów.
+- **Ekrany (PR 65):** powiązania z cudzych projektów wyszarzone („brak dostępu do projektu”, bez ✕), węzły z kłódką na mapie; typy zgłoszeń Jiry jako przełączniki; chip pochodzenia „Jira”/„Confluence” zamiast „AI” dla propozycji z integracji; wycofane projekty i procesy ukryte w drzewie ustawień bez „pokaż wycofane”.
+- **Projekt HIPO w danych przykładowych** (Zespół Hipoteka, 7 kroków, storki H-01…H-07) i treści do prawdziwej Jiry i Confluence HIPO (`docs/demo/hipo-dane-demo.md`). Poprawka licznika maskowania osób w podglądzie „jak widzi model”.
+
 ## 0.16.0 — iteracja 15: prawdziwe adaptery Jira Cloud i Confluence Cloud (2026-12-21, ADR-31)
 
 Bez migracji bazy. Teams zostaje symulacją.

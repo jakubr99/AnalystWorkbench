@@ -1,4 +1,4 @@
-/** Treść dokumentacji (/przewodnik). Stan wg iteracji 16 (w toku, po 0.16.0); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
+/** Treść dokumentacji (/przewodnik). Stan wg iteracji 16 (0.17.0); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
 
 export const SECTIONS = [
   { id: "cel", title: "1. Cel i problem" },
@@ -181,7 +181,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["13", "Dopracowanie (0.14.0)", "Bez nowych funkcji: dane przykładowe z przetworzonymi transkryptami i realistycznym planem, pasek zakładek w trzech grupach (10 pozycji zamiast 12), „Źródła i propozycje” jako jedna zakładka, mapa w Bibliotece, szablony w Zespole, rzadkie akcje storki w menu „Więcej”, tabela stanu modułów M0–M10 (ADR-29)."],
   ["14", "Integracje przez skrzynkę propozycji (0.15.0)", "Pobieranie z Jiry i sprawdzanie zmian w Jirze i Confluence jako propozycje w skrzynce (z różnicami i rozstrzyganiem konfliktów), kolejka wysyłki z ponawianiem, wybór co i gdzie publikować w Confluence, strona Confluence jako źródło, ustawienia integracji projektu (ADR-30). Usunięto dawne przyciski „Importuj do AWB” i „Przyjmij zmiany z Jiry”. Na symulacji."],
   ["15", "Prawdziwe adaptery Jira Cloud i Confluence Cloud (0.16.0)", "Adaptery REST za tym samym interfejsem co symulacja, tryb integracji per projekt (administrator), „Sprawdź połączenie”, opis w ADF, klucz projektu w Jirze, ponawianie z Retry-After, testy kontraktu bez sieci; Teams zostaje symulacją; bez migracji (ADR-31)."],
-  ["16", "Uprawnienia per projekt i uwagi z testu HIPO (w toku)", "Panel „Użytkownicy” administratora (zakładanie, dezaktywacja, usuwanie kont bez śladów), dostęp do treści wg zespołu projektu, wyszarzone powiązania z projektów bez dostępu, zmiana zakresu elementu biblioteki, ładniejszy wybór typów zgłoszeń, chip pochodzenia Jira/Confluence zamiast „AI”, wycofane procesy ukryte w drzewie ustawień, projekt HIPO w danych przykładowych (ADR-32)."],
+  ["16", "Uprawnienia per projekt i uwagi z testu HIPO (0.17.0)", "Panel „Użytkownicy” administratora (zakładanie, dezaktywacja, usuwanie kont bez śladów), dostęp do treści wg zespołu projektu, wyszarzone powiązania z projektów bez dostępu, zmiana zakresu elementu biblioteki, ładniejszy wybór typów zgłoszeń, chip pochodzenia Jira/Confluence zamiast „AI”, wycofane procesy ukryte w drzewie ustawień, projekt HIPO w danych przykładowych (ADR-32)."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
@@ -209,7 +209,7 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
 export const PLAN: [string, string][] = [
   ["11", "Dopisanie wyniku porównania modeli (Flash i Flash-Lite), uruchomionego przez Jakuba po iteracji."],
   ["15", "Prawdziwe adaptery Jira Cloud i Confluence Cloud (ADR-31) — gotowe (0.16.0); dane demo i kroki sprawdzenia na Renderze w docs/demo/atlassian-dane-demo.md."],
-  ["16", "Uprawnienia per projekt, panel „Użytkownicy”, projekt HIPO jako przestrzeń na oddanie (ADR-32) — w toku."],
+  ["16", "Uprawnienia per projekt, panel „Użytkownicy”, projekt HIPO jako przestrzeń na oddanie (ADR-32) — gotowe (0.17.0); treści do Jiry i Confluence HIPO w docs/demo/hipo-dane-demo.md."],
   ["17", "Opcjonalnie: skille analityczne projektu (wraz z podpowiedzią kroku przez AI dla storek z Jiry, uwaga 132), tryb MCP."],
   ["18", "Szlif i oddanie."],
 ];
