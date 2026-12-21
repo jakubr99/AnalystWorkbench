@@ -515,6 +515,16 @@ input[type="date"] { background: var(--surface); border: 1px solid var(--rule-st
 /* Integracje (ADR-21) — symulacja wyraźnie oznaczona fioletem, żeby nie pomylić jej z prawdziwym systemem. */
 .chip.sim { background: light-dark(#f3e8ff, #3b1f5c); color: light-dark(#7e22ce, #d8b4fe); border-color: transparent; text-transform: uppercase; letter-spacing: 0.04em; font-size: 11px; }
 .notice.sim-notice { background: light-dark(#faf5ff, #24163a); border-color: light-dark(#e9d5ff, #4c2a7a); }
+/* Iteracja 15 (ADR-31): projekt na prawdziwej Jirze i Confluence Cloud. */
+.chip.cloud { background: light-dark(#dbeafe, #172554); color: light-dark(#1d4ed8, #93c5fd); border-color: transparent; text-transform: uppercase; letter-spacing: 0.04em; font-size: 11px; }
+.notice.cloud-notice { background: light-dark(#eff6ff, #0f1d3a); border-color: light-dark(#bfdbfe, #1e3a8a); }
+.integration-connection { border-bottom: 1px solid var(--rule); padding: 8px 0 10px; margin-bottom: 8px; }
+.connection-check { margin-top: 6px; }
+.check-list { list-style: none; padding: 0; margin: 4px 0 0; font-size: 13px; }
+.check-list li { padding: 2px 0; }
+.check-list li[data-ok="true"] > span:first-child { color: light-dark(#15803d, #86efac); }
+.check-list li[data-ok="false"] > span:first-child { color: light-dark(#b91c1c, #fca5a5); }
+.check-list li[data-ok="warn"] > span:first-child { color: light-dark(#b45309, #fcd34d); }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: var(--mut); }
 .dot.ok { background: var(--ok); }
 .dot.danger { background: var(--danger); }

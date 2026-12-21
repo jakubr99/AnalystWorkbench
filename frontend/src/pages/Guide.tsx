@@ -205,7 +205,7 @@ export function Guide() {
               <b>Warstwa AI</b> to wymienne adaptery (symulacja, Anthropic API); operacje trwające dłużej idą w tle przez kolejkę w bazie (ADR-19, ADR-20).
             </li>
             <li>
-              <b>Integracje</b> Jira, Confluence i Teams są za interfejsem adaptera; na demo działa symulacja (ADR-21).
+              <b>Integracje</b> Jira, Confluence i Teams są za interfejsem adaptera; domyślnie działa symulacja (ADR-21), a Jira i Confluence mogą w wybranym projekcie działać na prawdziwym Atlassian Cloud (ADR-31).
             </li>
           </ul>
         </section>

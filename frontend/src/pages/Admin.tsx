@@ -1,3 +1,4 @@
+import { IntegrationConnection } from "../components/IntegrationConnection";
 import { useState } from "react";
 import type { Schemas } from "../api/client";
 import {
@@ -509,6 +510,7 @@ function ProjectDetail({ p, onPick }: { p: Proj; onPick: (s: Selection) => void 
       </DetailHead>
       {update.isError && <p className="error">{update.error.message}</p>}
       <ProjectTeam p={p} />
+      <ProjectIntegrations p={p} />
       <div className="admin-section-head">
         <h3>Procesy</h3>
         {!adding && !p.archived && (
@@ -541,6 +543,27 @@ function ProjectDetail({ p, onPick }: { p: Proj; onPick: (s: Selection) => void 
         ))}
       </ul>
     </div>
+  );
+}
+
+/** Integracje projektu (iteracja 15, ADR-31): tryb — symulacja albo Atlassian Cloud — i „Sprawdź połączenie”. */
+function ProjectIntegrations({ p }: { p: Proj }) {
+  const [message, setMessage] = useState<string | null>(null);
+  return (
+    <section aria-label="Integracje projektu">
+      <h3>Integracje: Atlassian Cloud</h3>
+      <p className="small muted">
+        Jira i Confluence projektu działają w symulacji albo — gdy serwer ma dane połączenia — w prawdziwej witrynie Atlassian
+        Cloud. Teams zawsze w symulacji. Pozostałe ustawienia integracji (klucz projektu w Jirze, słownik kroków, miejsce
+        publikacji) zmienia lider zespołu w zakładce Integracje projektu.
+      </p>
+      <IntegrationConnection projectId={p.id} onDone={setMessage} />
+      {message && (
+        <p className="small" role="status">
+          {message}
+        </p>
+      )}
+    </section>
   );
 }
 

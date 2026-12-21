@@ -65,12 +65,22 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Pojęcie | W kodzie | W interfejsie |
 |---|---|---|
 | Integracja | `IntegrationAdapter`, `IntegrationSystem` (jira, confluence, teams), `services/integrations.py`, trasa `integracje` | zakładka Integracje; Jira, Confluence, Microsoft Teams |
-| Symulacja | `AWB_INTEGRATIONS_MODE=mock`, `MockAdapter`, tabele `mock_*` | znacznik „symulacja”, dopisek „(symulacja)” w historii, „Symuluj awarię”, „Zakończ awarię”, „Przywróć dane symulacji” |
+| Symulacja | `AWB_INTEGRATIONS_MODE=mock` (albo projekt na symulacji przy `live`), `MockAdapter`, tabele `mock_*` | znacznik „symulacja”, dopisek „(symulacja)” w historii, „Symuluj awarię”, „Zakończ awarię”, „Przywróć dane symulacji” |
 | Powiązanie z systemem | `ExternalLink`, `LinkDirection` | powiązania i synchronizacja; „wysłane z AWB” / „pobrane do AWB” |
 | Stan synchronizacji | `SyncStatus` (liczony, nie w bazie), `synced_hash` | zsynchronizowane, zmiany w AWB, zmiany w systemie, konflikt, system niedostępny, usunięte w systemie |
 | Przekazanie do Jiry | `POST /artifacts/{id}/integrations/jira/send` (kolejka wysyłki), `integration.queued` | „Przekaż do Jiry” (storka zatwierdzona) |
 | Rejestr pytań | `subject_type = question_register` | strona „rejestr pytań do biznesu” publikowana w Confluence |
 | Transkrypt | `integrations/transcripts.py` (`Segment`), `mock_data/teams/`, `examples/…/transkrypty/` | nagranie w zakładce Teams, wypowiedzi z mówcą i czasem |
+
+## Atlassian Cloud i tryb integracji (iteracja 15, ADR-31)
+
+| Pojęcie | W kodzie | W interfejsie |
+|---|---|---|
+| Tryb integracji (serwera) | `AWB_INTEGRATIONS_MODE` = mock / off / live, `registry.mode()` | w `live` administrator może przełączyć projekt; w `mock` wszystko jest symulacją |
+| Tryb integracji projektu | `integration_settings.mode` (`simulation` / `atlassian`), `registry.project_mode`, `effective_mode`, `PUT …/integrations/mode` | „Tryb integracji: symulacja / Atlassian Cloud (witryna)”, przyciski „Przełącz na Atlassian Cloud” / „Wróć do symulacji” (administrator, Ustawienia → projekt → „Integracje: Atlassian Cloud”) |
+| Atlassian Cloud | `integrations/atlassian/`, `JiraCloudAdapter`, `ConfluenceCloudAdapter`, `AWB_ATLASSIAN_*` | znacznik „Jira Cloud” / „Confluence Cloud” zamiast „symulacja” |
+| Klucz projektu w Jirze | `integration_settings.jira_project_key`, `services/integrations.jira_key` | pole w ustawieniach integracji projektu (domyślnie klucz projektu AWB) |
+| Sprawdź połączenie | `check_connection`, `POST …/integrations/check-connection`, `ConnectionCheckOut` | przycisk i lista kontrolna ze znacznikami ✓ / ✗ / ! (administrator, lider zespołu) |
 
 ## Integracje przez skrzynkę i kolejkę wysyłki (iteracja 14, ADR-30)
 
