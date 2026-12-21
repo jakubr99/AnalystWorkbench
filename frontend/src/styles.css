@@ -791,3 +791,19 @@ button.kpi { text-align: left; cursor: pointer; font: inherit; width: 100%; }
 
 .guide-more summary { cursor: pointer; color: var(--brand); font-size: 13px; font-weight: 600; }
 .guide-more p { margin-top: 6px; }
+
+/* Iteracja 14 (ADR-30): skrzynka i kolejka wysyłki integracji */
+.inbox-bar { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 16px; margin: 0 0 14px; display: grid; gap: 8px; }
+.inbox-bar .row { flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.outbox { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.outbox > li { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+.outbox > li .row { flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.job-state { gap: 6px; align-items: center; flex-wrap: wrap; }
+.sync-actions { gap: 6px; flex-wrap: wrap; align-items: center; }
+.settings-panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 10px 16px; margin: 0 0 14px; }
+.settings-panel > summary { cursor: pointer; font-weight: 600; }
+.settings-form { display: grid; gap: 10px; margin-top: 10px; max-width: 760px; }
+.settings-form .row { flex-wrap: wrap; gap: 8px 14px; }
+.pick-list { display: grid; gap: 2px; max-height: 240px; overflow: auto; border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; }
+.pick-list label { display: flex; gap: 8px; align-items: baseline; font-weight: normal; }
+.ext-ref a { font-weight: 600; }

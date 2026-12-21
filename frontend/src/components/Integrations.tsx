@@ -52,7 +52,7 @@ function DiffText({ lines, kind }: { lines: Piece[][]; kind: "add" | "del" }) {
 type Diff = ExternalLink["diff"][number];
 
 /** Wiersze różnic AWB ↔ system (pole po polu, kolorem zmienione słowa). */
-function DiffRows({ diff, where }: { diff: Diff[]; where: string }) {
+export function DiffRows({ diff, where }: { diff: Diff[]; where: string }) {
   return (
     <>
       <p className="small muted diff-legend">

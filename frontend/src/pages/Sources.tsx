@@ -1,7 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Source } from "../api/client";
-import { useAddTextSource, useAiStatus, useAnalyzeSource, useExampleSources, useLoadExample, useProposalCount, useSources, useUploadSource } from "../api/hooks";
+import {
+  useAddConfluenceSource,
+  useAddTextSource,
+  useAiStatus,
+  useAnalyzeSource,
+  useExampleSources,
+  useExternalItems,
+  useIntegrations,
+  useLoadExample,
+  useProposalCount,
+  useSources,
+  useUploadSource,
+} from "../api/hooks";
 import { AI_OPERATION_STATUS_LABEL, canEdit, formatClock, formatDate, pluralPl, SOURCE_KIND_LABEL } from "../lib/labels";
 import { useMyRole } from "../lib/context";
 import { ViewSwitch } from "../components/ViewSwitch";
@@ -94,17 +106,20 @@ export function Sources() {
   );
 }
 
-type Mode = "file" | "text" | "examples";
+type Mode = "file" | "text" | "examples" | "confluence";
 
 function AddSource({ projectId }: { projectId: string }) {
   const ai = useAiStatus();
   const demo = ai.data?.demo_materials ?? false;
+  const integrations = useIntegrations(projectId);
+  const confluence = !!integrations.data && integrations.data.mode !== "off";
   const [mode, setMode] = useState<Mode>("file");
-  const current = !demo && mode === "examples" ? "file" : mode;
+  const current = (!demo && mode === "examples") || (!confluence && mode === "confluence") ? "file" : mode;
   const tabs: [Mode, string][] = [
     ["file", "Plik"],
     ["text", "Wklej tekst"],
     ...(demo ? ([["examples", "Z Teams (symulacja)"]] as [Mode, string][]) : []),
+    ...(confluence ? ([["confluence", "Z Confluence (symulacja)"]] as [Mode, string][]) : []),
   ];
   return (
     <section className="panel add-source" aria-label="Dodaj źródło">
@@ -118,6 +133,7 @@ function AddSource({ projectId }: { projectId: string }) {
       {current === "file" && <FileForm projectId={projectId} />}
       {current === "text" && <TextForm projectId={projectId} />}
       {current === "examples" && <Examples projectId={projectId} />}
+      {current === "confluence" && <ConfluenceForm projectId={projectId} />}
     </section>
   );
 }
@@ -267,6 +283,62 @@ function Examples({ projectId }: { projectId: string }) {
             )}
           </li>
         ))}
+      </ul>
+    </>
+  );
+}
+
+/** Strona Confluence jako źródło (ADR-30, Z14-8): treść strony staje się dokumentem, z którego AI proponuje elementy. */
+function ConfluenceForm({ projectId }: { projectId: string }) {
+  const pages = useExternalItems(projectId, "confluence");
+  const sources = useSources(projectId);
+  const add = useAddConfluenceSource(projectId);
+  const go = useGoToSource();
+  const { workspaceId } = useParams();
+  if (pages.isPending) return <p className="muted">Ładowanie…</p>;
+  if (pages.isError) return <p className="error">{pages.error.message}</p>;
+  const existing = new Map(
+    (sources.data ?? []).flatMap((s) => {
+      const page = (s.meta as { confluence?: { page_id?: string } }).confluence?.page_id;
+      return page ? [[page, s.id] as const] : [];
+    }),
+  );
+  return (
+    <>
+      <p className="small muted" style={{ marginTop: 0 }}>
+        Strony z domyślnej przestrzeni Confluence projektu. Treść strony staje się źródłem typu dokument — dalej jak każde źródło:
+        maskowanie danych osobowych, ekstrakcja AI i propozycje do decyzji. Strona nie jest powiązana z elementem modelu.
+      </p>
+      {add.isError && <p className="error">{add.error.message}</p>}
+      <ul className="example-list" aria-label="Strony Confluence">
+        {pages.data.map((page) => {
+          const sourceId = existing.get(page.external_id);
+          return (
+            <li key={page.external_id}>
+              <div>
+                <b>{page.title}</b>
+                <span className="small muted">
+                  strona {page.external_id} · wersja {page.revision}
+                  {page.updated_at && <> · zmieniona {formatDate(page.updated_at)}</>}
+                </span>
+              </div>
+              {sourceId ? (
+                <Link className="btn sm" to={`/w/${workspaceId}/p/${projectId}/zrodla/${sourceId}`}>
+                  Otwórz źródło
+                </Link>
+              ) : (
+                <button
+                  className="btn sm pri"
+                  disabled={add.isPending}
+                  aria-label={`Dodaj jako źródło: ${page.title}`}
+                  onClick={() => add.mutate({ pageId: page.external_id }, { onSuccess: go })}
+                >
+                  Dodaj jako źródło
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </>
   );
