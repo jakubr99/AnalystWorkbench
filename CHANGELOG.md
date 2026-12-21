@@ -2,6 +2,18 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.15.0 — iteracja 14: integracje przez skrzynkę propozycji (2026-12-21, ADR-30)
+
+Na symulacji (prawdziwe adaptery — kolejna iteracja). Migracja bazy: pochodzenie propozycji, kolejka wysyłki, ustawienia integracji projektu.
+
+- **Z systemów do skrzynki propozycji (PR 55, PR 56):** „Pobierz z Jiry” (wybór typów zgłoszeń) tworzy propozycje storek z chipem systemu, linkiem do zgłoszenia i krokiem dobranym skryptem ze słownika etykieta → krok; bez dopasowania krok wybiera analityk przy akceptacji. „Sprawdź zmiany w Jirze i Confluence” tworzy propozycje aktualizacji z różnicami AWB ↔ system; konflikt (zmiany po obu stronach) rozstrzygasz: „Przyjmij wersję z Jiry”, „Zostaw wersję AWB i wyślij”, „Popraw i akceptuj” albo „Odrzuć”. Propozycje z integracji nie liczą się do „Zużycia AI”. Filtr „Pochodzenie” (AI / Jira / Confluence) w skrzynce.
+- **Kolejka wysyłki:** wszystko, co wychodzi z AWB do Jiry i Confluence, idzie przez kolejkę z ponawianiem po 1, 5, 15 i 60 minutach; po 5 próbach „błąd — ponów ręcznie”, odrzucenie przez system bez ponawiania; „Ponów teraz”. Wysyła ten sam wątek roboczy co operacje AI.
+- **Publikacja „co i gdzie” (uwaga 122):** okno „Opublikuj w Confluence…” — rejestr pytań, specyfikacja procesu, zestawienie wybranych storek lub elementów biblioteki; przestrzeń i strona nadrzędna (domyślne z ustawień). Ten sam zestaw aktualizuje tę samą stronę.
+- **Ustawienia integracji projektu** (edytuje lider zespołu): typy zgłoszeń, słownik etykieta → krok, domyślne miejsce publikacji.
+- **Confluence jako źródło:** Źródła → „Z Confluence (symulacja)” — strona jako źródło typu dokument (maskowanie i ekstrakcja jak przy transkrypcie).
+- **Usunięte:** natychmiastowe „Importuj do AWB”, „Przyjmij zmiany z Jiry” i endpointy push/pull/import/publish (zmiana API niezgodna wstecz).
+- Backlog: podpowiedź kroku przez AI (I-8) → uwaga 132.
+
 ## 0.14.0 — iteracja 13: dopracowanie (2026-12-20, ADR-29)
 
 Bez nowych funkcji, bez migracji bazy i zmian API (decyzja Jakuba: dopracować to, co już jest; zaplanowany rozwój zostaje).
