@@ -64,12 +64,12 @@ Router `integrations` (tag „Integracje”). Endpointy:
 
 | Ścieżka | Rola | Zakres |
 |---|---|---|
-| `GET /projects/{id}/integrations` | czytelnik | systemy, tryb (symulacja / wyłączone), dostępność |
+| `GET /projects/{id}/integrations` | czytelnik | systemy, tryb projektu (`mock` / `live` / `off`), dostępność |
 | `GET /projects/{id}/integrations/{system}/items` i `/items/{external_id}` (+ `/file`) | czytelnik | lista, podgląd, plik transkryptu |
 | `GET /projects/{id}/integrations/links`, `GET /artifacts/{id}/integrations` | czytelnik | powiązania i stan synchronizacji; pole `history` — ostatnie synchronizacje (do 10, z dziennika audytu: kto, kiedy, kierunek i zakres różnic `diff` z chwili synchronizacji), także dla powiązań zsynchronizowanych |
 | `POST /projects/{id}/integrations/{system}/items/{id}/link` | analityk | powiązanie elementu z istniejącym artefaktem (import do AWB — tylko przez propozycje i źródła, ADR-30) |
 | `DELETE /integrations/links/{id}` | analityk | odłączenie (element w systemie zostaje) |
-| `PUT …/simulation/outage`, `POST …/simulation/reset`, `POST …/simulation/remote-change` | analityk | sterowanie symulacją; tylko w trybie `mock` (inaczej 409) |
+| `PUT …/simulation/outage`, `POST …/simulation/reset`, `POST …/simulation/remote-change` | analityk | sterowanie symulacją; tylko w projekcie na symulacji (inaczej 409) |
 
 Kody specyficzne dla integracji (wyjątki `IntegrationError`, komunikat po polsku): **503** — system niedostępny (awaria, losowa awaria; warto ponowić), **422** — system odrzucił dane (walidacja po jego stronie, np. za długi tytuł), **409** — konflikt synchronizacji (zmiany po drugiej stronie; ponowienie z `force: true` tylko po świadomej decyzji), integracje wyłączone lub operacja nieobsługiwana (np. zapis do Teams), storka niezatwierdzona do przekazania do Jiry; 404 — element nie istnieje w systemie; **502** — inny błąd systemu zewnętrznego (domyślny kod `IntegrationError`). Akcje audytu (zapisuje je też wątek kolejki wysyłki i akceptacja propozycji z integracji): `integration.pushed`, `integration.updated`, `integration.pulled`, `integration.imported`, `integration.linked`, `integration.published`, `integration.unlinked`, `integration.simulation_reset` (przywrócenie danych symulacji); w trybie symulacji `summary` kończy się dopiskiem „(symulacja)”, a `data` ma `system`, `external_id`, `simulated`.
 
@@ -95,6 +95,17 @@ Dawne synchroniczne endpointy push / pull / import / publish zostały usunięte 
 - **Propozycje z integracji:** `ProposalOut` ma `origin` (`ai` / `integration`), `operation_id` (może być `null`), `external_link_id`, `external_ref`; `GET /projects/{id}/proposals` ma filtry `origin` i `system`. `ProvenanceVersionOut` ma `origin`, `operation` (może być `null`), `external_ref`. Akceptacja (`/accept`) propozycji integracji idzie przez `services/integration_proposals.accept`; zasady (nowsza wersja w systemie → `superseded`, 200) jak przy AI.
 - **Kody błędów kolejki:** 503 od systemu = ponawianie według harmonogramu, inne błędy systemu (422, 409) kończą zadanie od razu stanem „błąd — ponów ręcznie”; komunikat po polsku w `last_error`.
 - **Audyt:** `integration.queued`, `integration.failed` (autor: system), `integration.proposals_created`, `integration.settings_changed`, `integration.conflict_resolved`, `integration.imported` (przyjęcie propozycji z Jiry), `integration.pulled` (przyjęcie zmian z systemu); sukces wysyłki zapisuje dotychczasowe `integration.pushed` / `integration.updated` / `integration.published`.
+
+### Atlassian Cloud i tryb integracji projektu (iteracja 15, ADR-31)
+
+| Ścieżka | Rola | Zakres |
+|---|---|---|
+| `PUT /projects/{id}/integrations/mode` `{mode: simulation \| atlassian}` | **administrator systemu** (`require_structure_admin`) | przełączenie projektu; 409 z wyjaśnieniem, gdy serwer nie ma `AWB_INTEGRATIONS_MODE=live`, danych połączenia albo projekt ma powiązania, otwarte zadania kolejki lub czekające propozycje z integracji; wpis `integration.mode_changed` |
+| `POST /projects/{id}/integrations/check-connection` | administrator systemu i lider zespołu projektu | „Sprawdź połączenie”: lista kontrolna po polsku (`target`, `ok`, `checks[]` z `ok` = true / false / null dla ostrzeżenia); wpis `integration.connection_checked` tylko przy wyniku negatywnym |
+
+- `GET …/integrations/settings` jest dostępne także dla administratora spoza przestrzeni (`load_project_or_admin`) i zwraca `mode` (zapisany wybór), `server_mode`, `effective_mode`, `can_change_mode`, `atlassian_configured`, `atlassian_site`, `mode_blockers` (tylko administrator) oraz `jira_project_key`. `PUT …/settings` (lider) zachowuje tryb; zmiana klucza projektu Jiry przy istniejących powiązaniach z Jirą → 409.
+- Konfiguracja serwera: `AWB_INTEGRATIONS_MODE` = `mock` (domyślnie) / `off` / `live`; nieznana wartość → ostrzeżenie w logu i symulacja (serwer się uruchamia). `AWB_ATLASSIAN_BASE_URL`, `AWB_ATLASSIAN_EMAIL`, `AWB_ATLASSIAN_API_TOKEN` (sekret, nigdy w odpowiedziach API), `AWB_ATLASSIAN_TIMEOUT_S` (10), `AWB_JIRA_AC_FIELD` (własne pole kryteriów; puste = sekcja w opisie), `AWB_JIRA_FETCH_LIMIT` (200).
+- **Błędy Atlassian** (komunikat po polsku, bez tokenu): 401/403 → **502** `IntegrationAccessDenied` (wygasły token albo brak uprawnień konta; kolejka nie ponawia), 429 i 5xx → **503** z nagłówkiem `Retry-After`, gdy system go podał (kolejka ponawia nie wcześniej), 400 → **422** z polem i powodem, 404 → **404**; brak danych połączenia → **409**.
 
 ## Źródła, operacje AI i propozycje (ADR-19, ADR-20)
 

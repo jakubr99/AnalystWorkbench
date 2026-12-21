@@ -51,6 +51,10 @@ Zmienne środowiskowe z prefiksem `AWB_` (lub plik `.env`):
 | `AWB_SEED_ON_START` | `false` | Załaduj dane przykładowe przy starcie, jeśli ich nie ma |
 | `AWB_SEED_AI_DEMO` | `true` | Dane przykładowe z przetworzonymi transkryptami (nagrania symulacji, bez zapytań do modelu) |
 | `AWB_DEMO_PASSWORD` | — | Hasło do publicznej wersji demonstracyjnej (HTTP Basic); puste = brak blokady |
+| `AWB_INTEGRATIONS_MODE` | `mock` | Integracje (ADR-21, ADR-31): `mock` — symulacja Jiry, Confluence i Teams; `off` — wyłączone; `live` — symulacja dalej domyślna, ale administrator może przełączyć wybrany projekt na Atlassian Cloud (Ustawienia → projekt). Nieznana wartość = ostrzeżenie w logu i `mock` |
+| `AWB_ATLASSIAN_BASE_URL`, `AWB_ATLASSIAN_EMAIL`, `AWB_ATLASSIAN_API_TOKEN` | — | Jedno połączenie z Atlassian Cloud na instalację: adres witryny (`https://<nazwa>.atlassian.net`, ten sam dla Jiry i Confluence), e-mail konta technicznego i jego token API. **Token tylko w ustawieniach serwera (np. panel Render), nigdy w repozytorium ani w czacie** |
+| `AWB_ATLASSIAN_TIMEOUT_S`, `AWB_JIRA_FETCH_LIMIT` | `10`, `200` | Limit czasu jednego zapytania do Atlassian (sekundy) i największa liczba zgłoszeń pobieranych jednym „Pobierz z Jiry” |
+| `AWB_JIRA_AC_FIELD` | puste | Identyfikator własnego pola Jiry na kryteria akceptacji (np. `customfield_10050`); puste = sekcja „Kryteria akceptacji” w opisie zgłoszenia |
 | `AWB_AI_PROVIDER` | `simulated` | Dostawca AI (ADR-19): `simulated` — bez klucza (nagrania i heurystyka, demo, testy); `anthropic` — Messages API, wymaga `AWB_AI_API_KEY`; `openai` — API zgodne z OpenAI (Chat Completions: Gemini, Groq, OpenRouter, Azure, serwery lokalne) |
 | `AWB_AI_API_KEY`, `AWB_AI_BASE_URL` | — / puste = adres dostawcy (`api.anthropic.com`, `https://api.openai.com/v1`) | Klucz i opcjonalnie adres (brama korporacyjna; dla Gemini `https://generativelanguage.googleapis.com/v1beta/openai/`) |
 | `AWB_AI_MODEL` | — | Jeden model dla wszystkich poziomów, gdy nie ustawiono modelu poziomu (`AWB_AI_MODEL_*` mają pierwszeństwo) |
