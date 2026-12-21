@@ -43,7 +43,12 @@ test("Integracje: Confluence publikuje bieżący proces, potwierdzenia są w okn
   await nav(page).getByRole("link", { name: "Integracje" }).click();
   await page.getByRole("tab", { name: /Confluence/ }).click();
   await expect(page.getByLabel("Proces do opublikowania")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Opublikuj specyfikację procesu „Wniosek kredytowy online”/ })).toBeVisible();
+  // Od iteracji 14 jedno okno „co i gdzie”: specyfikacja domyślnie dotyczy bieżącego procesu.
+  await page.getByRole("button", { name: "Opublikuj w Confluence…" }).click();
+  const publish = page.getByRole("dialog", { name: "Opublikuj w Confluence" });
+  await publish.getByLabel("Specyfikacja procesu").check();
+  await expect(publish.getByLabel("Proces").locator("option:checked")).toHaveText("Wniosek kredytowy online");
+  await publish.getByRole("button", { name: "Anuluj" }).click();
   await expect(page.getByText(/Do podjęcia” to powiązania/)).toBeVisible();
   await shot(page, "03-integracje-confluence");
   await page.getByRole("tab", { name: /Teams/ }).click();

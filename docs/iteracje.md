@@ -370,7 +370,7 @@ Bez ekranów sprawdzasz przez dokumentację API (`/docs`) albo testy:
 
 ## Iteracja 14, PR 2 — integracje przez skrzynkę propozycji (ekrany) — jak sprawdzić
 
-PR 2 jest oparty na gałęzi PR 1 (#55): **najpierw scal #55, potem PR 2**. Zakres: ekrany, e2e (`frontend/e2e/iteracja-14.spec.ts`, przepisany `zz-integracje.spec.ts`), zrzuty w `docs/zrzuty/iteracja-14/`, przewodnik i usunięcie przestarzałych endpointów oraz przycisków. Stare zrzuty w `docs/zrzuty/integracje/` pokazują poprzedni przepływ (import i przyjmowanie zmian bezpośrednio) — aktualne są te z `iteracja-14`. Dane demo: `AWB_SEED_AI_DEMO=true`.
+PR 2 jest oparty na gałęzi PR 1 (#55): **najpierw scal #55, potem PR 2**. Zakres: ekrany, e2e (`frontend/e2e/iteracja-14.spec.ts`, przepisany `zz-integracje.spec.ts`), zrzuty w `docs/zrzuty/iteracja-14/`, przewodnik i usunięcie przestarzałych endpointów oraz przycisków. Zrzuty w `docs/zrzuty/integracje/` odświeżone (04–05, nowy 06-awaria-confluence-kolejka); zrzuty usuniętego przepływu (01–03, 06-awaria-jiry) usunięte. Recenzja: poprawione też `zz-porownanie.spec.ts` (powiązanie strony przez API zamiast importu) i `poprawki-0-8-3.spec.ts` (okno „Opublikuj w Confluence…”). Dane demo: `AWB_SEED_AI_DEMO=true`.
 
 1. **Integracje → „Z systemów do skrzynki propozycji”:** „Pobierz z Jiry” (wybór typów zgłoszeń) i „Sprawdź zmiany w Jirze i Confluence” tworzą propozycje; obok odnośnik do skrzynki z filtrem pochodzenia. Zrzut 01.
 2. **Ustawienia integracji projektu** (edytuje lider zespołu, inni tylko czytają): typy zgłoszeń, słownik „etykieta → krok”, domyślna przestrzeń i strona nadrzędna Confluence.

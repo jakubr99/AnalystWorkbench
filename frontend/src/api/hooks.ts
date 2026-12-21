@@ -706,9 +706,12 @@ export function useOutbox(projectId?: string) {
       unwrap(api.GET("/api/v1/projects/{project_id}/integrations/outbox", { params: { path: { project_id: projectId! } } })),
     refetchInterval: (q) => (q.state.data?.some((j) => j.status === "queued") ? 2000 : false),
   });
-  const signature = (query.data ?? []).map((j) => `${j.id}:${j.status}:${j.attempts}`).join("|");
+  // Pełne odświeżenie tylko, gdy zmienił się stan zadania już widocznego (wysłane → nowe powiązanie, status storki),
+  // nie przy pierwszym wczytaniu kolejki.
+  const signature = query.data ? query.data.map((j) => `${j.id}:${j.status}:${j.attempts}`).join("|") : null;
   const last = useRef<string | null>(null);
   useEffect(() => {
+    if (signature === null) return;
     if (last.current !== null && last.current !== signature) void refresh();
     last.current = signature;
     // eslint-disable-next-line react-hooks/exhaustive-deps

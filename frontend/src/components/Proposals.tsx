@@ -265,6 +265,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
       title: "Zostawić wersję AWB?",
       message: `Zmiany z ${SYSTEM_GENITIVE[sys]} (${ext?.external_id}) zostaną odrzucone, a wersja z AWB trafi do kolejki wysyłki i nadpisze treść w ${SYSTEM_LOCATIVE[sys]}.`,
       confirmLabel: "Zostaw wersję AWB i wyślij",
+      danger: true,
     });
     if (!ok) return;
     setError(null);
