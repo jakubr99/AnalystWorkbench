@@ -196,7 +196,6 @@ def test_deactivation_blocked_for_process_lead_and_only_team_lead(owner, process
         "integrations/settings",
         "integrations/outbox",
         "integrations/links",
-        "planning-settings",
         "processes",
         "proposals",
         "proposals/count",
@@ -209,6 +208,10 @@ def test_deactivation_blocked_for_process_lead_and_only_team_lead(owner, process
 def test_project_endpoints_hidden_from_other_team(as_user, two_projects, path):
     """Każda grupa endpointów projektu: osoba spoza zespołu projektu dostaje 404 (ADR-32)."""
     as_user(GRACJAN).get(f"/projects/{two_projects['kred']['id']}/{path}", 404)
+
+
+def test_planning_settings_hidden_from_other_team(as_user, two_projects):
+    as_user(GRACJAN).patch(f"/projects/{two_projects['kred']['id']}/planning-settings", 404, json={})
 
 
 def test_process_and_step_hidden_from_other_team(as_user, two_projects, process):
