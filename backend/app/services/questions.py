@@ -6,11 +6,24 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Artifact, ArtifactType, QuestionEntry, QuestionEntryKind, QuestionStatus, StoryQuestion, User
-from app.models.enums import QUESTION_ADDRESSEES, QUESTION_ENTRY_LABEL_PL, QUESTION_STATUS_LABEL_PL
+from app.models import (
+    Artifact,
+    ArtifactStatus,
+    ArtifactType,
+    QuestionEntry,
+    QuestionEntryKind,
+    QuestionStatus,
+    StoryQuestion,
+    User,
+)
+from app.models.enums import QUESTION_ADDRESSEES, QUESTION_ENTRY_LABEL_PL, QUESTION_STATUS_LABEL_PL, STATUS_LABEL_PL
 from app.services import audit
 
 PRIORITY_LABEL = {"krytyczny": "krytyczny", "wysoki": "wysoki", "sredni": "średni", "niski": "niski"}
+
+
+# Storki, do których nie dodajemy już pytań: anulowana, przekazana do realizacji, wstrzymana.
+NO_NEW_QUESTIONS = (ArtifactStatus.cancelled, ArtifactStatus.handed_over, ArtifactStatus.on_hold)
 
 
 def _preview(text: str, n: int = 80) -> str:
@@ -36,6 +49,12 @@ def create_question(
     addressees = normalize_addressees(addressees)
     if story.type != ArtifactType.story:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Pytania do biznesu dodaje się do storek.")
+    if story.status in NO_NEW_QUESTIONS:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Storka ma status „{STATUS_LABEL_PL[story.status.value]}” — nowych pytań do biznesu nie dodajemy. "
+            "Przywróć ją do szkicu albo do analizy, jeśli pytanie nadal jest potrzebne.",
+        )
     number = (
         session.scalar(select(func.max(StoryQuestion.number)).where(StoryQuestion.artifact_id == story.id)) or 0
     ) + 1

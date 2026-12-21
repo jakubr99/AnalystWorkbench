@@ -26,6 +26,8 @@ export const STATUS_LABEL: Record<Schemas["ArtifactStatus"], string> = {
 
 /** Kolejność statusów storki w przepływie pracy analitycznej (ADR-13). */
 /** Statusy storki, których zamknięcie sprintu nie przenosi — gotowe i bez terminu; zgodne z READY | NO_DUE w backend/app/services/planning.py. */
+/** Storki, do których nie dodajemy nowych pytań do biznesu (zgodnie z backendem: services/questions.NO_NEW_QUESTIONS). */
+export const NO_NEW_QUESTIONS_STATUSES: Schemas["ArtifactStatus"][] = ["cancelled", "handed_over", "on_hold"];
 export const CLOSE_KEEPS_STATUSES: Schemas["ArtifactStatus"][] = ["approved", "handed_over", "on_hold", "cancelled"];
 
 export const STORY_STATUSES: Schemas["ArtifactStatus"][] = [

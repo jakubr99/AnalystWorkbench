@@ -33,9 +33,12 @@ export function UsersAdmin({ meId }: { meId?: string }) {
         )}
         <span className="spacer" />
         {inactive > 0 && (
-          <label className="small check">
-            <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} /> pokaż
-            nieaktywne ({inactive})
+          <label className="toggle-pill">
+            <input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />
+            <span aria-hidden="true" className="tick">
+              ✓
+            </span>
+            Pokaż nieaktywne ({inactive})
           </label>
         )}
       </div>

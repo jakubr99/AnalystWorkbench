@@ -80,7 +80,7 @@ def test_relations_to_inaccessible_project_are_masked(as_user, two_projects, sha
     rels = g.get(f"/artifacts/{term_id}/relations", 200).json()
     assert len(rels) == 1
     src = rels[0]["source"]
-    assert src["restricted"] is True and src["key"] == "" and src["title"] == "" and src["project_key"] == "KRED"
+    assert src["restricted"] is True and src["key"] == "A-01" and src["title"] == "" and src["project_key"] == "KRED"
     assert src["type"] == "story"
     graph = g.get(f"/artifacts/{term_id}/graph", 200).json()
     hidden = next(n for n in graph["nodes"] if n["id"] == shared_term["story"]["id"])
@@ -225,7 +225,9 @@ def test_shared_term_edit_and_history_mask_other_projects(as_user, owner, two_pr
     g = as_user(GRACJAN)
     term_id = shared_term["term"]["id"]
     out = g.patch(f"/artifacts/{term_id}", 200, json={"title": "Klient banku"}).json()
-    assert [(f["restricted"], f["key"], f["project_key"]) for f in out["flagged_for_review"]] == [(True, "", "KRED")]
+    assert [(f["restricted"], f["key"], f["project_key"]) for f in out["flagged_for_review"]] == [
+        (True, "A-01", "KRED")
+    ]
     history = g.get(f"/artifacts/{term_id}/history", 200).json()
     flagged = next(h for h in history if h["action"] == "freshness.flagged")
     assert "A-01" not in flagged["summary"] and "1 w projektach bez dostępu" in flagged["summary"]

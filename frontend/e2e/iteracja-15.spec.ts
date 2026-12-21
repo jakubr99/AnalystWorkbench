@@ -41,27 +41,32 @@ test("Administrator: tryb integracji projektu i sprawdzenie połączenia w panel
   await expect(result).toContainText("Jira: symulacja");
   await expect(result).toContainText("Confluence: symulacja");
   await shot(page, "01-administracja-tryb-integracji");
+
+  // Ustawienia integracji projektu zmienia administrator: klucz Jiry, typy zgłoszeń, słownik, miejsce publikacji.
+  const editor = page.getByRole("region", { name: "Projekt KRED" });
+  await expect(editor.getByRole("textbox", { name: "Klucz projektu w Jirze" })).toHaveValue("KRED");
+  await expect(editor.getByRole("region", { name: "Słownik etykiet" }).locator("input[value='scoring']")).toBeVisible();
+  await expect(editor.getByRole("region", { name: "Typy zgłoszeń" }).getByLabel("Story")).toBeChecked();
+  // Zły klucz — komunikat po polsku, bez zapisu.
+  await editor.getByRole("textbox", { name: "Klucz projektu w Jirze" }).fill("1ZŁY");
+  await editor.getByRole("button", { name: "Zapisz ustawienia" }).click();
+  await expect(editor).toContainText("Klucz projektu w Jirze to wielkie litery i cyfry");
 });
 
-test("Lider zespołu: klucz projektu w Jirze i „Sprawdź połączenie” w ustawieniach integracji", async ({ page }) => {
+test("Lider zespołu: podsumowanie ustawień i „Sprawdź połączenie” na ekranie Integracje", async ({ page }) => {
   await loginAs(page, LEAD);
   const k = await kred(page);
   await page.goto(`${k.base}/integracje`);
   const settings = page.getByRole("group", { name: "Ustawienia integracji projektu" });
   await expect(settings.locator("summary")).toContainText("tryb: symulacja · projekt w Jirze: KRED");
   await settings.locator("summary").click();
-  await expect(settings.getByRole("textbox", { name: "Klucz projektu w Jirze" })).toHaveValue("KRED");
+  await expect(settings.getByRole("textbox", { name: "Klucz projektu w Jirze" })).toHaveCount(0); // edycja w Administracji
   await expect(settings).toContainText("Tryb integracji projektu zmienia administrator systemu.");
   await expect(settings.getByRole("button", { name: "Przełącz na Atlassian Cloud" })).toHaveCount(0);
 
   await settings.getByRole("button", { name: "Sprawdź połączenie" }).click();
   await expect(settings.getByRole("status", { name: "Wynik sprawdzenia połączenia" })).toContainText("Połączenie działa");
   await shot(page, "02-integracje-polaczenie-lider");
-
-  // Zły klucz — komunikat po polsku, bez zapisu.
-  await settings.getByRole("textbox", { name: "Klucz projektu w Jirze" }).fill("1ZŁY");
-  await settings.getByRole("button", { name: "Zapisz ustawienia" }).click();
-  await expect(settings).toContainText("Klucz projektu w Jirze to wielkie litery i cyfry");
 });
 
 test("Projekt na Atlassian Cloud: znaczniki Jira Cloud, prawdziwe adresy, bez przycisków symulacji", async ({ page }) => {

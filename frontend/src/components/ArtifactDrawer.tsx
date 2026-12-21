@@ -308,7 +308,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
           )}
         </>
       )}
-      {tab === "questions" && <QuestionsPanel storyId={a.id} members={members.data} canEdit={editable} canWrite={canNote} />}
+      {tab === "questions" && <QuestionsPanel storyId={a.id} storyStatus={a.status} members={members.data} canEdit={editable} canWrite={canNote} />}
       {tab === "history" && (
         <>
           <PanelSwitch
@@ -569,9 +569,9 @@ function Relations({ a, relations, editable, projectId }: { a: Artifact; relatio
       // Element projektu, do którego osoba nie należy (ADR-32): bez klucza, tytułu i usuwania — widać, że istnieje.
       <div className="rel restricted" key={r.id} data-rel={`${label} ${other.project_key}`} title="Brak dostępu do projektu">
         <span className="lbl">{label}</span>
-        <span className={`type-pill t-${other.type}`}>{TYPE_LABEL[other.type]}</span>
+        <span className={`type-pill t-${other.type}`}>{other.key}</span>
         <span className="muted">
-          element projektu <b>{other.project_key}</b> — brak dostępu do projektu
+          {TYPE_LABEL[other.type]} w projekcie <b>{other.project_key}</b> — brak dostępu do projektu
         </span>
         {r.status === "suspect" && <span className="chip warn">zmieniony od powiązania</span>}
         {other.review_required && <span className="chip warn">do aktualizacji</span>}
@@ -862,9 +862,9 @@ function Impact({ id }: { id: string }) {
             <span className="lbl">poziom {i.depth}</span>
             {i.artifact.restricted ? (
               <>
-                <span className={`type-pill t-${i.artifact.type}`}>{TYPE_LABEL[i.artifact.type]}</span>
+                <span className={`type-pill t-${i.artifact.type}`}>{i.artifact.key}</span>
                 <span className="muted">
-                  element projektu <b>{i.artifact.project_key}</b> — brak dostępu do projektu
+                  {TYPE_LABEL[i.artifact.type]} w projekcie <b>{i.artifact.project_key}</b> — brak dostępu do projektu
                 </span>
               </>
             ) : (
