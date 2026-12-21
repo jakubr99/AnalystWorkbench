@@ -15,12 +15,15 @@ test("dokumentacja: link w stopce, rozdziały, moduły ze zrzutami i ADR", async
   await expect(page.getByRole("heading", { name: /dokumentacja rozwiązania/ })).toBeVisible();
 
   const nav = page.getByRole("complementary", { name: "Spis treści dokumentacji" });
-  await expect(nav.getByRole("list").getByRole("link")).toHaveCount(11);
-  for (const id of ["cel", "koncepcja", "moduly", "role", "architektura", "dane", "ai", "adr", "jakosc", "iteracje", "slownik"]) {
+  await expect(nav.getByRole("list").getByRole("link")).toHaveCount(12);
+  for (const id of ["streszczenie", "cel", "koncepcja", "moduly", "role", "architektura", "dane", "ai", "adr", "jakosc", "iteracje", "slownik"]) {
     await expect(page.locator(`section#${id}`)).toHaveCount(1);
   }
   await expect(page.locator("#adr tbody tr")).toHaveCount(33);
   await expect(page.locator("[data-module='zrodla'] img")).toBeVisible();
+  // Iteracja 18: streszczenie dla oceniającego i obraz przy każdym ekranie.
+  await expect(page.getByTestId("guide-demo").locator("li")).toHaveCount(6);
+  await expect(page.locator("[data-module] img")).toHaveCount(20);
   // Stan modułów M0–M10 w aplikacji (iteracja 13, D-19): jedenaście wierszy, M4 i M10 jasno oznaczone.
   const stan = page.getByTestId("guide-module-state");
   await expect(stan.locator("tbody tr")).toHaveCount(11);

@@ -4,37 +4,43 @@ Projekt zaliczeniowy — szkolenie *AI-First Analityk Architekt*, wariant B (Apl
 
 Uniwersalne narzędzie analityka biznesowo-systemowego oparte na **żywym modelu wymagań** i operacjach AI zapisanych jako przenośne skille. Budowane jako fundament pod użycie produkcyjne — plan etapów i stan prac: `docs/analyst-workbench.md`, sekcja 11.
 
+## Dla prowadzącego — od czego zacząć
+
+1. **Przewodnik w aplikacji** (`/przewodnik`, link w stopce): rozdział „0. Streszczenie” i „Jak sprawdzić w 15 minut”, potem pełny opis systemu z obrazami z aktualnej wersji.
+2. **Scenariusz demo** na projekcie HIPO: `docs/oddanie/scenariusz-demo.md` (zrzuty: `docs/zrzuty/oddanie/`).
+3. **Dokument główny** (wizja, moduły M0–M10, architektura, 33 ADR, ryzyka, plan i stan): `docs/analyst-workbench.md`.
+4. **Przebieg 18 iteracji** i backlog uwag: `docs/iteracje.md`, `CHANGELOG.md`.
+
 ## Zawartość
 
 ```
 analyst-workbench/
 ├── backend/                          ← API (Python, FastAPI, PostgreSQL) — zob. backend/README.md
-├── frontend/                         ← interfejs (React, TypeScript) — zob. frontend/README.md
+├── frontend/                         ← interfejs (React, TypeScript) i przewodnik (src/guide/) — zob. frontend/README.md
 ├── Dockerfile, docker-compose.yml    ← cała aplikacja w jednym obrazie: docker compose up --build
 ├── docs/
-│   ├── analyst-workbench.md          ← dokument do oddania: kontekst, specyfikacja, architektura
-│   └── dev/                          ← dokumentacja techniczna: architektura kodu, model danych, API, testy, słownik
-├── skills/                           ← skille operacji AI (działają w aplikacji i w Claude Code / claude.ai)
-│   ├── ba-gap-discovery/             ← luki w pytaniach do biznesu
-│   │   ├── SKILL.md
-│   │   └── references/               ← pakiety wiedzy: ogólny, bankowość
-│   ├── ba-story-quality/             ← ocena jakości user stories
-│   │   └── SKILL.md
-│   ├── ba-story-assist/              ← kryteria akceptacji i redakcja storki ze szkicu (używany w aplikacji)
-│   │   ├── SKILL.md
-│   │   └── schema.json
-│   ├── ba-consistency-check/         ← spójność między analitykami
-│   │   └── SKILL.md
-│   └── ba-transcript-extract/        ← propozycje storek, reguł i pytań z transkryptu (używany w aplikacji)
-│       ├── SKILL.md
-│       ├── schema.json
-│       └── references/
-├── prototype/index.html            ← klikalny prototyp (jeden plik HTML, dane przykładowe)
-├── CLAUDE.md                         ← instrukcje dla Claude w kolejnych sesjach
-└── examples/kredyt-gotowkowy/
-    ├── wejscie/proces-i-storki.md    ← dane przykładowe (z celowo wprowadzonymi problemami)
-    ├── transkrypty/                  ← baza fikcyjnych transkryptów spotkań (VTT, SRT, TXT) z oczekiwanymi wynikami
-    └── wyniki/                       ← przykładowe wyniki działania każdego skilla
+│   ├── analyst-workbench.md          ← dokument do oddania: kontekst, specyfikacja, architektura, ADR, plan
+│   ├── oddanie/                      ← scenariusz demo, konspekt prezentacji, lista kontrolna, przegląd repozytorium
+│   ├── iteracje.md                   ← przebieg iteracji i backlog uwag
+│   ├── dev/                          ← dokumentacja techniczna: architektura kodu, model danych, API, testy, słownik
+│   ├── plan/, przeglady/, pomiary/   ← plany iteracji, przeglądy, pomiary modeli
+│   ├── demo/                         ← dane do Jiry i Confluence (projekty demo, HIPO)
+│   └── zrzuty/                       ← zrzuty ekranu każdej iteracji (z testów e2e)
+├── skills/                           ← 9 skilli operacji AI (SKILL.md, schema.json, pakiety wiedzy); działają w aplikacji i w Claude Code
+│   ├── ba-transcript-extract/        ← propozycje storek, reguł i pytań z transkryptu
+│   ├── ba-story-assist/              ← kryteria akceptacji i redakcja storki ze szkicu
+│   ├── ba-story-quality/             ← ocena jakości storki
+│   ├── ba-story-update/              ← dostosowanie storki do zmiany w regule lub pojęciu
+│   ├── ba-gap-discovery/             ← pytania do biznesu i obszary do potwierdzenia (Compliance, Prawny)
+│   ├── ba-test-scenarios/            ← scenariusze testowe z kryteriów akceptacji
+│   ├── ba-step-suggest/              ← krok procesu dla zgłoszeń z Jiry
+│   ├── ba-library-draft/             ← treść reguły z kandydata do biblioteki
+│   └── ba-consistency-check/         ← spójność między analitykami (przykład poza aplikacją)
+├── prototype/index.html              ← pierwotny klikalny prototyp (jeden plik HTML)
+├── CLAUDE.md, .claude/               ← instrukcje i agenci pomocniczy dla Claude Code
+└── examples/
+    ├── kredyt-gotowkowy/             ← dane wejściowe z celowymi problemami, transkrypty, wyniki skilli, zestawy oceny
+    └── kredyt-hipoteczny/            ← transkrypty warsztatów projektu HIPO (demo do oddania)
 ```
 
 ## Aplikacja
@@ -59,7 +65,7 @@ Link: https://claude.ai/artifact/4f3xK7WFusoxrJCAw31jGy — lub otwórz `prototy
 
 **claude.ai:** jeśli Twój plan obsługuje skille, spakuj folder wybranego skilla do ZIP i dodaj go w ustawieniach claude.ai (sekcja dotycząca skilli).
 
-**Aplikacja:** skill `ba-transcript-extract` jest czytany z katalogu `skills/` i uruchamiany przez wymienną warstwę dostawcy AI (ADR-19); kolejne skille — iteracje 10 i 14 (`docs/analyst-workbench.md`, sekcja 7.5).
+**Aplikacja:** skille są czytane z katalogu `skills/` i uruchamiane przez wymienną warstwę dostawcy AI (ADR-19): ekstrakcja z transkryptów, pomoc w storce, pytania, scenariusze testowe, dostosowanie do zmiany, podpowiedź kroków i treść reguły (`docs/analyst-workbench.md`, sekcja 7.5). Jakość skilli sprawdza skrypt bez modelu: `cd backend && uv run python -m app.ai.evaluate_skills <skill>`.
 
 ## Przykładowe wyniki
 
