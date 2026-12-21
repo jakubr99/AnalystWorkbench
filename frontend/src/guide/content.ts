@@ -183,7 +183,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["14", "Integracje przez skrzynkę propozycji (0.15.0)", "Pobieranie z Jiry i sprawdzanie zmian w Jirze i Confluence jako propozycje w skrzynce (z różnicami i rozstrzyganiem konfliktów), kolejka wysyłki z ponawianiem, wybór co i gdzie publikować w Confluence, strona Confluence jako źródło, ustawienia integracji projektu (ADR-30). Usunięto dawne przyciski „Importuj do AWB” i „Przyjmij zmiany z Jiry”. Na symulacji."],
   ["15", "Prawdziwe adaptery Jira Cloud i Confluence Cloud (0.16.0)", "Adaptery REST za tym samym interfejsem co symulacja, tryb integracji per projekt (administrator), „Sprawdź połączenie”, opis w ADF, klucz projektu w Jirze, ponawianie z Retry-After, testy kontraktu bez sieci; Teams zostaje symulacją; bez migracji (ADR-31)."],
   ["16", "Uprawnienia per projekt i uwagi z testu HIPO (0.17.0)", "Panel „Użytkownicy” administratora (zakładanie, dezaktywacja, usuwanie kont bez śladów), dostęp do treści wg zespołu projektu, wyszarzone powiązania z projektów bez dostępu, zmiana zakresu elementu biblioteki, ładniejszy wybór typów zgłoszeń, chip pochodzenia Jira/Confluence zamiast „AI”, wycofane procesy ukryte w drzewie ustawień, projekt HIPO w danych przykładowych (ADR-32)."],
-  ["17", "Operacje AI w pracy analityka (w toku)", "„Dostosuj do zmiany (AI)” w banerze „Do aktualizacji”, „Zaproponuj pytania (AI)” i „Obszary do potwierdzenia (AI)” w kreatorze storki, scenariusze testowe jako raport, „Zaproponuj kroki” dla zgłoszeń z Jiry bez kroku (skrypt, potem AI), „Zaproponuj treść (AI)” dla kandydata do biblioteki, ocena skilli skryptem (ADR-33)."],
+  ["17", "Operacje AI w pracy analityka (0.18.0)", "„Dostosuj do zmiany (AI)” w banerze „Do aktualizacji”, „Zaproponuj pytania (AI)” i „Obszary do potwierdzenia (AI)” w kreatorze storki, scenariusze testowe jako raport, „Zaproponuj kroki” dla zgłoszeń z Jiry bez kroku (skrypt, potem AI), „Zaproponuj treść (AI)” dla kandydata do biblioteki, ocena skilli skryptem (ADR-33)."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
@@ -212,7 +212,7 @@ export const PLAN: [string, string][] = [
   ["11", "Dopisanie wyniku porównania modeli (Flash i Flash-Lite), uruchomionego przez Jakuba po iteracji."],
   ["15", "Prawdziwe adaptery Jira Cloud i Confluence Cloud (ADR-31) — gotowe (0.16.0); dane demo i kroki sprawdzenia na Renderze w docs/demo/atlassian-dane-demo.md."],
   ["16", "Uprawnienia per projekt, panel „Użytkownicy”, projekt HIPO jako przestrzeń na oddanie (ADR-32) — gotowe (0.17.0); treści do Jiry i Confluence HIPO w docs/demo/hipo-dane-demo.md."],
-  ["17", "Operacje AI w pracy analityka (ADR-33) — w toku: PR 71 (backend) i PR z ekranami; tryb MCP po oddaniu."],
+  ["17", "Operacje AI w pracy analityka (ADR-33) — gotowe (0.18.0); tryb MCP po oddaniu."],
   ["18", "Szlif i oddanie."],
 ];
 
