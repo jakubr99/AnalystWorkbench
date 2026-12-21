@@ -2,6 +2,16 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.16.0 — iteracja 15: prawdziwe adaptery Jira Cloud i Confluence Cloud (2026-12-21, ADR-31)
+
+Bez migracji bazy. Teams zostaje symulacją.
+
+- **Adaptery REST (PR 59):** Jira Cloud (REST v3, wyszukiwanie `/rest/api/3/search/jql`, opis w ADF, kryteria akceptacji jako sekcja opisu, rewizja zgłoszenia liczona skryptem) i Confluence Cloud za tym samym interfejsem co symulacja; ponawianie w kolejce wysyłki zgodnie z `Retry-After`; błędy po polsku. Testy kontraktu na nagranych odpowiedziach — CI nie łączy się z Atlassian.
+- **Tryb per projekt:** administrator przełącza projekt między symulacją a Atlassian Cloud (tylko projekt bez powiązań, otwartych zadań kolejki i czekających propozycji); `AWB_INTEGRATIONS_MODE=live` tylko na to pozwala, nieznana wartość oznacza symulację z ostrzeżeniem w logu (uwaga 134). Klucz projektu w Jirze w ustawieniach integracji projektu.
+- **Połączenie:** adres, e-mail i token konta technicznego wyłącznie w zmiennych środowiska serwera (`AWB_ATLASSIAN_BASE_URL`, `AWB_ATLASSIAN_EMAIL`, `AWB_ATLASSIAN_API_TOKEN`), nigdy w bazie, logach ani komunikatach.
+- **Ekrany (PR 60):** tryb integracji i „Sprawdź połączenie” w Ustawieniach projektu, znaczniki „Jira Cloud” / „Confluence Cloud” zamiast „symulacja”, bez przycisków symulacji w projekcie na Atlassian; instrukcja danych demo `docs/demo/atlassian-dane-demo.md`.
+- **Poprawki logowania (PR 61):** dane logowania bez białych znaków i cudzysłowów, czytelny komunikat przy złym formacie e-maila i dokładniejsza podpowiedź przy 401.
+
 ## 0.15.0 — iteracja 14: integracje przez skrzynkę propozycji (2026-12-21, ADR-30)
 
 Na symulacji (prawdziwe adaptery — kolejna iteracja). Migracja bazy: pochodzenie propozycji, kolejka wysyłki, ustawienia integracji projektu.
