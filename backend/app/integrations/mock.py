@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.db import utcnow
 from app.integrations.base import (
+    Container,
     ExternalItem,
     IntegrationAdapter,
     IntegrationNotFound,
@@ -30,6 +31,7 @@ from app.integrations.base import (
     IntegrationRejected,
     IntegrationUnavailable,
     OutboundItem,
+    ParentPage,
     SystemInfo,
 )
 from app.integrations.transcripts import detect_format, parse
@@ -234,6 +236,7 @@ class MockJira(MockAdapter):
                 "priority": (f.get("priority") or {}).get("name"),
                 "story_points": f.get("customfield_10016"),
                 "labels": f.get("labels", []),
+                "components": [c.get("name") for c in f.get("components") or []],
                 "epic": f.get("customfield_10014"),
                 "comments": len(comments),
             },
@@ -367,25 +370,60 @@ class MockConfluence(MockAdapter):
             body_html=p["body"]["storage"]["value"],
         )
 
+    def _spaces(self) -> dict[str, str]:
+        self.state()
+        rows = self.session.scalars(
+            select(MockExternalRecord).where(
+                MockExternalRecord.workspace_id == self.workspace_id, MockExternalRecord.system == self.system
+            )
+        )
+        return {r.project_key: r.data["space"].get("name") or r.project_key for r in rows}
+
+    def list_containers(self) -> list[Container]:
+        self._call()
+        return [Container(key, name) for key, name in sorted(self._spaces().items())]
+
+    def list_parents(self, container: str) -> list[ParentPage]:
+        self._call()
+        return [
+            ParentPage(
+                r.external_id,
+                r.data["title"],
+                r.data["ancestors"][-1]["title"] if r.data.get("ancestors") else None,
+            )
+            for r in self._records(container)
+        ]
+
     def create_item(self, project_key: str, item: OutboundItem) -> ExternalItem:
         self._call()
         if not item.title.strip():
             raise IntegrationRejected("Confluence odrzuciła stronę: tytuł jest wymagany.")
-        for rec in self._records(project_key):
+        records = self._records(project_key)
+        for rec in records:
             if rec.data["title"] == item.title:
                 raise IntegrationRejected(
                     f"Confluence odrzuciła stronę: w przestrzeni {project_key} jest już strona „{item.title}”."
                 )
+        if item.parent_id:
+            parent = next((r for r in records if r.external_id == item.parent_id), None)
+            if parent is None:
+                raise IntegrationRejected(
+                    f"Confluence odrzuciła stronę: w przestrzeni {project_key} nie ma strony nadrzędnej "
+                    f"{item.parent_id}."
+                )
+            ancestors = [*parent.data.get("ancestors", []), {"id": parent.external_id, "title": parent.data["title"]}]
+        elif project_key == "KRED":
+            ancestors = [{"id": "98301", "title": "Kredyt gotówkowy online — strona projektu"}]
+        else:
+            ancestors = []
         page_id = str(self._next_number())
         data = {
             "id": page_id,
             "type": "page",
             "title": item.title,
-            "space": {"key": project_key, "name": project_key},
+            "space": {"key": project_key, "name": self._spaces().get(project_key, project_key)},
             "version": {"number": 1, "by": {"displayName": item.author or "Analyst Workbench"}, "when": _now()},
-            "ancestors": [{"id": "98301", "title": "Kredyt gotówkowy online — strona projektu"}]
-            if project_key == "KRED"
-            else [],
+            "ancestors": ancestors,
             "body": {"storage": {"value": item.body_html or ""}},
         }
         rec = MockExternalRecord(

@@ -16,7 +16,9 @@ from app.models import (
     IntegrationSystem,
     LinkDirection,
     Origin,
+    OutboxStatus,
     ProposalKind,
+    ProposalOrigin,
     ProposalStatus,
     QuestionEntryKind,
     QuestionStatus,
@@ -616,6 +618,32 @@ class SyncEventOut(BaseModel):
     diff: list[SyncDiffOut] = []
 
 
+class OutboxJobOut(BaseModel):
+    """Zadanie wysyłki do systemu zewnętrznego (outbox, ADR-30)."""
+
+    id: uuid.UUID
+    project_id: uuid.UUID
+    system: IntegrationSystem
+    action: str
+    subject_label: str
+    artifact_id: uuid.UUID | None = None
+    link_id: uuid.UUID | None = None
+    status: OutboxStatus
+    attempts: int
+    max_attempts: int
+    force: bool = False
+    next_attempt_at: datetime | None = None
+    last_attempt_at: datetime | None = None
+    last_error: str | None = None
+    sent_at: datetime | None = None
+    result_external_id: str | None = None
+    requested_by_name: str | None = None
+    space: str | None = None
+    parent_title: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
 class ExternalLinkOut(BaseModel):
     id: uuid.UUID
     project_id: uuid.UUID
@@ -623,8 +651,13 @@ class ExternalLinkOut(BaseModel):
     external_id: str
     external_url: str | None
     external_kind: str
-    subject_type: Literal["artifact", "question_register", "process_spec"]
+    subject_type: Literal["artifact", "question_register", "process_spec", "collection"]
     subject_label: str
+    # Zestawienie (ADR-30): rodzaj i artefakty; przestrzeń Confluence, gdy inna niż klucz projektu.
+    subject_meta: dict[str, Any] | None = None
+    container: str | None = None
+    # Otwarte zadanie wysyłki tego powiązania (w kolejce, ponawianie, błąd).
+    pending_job: OutboxJobOut | None = None
     artifact: ArtifactSummary | None = None
     process_id: uuid.UUID | None = None
     direction: LinkDirection
@@ -662,6 +695,81 @@ class IntegrationPublish(BaseModel):
     subject: Literal["question_register", "process_spec"]
     process_id: uuid.UUID | None = None
     force: bool = False
+
+
+class PublicationIn(BaseModel):
+    """Publikacja w Confluence przez kolejkę wysyłki (uwaga 122): co i gdzie. Puste miejsce = domyślne z ustawień."""
+
+    subject: Literal["question_register", "process_spec", "collection"]
+    process_id: uuid.UUID | None = None
+    kind: Literal["stories", "library"] | None = None
+    artifact_ids: list[uuid.UUID] = Field(default_factory=list, max_length=200)
+    title: str | None = Field(default=None, max_length=255)
+    space: str | None = Field(default=None, max_length=200)
+    parent_id: str | None = Field(default=None, max_length=200)
+    parent_title: str | None = Field(default=None, max_length=300)
+    force: bool = False
+
+
+class ConfluenceSpaceOut(BaseModel):
+    key: str
+    name: str
+
+
+class ConfluencePageOut(BaseModel):
+    id: str
+    title: str
+    parent_title: str | None = None
+
+
+class StepMappingItem(BaseModel):
+    match: str = Field(min_length=1, max_length=100)
+    step_id: uuid.UUID
+
+
+class IntegrationSettingsIn(BaseModel):
+    jira_issue_types: list[str] = Field(default_factory=lambda: ["Story"], max_length=10)
+    step_mapping: list[StepMappingItem] = Field(default_factory=list, max_length=100)
+    confluence_space: str | None = Field(default=None, max_length=200)
+    confluence_parent_id: str | None = Field(default=None, max_length=200)
+    confluence_parent_title: str | None = Field(default=None, max_length=300)
+
+
+class IntegrationSettingsOut(IntegrationSettingsIn):
+    issue_types_available: list[str]
+    can_edit: bool = False
+
+
+class JiraFetchIn(BaseModel):
+    """Typy zgłoszeń do pobrania (Z14-3); puste = z ustawień integracji projektu (domyślnie Story)."""
+
+    issue_types: list[str] | None = Field(default=None, max_length=10)
+
+
+class JiraFetchOut(BaseModel):
+    created: int
+    linked: int
+    pending: int
+    rejected: int
+    other_type: int
+    without_step: int
+    issue_types: list[str]
+
+
+class ChangesCheckOut(BaseModel):
+    checked: int
+    created: int
+    conflicts: int
+    pending: int
+    rejected: int
+    synced: int
+    local_changes: int
+    unavailable: list[str] = []
+
+
+class ConfluenceSourceIn(BaseModel):
+    page_id: str = Field(min_length=1, max_length=200)
+    process_id: uuid.UUID | None = None
 
 
 class SimulationOutage(BaseModel):
@@ -852,7 +960,11 @@ class ProposalTarget(BaseModel):
 
 class ProposalOut(ORM):
     id: uuid.UUID
-    operation_id: uuid.UUID
+    # Pochodzenie (ADR-30): propozycja AI (z operacją) albo z integracji (bez operacji, z elementem systemu).
+    origin: ProposalOrigin = ProposalOrigin.ai
+    operation_id: uuid.UUID | None
+    external_link_id: uuid.UUID | None = None
+    external_ref: dict[str, Any] | None = None
     project_id: uuid.UUID
     source_id: uuid.UUID | None
     source_title: str | None = None
@@ -928,7 +1040,10 @@ class ProvenanceVersionOut(BaseModel):
     source_title: str | None
     source_kind: SourceKind | None
     citations: list[CitationOut]
-    operation: AiOperationOut
+    # Propozycja z integracji (ADR-30) nie ma operacji AI — zamiast niej element systemu (`external_ref`).
+    origin: ProposalOrigin = ProposalOrigin.ai
+    operation: AiOperationOut | None = None
+    external_ref: dict[str, Any] | None = None
 
 
 class AiStatusOut(BaseModel):

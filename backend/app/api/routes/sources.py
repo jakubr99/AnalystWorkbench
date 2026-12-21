@@ -22,6 +22,7 @@ from app.models import (
 )
 from app.schemas import (
     AiOperationOut,
+    ConfluenceSourceIn,
     ExampleLoadIn,
     ExampleSourceOut,
     ExtractIn,
@@ -169,6 +170,18 @@ def set_mask_people(source_id: uuid.UUID, body: MaskPeopleIn, session: SessionDe
     if source.archived:
         raise HTTPException(status.HTTP_409_CONFLICT, "Źródło jest wycofane — nie można go zmieniać.")
     svc.set_extra_people(session, source, body.people, actor=user, terms=body.terms)
+    return _out(session, [source])[0]
+
+
+@router.post(
+    "/projects/{project_id}/sources/confluence",
+    response_model=SourceOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Dodaj stronę Confluence jako źródło (dokument)",
+)
+def add_confluence_source(project_id: uuid.UUID, body: ConfluenceSourceIn, session: SessionDep, user: UserDep):
+    project = load_project(session, user, project_id, Role.analyst)
+    source = svc.create_from_confluence(session, project, actor=user, page_id=body.page_id, process_id=body.process_id)
     return _out(session, [source])[0]
 
 

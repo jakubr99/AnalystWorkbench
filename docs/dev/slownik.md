@@ -72,6 +72,18 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Rejestr pytań | `subject_type = question_register` | strona „rejestr pytań do biznesu” publikowana w Confluence |
 | Transkrypt | `integrations/transcripts.py` (`Segment`), `mock_data/teams/`, `examples/…/transkrypty/` | nagranie w zakładce Teams, wypowiedzi z mówcą i czasem |
 
+## Integracje przez skrzynkę i kolejkę wysyłki (iteracja 14, ADR-30)
+
+| Pojęcie | W kodzie | W interfejsie |
+|---|---|---|
+| Propozycja z integracji | `Proposal.origin = integration` (`ProposalOrigin`), `external_ref`, `external_link_id`, `operation_id` puste | propozycja ze znacznikiem „integracja” (Jira) zamiast „AI”; bez wpływu na „Zużycie AI” |
+| Konflikt | propozycja `update_artifact` z `payload.conflict = true` | „konflikt”: trzy decyzje — przyjmij wersję z systemu, „Zostaw wersję AWB i wyślij”, „Popraw i akceptuj” |
+| Kolejka wysyłki (outbox) | `IntegrationOutbox`, `OutboxStatus`, `services/outbox.py`, `GET …/integrations/outbox` | „w kolejce”, „ponawianie”, „wysłane”, „błąd — ponów ręcznie” |
+| Ustawienia integracji projektu | `projects.integration_settings`, `GET/PUT …/integrations/settings` | typy zgłoszeń z Jiry, mapowanie etykiet i komponentów na kroki, domyślne miejsce publikacji (zmienia lider zespołu) |
+| Zestawienie | `ExternalLink.subject_type = collection`, `subject_meta.kind` (stories / library) | publikowane w Confluence zestawienie storek albo elementów biblioteki (jedna strona) |
+| Miejsce publikacji | `container` (przestrzeń), `parent_id`, `parent_title` | „przestrzeń” i „strona nadrzędna” w Confluence |
+| Strona Confluence jako źródło | `POST …/sources/confluence`, `meta.confluence` | Źródła → „Z Confluence”: źródło typu „dokument” z odnośnikiem do strony |
+
 ## Asystent storki (iteracja 9, ADR-23)
 
 | Pojęcie | W kodzie | W interfejsie |

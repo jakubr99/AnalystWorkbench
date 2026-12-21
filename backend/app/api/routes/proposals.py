@@ -15,6 +15,7 @@ from app.models import (
     ArtifactVersion,
     Proposal,
     ProposalKind,
+    ProposalOrigin,
     ProposalStatus,
     Role,
     Source,
@@ -31,6 +32,7 @@ from app.schemas import (
     ProvenanceVersionOut,
 )
 from app.services import proposals as svc
+from app.services.integration_proposals import keep_awb, source_label
 
 router = APIRouter(tags=["Propozycje"])
 
@@ -86,7 +88,7 @@ def proposals_out(session: Session, proposals: list[Proposal]) -> list[ProposalO
             ProposalOut.model_validate(p).model_copy(
                 update={
                     "citations": citations[p.id],
-                    "source_title": titles.get(p.source_id),
+                    "source_title": titles.get(p.source_id) if p.origin == ProposalOrigin.ai else source_label(p),
                     "decided_by_name": names.get(p.decided_by),
                     "result_artifact_key": keys.get(p.result_artifact_id),
                     "target": ProposalTarget(**target) if target else None,
@@ -114,6 +116,8 @@ def list_proposals(
     source_id: uuid.UUID | None = None,
     operation_id: uuid.UUID | None = None,
     type: ArtifactType | None = None,
+    origin: ProposalOrigin | None = None,
+    system: str | None = None,
 ):
     # Cytaty są dosłowne (po odmaskowaniu), więc propozycje widzi ta sama rola co treść źródła (Z8-6).
     project = load_project(session, user, project_id, Role.contributor)
@@ -127,6 +131,11 @@ def list_proposals(
         q = q.where(Proposal.operation_id == operation_id)
     if type:
         q = q.where(Proposal.artifact_type == type)
+    # Filtr „pochodzenie” (I-9): AI / Jira / Confluence.
+    if origin:
+        q = q.where(Proposal.origin == origin)
+    if system:
+        q = q.where(Proposal.external_ref["system"].astext == system)
     q = q.order_by(Proposal.created_at, Proposal.ref)
     return proposals_out(session, list(session.scalars(q)))
 
@@ -170,6 +179,17 @@ def reject_proposal(proposal_id: uuid.UUID, session: SessionDep, user: UserDep, 
 
 
 @router.post(
+    "/proposals/{proposal_id}/keep-awb",
+    response_model=ProposalOut,
+    summary="Zmiany z systemu: zostaw wersję AWB i wyślij ją do systemu (konflikt, ADR-30)",
+)
+def keep_awb_version(proposal_id: uuid.UUID, session: SessionDep, user: UserDep):
+    proposal = load_proposal(session, user, proposal_id, Role.analyst)
+    keep_awb(session, proposal, actor=user)
+    return proposals_out(session, [proposal])[0]
+
+
+@router.post(
     "/projects/{project_id}/proposals/decisions",
     response_model=list[ProposalOut],
     summary="Decyzje zbiorcze (jedna transakcja)",
@@ -192,7 +212,7 @@ def decide_many(project_id: uuid.UUID, body: ProposalDecisionsIn, session: Sessi
 @router.get(
     "/artifacts/{artifact_id}/provenance",
     response_model=list[ProvenanceVersionOut],
-    summary="Pochodzenie wersji z propozycji AI",
+    summary="Pochodzenie wersji z propozycji AI i z integracji",
 )
 def provenance(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
     # Pochodzenie zawiera cytaty ze źródła — jak treść źródła, od kontrybutora (Z8-6).
@@ -223,7 +243,9 @@ def provenance(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
                 source_title=source.title if source else None,
                 source_kind=source.kind if source else None,
                 citations=citations[p.id],
-                operation=operation_out(session, session.get(AiOperation, p.operation_id)),
+                origin=p.origin,
+                operation=operation_out(session, session.get(AiOperation, p.operation_id)) if p.operation_id else None,
+                external_ref=p.external_ref,
             )
         )
     return out

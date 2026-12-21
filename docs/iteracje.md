@@ -20,6 +20,7 @@ Model pracy: każda iteracja dostarcza kawałek „od bazy do ekranu” (backend
 | 11 | Wymienny dostawca AI i zużycie: routing modeli według rodzaju operacji (ekstrakcja — duży, ocena i kryteria — średni, szkic — mały), dzienne limity per model, zapasowy dostawca (np. Mistral, UE) tylko za zgodą analityka, panel „Zużycie AI” dla lidera, test kontraktu adapterów, skrypt porównania modeli (ADR-26) | [PR 38](https://github.com/jakubr99/AnalystWorkbench/pull/38) | ✅ połączona 2026-12-20 (wersja 0.12.0) |
 | 12 | Sprinty, terminy gotowości i pulpit lidera: sprinty projektu z datami i celem, termin gotowości storki (ze sprintu albo ręczny, bez nowej wersji), stany „do zamknięcia” i „przeterminowany”, zamknięcie sprintu przez lidera z decyzją dla niegotowych storek, pulpit lidera z KPI (zakres: zespół, proces, moje terminy) (ADR-27) | [PR 44](https://github.com/jakubr99/AnalystWorkbench/pull/44), [PR 46](https://github.com/jakubr99/AnalystWorkbench/pull/46) | ✅ połączona 2026-12-20 (wersja 0.13.0) |
 | 13 | Dopracowanie (bez nowych funkcji): dane przykładowe z rdzeniem AI i realistycznym planem, pasek zakładek w trzech grupach, „Źródła i propozycje”, mapa w Bibliotece, szablony w Zespole, menu „Więcej” przy storce, panel storki w 4 zakładkach, stan modułów M0–M10 (ADR-29) | [PR 51](https://github.com/jakubr99/AnalystWorkbench/pull/51) (dane i dokumenty, ✅ połączona 2026-12-20), [PR 52](https://github.com/jakubr99/AnalystWorkbench/pull/52) (nawigacja i ekrany) | ✅ połączona 2026-12-20 (wersja 0.14.0) |
+| 14 | Integracje przez skrzynkę propozycji: import z Jiry, zmiany w systemie i konflikty jako propozycje z integracji (bez operacji AI), strona Confluence jako źródło, kolejka wysyłki z ponawianiem, wybór co i gdzie publikować w Confluence (uwaga 122); na symulacji, prawdziwe adaptery — iteracja 15 (ADR-30). **PR 1:** backend + API + testy + dane demo (22 testy, migracja `integracje_przez_skrzynke_propozycji`); **PR 2:** ekrany, e2e, zrzuty, przewodnik, usunięcie przestarzałych przycisków i endpointów | PR 1: _(PR do uzupełnienia)_; PR 2: _(PR do uzupełnienia)_ | 🔄 w toku: PR 1 (backend + API) gotowy do przeglądu; PR 2 w przygotowaniu |
 
 ## Backlog uwag
 
@@ -350,3 +351,18 @@ Bez zmian w modelu danych i API. Układ paska zaakceptował Jakub na makiecie v3
 7. **Przewodnik:** opisy modułów skrócone do 2–3 zdań z rozwinięciem „Więcej” (D-20), ADR-29 i iteracja 13.
 
 Nie zrobione celowo: D-07 (kafle kontra chipy na tablicy) — kafle z podświetleniem to świadoma uwaga 102 Jakuba z przeglądu 0.11.0, więc zostają; D-11…D-13, D-15…D-17, D-21 — „przy okazji” / backlog zgodnie z planem.
+
+## Iteracja 14, PR 1 — integracje przez skrzynkę propozycji (backend + API, ADR-30) — jak sprawdzić
+
+Zakres i założenia Z14-1…Z14-13: `docs/plan/iteracja-14-integracje.md`. PR 1 to backend, API, testy i dane demo; ekrany, e2e, zrzuty i przewodnik — PR 2. Dotychczasowe synchroniczne endpointy (push / pull / import / publish) są oznaczone jako przestarzałe i znikną w PR 2 razem z przyciskami „Importuj do AWB” i „Przyjmij zmiany z Jiry” (Z14-2) oraz importem strony Confluence do biblioteki (Z14-8). Testy: `backend/tests/test_iteration14.py` (22).
+
+Bez ekranów sprawdzasz przez dokumentację API (`/docs`) albo testy:
+
+1. **Dane demo** (`AWB_SEED_AI_DEMO=true`): w skrzynce projektu są propozycje z integracji KRED-131, KRED-147 i KRED-148 (`GET /projects/{id}/proposals?origin=integration`), a A-02 jest powiązana z KRED-118, w której zmieniono treść po stronie Jiry (po „Sprawdź zmiany” pojawi się propozycja aktualizacji). Ustawienia integracji (zawsze): etykieta/komponent „scoring” → krok S4, publikacja pod stroną „Analiza — Analyst Workbench”.
+2. **Pobranie i sprawdzenie:** `POST /projects/{id}/integrations/jira/fetch` i `POST …/integrations/check` tworzą propozycje (bez operacji AI — `operation_id` puste); konflikt (zmiany po obu stronach) rozstrzygasz przez `/proposals/{id}/accept` (przyjmij wersję z systemu lub z poprawką) albo `/proposals/{id}/keep-awb`.
+3. **Kolejka wysyłki:** `POST /artifacts/{id}/integrations/jira/send` zwraca 202 z zadaniem; `GET /projects/{id}/integrations/outbox` pokazuje stan „w kolejce” → „wysłane”. Po „symulowanej awarii” zadanie przechodzi w „ponawianie” (1, 5, 15, 60 min), po 5 próbach w „błąd — ponów ręcznie” (`POST /integrations/outbox/{id}/retry`).
+4. **Publikacja:** `POST …/integrations/confluence/publications` z `subject = collection` publikuje zestawienie storek albo biblioteki pod wybraną stroną nadrzędną; miejsca: `GET …/confluence/spaces` i `…/spaces/{space}/pages`.
+5. **Strona jako źródło:** `POST …/sources/confluence` tworzy źródło „dokument” ze strony, dalej zwykła ekstrakcja.
+6. **Uprawnienia:** zapis — analityk, `PUT …/integrations/settings` — lider zespołu projektu, podgląd — czytelnik.
+
+**Otwarte (decyzja w PR 2):** I-8 — „Zaproponuj kroki (AI)” dla propozycji bez dopasowanego kroku (should have) nie zrobione w PR 1.

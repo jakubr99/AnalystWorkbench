@@ -242,6 +242,7 @@ def create_source(
     kind: SourceKind | None,
     process_id: uuid.UUID | None,
     origin_ref: str | None = None,
+    extra_meta: dict | None = None,
 ) -> Source:
     text = _validated_text(data, filename)
     _check_process(session, project, process_id)
@@ -268,6 +269,8 @@ def create_source(
     meta = dict(parsed.meta, format=parsed.format)
     if origin_ref:
         meta["origin_ref"] = origin_ref
+    if extra_meta:
+        meta.update(extra_meta)
     source = Source(
         workspace_id=project.workspace_id,
         project_id=project.id,
@@ -312,7 +315,7 @@ def _reparse(session: Session, source: Source, parsed: Parsed, *, actor: User) -
         source.fragments.append(
             SourceFragment(seq=f.seq, speaker=f.speaker, start_ms=f.start_ms, end_ms=f.end_ms, text=f.text)
         )
-    keep = {k: v for k, v in source.meta.items() if k in ("origin_ref", "extra_people", "extra_terms")}
+    keep = {k: v for k, v in source.meta.items() if k in ("origin_ref", "extra_people", "extra_terms", "confluence")}
     source.meta = {**parsed.meta, "format": parsed.format, **keep}
     source.fragment_count = len(parsed.fragments)
     if parsed.format in TRANSCRIPT_FORMATS:
@@ -367,6 +370,60 @@ def load_example(session: Session, project: Project, *, actor: User, name: str, 
         process_id=process_id,
         origin_ref=f"examples/{name}",
     )
+
+
+def page_markdown(title: str, body_html: str | None) -> str:
+    """Strona Confluence jako tekst ze strukturą (skrypt, ADR-15): tytuł, nagłówki „##”, listy „- ”, akapity."""
+    from app.services.integrations import html_to_structured_text
+
+    lines = [f"# {title}", ""]
+    for line in html_to_structured_text(body_html).splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("## "):
+            lines += ["", line, ""]
+        elif line.startswith("• "):
+            lines.append("- " + line[2:])
+        else:
+            lines += [line, ""]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip() + "\n"
+
+
+def create_from_confluence(
+    session: Session, project: Project, *, actor: User, page_id: str, process_id: uuid.UUID | None
+) -> Source:
+    """Strona Confluence jako źródło typu „dokument” (I-5, Z14-8): dalej ta sama ekstrakcja, maskowanie i propozycje
+    co dla transkryptu. W metadanych odnośnik do strony i jej wersja — nowa wersja strony to nowe źródło."""
+    from app.integrations.registry import get_adapter
+    from app.models import IntegrationSystem
+    from app.services.integrations import remote
+
+    adapter = remote(get_adapter, session, IntegrationSystem.confluence, project.workspace_id)
+    space = (project.integration_settings or {}).get("confluence_space") or project.key
+    item = remote(adapter.get_item, space, page_id)
+    text = page_markdown(item.title, item.body_html)
+    source = create_source(
+        session,
+        project,
+        actor=actor,
+        data=text.encode("utf-8"),
+        filename=f"confluence-{item.external_id}.md",
+        title=item.title,
+        kind=SourceKind.document,
+        process_id=process_id,
+        origin_ref=f"confluence:{item.external_id}",
+        extra_meta={
+            "confluence": {
+                "page_id": item.external_id,
+                "revision": item.revision,
+                "url": item.url,
+                "space": item.fields.get("space"),
+                "simulated": adapter.simulated,
+            }
+        },
+    )
+    return source
 
 
 def masker_for(source: Source) -> Masker:

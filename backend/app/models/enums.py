@@ -208,6 +208,23 @@ SYNC_STATUS_LABEL_PL = {
 }
 
 
+class OutboxStatus(StrEnum):
+    """Stan zadania wysyłki do systemu zewnętrznego (outbox, ADR-30)."""
+
+    queued = "queued"  # czeka na wątek roboczy
+    retrying = "retrying"  # nieudana próba — kolejna o `next_attempt_at`
+    sent = "sent"
+    failed = "failed"  # po wyczerpaniu prób albo odrzucone przez system — ponowienie ręczne
+
+
+OUTBOX_STATUS_LABEL_PL = {
+    "queued": "w kolejce",
+    "retrying": "ponawianie",
+    "sent": "wysłane",
+    "failed": "błąd — ponów ręcznie",
+}
+
+
 # ---------------------------------------------------------------- źródła, operacje AI, propozycje (ADR-19, ADR-20)
 
 
@@ -295,6 +312,16 @@ PROPOSAL_KIND_LABEL_PL = {
     "new_question": "pytanie do biznesu",
     "draft_change": "zmiana w szkicu storki",
 }
+
+
+class ProposalOrigin(StrEnum):
+    """Skąd przyszła propozycja (ADR-30): wynik operacji AI albo integracji (zgłoszenie z Jiry, zmiana w systemie)."""
+
+    ai = "ai"
+    integration = "integration"
+
+
+PROPOSAL_ORIGIN_LABEL_PL = {"ai": "AI", "integration": "integracja"}
 
 
 class ProposalStatus(StrEnum):

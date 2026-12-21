@@ -1,5 +1,5 @@
 {
-  "_opis": "Symulacja: strony przestrzeni KRED w Confluence banku (dane fikcyjne). Kształt jak w odpowiedzi REST API Confluence (GET /rest/api/content/{id}?expand=body.storage,version,space).",
+  "_opis": "Symulacja: strony przestrzeni KRED (i ARCH — druga przestrzeń do wyboru miejsca publikacji) w Confluence banku (dane fikcyjne). Kształt jak w odpowiedzi REST API Confluence (GET /rest/api/content/{id}?expand=body.storage,version,space).",
   "pages": [
     {
       "id": "98301",
@@ -36,6 +36,33 @@
       "version": {"number": 3, "by": {"displayName": "Marta Zielińska"}, "when": "2026-12-04T09:30:00+01:00"},
       "ancestors": [{"id": "98301", "title": "Kredyt gotówkowy online — strona projektu"}],
       "body": {"storage": {"value": "<table><tbody><tr><th>Pojęcie</th><th>Definicja</th></tr><tr><td>Wnioskodawca</td><td>Osoba składająca wniosek o kredyt, do momentu zawarcia umowy.</td></tr><tr><td>Kredytobiorca</td><td>Osoba, która zawarła umowę kredytu.</td></tr><tr><td>Szara strefa scoringu</td><td>Wynik scoringu między dolnym a górnym progiem — wniosek trafia do decyzji manualnej.</td></tr><tr><td>Dokumenty przedumowne</td><td>Dokumenty przekazywane klientowi przed akceptacją oferty; lista do potwierdzenia przez Departament Prawny.</td></tr></tbody></table>"}}
+    },
+    {
+      "id": "98340",
+      "type": "page",
+      "title": "Analiza — Analyst Workbench",
+      "space": {"key": "KRED", "name": "Cyfrowy kredyt gotówkowy"},
+      "version": {"number": 1, "by": {"displayName": "Lider zespołu analityków"}, "when": "2026-12-14T09:00:00+01:00"},
+      "ancestors": [{"id": "98301", "title": "Kredyt gotówkowy online — strona projektu"}],
+      "body": {"storage": {"value": "<p>Strony generowane z Analyst Workbench: rejestr pytań do biznesu, specyfikacje procesów i zestawienia storek. Treść prowadzimy w AWB — zmiany wprowadzone tutaj zostaną nadpisane przy kolejnej publikacji.</p>"}}
+    },
+    {
+      "id": "98500",
+      "type": "page",
+      "title": "Architektura IT — strona główna",
+      "space": {"key": "ARCH", "name": "Architektura IT"},
+      "version": {"number": 3, "by": {"displayName": "Tomasz Wrona"}, "when": "2026-11-30T12:00:00+01:00"},
+      "ancestors": [],
+      "body": {"storage": {"value": "<p>Przestrzeń zespołu architektury: decyzje architektoniczne, integracje i standardy.</p>"}}
+    },
+    {
+      "id": "98510",
+      "type": "page",
+      "title": "Wymagania od zespołów analitycznych",
+      "space": {"key": "ARCH", "name": "Architektura IT"},
+      "version": {"number": 1, "by": {"displayName": "Tomasz Wrona"}, "when": "2026-12-02T10:00:00+01:00"},
+      "ancestors": [{"id": "98500", "title": "Architektura IT — strona główna"}],
+      "body": {"storage": {"value": "<p>Tu zespoły analityczne publikują zestawienia wymagań dla architektury.</p>"}}
     }
   ]
 }
