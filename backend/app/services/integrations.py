@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 
 from app.db import utcnow
 from app.integrations.base import ExternalItem, IntegrationError, OutboundItem
-from app.integrations.registry import get_adapter, mode
+from app.integrations.registry import get_adapter, is_simulated
 from app.models import (
     Artifact,
     ArtifactStatus,
@@ -79,7 +79,8 @@ def remote(fn, *args, **kwargs):
     try:
         return fn(*args, **kwargs)
     except IntegrationError as e:
-        raise HTTPException(e.http_status, e.message) from e
+        wait = getattr(e, "retry_after", None)
+        raise HTTPException(e.http_status, e.message, headers={"Retry-After": str(wait)} if wait else None) from e
 
 
 # ---------------------------------------------------------------- tekst i odciski
@@ -291,9 +292,26 @@ def local_outbound(session: Session, link: ExternalLink, author: str | None = No
     return spec_page(session, session.get(Process, link.process_id), author)
 
 
+def jira_key(project: Project) -> str:
+    """Klucz projektu w Jirze: z ustawień integracji projektu (iteracja 15), domyślnie klucz projektu AWB."""
+    return ((project.integration_settings or {}).get("jira_project_key") or project.key).strip().upper()
+
+
+def container(project: Project, system: IntegrationSystem) -> str:
+    """Kontener elementów projektu w systemie: projekt Jiry, przestrzeń Confluence z ustawień albo klucz projektu."""
+    if system == IntegrationSystem.jira:
+        return jira_key(project)
+    if system == IntegrationSystem.confluence:
+        return ((project.integration_settings or {}).get("confluence_space") or project.key).strip()
+    return project.key
+
+
 def where(link: ExternalLink, project: Project) -> str:
-    """Kontener elementu w systemie: przestrzeń wybrana przy publikacji albo klucz projektu."""
-    return link.container or project.key
+    """Kontener elementu w systemie: zapisany przy powiązaniu (przestrzeń publikacji) albo — dla Jiry — projekt Jiry;
+    pusty kontener strony Confluence oznacza przestrzeń o kluczu projektu."""
+    if link.container:
+        return link.container
+    return jira_key(project) if link.system == IntegrationSystem.jira else project.key
 
 
 # ---------------------------------------------------------------- stan synchronizacji
@@ -371,11 +389,12 @@ def states(session: Session, links: list[ExternalLink]) -> list[LinkState]:
     for link in links:
         groups.setdefault((link.system, link.project_id, link.container), []).append(link)
     result: dict[uuid.UUID, LinkState] = {}
-    for (system, project_id, container), group in groups.items():
+    for (system, project_id, place), group in groups.items():
         project = session.get(Project, project_id)
         try:
-            items = get_adapter(session, system, project.workspace_id).get_items(
-                container or project.key, [g.external_id for g in group]
+            items = get_adapter(session, system, project).get_items(
+                place or (jira_key(project) if system == IntegrationSystem.jira else project.key),
+                [g.external_id for g in group],
             )
             error = None
         except IntegrationError as e:
@@ -451,9 +470,9 @@ def push_story_to_jira(
             f"„{STATUS_LABEL_PL[artifact.status.value]}”.",
         )
     project = session.get(Project, artifact.project_id)
-    adapter = remote(get_adapter, session, IntegrationSystem.jira, artifact.workspace_id)
+    adapter = remote(get_adapter, session, IntegrationSystem.jira, project)
     outbound = artifact_outbound(session, artifact, "issue", actor.display_name)
-    item = remote(adapter.create_item, project.key, outbound)
+    item = remote(adapter.create_item, jira_key(project), outbound)
     link = ExternalLink(
         workspace_id=artifact.workspace_id,
         project_id=artifact.project_id,
@@ -484,7 +503,8 @@ def push_story_to_jira(
 
 def push_link(session: Session, link: ExternalLink, *, actor: User, force: bool = False) -> ExternalLink:
     """Wyślij zmiany z AWB do systemu. Zmiany po stronie systemu nadpisujemy tylko na wyraźne żądanie (`force`)."""
-    adapter = remote(get_adapter, session, link.system, link.workspace_id)
+    project = session.get(Project, link.project_id)
+    adapter = remote(get_adapter, session, link.system, project)
     st = state_of(session, link)
     _require_reachable(st)
     if st.status == SyncStatus.synced:
@@ -495,7 +515,6 @@ def push_link(session: Session, link: ExternalLink, *, actor: User, force: bool 
             f"W {loc(link.system)} są zmiany, których nie ma w AWB. Sprawdź zmiany i rozstrzygnij je w skrzynce "
             "propozycji albo wyślij wersję z AWB z nadpisaniem.",
         )
-    project = session.get(Project, link.project_id)
     outbound = local_outbound(session, link, actor.display_name)
     version = session.get(Artifact, link.artifact_id).current_version if link.artifact_id else None
     outbound.comment = (
@@ -537,7 +556,7 @@ def link_existing(
     Odcisk synchronizacji = treść AWB, więc różnice po stronie systemu pokażą się jako „zmiany w systemie”
     do przejrzenia — analityk je przyjmuje albo nadpisuje wersją z AWB.
     """
-    adapter = remote(get_adapter, session, system, project.workspace_id)
+    adapter = remote(get_adapter, session, system, project)
     if system == IntegrationSystem.teams:
         raise HTTPException(status.HTTP_409_CONFLICT, "Nagrań z Teams nie wiążemy z artefaktami.")
     if artifact.project_id != project.id:
@@ -545,7 +564,8 @@ def link_existing(
     if artifact_link(session, artifact, system):
         raise HTTPException(status.HTTP_409_CONFLICT, f"{artifact.key} jest już powiązany z elementem w {loc(system)}.")
     _ensure_not_linked(session, project.workspace_id, system, external_id)
-    item = remote(adapter.get_item, project.key, external_id)
+    place = container(project, system)
+    item = remote(adapter.get_item, place, external_id)
     if item.kind == "issue" and artifact.type != ArtifactType.story:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Zgłoszenie z Jiry wiążemy ze storką.")
     link = ExternalLink(
@@ -557,6 +577,7 @@ def link_existing(
         external_kind=item.kind,
         subject_type=SUBJECT_ARTIFACT,
         artifact_id=artifact.id,
+        container=place if system == IntegrationSystem.confluence and place != project.key else None,
         direction=LinkDirection.inbound,
         synced_hash=outbound_hash(artifact_outbound(session, artifact, item.kind)),
         synced_remote_revision=item.revision,
@@ -615,7 +636,7 @@ def publish_page(
     lub elementów biblioteki — pod wskazaną stroną nadrzędną w wybranej przestrzeni (uwaga 122, ADR-30).
 
     Strona już opublikowana dla tego samego przedmiotu jest aktualizowana tam, gdzie jest (miejsce się nie zmienia)."""
-    adapter = remote(get_adapter, session, IntegrationSystem.confluence, project.workspace_id)
+    adapter = remote(get_adapter, session, IntegrationSystem.confluence, project)
     link = publication_link(session, project, subject_type, process=process, collection=collection)
     replaced = None
     if link:
@@ -726,7 +747,7 @@ def sync_history(session: Session, links: list[ExternalLink]) -> dict[uuid.UUID,
 
 
 def unlink(session: Session, link: ExternalLink, *, actor: User) -> None:
-    simulated = mode() == "mock"
+    simulated = is_simulated(session.get(Project, link.project_id), link.system)
     _record(
         session, link, actor, "integration.unlinked",
         f"Odłączono {_subject(link, session)} od {link.external_id} w {loc(link.system)}", simulated,

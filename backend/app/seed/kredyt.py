@@ -497,11 +497,11 @@ def _ensure_integration_demo(session: Session, project: Project, people: dict) -
     from fastapi import HTTPException
 
     from app.integrations.base import IntegrationError
-    from app.integrations.registry import get_simulator
+    from app.integrations.registry import get_simulator, is_simulated
     from app.models import ExternalLink, IntegrationSystem
     from app.services import integration_proposals, integrations
 
-    if integrations.mode() != "mock" or session.scalar(
+    if not is_simulated(project) or session.scalar(
         select(ExternalLink.id).where(
             ExternalLink.project_id == project.id, ExternalLink.system == IntegrationSystem.jira
         )
@@ -512,8 +512,8 @@ def _ensure_integration_demo(session: Session, project: Project, people: dict) -
     try:
         if story is not None:
             integrations.link_existing(session, project, IntegrationSystem.jira, "KRED-118", story, actor=analyst)
-            get_simulator(session, IntegrationSystem.jira, project.workspace_id).simulate_remote_change(
-                project.key, "KRED-118"
+            get_simulator(session, IntegrationSystem.jira, project).simulate_remote_change(
+                integrations.jira_key(project), "KRED-118"
             )
         integration_proposals.fetch_jira(session, project, actor=analyst)
     except (IntegrationError, HTTPException):  # losowa awaria symulacji — demo bez tej części, bez przerywania startu

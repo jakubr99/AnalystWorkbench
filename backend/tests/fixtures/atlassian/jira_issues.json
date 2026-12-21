@@ -1,0 +1,65 @@
+{"issues": [
+ {"id": "10201", "key": "KRED-1", "self": "https://awb-test.atlassian.net/rest/api/3/issue/10201",
+  "fields": {
+   "summary": "Ocena zdolności kredytowej w czasie rzeczywistym",
+   "issuetype": {"id": "10001", "name": "Historyjka"},
+   "project": {"id": "10000", "key": "KRED", "name": "Kredyt gotówkowy"},
+   "status": {"name": "Do zrobienia", "statusCategory": {"key": "new"}},
+   "priority": {"name": "Medium"},
+   "labels": ["scoring"],
+   "components": [],
+   "assignee": null,
+   "reporter": {"displayName": "Katarzyna Lis"},
+   "created": "2026-12-01T09:00:00.000+0100",
+   "updated": "2026-12-10T12:30:00.000+0100",
+   "customfield_10020": [{"id": 1, "name": "Sprint 7", "state": "active"}],
+   "customfield_10016": 5,
+   "parent": {"key": "KRED-100"},
+   "description": {"type": "doc", "version": 1, "content": [
+     {"type": "paragraph", "content": [
+       {"type": "text", "text": "Jako "}, {"type": "text", "text": "Wnioskodawca", "marks": [{"type": "strong"}]},
+       {"type": "text", "text": " chcę poznać decyzję kredytową od razu,"}, {"type": "hardBreak"},
+       {"type": "text", "text": "aby nie czekać na telefon z banku."}]},
+     {"type": "paragraph", "content": [{"type": "text", "text": "Kryteria akceptacji:", "marks": [{"type": "strong"}]}]},
+     {"type": "bulletList", "content": [
+       {"type": "listItem", "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Decyzja w ciągu 60 sekund."}]}]},
+       {"type": "listItem", "content": [{"type": "paragraph", "content": [
+         {"type": "text", "text": "Wynik zapisany w "}, {"type": "text", "text": "rejestrze decyzji", "marks": [{"type": "link", "attrs": {"href": "https://example.com"}}]},
+         {"type": "text", "text": "."}]}]}]},
+     {"type": "paragraph", "content": [{"type": "text", "text": "Uzgodnione z "}, {"type": "mention", "attrs": {"id": "x", "text": "@Tomasz Wrona"}}]}
+   ]},
+   "comment": {"comments": [{"author": {"displayName": "Katarzyna Lis"}, "created": "2026-12-10T12:30:00.000+0100",
+     "body": {"type": "doc", "version": 1, "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Potwierdzone z Ryzykiem."}]}]}}]}
+  },
+  "changelog": {"startAt": 0, "maxResults": 3, "total": 3, "histories": [{}, {}, {}]}
+ },
+ {"id": "10202", "key": "KRED-2", "self": "https://awb-test.atlassian.net/rest/api/3/issue/10202",
+  "fields": {
+   "summary": "Zgoda marketingowa w formularzu",
+   "issuetype": {"id": "10001", "name": "Historyjka"},
+   "project": {"id": "10000", "key": "KRED", "name": "Kredyt gotówkowy"},
+   "status": {"name": "W toku", "statusCategory": {"key": "indeterminate"}},
+   "priority": {"name": "Low"}, "labels": [], "components": [{"name": "Zgody"}],
+   "assignee": {"displayName": "Łukasz Bąk"}, "reporter": {"displayName": "Katarzyna Lis"},
+   "created": "2026-12-02T09:00:00.000+0100", "updated": "2026-12-09T10:00:00.000+0100",
+   "customfield_10020": null, "customfield_10016": null,
+   "description": {"type": "doc", "version": 1, "content": [
+     {"type": "paragraph", "content": [{"type": "text", "text": "Jako Wnioskodawca chcę świadomie wyrazić zgodę marketingową."}]}]},
+   "comment": {"comments": []}
+  },
+  "changelog": {"startAt": 0, "maxResults": 0, "total": 0, "histories": []}
+ },
+ {"id": "10203", "key": "KRED-3", "self": "https://awb-test.atlassian.net/rest/api/3/issue/10203",
+  "fields": {
+   "summary": "Awaria wysyłki SMS z kodem",
+   "issuetype": {"id": "10003", "name": "Błąd"},
+   "project": {"id": "10000", "key": "KRED", "name": "Kredyt gotówkowy"},
+   "status": {"name": "Do zrobienia", "statusCategory": {"key": "new"}},
+   "priority": {"name": "High"}, "labels": [], "components": [],
+   "assignee": null, "reporter": {"displayName": "Tomasz Wrona"},
+   "created": "2026-12-03T09:00:00.000+0100", "updated": "2026-12-08T10:00:00.000+0100",
+   "description": null, "comment": {"comments": []}
+  },
+  "changelog": {"startAt": 0, "maxResults": 1, "total": 1, "histories": [{}]}
+ }
+]}

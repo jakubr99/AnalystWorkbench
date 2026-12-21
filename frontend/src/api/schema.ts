@@ -1123,6 +1123,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/integrations/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Przełącz projekt między symulacją a Atlassian Cloud (administrator systemu) */
+        put: operations["put_mode_api_v1_projects__project_id__integrations_mode_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/integrations/check-connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sprawdź połączenie z Jirą i Confluence (administrator, lider zespołu) */
+        post: operations["check_connection_api_v1_projects__project_id__integrations_check_connection_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/integrations/confluence/spaces": {
         parameters: {
             query?: never;
@@ -2608,6 +2642,33 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ConnectionCheckItem */
+        ConnectionCheckItem: {
+            /** Label */
+            label: string;
+            /**
+             * Ok
+             * @description True — spełnione, False — błąd, null — ostrzeżenie
+             */
+            ok: boolean | null;
+            /** Detail */
+            detail?: string | null;
+        };
+        /**
+         * ConnectionCheckOut
+         * @description „Sprawdź połączenie” (A-6): `target` — co sprawdzono (Atlassian Cloud albo symulację).
+         */
+        ConnectionCheckOut: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "atlassian" | "simulation";
+            /** Ok */
+            ok: boolean;
+            /** Checks */
+            checks: components["schemas"]["ConnectionCheckItem"][];
+        };
         /** DashboardAddressee */
         DashboardAddressee: {
             /** Name */
@@ -3282,8 +3343,18 @@ export interface components {
              */
             artifact_id: string;
         };
+        /** IntegrationModeIn */
+        IntegrationModeIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "simulation" | "atlassian";
+        };
         /** IntegrationSettingsIn */
         IntegrationSettingsIn: {
+            /** Jira Project Key */
+            jira_project_key?: string | null;
             /** Jira Issue Types */
             jira_issue_types?: string[];
             /** Step Mapping */
@@ -3297,6 +3368,8 @@ export interface components {
         };
         /** IntegrationSettingsOut */
         IntegrationSettingsOut: {
+            /** Jira Project Key */
+            jira_project_key?: string | null;
             /** Jira Issue Types */
             jira_issue_types?: string[];
             /** Step Mapping */
@@ -3314,6 +3387,41 @@ export interface components {
              * @default false
              */
             can_edit: boolean;
+            /**
+             * Mode
+             * @default simulation
+             * @enum {string}
+             */
+            mode: "simulation" | "atlassian";
+            /**
+             * Server Mode
+             * @default mock
+             * @enum {string}
+             */
+            server_mode: "mock" | "off" | "live";
+            /**
+             * Effective Mode
+             * @default mock
+             * @enum {string}
+             */
+            effective_mode: "mock" | "off" | "live";
+            /**
+             * Can Change Mode
+             * @default false
+             */
+            can_change_mode: boolean;
+            /**
+             * Atlassian Configured
+             * @default false
+             */
+            atlassian_configured: boolean;
+            /** Atlassian Site */
+            atlassian_site?: string | null;
+            /**
+             * Mode Blockers
+             * @default []
+             */
+            mode_blockers: string[];
         };
         /**
          * IntegrationSync
@@ -3348,13 +3456,16 @@ export interface components {
             /** Latency Ms */
             latency_ms?: number | null;
         };
-        /** IntegrationsOverview */
+        /**
+         * IntegrationsOverview
+         * @description `mode` projektu: mock (symulacja), live (Atlassian Cloud, ADR-31), off (wyłączone).
+         */
         IntegrationsOverview: {
             /**
              * Mode
              * @enum {string}
              */
-            mode: "mock" | "off";
+            mode: "mock" | "off" | "live";
             /** Systems */
             systems: components["schemas"]["IntegrationSystemOut"][];
         };
@@ -3382,6 +3493,11 @@ export interface components {
             without_step: number;
             /** Issue Types */
             issue_types: string[];
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated: boolean;
         };
         /**
          * LinkDirection
@@ -7933,6 +8049,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntegrationSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_mode_api_v1_projects__project_id__integrations_mode_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntegrationModeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrationSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_connection_api_v1_projects__project_id__integrations_check_connection_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionCheckOut"];
                 };
             };
             /** @description Validation Error */

@@ -1,10 +1,11 @@
 """Konfiguracja aplikacji — wartości z zmiennych środowiskowych z prefiksem AWB_ lub z pliku .env."""
 
+import logging
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,8 +29,23 @@ class Settings(BaseSettings):
 
     api_page_size_max: int = 200
 
-    # Integracje z Jirą, Confluence i Teams (ADR-21): "mock" — symulacja z danymi lokalnymi, "off" — wyłączone.
-    integrations_mode: Literal["mock", "off"] = "mock"
+    # Integracje z Jirą, Confluence i Teams (ADR-21, ADR-31): "mock" — symulacja z danymi lokalnymi, "off" —
+    # wyłączone, "live" — symulacja dalej domyślna, ale administrator może przełączyć wybrany projekt na prawdziwą
+    # Jirę i Confluence Cloud (dane połączenia niżej). Teams zawsze w symulacji.
+    integrations_mode: Literal["mock", "off", "live"] = "mock"
+    # Atlassian Cloud (ADR-31): jedno połączenie na instalację — adres witryny (https://<nazwa>.atlassian.net, ten sam
+    # dla Jiry i Confluence; Confluence to …/wiki), e-mail konta technicznego i jego token API. Token tylko
+    # w zmiennych środowiska serwera — nigdy w bazie, logach ani komunikatach.
+    atlassian_base_url: str | None = None
+    atlassian_email: str | None = None
+    atlassian_api_token: SecretStr | None = None
+    # Limit czasu jednego zapytania do Atlassian (sekundy).
+    atlassian_timeout_s: float = 10.0
+    # Identyfikator własnego pola Jiry na kryteria akceptacji (np. "customfield_10050"). Puste = kryteria jako
+    # sekcja „Kryteria akceptacji” w opisie zgłoszenia (Z14-12).
+    jira_ac_field: str | None = None
+    # Najwięcej zgłoszeń pobieranych jednym „Pobierz z Jiry” (Z15-5).
+    jira_fetch_limit: int = 200
     # Symulacja: średnie opóźnienie odpowiedzi (ms, losowo ±50%) i odsetek losowych awarii (0.0–1.0).
     integrations_mock_latency_ms: int = 300
     integrations_mock_failure_rate: float = 0.0
@@ -127,12 +143,28 @@ class Settings(BaseSettings):
         "ai_secondary_model",
         "ai_secondary_label",
         "ai_secondary_json_mode",
+        "atlassian_base_url",
+        "atlassian_email",
+        "atlassian_api_token",
+        "jira_ac_field",
         mode="before",
     )
     @classmethod
     def _empty_none(cls, v):
         """Pusta zmienna środowiskowa (np. w panelu Rendera) = brak wartości."""
         return None if v in ("", None) else v
+
+    @field_validator("integrations_mode", mode="before")
+    @classmethod
+    def _known_integrations_mode(cls, v):
+        """Nieznany tryb integracji (literówka, wartość z nowszej wersji) nie wywraca startu — działa symulacja."""
+        value = str(v or "").strip().lower()
+        if value in ("mock", "off", "live"):
+            return value
+        logging.getLogger(__name__).warning(
+            "Nieznana wartość AWB_INTEGRATIONS_MODE=%r — używam symulacji (mock). Dozwolone: mock, off, live.", v
+        )
+        return "mock"
 
     @field_validator("database_url")
     @classmethod

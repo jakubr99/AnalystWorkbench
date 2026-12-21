@@ -1,0 +1,7 @@
+{"maxResults": 50, "startAt": 0, "total": 4,
+ "issueTypes": [
+  {"id": "10001", "name": "Historyjka", "subtask": false, "description": "Funkcjonalność opisana z perspektywy użytkownika."},
+  {"id": "10002", "name": "Zadanie", "subtask": false},
+  {"id": "10003", "name": "Błąd", "subtask": false},
+  {"id": "10000", "name": "Epik", "subtask": false}
+ ]}

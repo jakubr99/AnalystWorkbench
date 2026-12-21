@@ -6448,6 +6448,166 @@
         }
       }
     },
+    "/api/v1/projects/{project_id}/integrations/mode": {
+      "put": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Przełącz projekt między symulacją a Atlassian Cloud (administrator systemu)",
+        "operationId": "put_mode_api_v1_projects__project_id__integrations_mode_put",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntegrationModeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrationSettingsOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/integrations/check-connection": {
+      "post": {
+        "tags": [
+          "Integracje"
+        ],
+        "summary": "Sprawdź połączenie z Jirą i Confluence (administrator, lider zespołu)",
+        "operationId": "check_connection_api_v1_projects__project_id__integrations_check_connection_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionCheckOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{project_id}/integrations/confluence/spaces": {
       "get": {
         "tags": [
@@ -12902,6 +13062,74 @@
         ],
         "title": "ConfluenceSpaceOut"
       },
+      "ConnectionCheckItem": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ok",
+            "description": "True — spełnione, False — błąd, null — ostrzeżenie"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "ok"
+        ],
+        "title": "ConnectionCheckItem"
+      },
+      "ConnectionCheckOut": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "atlassian",
+              "simulation"
+            ],
+            "title": "Target"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionCheckItem"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target",
+          "ok",
+          "checks"
+        ],
+        "title": "ConnectionCheckOut",
+        "description": "„Sprawdź połączenie” (A-6): `target` — co sprawdzono (Atlassian Cloud albo symulację)."
+      },
       "DashboardAddressee": {
         "properties": {
           "name": {
@@ -14804,8 +15032,37 @@
         ],
         "title": "IntegrationLinkCreate"
       },
+      "IntegrationModeIn": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "simulation",
+              "atlassian"
+            ],
+            "title": "Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "IntegrationModeIn"
+      },
       "IntegrationSettingsIn": {
         "properties": {
+          "jira_project_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jira Project Key"
+          },
           "jira_issue_types": {
             "items": {
               "type": "string"
@@ -14864,6 +15121,18 @@
       },
       "IntegrationSettingsOut": {
         "properties": {
+          "jira_project_key": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jira Project Key"
+          },
           "jira_issue_types": {
             "items": {
               "type": "string"
@@ -14927,6 +15196,64 @@
             "type": "boolean",
             "title": "Can Edit",
             "default": false
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "simulation",
+              "atlassian"
+            ],
+            "title": "Mode",
+            "default": "simulation"
+          },
+          "server_mode": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "off",
+              "live"
+            ],
+            "title": "Server Mode",
+            "default": "mock"
+          },
+          "effective_mode": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "off",
+              "live"
+            ],
+            "title": "Effective Mode",
+            "default": "mock"
+          },
+          "can_change_mode": {
+            "type": "boolean",
+            "title": "Can Change Mode",
+            "default": false
+          },
+          "atlassian_configured": {
+            "type": "boolean",
+            "title": "Atlassian Configured",
+            "default": false
+          },
+          "atlassian_site": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atlassian Site"
+          },
+          "mode_blockers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mode Blockers",
+            "default": []
           }
         },
         "type": "object",
@@ -15017,7 +15344,8 @@
             "type": "string",
             "enum": [
               "mock",
-              "off"
+              "off",
+              "live"
             ],
             "title": "Mode"
           },
@@ -15034,7 +15362,8 @@
           "mode",
           "systems"
         ],
-        "title": "IntegrationsOverview"
+        "title": "IntegrationsOverview",
+        "description": "`mode` projektu: mock (symulacja), live (Atlassian Cloud, ADR-31), off (wyłączone)."
       },
       "JiraFetchIn": {
         "properties": {
@@ -15090,6 +15419,11 @@
             },
             "type": "array",
             "title": "Issue Types"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
           }
         },
         "type": "object",
