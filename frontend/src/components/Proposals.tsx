@@ -308,7 +308,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
           <span className="chip ai" title="Propozycja wygenerowana przez model językowy">AI</span>
         )}
         <span className="chip">{PROPOSAL_KIND_LABEL[p.kind]}</span>
-        {p.artifact_type && <TypePill type={p.artifact_type} label={TYPE_LABEL[p.artifact_type]} />}
+        {p.artifact_type && p.kind !== "update_artifact" && <TypePill type={p.artifact_type} label={TYPE_LABEL[p.artifact_type]} />}
         {p.kind === "update_artifact" && p.target && <TypePill type={p.target.type} label={TYPE_LABEL[p.target.type]} />}
         {p.kind === "new_question" && <TypePill type="question" label="Pytanie" />}
         <b className="proposal-title">{title}</b>
@@ -358,7 +358,9 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
             <button className="btn link" onClick={() => open(p.target!.id)}>
               {p.target.key} · {p.target.title}
             </button>{" "}
-            <span className="muted">(wersja {p.target_version} w chwili ekstrakcji)</span>
+            <span className="muted">
+              (wersja {p.target_version} w chwili {ext ? "sprawdzenia zmian" : "ekstrakcji"})
+            </span>
           </p>
           {!ext && p.target.changed_since && pending && (
             <div className="notice" role="note">
