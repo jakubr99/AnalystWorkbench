@@ -565,3 +565,12 @@ def test_kolejka_po_awarii_atlassian_wysyla(owner, live_project, story, fake):
     [link] = links(owner, live_project)
     assert link["external_id"] == "KRED-10" and link["sync_status"] == "synced"
     assert link["external_url"] == f"{SITE}/browse/KRED-10"
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), [("live", "live"), (" LIVE ", "live"), ("off", "off"), ("atlassian", "mock"), ("", "mock")]
+)
+def test_nieznany_tryb_integracji_nie_wywraca_startu(value, expected):
+    from app.config import Settings
+
+    assert Settings(integrations_mode=value).integrations_mode == expected
