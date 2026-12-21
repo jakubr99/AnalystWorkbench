@@ -57,7 +57,7 @@ from app.schemas import (
 )
 from app.services import artifacts as svc
 from app.services import audit, planning, story_ai
-from app.services.access import Visibility
+from app.services.access import Visibility, audit_visible_clause, mask_flagged
 
 router = APIRouter(tags=["Artefakty i relacje"])
 
@@ -148,6 +148,11 @@ def _create(session, user, workspace_id: uuid.UUID, project_id: uuid.UUID | None
     )
     # Sprint i termin nowej storki — osobny wpis `artifact.planning_changed` w historii (niezmiennik 3).
     planning.set_planning(session, artifact, plan_changes, actor=user)
+    # Powiązanie należy do storki (źródła) — wiązać można tylko storki projektów, w których osoba jest analitykiem.
+    for story_id in set(link_story_ids or []):
+        story = session.get(Artifact, story_id)
+        if story is not None and story.workspace_id == workspace_id:
+            require_artifact_role(session, user, story, Role.analyst)
     svc.link_stories(session, artifact, link_story_ids, actor=user)
     if operation_id:
         story_ai.mark_saved(session, artifact, operation_id, ai_ids)
@@ -262,7 +267,8 @@ def update_artifact_endpoint(artifact_id: uuid.UUID, body: ArtifactUpdate, sessi
     planning.set_planning(session, artifact, plan_changes, actor=user)
     if operation_id and result.new_version:
         story_ai.mark_saved(session, artifact, operation_id, ai_ids)
-    flagged = [ArtifactSummary.model_validate(a) for a in result.flagged]
+    seen = Visibility(session, user)
+    flagged = [seen.summary(a) for a in result.flagged]
     return _out(session, artifact).model_copy(update={"flagged_for_review": flagged})
 
 
@@ -289,6 +295,9 @@ def artifact_history(
     artifact = load_artifact(session, user, artifact_id, Role.viewer)
     aid = str(artifact.id)
     stmt = select(AuditEvent)
+    visible = audit_visible_clause(session, user, artifact.workspace_id)
+    if visible is not None:
+        stmt = stmt.where(visible)
     if action:
         stmt = stmt.where(or_(*[AuditEvent.action.startswith(a) for a in action]))
     events = session.scalars(
@@ -305,7 +314,7 @@ def artifact_history(
         .limit(page.limit)
         .offset(page.offset)
     ).all()
-    return audit.to_out(session, list(events))
+    return mask_flagged(session, user, artifact.workspace_id, audit.to_out(session, list(events)))
 
 
 @router.get("/artifacts/{artifact_id}/notes", response_model=list[NoteOut], summary="Notatki do artefaktu")

@@ -183,3 +183,67 @@ def test_deactivation_blocked_for_process_lead_and_only_team_lead(owner, process
     owner.put(f"/teams/{team['id']}/members", 200, json={"user_id": me["id"], "role": "analyst"})
     r = owner.post(f"/admin/users/{lead['id']}/deactivate", 409)
     assert "jedynym liderem" in r.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "ai-operations",
+        "ai-usage",
+        "categories",
+        "dashboard",
+        "graph",
+        "integrations/settings",
+        "integrations/outbox",
+        "integrations/links",
+        "planning-settings",
+        "processes",
+        "proposals",
+        "proposals/count",
+        "questions",
+        "reuse-candidates",
+        "sources",
+        "sprints",
+    ],
+)
+def test_project_endpoints_hidden_from_other_team(as_user, two_projects, path):
+    """Każda grupa endpointów projektu: osoba spoza zespołu projektu dostaje 404 (ADR-32)."""
+    as_user(GRACJAN).get(f"/projects/{two_projects['kred']['id']}/{path}", 404)
+
+
+def test_process_and_step_hidden_from_other_team(as_user, two_projects, process):
+    g = as_user(GRACJAN)
+    g.get(f"/processes/{process['id']}", 404)
+    g.patch(f"/steps/{process['steps'][0]['id']}", 404, json={"name": "x"})
+
+
+def test_shared_term_edit_and_history_mask_other_projects(as_user, owner, two_projects, shared_term):
+    """Zmiana pojęcia wspólnego przez analityka HIPO: storki KRED „Do aktualizacji” bez kluczy (K2, K3)."""
+    g = as_user(GRACJAN)
+    term_id = shared_term["term"]["id"]
+    out = g.patch(f"/artifacts/{term_id}", 200, json={"title": "Klient banku"}).json()
+    assert [(f["restricted"], f["key"], f["project_key"]) for f in out["flagged_for_review"]] == [(True, "", "KRED")]
+    history = g.get(f"/artifacts/{term_id}/history", 200).json()
+    flagged = next(h for h in history if h["action"] == "freshness.flagged")
+    assert "A-01" not in flagged["summary"] and "1 w projektach bez dostępu" in flagged["summary"]
+    assert all("A-01" not in h["summary"] for h in history)  # także „Powiązano: A-01 …”
+    ws_history = g.get(f"/workspaces/{two_projects['ws']}/audit?limit=200", 200).json()
+    assert all("A-01" not in h["summary"] for h in ws_history)
+    # po usunięciu powiązania wpis „Usunięto powiązanie: A-01 …” też jest ukryty
+    as_user(KRED_ANALYST).delete(f"/relations/{shared_term['relation']['id']}", 204)
+    assert all("A-01" not in h["summary"] for h in g.get(f"/artifacts/{term_id}/history", 200).json())
+    # członek KRED widzi pełny wpis
+    full = owner.get(f"/artifacts/{term_id}/history", 200).json()
+    assert any(h["action"] == "freshness.flagged" and "A-01" in h["summary"] for h in full)
+
+
+def test_cannot_link_stories_of_other_project(as_user, two_projects, shared_term):
+    """Nowy element wspólny nie może dostać powiązania ze storką projektu, do którego osoba nie należy (K1)."""
+    body = {"type": "rule", "key": "R-HIPO", "title": "Reguła", "link_story_ids": [shared_term["story"]["id"]]}
+    as_user(GRACJAN).post(f"/workspaces/{two_projects['ws']}/artifacts", 404, json=body)
+
+
+def test_sharing_drops_step(owner, two_projects, process, make_artifact):
+    rule = make_artifact("R-5", type="rule", step_id=process["steps"][0]["id"])
+    out = owner.post(f"/artifacts/{rule['id']}/scope", 200, json={"project_id": None}).json()
+    assert out["project_id"] is None and out["step_id"] is None

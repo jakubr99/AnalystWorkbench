@@ -118,7 +118,7 @@ def require_structure_admin(session: Session, user: User, workspace_id: uuid.UUI
 
 
 def require_process_editor(session: Session, user: User, process: Process, workspace_id: uuid.UUID) -> None:
-    """Kroki procesu zmienia administrator albo lider tego procesu (ADR-17), o ile należy do zespołu przestrzeni."""
+    """Kroki procesu zmienia administrator albo lider tego procesu (ADR-17), jeśli jest w zespole projektu."""
     if user.is_admin:
         return
     require_role(session, user, workspace_id, Role.viewer, process.project_id)

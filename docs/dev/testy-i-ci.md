@@ -22,7 +22,11 @@
 
 - Iteracja 11: `test_iteration11.py` (routing modeli, limity per model, zapasowy dostawca i zgoda, panel `ai-usage` z uprawnieniami) oraz **test kontraktu adapterów** na nagraniach w `backend/tests/data/kontrakt-dostawcow/` (`gemini.json`, `mistral.json`, `openai.json`): wzorcowe odpowiedzi w formacie dostawców, nie prawdziwe wywołania — sprawdzają, że adapter poprawnie czyta odpowiedź, tokeny i błędy. **Porównanie modeli (`app.ai.compare`) nigdy nie działa w CI** (koszt, limity, niestabilność); uruchamia je ręcznie człowiek, zob. `docs/pomiary/README.md`.
 
+- **Konta testowe (ADR-32):** logowanie nieznanym adresem nie zakłada konta. Klient `Api` z `conftest.py` sam zakłada konto przez `ensure_user(email)`; osoby dodawane do zespołu po adresie (`add_member`, lider w `POST /teams`) też trzeba wcześniej założyć — `ensure_user`.
+
 ## End-to-end (`frontend/e2e/`)
+
+- **Konta testowe (ADR-32):** adresy spoza danych przykładowych zakładaj przez `ensureUser(request, email, nazwa)` z `e2e/helpers.ts` (administrator `admin@bank.example.com`).
 
 - Playwright startuje prawdziwy backend na porcie 8765: migracje od zera, dane przykładowe (`AWB_SEED_ON_START`), zbudowany front. Wymaga `npm run build` przed uruchomieniem.
 - Jeden plik na iterację: `iteracja-N.spec.ts`, nazwy testów po polsku z numerami uwag z `docs/iteracje.md`.

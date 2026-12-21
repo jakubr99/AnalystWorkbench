@@ -43,14 +43,13 @@ def has_traces(session: Session, user_id: uuid.UUID) -> bool:
 
 
 def teams_of(session: Session, user_id: uuid.UUID) -> list[tuple[Team, Role]]:
-    return list(
-        session.execute(
-            select(Team, TeamMember.role)
-            .join(TeamMember, TeamMember.team_id == Team.id)
-            .where(TeamMember.user_id == user_id)
-            .order_by(Team.name)
-        ).tuples()
+    rows = session.execute(
+        select(Team, TeamMember.role)
+        .join(TeamMember, TeamMember.team_id == Team.id)
+        .where(TeamMember.user_id == user_id)
+        .order_by(Team.name)
     )
+    return [(team, role) for team, role in rows]
 
 
 def create_user(session: Session, *, actor: User, email: str, display_name: str, is_admin: bool) -> User:

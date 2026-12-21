@@ -579,6 +579,10 @@ def set_scope(session: Session, artifact: Artifact, project: Project | None, *, 
                 "zawężenie zabrałoby je tamtym storkom. Najpierw usuń te powiązania.",
             )
     before = session.get(Project, artifact.project_id) if artifact.project_id else None
+    # Element wspólny nie ma kroku procesu (krok należy do procesu jednego projektu).
+    dropped_step = artifact.step_id if project is None else None
+    if dropped_step:
+        artifact.step_id = None
     artifact.project_id = target_id
     session.flush()
     audit.record(
@@ -588,7 +592,8 @@ def set_scope(session: Session, artifact: Artifact, project: Project | None, *, 
         action="artifact.scope_changed",
         entity_type="artifact",
         entity_id=artifact.id,
-        summary=f"{artifact.key}: zakres {_scope_label(before)} → {_scope_label(project)}",
+        summary=f"{artifact.key}: zakres {_scope_label(before)} → {_scope_label(project)}"
+        + (" (bez przypięcia do kroku procesu)" if dropped_step else ""),
         data={
             "from_project_id": str(before.id) if before else None,
             "project_id": str(target_id) if target_id else None,

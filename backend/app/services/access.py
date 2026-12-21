@@ -118,6 +118,9 @@ def audit_visible_clause(session: Session, user: User, workspace_id: uuid.UUID):
         AuditEvent.data["project_id"].astext.in_([str(i) for i in hidden]),
         by("artifact", hidden_artifacts),
         by("relation", select(Relation.id).where(Relation.source_id.in_(hidden_artifacts))),
+        # powiązanie mogło już zniknąć (relation.deleted) — końce są w `data`
+        AuditEvent.data["source_id"].astext.in_(select(cast(hidden_artifacts.subquery().c[0], String))),
+        AuditEvent.data["target_id"].astext.in_(select(cast(hidden_artifacts.subquery().c[0], String))),
         by("process", select(Process.id).where(Process.project_id.in_(hidden))),
         by(
             "step",
@@ -132,3 +135,36 @@ def audit_visible_clause(session: Session, user: User, workspace_id: uuid.UUID):
     ]
     # coalesce: brak klucza `project_id` albo pusty `entity_id` daje w SQL NULL, a NOT NULL odrzuciłby wpis.
     return not_(or_(*[func.coalesce(c, false()) for c in conditions]))
+
+
+def mask_flagged(session: Session, user: User, workspace_id: uuid.UUID, items: list) -> list:
+    """Wpis „do aktualizacji” po zmianie elementu wspólnego wymienia storki wielu projektów — klucze z projektów bez
+    dostępu zastępujemy ich liczbą (ADR-32). `items` — wpisy `AuditOut`."""
+    hidden = hidden_project_ids(session, user, workspace_id)
+    if not hidden:
+        return items
+    hidden_ids = {str(i) for i in session.scalars(select(Artifact.id).where(Artifact.project_id.in_(hidden)))}
+    out = []
+    for item in items:
+        ids = item.data.get("flagged_ids") or [] if item.action == "freshness.flagged" else []
+        if not any(i in hidden_ids for i in ids):
+            out.append(item)
+            continue
+        keys = item.data.get("flagged") or []
+        shown = [k for k, i in zip(keys, ids, strict=False) if i not in hidden_ids]
+        others = len(ids) - len(shown)
+        tail = f"{others} w projektach bez dostępu" if others else ""
+        listed = ", ".join([*shown, tail] if tail else shown)
+        data = {
+            **item.data,
+            "flagged": shown,
+            "flagged_ids": [i for i in ids if i not in hidden_ids],
+            "flagged_hidden": others,
+        }
+        data.pop("full_text", None)
+        out.append(
+            item.model_copy(
+                update={"summary": f"Zmiana {item.data.get('trigger', '')}: do aktualizacji {listed}", "data": data}
+            )
+        )
+    return out
