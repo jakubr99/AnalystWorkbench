@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.db import utcnow
 from app.integrations.atlassian.jira import PROJECT_KEY
-from app.integrations.base import ExternalItem
+from app.integrations.base import ExternalItem, IntegrationError
 from app.integrations.registry import PROJECT_MODES, PROJECT_SIMULATION, get_adapter, is_simulated, mode
 from app.models import (
     Artifact,
@@ -331,6 +331,60 @@ def _skip_revision(session: Session, project: Project, external_id: str, revisio
     return None
 
 
+def _withdraw_orphans(
+    session: Session, project: Project, actor: User, existing: set[str], *, system: IntegrationSystem
+) -> int:
+    """Propozycje nowych storek z zgłoszeń, których już nie ma w systemie, są wycofywane (uwaga z testu HIPO)."""
+    pending = list(
+        session.scalars(
+            select(Proposal).where(
+                Proposal.project_id == project.id,
+                Proposal.origin == ProposalOrigin.integration,
+                Proposal.kind == ProposalKind.new_artifact,
+                Proposal.external_link_id.is_(None),
+                Proposal.status == ProposalStatus.pending,
+                Proposal.external_ref["system"].astext == system.value,
+            )
+        )
+    )
+    gone = [p for p in pending if (p.external_ref or {}).get("external_id") not in existing]
+    for p in gone:
+        _supersede(
+            session,
+            p,
+            actor,
+            f"zgłoszenie {(p.external_ref or {}).get('external_id')} nie istnieje już w {integ.loc(system)}",
+        )
+    return len(gone)
+
+
+def _withdraw_deleted_issues(session: Session, project: Project, actor: User, unavailable: list[str]) -> int:
+    """„Sprawdź zmiany”: czekające propozycje ze zgłoszeń usuniętych w Jirze znikają ze skrzynki."""
+    ids = [
+        (p.external_ref or {}).get("external_id")
+        for p in session.scalars(
+            select(Proposal).where(
+                Proposal.project_id == project.id,
+                Proposal.origin == ProposalOrigin.integration,
+                Proposal.kind == ProposalKind.new_artifact,
+                Proposal.external_link_id.is_(None),
+                Proposal.status == ProposalStatus.pending,
+                Proposal.external_ref["system"].astext == IntegrationSystem.jira.value,
+            )
+        )
+    ]
+    ids = [i for i in ids if i]
+    if not ids:
+        return 0
+    try:
+        found = get_adapter(session, IntegrationSystem.jira, project).get_items(integ.jira_key(project), ids)
+    except IntegrationError as e:
+        if e.message not in unavailable:
+            unavailable.append(e.message)
+        return 0
+    return _withdraw_orphans(session, project, actor, set(found), system=IntegrationSystem.jira)
+
+
 def fetch_jira(
     session: Session, project: Project, *, actor: User, issue_types: list[str] | None = None
 ) -> dict[str, Any]:
@@ -347,12 +401,18 @@ def fetch_jira(
             )
         )
     )
+    withdrawn = (
+        0
+        if truncated
+        else _withdraw_orphans(session, project, actor, {i.external_id for i in items}, system=IntegrationSystem.jira)
+    )
     steps = _project_steps(session, project)
     stories = list(
         session.scalars(select(Artifact).where(Artifact.project_id == project.id, Artifact.type == ArtifactType.story))
     )
     words = {a.id: _analyze(a.title)[0] for a in stories}
     counts = {"created": 0, "linked": 0, "pending": 0, "rejected": 0, "other_type": 0, "without_step": 0}
+    counts["withdrawn"] = withdrawn
     created: list[Proposal] = []
     for item in items:
         if item.fields.get("issue_type") not in types:
@@ -404,6 +464,7 @@ def fetch_jira(
         f"Pobrano z Jiry {counts['created']} propozycji storek"
         + (f" ({counts['without_step']} bez dopasowanego kroku)" if counts["without_step"] else "")
         + (f"; pominięto {skipped} (powiązane z AWB albo już w skrzynce)" if skipped else "")
+        + (f"; wycofano {withdrawn} propozycji usuniętych w Jirze" if withdrawn else "")
         + (" — w Jirze jest więcej zgłoszeń, pobrano najnowsze" if truncated else ""),
         adapter.simulated, system="jira", issue_types=types, counts=counts, truncated=truncated,
         external_ids=[p.ref for p in created],
@@ -448,8 +509,10 @@ def check_changes(session: Session, project: Project, *, actor: User) -> dict[st
     )
     counts = {
         "created": 0, "conflicts": 0, "missing": 0, "pending": 0, "rejected": 0, "synced": 0, "local_changes": 0,
+        "withdrawn": 0,
     }  # fmt: skip
     unavailable: list[str] = []
+    counts["withdrawn"] = _withdraw_deleted_issues(session, project, actor, unavailable)
     created: list[str] = []
     simulated = is_simulated(project)
     for st in integ.states(session, links):
@@ -516,10 +579,16 @@ def check_changes(session: Session, project: Project, *, actor: User) -> dict[st
         counts["created"] += 1
         counts["conflicts"] += int(conflict)
     session.flush()
+    if counts["withdrawn"] and not counts["created"]:
+        _record(
+            session, project, actor, "integration.proposals_created",
+            f"Wycofano {counts['withdrawn']} propozycji ze zgłoszeń usuniętych w Jirze", simulated, counts=counts,
+        )  # fmt: skip
     if links and (counts["created"] or not unavailable):
         _record(
             session, project, actor, "integration.proposals_created",
             f"Sprawdzono zmiany w systemach: {counts['created']} propozycji aktualizacji"
+            + (f", wycofano {counts['withdrawn']} usuniętych w Jirze" if counts["withdrawn"] else "")
             + (f", w tym {counts['conflicts']} konfliktów" if counts["conflicts"] else "")
             + (f", {counts['missing']} usuniętych w systemie" if counts["missing"] else "")
             + (f" ({', '.join(created)})" if created else ""),

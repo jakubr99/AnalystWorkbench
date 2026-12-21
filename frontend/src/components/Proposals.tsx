@@ -9,8 +9,11 @@ import {
   useMissingDecision,
   useProcesses,
   useProposals,
+  useArtifactIntegrations,
   useProvenance,
   useRejectProposal,
+  useAiActionResult,
+  useSuggestSteps,
   type ProposalQuery,
 } from "../api/hooks";
 import { wordDiff } from "../lib/diff";
@@ -923,6 +926,7 @@ function StepSuggestBar({ projectId, waiting }: { projectId: string; waiting: Pr
 /** Pochodzenie elementu w panelu: które wersje powstały z propozycji AI, z jakiego źródła i cytatu, jakim modelem i kosztem. */
 export function Provenance({ artifactId, canSee }: { artifactId: string; canSee: boolean }) {
   const prov = useProvenance(artifactId, canSee);
+  const links = useArtifactIntegrations(artifactId);
   const { workspaceId, projectId } = useParams();
   if (!prov.data?.length) return null;
   // Chip mówi, skąd są wersje: AI tylko przy operacji AI; propozycje z integracji (ADR-30) — nazwa systemu.
@@ -961,12 +965,15 @@ export function Provenance({ artifactId, canSee }: { artifactId: string; canSee:
               </p>
               <p className="small" style={{ margin: "2px 0" }}>
                 Źródło: {system}{" "}
-                {ref.url ? (
+                {ref.url && (!links.data || links.data.some((l) => l.external_id === ref.external_id && l.system === ref.system)) ? (
                   <a href={ref.url} target="_blank" rel="noreferrer">
                     {ref.external_id}
                   </a>
                 ) : (
-                  ref.external_id
+                  <>
+                    <span className="muted">{ref.external_id}</span>{" "}
+                    <span className="small muted">(storka odłączona od zgłoszenia — to zapis historii importu)</span>
+                  </>
                 )}
               </p>
             </div>

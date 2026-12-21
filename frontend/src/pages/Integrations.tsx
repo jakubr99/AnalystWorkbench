@@ -23,7 +23,7 @@ import { useOpenArtifact } from "../lib/navigation";
 const SYSTEMS: IntegrationSystem[] = ["jira", "confluence", "teams"];
 
 const SYSTEM_ABOUT: Record<IntegrationSystem, string> = {
-  jira: "Jira: zgłoszenia (storki do realizacji). Zatwierdzoną storkę z AWB przekazujesz do Jiry przez kolejkę wysyłki, a zgłoszenia z Jiry trafiają do skrzynki propozycji („Pobierz z Jiry”) — storka powstaje dopiero po Twojej decyzji.",
+  jira: "Jira: zgłoszenia (storki do realizacji). Zatwierdzoną storkę z AWB przekazujesz do Jiry przez kolejkę wysyłki, a zgłoszenia z Jiry trafiają do skrzynki propozycji („Pobierz nowe zgłoszenia”) — storka powstaje dopiero po Twojej decyzji.",
   confluence:
     "Confluence: strony z dokumentacją. Z AWB publikujesz rejestr pytań, specyfikację procesu albo zestawienie wybranych storek lub elementów biblioteki — w wybranej przestrzeni, pod wybraną stroną. Istniejącą stronę dodajesz jako źródło: reguły i pojęcia z niej przyjdą jako propozycje z cytatem, jak z transkryptu.",
   teams:
@@ -458,7 +458,7 @@ function ItemActions(props: { projectId: string; system: IntegrationSystem; i: E
       ) : system === "jira" ? (
         <>
           <p className="small muted">
-            Nowe zgłoszenia trafiają do AWB przez skrzynkę propozycji — przycisk „Pobierz z Jiry” u góry strony. Jeśli
+            Nowe zgłoszenia trafiają do AWB przez skrzynkę propozycji — przycisk „Pobierz nowe zgłoszenia” u góry strony. Jeśli
             storka już jest w AWB, powiąż ją ze zgłoszeniem.
           </p>
           <div className="row">

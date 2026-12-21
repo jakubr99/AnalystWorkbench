@@ -2,6 +2,17 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — poprawki z testu HIPO (0.17.x)
+
+Bez migracji bazy. Wersję podbijamy przy zamknięciu iteracji.
+
+- **Skrzynka propozycji:** „Pobierz nowe zgłoszenia” i „Sprawdź zmiany” wycofują czekające propozycje ze zgłoszeń usuniętych w Jirze (pole `withdrawn` w odpowiedziach). Ekran Integracje: dwie karty z opisem, co robi każdy przycisk.
+- **Pytania do biznesu:** nie dodajemy ich do storek anulowanych, przekazanych do realizacji i wstrzymanych (API 409, przycisk wyszarzony z podpowiedzią).
+- **Powiązania z projektów bez dostępu (zmiana ADR-32):** identyfikator elementu jest widoczny, wyszarzony i nieklikalny; tytuł nadal ukryty.
+- **Ustawienia integracji projektu** (klucz Jiry, typy zgłoszeń, słownik etykiet, miejsce publikacji) edytuje administrator w Administracji → Struktura → projekt, w kartach; lider zespołu widzi podsumowanie i „Sprawdź połączenie”. Administrator widzi procesy i przestrzenie Confluence projektu.
+- **Pochodzenie storki:** po odłączeniu od zgłoszenia identyfikator źródła nie jest już linkiem (zapis historii importu).
+- **Wygląd:** odstęp w „Ustawieniach planowania”, przełącznik „Pokaż nieaktywne” w panelu Użytkownicy.
+
 ## 0.17.1 — poprawka: zgłoszenie usunięte w Jirze (2026-12-21)
 
 Bez migracji bazy. Uwaga 140 z testu HIPO.
