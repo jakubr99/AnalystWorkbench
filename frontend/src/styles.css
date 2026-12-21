@@ -445,6 +445,8 @@ footer.foot b { color: var(--ink); }
 .role-help { margin: 0 0 14px; padding-left: 18px; }
 .team-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 11rem 5.5rem; gap: 10px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--rule); }
 .team-row.head { font-size: 12px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .04em; border-top: 0; }
+.users-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1.4fr) auto; }
+.users-row.inactive { opacity: .6; }
 .team-add, .admin-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
 .team-add .field { flex: 1 1 200px; }
 /* Administracja: drzewo struktury po lewej, szczegóły po prawej (ADR-17) */
@@ -817,3 +819,18 @@ button.kpi { text-align: left; cursor: pointer; font: inherit; width: 100%; }
 .pick-list { display: grid; gap: 2px; max-height: 240px; overflow: auto; border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px; }
 .pick-list label { display: flex; gap: 8px; align-items: baseline; font-weight: normal; }
 .ext-ref a { font-weight: 600; }
+.rel.restricted { opacity: .65; cursor: default; }
+.rel.restricted .type-pill { filter: grayscale(1); }
+/* Zakres elementu biblioteki (ADR-32) */
+.scope-control { position: relative; display: inline-flex; }
+.scope-menu { display: flex; flex-direction: column; gap: 6px; position: absolute; top: 100%; left: 0; z-index: 5; margin-top: 4px; padding: 10px; min-width: 260px; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.scope-option { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; }
+/* Przełączane pigułki zamiast zwykłych pól wyboru (uwaga 138) — pole zostaje dla klawiatury i czytników ekranu */
+.toggle-pills { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.toggle-pill { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border: 1px solid var(--rule-strong); border-radius: 999px; font-size: 13px; cursor: pointer; color: var(--mut); background: var(--surface); user-select: none; transition: background .12s, color .12s, border-color .12s; }
+.toggle-pill input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.toggle-pill .tick { display: none; font-weight: 700; }
+.toggle-pill:hover { border-color: var(--brand); color: var(--ink); }
+.toggle-pill:has(input:checked) { background: color-mix(in srgb, var(--brand) 18%, transparent); border-color: var(--brand); color: var(--ink); font-weight: 600; }
+.toggle-pill:has(input:checked) .tick { display: inline; color: var(--brand); }
+.toggle-pill:has(input:focus-visible) { outline: 2px solid var(--brand); outline-offset: 2px; }

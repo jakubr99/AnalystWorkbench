@@ -10,6 +10,8 @@ import {
   useCategories,
   useCreateRelation,
   useDeleteRelation,
+  useChangeScope,
+  useScopeOptions,
   useExtractRule,
   useImpact,
   useMembers,
@@ -23,6 +25,7 @@ import {
 import { useCtx, useMyRole } from "../lib/context";
 import {
   acceptanceCriteria,
+  flaggedKeys,
   canEdit,
   dateRange,
   dueBadge,
@@ -48,6 +51,7 @@ import { RichContent, RichEditor } from "./RichText";
 import { WorkflowBar } from "./Workflow";
 import { useOpenArtifact } from "../lib/navigation";
 import { confirmDiscard, hasUnsavedForm } from "../lib/unsaved";
+import { confirmDialog } from "./ConfirmDialog";
 
 type Tab = "relations" | "questions" | "history" | "impact";
 type RelView = "list" | "map";
@@ -137,10 +141,11 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
   const artifact = useArtifact(id);
   const relations = useRelations(id);
   const notes = useNotes(id);
-  const members = useMembers(artifact.data?.workspace_id);
+  const members = useMembers(artifact.data?.workspace_id, artifact.data?.project_id);
   const projectId = artifact.data?.project_id ?? routeProjectId;
   const processes = useProcesses(projectId ?? undefined);
-  const role = useMyRole(artifact.data?.workspace_id);
+  // Rola w projekcie elementu; dla elementu wspólnego — w przestrzeni (ADR-32).
+  const role = useMyRole(artifact.data?.workspace_id, artifact.data ? artifact.data.project_id : undefined);
   const [tab, setTab] = useState<Tab>("relations");
   // Cztery zakładki zamiast siedmiu (iteracja 13, D-08): mapa i historia mają przełączniki wewnątrz zakładki.
   const [relView, setRelView] = useState<RelView>("list");
@@ -229,6 +234,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
         )}
         {a.category && <span className="chip">{a.category}</span>}
         {!a.project_id && <span className="chip">wspólny dla przestrzeni</span>}
+        {a.type !== "story" && a.type !== "question" && <ScopeControl a={a} onDone={setToast} />}
         {a.used_by_count > 0 && (
           <span className="chip">
             używany przez {a.used_by_count} {pluralPl(a.used_by_count, "element", "elementy", "elementów")}
@@ -261,7 +267,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
             const flagged = res.flagged_for_review ?? [];
             setToast(
               res.current_version > a.current_version
-                ? `Zapisano wersję ${res.current_version}.` + (flagged.length ? ` Do aktualizacji: ${flagged.map((f) => f.key).join(", ")}.` : "")
+                ? `Zapisano wersję ${res.current_version}.` + (flagged.length ? ` Do aktualizacji: ${flaggedKeys(flagged)}.` : "")
                 : "Zapisano zmiany.",
             );
           }}
@@ -500,6 +506,55 @@ function ReviewBanner({ a, relations, editable, onDone }: { a: Artifact; relatio
   );
 }
 
+/* ------------------------------------------------------------ zakres elementu (ADR-32) */
+
+/**
+ * „Zmień zakres”: udostępnienie elementu projektu całej przestrzeni albo zawężenie elementu wspólnego do projektu.
+ * Decyduje lider zespołu; niedostępne opcje są widoczne z powodem (np. „Korzystają z niego elementy projektów: KRED”).
+ */
+function ScopeControl({ a, onDone }: { a: Artifact; onDone: (msg: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const options = useScopeOptions(a.id, true);
+  const change = useChangeScope(a.id);
+  if (!options.data?.length) return null;
+  return (
+    <span className="scope-control">
+      <button className="btn sm ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Zmień zakres…
+      </button>
+      {open && (
+        <span className="scope-menu" role="group" aria-label="Zakres elementu">
+          {options.data.map((o) => (
+            <span key={o.project_id ?? "workspace"} className="scope-option">
+              <button
+                className="btn sm"
+                disabled={!o.allowed || change.isPending}
+                onClick={async () => {
+                  const ok = await confirmDialog({
+                    title: `${o.label}: ${a.key}?`,
+                    message: o.project_id
+                      ? "Element zobaczą tylko osoby z zespołu tego projektu. Treść i wersja się nie zmieniają."
+                      : "Element zobaczą i będą mogli powiązać członkowie wszystkich projektów przestrzeni. Treść i wersja się nie zmieniają.",
+                    confirmLabel: o.label,
+                  });
+                  if (!ok) return;
+                  await change.mutateAsync(o.project_id ?? null);
+                  setOpen(false);
+                  onDone(`Zakres ${a.key}: ${o.project_id ? o.label.toLowerCase() : "cała przestrzeń"}.`);
+                }}
+              >
+                {o.label}
+              </button>
+              {o.reason && <span className="small muted">{o.reason}</span>}
+            </span>
+          ))}
+          {change.isError && <span className="error small">{change.error.message}</span>}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /* ------------------------------------------------------------ powiązania */
 
 function Relations({ a, relations, editable, projectId }: { a: Artifact; relations?: Relation[]; editable: boolean; projectId?: string }) {
@@ -509,7 +564,19 @@ function Relations({ a, relations, editable, projectId }: { a: Artifact; relatio
   if (!relations) return <p className="muted">Ładowanie…</p>;
   const outgoing = relations.filter((r) => r.source_id === a.id);
   const incoming = relations.filter((r) => r.target_id === a.id);
-  const row = (r: Relation, other: Schemas["ArtifactSummary"], label: string) => (
+  const row = (r: Relation, other: Schemas["ArtifactSummary"], label: string) =>
+    other.restricted ? (
+      // Element projektu, do którego osoba nie należy (ADR-32): bez klucza, tytułu i usuwania — widać, że istnieje.
+      <div className="rel restricted" key={r.id} data-rel={`${label} ${other.project_key}`} title="Brak dostępu do projektu">
+        <span className="lbl">{label}</span>
+        <span className={`type-pill t-${other.type}`}>{TYPE_LABEL[other.type]}</span>
+        <span className="muted">
+          element projektu <b>{other.project_key}</b> — brak dostępu do projektu
+        </span>
+        {r.status === "suspect" && <span className="chip warn">zmieniony od powiązania</span>}
+        {other.review_required && <span className="chip warn">do aktualizacji</span>}
+      </div>
+    ) : (
     <div className="rel" key={r.id} data-rel={`${label} ${other.key}`}>
       <span className="lbl">{label}</span>
       <span className={`type-pill t-${other.type}`}>{other.key}</span>
@@ -525,7 +592,7 @@ function Relations({ a, relations, editable, projectId }: { a: Artifact; relatio
         </button>
       )}
     </div>
-  );
+    );
   return (
     <>
       <details className="explain">
@@ -791,12 +858,23 @@ function Impact({ id }: { id: string }) {
         <p className="muted">Nic nie zależy od tego artefaktu.</p>
       ) : (
         items.map((i) => (
-          <div className="rel" key={i.artifact.id}>
+          <div className={`rel${i.artifact.restricted ? " restricted" : ""}`} key={i.artifact.id}>
             <span className="lbl">poziom {i.depth}</span>
-            <span className={`type-pill t-${i.artifact.type}`}>{i.artifact.key}</span>
-            <button className="btn link" onClick={() => open(i.artifact.id)}>
-              {i.artifact.title}
-            </button>
+            {i.artifact.restricted ? (
+              <>
+                <span className={`type-pill t-${i.artifact.type}`}>{TYPE_LABEL[i.artifact.type]}</span>
+                <span className="muted">
+                  element projektu <b>{i.artifact.project_key}</b> — brak dostępu do projektu
+                </span>
+              </>
+            ) : (
+              <>
+                <span className={`type-pill t-${i.artifact.type}`}>{i.artifact.key}</span>
+                <button className="btn link" onClick={() => open(i.artifact.id)}>
+                  {i.artifact.title}
+                </button>
+              </>
+            )}
             {i.artifact.review_required && <span className="chip warn">do aktualizacji</span>}
           </div>
         ))

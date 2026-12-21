@@ -62,12 +62,20 @@ export function InboxBar({ projectId, editable, onDone }: { projectId: string; e
         >
           Pobierz z Jiry
         </button>
-        <span className="small muted">typy zgłoszeń:</span>
-        {available.map((t) => (
-          <label key={t} className="small check">
-            <input type="checkbox" checked={chosen.includes(t)} onChange={() => toggle(t)} /> {t}
-          </label>
-        ))}
+        <span className="small muted" id="jira-issue-types">
+          typy zgłoszeń:
+        </span>
+        <span className="toggle-pills" role="group" aria-labelledby="jira-issue-types">
+          {available.map((t) => (
+            <label key={t} className="toggle-pill">
+              <input type="checkbox" checked={chosen.includes(t)} onChange={() => toggle(t)} />
+              <span aria-hidden="true" className="tick">
+                ✓
+              </span>
+              {t}
+            </label>
+          ))}
+        </span>
       </div>
       <div className="row">
         <button

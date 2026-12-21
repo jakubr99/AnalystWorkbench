@@ -1,18 +1,17 @@
 import { useState } from "react";
 import type { Schemas } from "../api/client";
-import { useRemoveMember, useSetMember, useUsers } from "../api/hooks";
+import { useMe, useRemoveMember, useSetMember, useUsers } from "../api/hooks";
 import { ROLE_LABEL } from "../lib/labels";
 import { Avatar } from "./Avatar";
 import { confirmDialog } from "./ConfirmDialog";
 
 export const ROLES: Schemas["Role"][] = ["owner", "analyst", "contributor", "viewer"];
-const OTHER = "__other__";
 
 type Team = Schemas["TeamOut"];
 
 /**
- * Wybór osoby: z katalogu użytkowników albo „inna osoba” po adresie e-mail (tryb dev; docelowo katalog OIDC).
- * Zwraca `PersonRef` dla API.
+ * Wybór osoby z katalogu użytkowników (ADR-32). Konta zakłada administrator w Ustawieniach → Użytkownicy —
+ * zespół nie tworzy nowych osób. Zwraca `PersonRef` dla API.
  */
 export function PersonPicker(props: {
   label: string;
@@ -20,14 +19,9 @@ export function PersonPicker(props: {
   onChange: (p: Schemas["PersonRef"] | null) => void;
 }) {
   const users = useUsers();
+  const me = useMe();
   const [choice, setChoice] = useState("");
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
   const options = (users.data ?? []).filter((u) => !props.exclude?.includes(u.id));
-  const emit = (c: string, e: string, n: string) => {
-    if (c === OTHER) props.onChange(e.trim() ? { email: e.trim(), display_name: n.trim() || null } : null);
-    else props.onChange(c ? { user_id: c } : null);
-  };
   return (
     <>
       <label className="field" style={{ flex: "1 1 240px" }}>
@@ -36,7 +30,7 @@ export function PersonPicker(props: {
           value={choice}
           onChange={(e) => {
             setChoice(e.target.value);
-            emit(e.target.value, email, name);
+            props.onChange(e.target.value ? { user_id: e.target.value } : null);
           }}
         >
           <option value="">— wybierz osobę —</option>
@@ -45,37 +39,13 @@ export function PersonPicker(props: {
               {u.display_name} ({u.email})
             </option>
           ))}
-          <option value={OTHER}>Osoba spoza listy (podaj e-mail)…</option>
         </select>
       </label>
-      {choice === OTHER && (
-        <>
-          <label className="field">
-            E-mail
-            <input
-              type="email"
-              value={email}
-              required
-              placeholder="np. jan.kowalski@bank.pl"
-              onChange={(e) => {
-                setEmail(e.target.value);
-                emit(choice, e.target.value, name);
-              }}
-            />
-          </label>
-          <label className="field">
-            Imię i nazwisko
-            <input
-              type="text"
-              value={name}
-              placeholder="opcjonalnie"
-              onChange={(e) => {
-                setName(e.target.value);
-                emit(choice, email, e.target.value);
-              }}
-            />
-          </label>
-        </>
+      {users.isSuccess && options.length === 0 && (
+        <p className="small muted" style={{ flexBasis: "100%" }}>
+          Brak osób do wyboru.{" "}
+          {me.data?.user.is_admin ? "Dodaj je w zakładce „Użytkownicy”." : "Nowe konta zakłada administrator systemu."}
+        </p>
       )}
     </>
   );

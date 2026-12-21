@@ -798,10 +798,25 @@ export function Provenance({ artifactId, canSee }: { artifactId: string; canSee:
   const prov = useProvenance(artifactId, canSee);
   const { workspaceId, projectId } = useParams();
   if (!prov.data?.length) return null;
+  // Chip mówi, skąd są wersje: AI tylko przy operacji AI; propozycje z integracji (ADR-30) — nazwa systemu.
+  const hasAi = prov.data.some((v) => v.operation);
+  const systems = [
+    ...new Set(
+      prov.data
+        .filter((v) => !v.operation)
+        .map((v) => ((v.external_ref ?? {}) as { system?: string }).system === "confluence" ? "Confluence" : "Jira"),
+    ),
+  ];
   return (
-    <section className="provenance" aria-label="Pochodzenie z AI">
+    <section className="provenance" aria-label={hasAi ? "Pochodzenie z AI" : "Pochodzenie"}>
       <h3>
-        <span className="chip ai">AI</span> Pochodzenie
+        {hasAi && <span className="chip ai">AI</span>}
+        {systems.map((s) => (
+          <span key={s} className="chip brand">
+            {s}
+          </span>
+        ))}{" "}
+        Pochodzenie
       </h3>
       {prov.data.map((v) => {
         const op = v.operation;

@@ -22,7 +22,7 @@ import { SprintFields } from "../components/SprintFields";
 import { StoryAiPanel, type DraftChange } from "../components/StoryAi";
 import { StatusChip } from "../components/Status";
 import { person, useMyRole } from "../lib/context";
-import { acceptanceCriteria, canEdit, KEY_PREFIX, nextKey, RELATION_LABEL, TYPE_LABEL } from "../lib/labels";
+import { acceptanceCriteria, canEdit, flaggedKeys, KEY_PREFIX, nextKey, RELATION_LABEL, TYPE_LABEL } from "../lib/labels";
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
 import { useOpenArtifact } from "../lib/navigation";
@@ -126,8 +126,8 @@ function StoryForm(props: {
   const navigate = useNavigate();
   const location = useLocation();
   const open = useOpenArtifact();
-  const role = useMyRole(workspaceId);
-  const members = useMembers(workspaceId);
+  const role = useMyRole(workspaceId, projectId);
+  const members = useMembers(workspaceId, projectId);
   const all = useArtifacts(projectId);
   const templates = useStoryTemplates(workspaceId);
   const create = useCreateArtifact(projectId);
@@ -373,7 +373,7 @@ function StoryForm(props: {
       !a
         ? `Utworzono storkę ${saved.key}.`
         : saved.current_version > a.current_version
-          ? `Zapisano wersję ${saved.current_version}.` + (flagged.length ? ` Do aktualizacji: ${flagged.map((f) => f.key).join(", ")}.` : "")
+          ? `Zapisano wersję ${saved.current_version}.` + (flagged.length ? ` Do aktualizacji: ${flaggedKeys(flagged)}.` : "")
           : "Zapisano zmiany.",
     );
   };

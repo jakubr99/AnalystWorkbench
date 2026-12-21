@@ -125,8 +125,15 @@ def admin_workspaces(session: SessionDep, user: UserDep, include_archived: bool 
         ).all()
         count = session.scalar(select(func.count()).select_from(Membership).where(Membership.workspace_id == ws.id))
         projects = []
-        for p in session.scalars(select(Project).where(Project.workspace_id == ws.id).order_by(Project.name)):
-            processes = session.scalars(select(Process).where(Process.project_id == p.id).order_by(Process.name))
+        # Wycofane projekty i procesy tylko z „pokaż wycofane” (uwaga 138) — tak jak przestrzenie.
+        pq = select(Project).where(Project.workspace_id == ws.id).order_by(Project.name)
+        if not include_archived:
+            pq = pq.where(Project.archived.is_(False))
+        for p in session.scalars(pq):
+            prq = select(Process).where(Process.project_id == p.id).order_by(Process.name)
+            if not include_archived:
+                prq = prq.where(Process.archived.is_(False))
+            processes = session.scalars(prq)
             projects.append(
                 AdminProjectOut.model_validate(ProjectOut.model_validate(p).model_dump()).model_copy(
                     update={"processes": [ProcessOut.model_validate(x) for x in processes]}

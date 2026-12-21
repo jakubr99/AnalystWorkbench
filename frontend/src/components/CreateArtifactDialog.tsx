@@ -35,7 +35,7 @@ export function CreateArtifactDialog({
   onCreated,
 }: Props) {
   const me = useMe();
-  const members = useMembers(workspaceId);
+  const members = useMembers(workspaceId, projectId);
   const all = useArtifacts(projectId);
   const categories = useCategories(projectId);
   const createInProject = useCreateArtifact(projectId);

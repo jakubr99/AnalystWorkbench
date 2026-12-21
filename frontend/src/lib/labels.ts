@@ -377,3 +377,10 @@ export function dueBadge(a: { due?: string | null; due_state: Schemas["ArtifactO
   if (a.due_state === "done_on_time") return null;
   return { tone: "", text: `do ${shortDate(a.due)}`, title: "Termin gotowości (storka ma być zatwierdzona)" };
 }
+
+/** Klucze elementów „do aktualizacji”; elementy projektów bez dostępu (ADR-32) jako ich liczba. */
+export function flaggedKeys(items: { key: string; restricted?: boolean }[]): string {
+  const shown = items.filter((f) => !f.restricted).map((f) => f.key);
+  const hidden = items.length - shown.length;
+  return [...shown, ...(hidden ? [`${hidden} w projektach bez dostępu`] : [])].join(", ");
+}

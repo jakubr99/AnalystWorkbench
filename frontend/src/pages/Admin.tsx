@@ -21,6 +21,7 @@ import {
 } from "../api/hooks";
 import { confirmDialog } from "../components/ConfirmDialog";
 import { PersonPicker, TeamCard } from "../components/TeamCard";
+import { UsersAdmin } from "../components/UsersAdmin";
 
 type Ws = Schemas["AdminWorkspaceOut"];
 type Proj = Schemas["AdminProjectOut"];
@@ -39,13 +40,14 @@ const slugify = (s: string) =>
 type Selection = { kind: "workspace" | "project" | "process"; id: string } | null;
 
 /**
- * Administracja systemu (ADR-16, ADR-17, ADR-18): zakładki „Struktura” (Przestrzeń → Projekt → Proces) i „Zespoły”.
+ * Administracja systemu (ADR-16, ADR-17, ADR-18, ADR-32): zakładki „Struktura” (Przestrzeń → Projekt → Proces), „Zespoły”
+ * i „Użytkownicy” (katalog kont).
  * W strukturze po lewej drzewo, po prawej szczegóły zaznaczonego elementu; zespół wybiera się w projekcie.
  */
 export function Admin() {
   const me = useMe();
   const isAdmin = !!me.data?.user.is_admin;
-  const [tab, setTab] = useState<"structure" | "teams">("structure");
+  const [tab, setTab] = useState<"structure" | "teams" | "users">("structure");
   if (me.isPending) return <p className="muted">Ładowanie…</p>;
   if (!isAdmin)
     return (
@@ -64,8 +66,13 @@ export function Admin() {
         <button role="tab" aria-selected={tab === "teams"} onClick={() => setTab("teams")}>
           Zespoły
         </button>
+        <button role="tab" aria-selected={tab === "users"} onClick={() => setTab("users")}>
+          Użytkownicy
+        </button>
       </div>
-      {tab === "structure" ? <Structure /> : <Teams meId={me.data?.user.id} />}
+      {tab === "structure" && <Structure />}
+      {tab === "teams" && <Teams meId={me.data?.user.id} />}
+      {tab === "users" && <UsersAdmin meId={me.data?.user.id} />}
     </div>
   );
 }
@@ -77,8 +84,8 @@ function Teams({ meId }: { meId?: string }) {
   return (
     <>
       <p className="lead">
-        Zespół to grupa osób z rolami. Przypisz go do projektu (zakładka „Struktura”) — jego członkowie dostaną dostęp do przestrzeni
-        projektu. Skład zespołu ustala jego lider.
+        Zespół to grupa osób z rolami. Przypisz go do projektu (zakładka „Struktura”) — jego członkowie dostaną dostęp do tego
+        projektu i do elementów wspólnych jego przestrzeni. Skład zespołu ustala jego lider, wybierając osoby z listy w zakładce „Użytkownicy”.
       </p>
       <div className="row" style={{ marginBottom: 12 }}>
         {!creating && (

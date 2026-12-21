@@ -94,9 +94,10 @@ class Masker:
         out = _ID_CARD.sub(lambda m: self._token("DOWOD", m.group(0)), out)
         out = _HONORIFIC.sub(lambda m: m.group(0).replace(m.group(1), self._person(m.group(1))), out)
         for name in self._full_names:
-            out = re.sub(rf"\b{re.escape(name)}\b", self._person(name), out)
+            # Znacznik nadawany dopiero przy trafieniu — inaczej licznik rósłby dla osób spoza tekstu.
+            out = re.sub(rf"\b{re.escape(name)}\b", lambda _m, n=name: self._person(n), out)
         for first, full in self._first_names.items():
-            out = re.sub(rf"\b{re.escape(first)}\b", self._person(full), out)
+            out = re.sub(rf"\b{re.escape(first)}\b", lambda _m, f=full: self._person(f), out)
         return out
 
     def mask_speaker(self, speaker: str | None) -> str | None:
