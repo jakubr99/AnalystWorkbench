@@ -377,7 +377,22 @@ def suggest_steps(
         op, cached = (None, False) if force else _find_reusable(session, project, prepared.kind, prepared.input_hash,
                                                                 actor)  # fmt: skip
         if op is not None and cached:
-            _apply_steps(session, project, op.result_summary.get("assignments", []), op.id)
+            applied = _apply_steps(session, project, op.result_summary.get("assignments", []), op.id)
+            audit.record(
+                session,
+                workspace_id=project.workspace_id,
+                actor=actor,
+                action="proposal.step_suggested",
+                entity_type="project",
+                entity_id=project.id,
+                summary=f"Podpowiedziano krok procesu z zapamiętanego wyniku AI dla {applied} propozycji z integracji",
+                data={
+                    "project_id": str(project.id),
+                    "count": applied,
+                    "by": "pamięć wyników",
+                    "operation_id": str(op.id),
+                },
+            )
         elif op is None:
             op = _enqueue(
                 session, project, prepared, {"proposal_ids": [str(p.id) for p in rest]}, actor=actor,
@@ -574,7 +589,9 @@ def run(session: Session, op: AiOperation) -> AiOperation:
                 detail = f"{applied} podpowiedzi kroku"
             else:
                 draft, warnings = validate_library(res, data)
-                summary = {"draft": prepared.masker.unmask(draft), "warnings": warnings, "dropped": 0,
+                draft = prepared.masker.unmask(draft)
+                draft["body_html"] = sanitize_html(draft["body_html"])  # oczyszczenie po odmaskowaniu (zasada 6)
+                summary = {"draft": draft, "warnings": warnings, "dropped": 0,
                            "dropped_items": []}  # fmt: skip
                 detail = f"propozycja treści: {summary['draft']['title'][:120]}"
     except AiError as exc:

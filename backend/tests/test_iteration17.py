@@ -244,6 +244,21 @@ def test_viewer_cannot_run_story_actions(hipo, owner, as_user):
     viewer.post(f"/projects/{project['id']}/story-assist/scenarios", 403, json=draft_of(keys["H-02"]))
 
 
+def test_project_ai_actions_permissions(hipo, owner, as_user):
+    g, project, keys = hipo
+    _integration_proposal(project["id"], keys["H-01"]["workspace_id"], "HIPO-9", "Raport miesięczny dla zarządu")
+    out = g.post(f"/projects/{project['id']}/proposals/suggest-steps", 202, json={}).json()
+    ensure_user("czyt2.hipo@bank.example.com", "Czytelnik Hipoteka 2")
+    owner.put(f"/teams/{project['team']['id']}/members", 200, json={"email": "czyt2.hipo@bank.example.com",
+                                                                     "role": "viewer"})  # fmt: skip
+    ensure_user("obcy@bank.example.com", "Osoba spoza zespołu")
+    for email, code in (("czyt2.hipo@bank.example.com", 403), ("obcy@bank.example.com", 404)):
+        api = as_user(email)
+        api.post(f"/projects/{project['id']}/proposals/suggest-steps", code, json={})
+        api.post(f"/projects/{project['id']}/library-draft", code, json={"fingerprint": "x" * 64})
+        api.get(f"/ai-actions/{out['operation']['id']}", code)
+
+
 # ---------------------------------------------------------------- podpowiedź kroku (uwaga 132, Z17-3)
 
 
