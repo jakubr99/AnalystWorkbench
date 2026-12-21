@@ -1,5 +1,6 @@
 """Konfiguracja aplikacji — wartości z zmiennych środowiskowych z prefiksem AWB_ lub z pliku .env."""
 
+import logging
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -152,6 +153,18 @@ class Settings(BaseSettings):
     def _empty_none(cls, v):
         """Pusta zmienna środowiskowa (np. w panelu Rendera) = brak wartości."""
         return None if v in ("", None) else v
+
+    @field_validator("integrations_mode", mode="before")
+    @classmethod
+    def _known_integrations_mode(cls, v):
+        """Nieznany tryb integracji (literówka, wartość z nowszej wersji) nie wywraca startu — działa symulacja."""
+        value = str(v or "").strip().lower()
+        if value in ("mock", "off", "live"):
+            return value
+        logging.getLogger(__name__).warning(
+            "Nieznana wartość AWB_INTEGRATIONS_MODE=%r — używam symulacji (mock). Dozwolone: mock, off, live.", v
+        )
+        return "mock"
 
     @field_validator("database_url")
     @classmethod
