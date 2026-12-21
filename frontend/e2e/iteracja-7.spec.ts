@@ -88,12 +88,17 @@ test("administrator zakłada zespół z liderem analityków i wybiera go w proje
   await node(page, /^Wniosek o kartę debetową/).click();
   await proc.getByRole("button", { name: "Wycofaj proces" }).click();
   await confirm(page, "Wycofaj");
-  await expect(node(page, /Wniosek o kartę debetową.*wycofany/)).toBeVisible();
+  // wycofany proces znika z drzewa; widać go dopiero z „pokaż wycofane” (uwaga 138)
+  await expect(node(page, /^Wniosek o kartę debetową/)).toHaveCount(0);
   await node(page, /^DEB · Karta debetowa online/).click();
   await project.getByRole("button", { name: "Wycofaj projekt" }).click();
   await confirm(page, "Wycofaj");
+  await expect(node(page, /^DEB · Karta debetowa online/)).toHaveCount(0);
+  await page.getByLabel("pokaż wycofane").check();
+  await expect(node(page, /Wniosek o kartę debetową.*wycofany/)).toBeVisible();
   await expect(node(page, /DEB · Karta debetowa online.*wycofany/)).toBeVisible();
   await shot(page, "04-wycofany-projekt-i-proces");
+  await page.getByLabel("pokaż wycofane").uncheck();
   await node(page, /^Departament Kart Debetowych/).click();
   await ws.getByRole("button", { name: "Wycofaj przestrzeń" }).click();
   await confirm(page, "Wycofaj");
@@ -130,10 +135,9 @@ test("osoba usunięta z zespołu: przełącznik pokazuje „bez dostępu”, pow
   const team = page.getByRole("region", { name: "Zespół Zespół analityków kredytowych" });
   const add = team.getByRole("form", { name: "Dodaj osobę do zespołu" });
   // lista osób w formularzu ładuje się asynchronicznie — czekamy na opcję, zanim ją wybierzemy
-  await expect(add.getByLabel("Osoba").locator("option", { hasText: "Osoba spoza listy" })).toHaveCount(1);
-  await add.getByLabel("Osoba").selectOption({ label: "Osoba spoza listy (podaj e-mail)…" });
-  await add.getByRole("textbox", { name: "E-mail" }).fill("imie.nazwisko@bank.example.com");
-  await add.getByRole("textbox", { name: "Imię i nazwisko" }).fill("Imię Nazwisko");
+  await expect(add.getByLabel("Osoba").locator("option", { hasText: "imie.nazwisko@bank.example.com" })).toHaveCount(1);
+  await expect(add.getByLabel("Osoba").locator("option", { hasText: "Osoba spoza listy" })).toHaveCount(0);
+  await add.getByLabel("Osoba").selectOption({ label: "Imię Nazwisko (imie.nazwisko@bank.example.com)" });
   await add.getByRole("button", { name: "Dodaj do zespołu" }).click();
   await expect(team.locator(".team-row[data-email='imie.nazwisko@bank.example.com']")).toHaveCount(1);
   await team.getByRole("button", { name: "Usuń z zespołu: Imię Nazwisko" }).click();

@@ -20,12 +20,17 @@ export const useProjects = (workspaceId?: string) =>
       unwrap(api.GET("/api/v1/workspaces/{workspace_id}/projects", { params: { path: { workspace_id: workspaceId! } } })),
   });
 
-export const useMembers = (workspaceId?: string) =>
+/** Osoby przestrzeni; z `projectId` — zespół projektu z rolami w projekcie (ADR-32), np. do wyboru właściciela storki. */
+export const useMembers = (workspaceId?: string, projectId?: string | null) =>
   useQuery({
-    queryKey: ["members", workspaceId],
+    queryKey: ["members", workspaceId, projectId ?? null],
     enabled: on(workspaceId),
     queryFn: () =>
-      unwrap(api.GET("/api/v1/workspaces/{workspace_id}/members", { params: { path: { workspace_id: workspaceId! } } })),
+      unwrap(
+        api.GET("/api/v1/workspaces/{workspace_id}/members", {
+          params: { path: { workspace_id: workspaceId! }, query: projectId ? { project_id: projectId } : {} },
+        }),
+      ),
   });
 
 export const useProcesses = (projectId?: string) =>
@@ -309,6 +314,30 @@ export function useDeleteRelation() {
   });
 }
 
+/** Zmiana zakresu elementu biblioteki: projekt ↔ cała przestrzeń (ADR-32). Opcje z powodem, gdy niedostępne. */
+export const useScopeOptions = (artifactId: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["scope-options", artifactId],
+    enabled,
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/artifacts/{artifact_id}/scope-options", { params: { path: { artifact_id: artifactId } } })),
+  });
+
+export function useChangeScope(artifactId: string) {
+  const refresh = useRefresh();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (projectId: string | null) =>
+      unwrap(
+        api.POST("/api/v1/artifacts/{artifact_id}/scope", {
+          params: { path: { artifact_id: artifactId } },
+          body: { project_id: projectId },
+        }),
+      ),
+    onSuccess: () => Promise.all([refresh(), qc.invalidateQueries({ queryKey: ["scope-options"] })]),
+  });
+}
+
 export function useExtractRule(storyId: string) {
   const refresh = useRefresh();
   return useMutation({
@@ -423,7 +452,7 @@ function useRefreshStructure() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["admin-workspaces", "members", "me", "projects", "processes", "audit", "teams", "users", "dev-users"].map((k) => qc.invalidateQueries({ queryKey: [k] })),
+      ["admin-workspaces", "admin-users", "members", "me", "projects", "processes", "audit", "teams", "users", "dev-users"].map((k) => qc.invalidateQueries({ queryKey: [k] })),
     );
 }
 
@@ -495,6 +524,41 @@ export function useAdminUpdateStep() {
   return useMutation({
     mutationFn: ({ stepId, ...body }: Schemas["StepUpdate"] & { stepId: string }) =>
       unwrap(api.PATCH("/api/v1/steps/{step_id}", { params: { path: { step_id: stepId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+/** Panel „Użytkownicy” administratora (ADR-32): katalog osób do wyboru w zespołach. */
+export const useAdminUsers = (enabled = true) =>
+  useQuery({ queryKey: ["admin-users"], enabled, queryFn: () => unwrap(api.GET("/api/v1/admin/users")) });
+
+export function useAdminCreateUser() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: (body: Schemas["AdminUserCreate"]) => unwrap(api.POST("/api/v1/admin/users", { body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useAdminUpdateUser() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: ({ userId, ...body }: Schemas["AdminUserUpdate"] & { userId: string }) =>
+      unwrap(api.PATCH("/api/v1/admin/users/{user_id}", { params: { path: { user_id: userId } }, body })),
+    onSuccess: refresh,
+  });
+}
+
+export function useAdminUserState() {
+  const refresh = useRefreshStructure();
+  return useMutation({
+    mutationFn: ({ userId, action }: { userId: string; action: "deactivate" | "activate" | "delete" }) => {
+      const path = { params: { path: { user_id: userId } } };
+      if (action === "delete") return unwrap(api.DELETE("/api/v1/admin/users/{user_id}", path));
+      return action === "deactivate"
+        ? unwrap(api.POST("/api/v1/admin/users/{user_id}/deactivate", path))
+        : unwrap(api.POST("/api/v1/admin/users/{user_id}/activate", path));
+    },
     onSuccess: refresh,
   });
 }

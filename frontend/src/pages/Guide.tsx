@@ -145,8 +145,9 @@ export function Guide() {
         <section id="role">
           <h2>4. Role i uprawnienia</h2>
           <p>
-            W przestrzeni obowiązuje hierarchia czytelnik &lt; kontrybutor &lt; analityk &lt; lider zespołu. Osobno istnieje administrator systemu.
-            Brak członkostwa daje odpowiedź 404, zbyt niska rola — 403.
+            Hierarchia ról to czytelnik &lt; kontrybutor &lt; analityk &lt; lider zespołu. Rolę w projekcie wyznacza zespół tego projektu (ADR-32):
+            osoba spoza zespołu nie widzi projektu, a elementy wspólne przestrzeni widzi z wyszarzonymi powiązaniami do cudzych projektów. Osobno
+            istnieje administrator systemu, który jako jedyny zakłada konta. Brak dostępu daje odpowiedź 404, zbyt niska rola — 403.
           </p>
           <table className="guide-table">
             <thead>

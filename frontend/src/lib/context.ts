@@ -1,6 +1,6 @@
 import { matchPath, useLocation } from "react-router-dom";
 import type { Member } from "../api/client";
-import { useMe } from "../api/hooks";
+import { useMe, useProjects } from "../api/hooks";
 
 /** Kontekst z adresu: przestrzeń / projekt / proces (działa niezależnie od zagnieżdżenia tras). */
 export function useCtx() {
@@ -15,8 +15,16 @@ export function useCtx() {
   return p;
 }
 
-export function useMyRole(workspaceId?: string) {
+/**
+ * Rola bieżącej osoby (ADR-32): w projekcie — rola w zespole projektu (`my_role`), dla elementów wspólnych przestrzeni
+ * (`projectId === null`) — rola w przestrzeni. Bez `projectId` bierzemy projekt z adresu.
+ */
+export function useMyRole(workspaceId?: string, projectId?: string | null) {
   const me = useMe();
+  const ctx = useCtx();
+  const projects = useProjects(workspaceId);
+  const pid = projectId === undefined ? ctx.projectId : projectId;
+  if (pid) return projects.data?.find((p) => p.id === pid)?.my_role ?? null;
   return me.data?.workspaces.find((w) => w.id === workspaceId)?.role ?? null;
 }
 

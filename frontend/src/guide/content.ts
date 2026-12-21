@@ -1,4 +1,4 @@
-/** Treść dokumentacji (/przewodnik). Stan wg iteracji 15 (0.16.0); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
+/** Treść dokumentacji (/przewodnik). Stan wg iteracji 16 (w toku, po 0.16.0); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
 
 export const SECTIONS = [
   { id: "cel", title: "1. Cel i problem" },
@@ -89,9 +89,9 @@ export const ROLES: [string, string, string][] = [
   ["Czytelnik", "Przegląda procesy, storki, bibliotekę, pytania i historię.", "Nie zmienia treści."],
   ["Kontrybutor", "Dodaje notatki i wpisy w wątkach pytań.", "Nie edytuje storek ani statusów."],
   ["Analityk", "Tworzy i edytuje storki w kreatorze (z szablonem) i bibliotekę, zmienia statusy, zadaje pytania, obsługuje „Do aktualizacji”, przypisuje storce sprint i termin gotowości; na pulpicie widzi „Moje terminy”.", "Nie zmienia składu zespołu."],
-  ["Lider zespołu", "Wszystko co analityk, plus skład zespołu, role jego członków, szablony storek przestrzeni, sprinty projektu (w tym zamknięcie sprintu) i pełny pulpit lidera.", "Nie zakłada przestrzeni, projektów ani zespołów."],
+  ["Lider zespołu", "Wszystko co analityk, plus skład zespołu (osoby z listy kont), role jego członków, zakres elementów biblioteki (proces → projekt → przestrzeń), szablony storek przestrzeni, sprinty projektu (w tym zamknięcie sprintu) i pełny pulpit lidera.", "Nie zakłada przestrzeni, projektów ani zespołów."],
   ["Lider procesu", "Członek zespołu projektu prowadzący proces; zmienia kroki tylko swojego procesu i widzi propozycje do biblioteki ze storek tego procesu, a pulpit lidera tylko dla storek swojego procesu. Dopóki prowadzi proces, nie można go usunąć z zespołu ani obniżyć mu roli poniżej analityka.", "Nie jest osobnym kontem ani rolą w zespole — to analityk (lub lider zespołu) przypisany do procesu; wskazanie nie daje uprawnień lidera zespołu (ADR-28)."],
-  ["Administrator systemu", "Zakłada przestrzenie, projekty, procesy i zespoły, wskazuje liderów.", "Celowo nie ma dostępu do treści wymagań."],
+  ["Administrator systemu", "Zakłada konta użytkowników (panel „Użytkownicy”: dodanie, dezaktywacja, usunięcie konta bez śladów), przestrzenie, projekty, procesy i zespoły, wskazuje liderów.", "Celowo nie ma dostępu do treści wymagań."],
 ];
 
 export const DATA_GROUPS: [string, string][] = [
@@ -144,7 +144,7 @@ export const ADRS: [string, string, string][] = [
   ["15", "Najpierw skrypt, potem model", "Aktualność, analiza wpływu, gotowość i kandydaci do biblioteki liczy kod; model dostaje tylko to, co wymaga języka."],
   ["16", "Administrator systemu i lider zespołu", "Struktura (administrator) oddzielona od treści i składu zespołu (lider)."],
   ["17", "Przestrzeń → projekt → proces i lider procesu", "Drzewo w panelu administracji; lider procesu wskazywany z zespołu."],
-  ["18", "Zespoły przypisywane do projektów", "Zespół jako osobny byt, dostęp do przestrzeni pochodny od zespołów projektów."],
+  ["18", "Zespoły przypisywane do projektów", "Zespół jako osobny byt, dostęp do przestrzeni pochodny od zespołów projektów. Dostęp do treści zawężony do projektu w ADR-32."],
   ["19", "Wymienny dostawca AI", "Interfejs AiProvider z adapterami (symulacja, Anthropic, zgodny z OpenAI); skille czytane z repozytorium; koszt liczy kod. Na demo Gemini Flash z darmowego planu."],
   ["20", "Operacje AI w tle", "Tabela ai_operations jako kolejka, wątek roboczy z SKIP LOCKED, bez nowej infrastruktury."],
   ["21", "Integracje przez adaptery, symulacja na demo", "Reszta aplikacji zna tylko interfejs adaptera; symulacja Jiry, Confluence i Teams pokazuje przepływ w obie strony."],
@@ -158,6 +158,7 @@ export const ADRS: [string, string, string][] = [
   ["29", "Zamrożenie zakresu przed oddaniem i nawigacja w trzech grupach", "Przyjęta w iteracji 13: nowe pomysły spoza planu idą do backlogu „po oddaniu”, a pasek zakładek ma trzy grupy (Praca, AI, Projekt) i jedną zakładkę „Źródła i propozycje”."],
   ["30", "Integracje przez skrzynkę propozycji i kolejkę wysyłki", "Przyjęta w iteracji 14 (założenia Z14-1…Z14-13). Dane z Jiry i Confluence nie wchodzą do modelu bezpośrednio: trafiają do skrzynki jako propozycje (bez operacji AI), a analityk przyjmuje, poprawia lub odrzuca; konflikt (zmiany po obu stronach) rozstrzyga człowiek. Wysyłka do systemu idzie przez kolejkę z ponawianiem (1, 5, 15, 60 min, po 5 próbach błąd do ręcznego ponowienia). Strona Confluence jest tylko źródłem (Z14-8). Na symulacji; prawdziwe adaptery — iteracja 15 (ADR-31)."],
   ["31", "Prawdziwe adaptery Atlassian Cloud — tryb per projekt, sekrety w środowisku", "Przyjęta w iteracji 15 (założenia Z15-1…Z15-11). Jira i Confluence Cloud przez REST z tokenem API konta technicznego; jedno połączenie na instalację, dane w zmiennych środowiska serwera (nie w bazie, logach ani komunikatach). Tryb integracji wybiera się per projekt: tryb serwera „live” tylko pozwala administratorowi przełączyć projekt (tylko bez powiązań, otwartych zadań kolejki i czekających propozycji), nieznana wartość konfiguracji oznacza symulację. Opis w ADF, kryteria jako sekcja opisu, rewizja zgłoszenia liczona skryptem, strony Confluence tylko z przestrzeni projektu, „Sprawdź połączenie” i błędy po polsku z ponawianiem według Retry-After. CI nigdy nie łączy się z Atlassian — testy kontraktu na nagranych odpowiedziach. Teams zostaje symulacją."],
+  ["32", "Dostęp do treści per projekt i konta zakładane przez administratora", "Przyjęta w iteracji 16 (założenia Z16-1…Z16-11, Jakub 2026-12-21; zastępuje część ADR-18). Rolę w projekcie wyznacza zespół tego projektu — osoba spoza zespołu nie widzi projektu, jego procesów ani storek. Elementy wspólne przestrzeni widzą wszyscy z przestrzeni, ale powiązania do projektów bez dostępu są wyszarzone („brak dostępu do projektu”), bez klucza i tytułu, nieklikalne i bez usuwania. Zakres elementu biblioteki (proces → projekt → przestrzeń) zmienia lider zespołu; zawężenie blokują powiązania z innych projektów. Konta zakłada i dezaktywuje tylko administrator w panelu „Użytkownicy”; zespół wybiera osoby z tej listy, a logowanie nieznanym adresem nie tworzy konta."],
 ];
 
 export const ITERATIONS: [string, string, string][] = [
@@ -180,6 +181,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["13", "Dopracowanie (0.14.0)", "Bez nowych funkcji: dane przykładowe z przetworzonymi transkryptami i realistycznym planem, pasek zakładek w trzech grupach (10 pozycji zamiast 12), „Źródła i propozycje” jako jedna zakładka, mapa w Bibliotece, szablony w Zespole, rzadkie akcje storki w menu „Więcej”, tabela stanu modułów M0–M10 (ADR-29)."],
   ["14", "Integracje przez skrzynkę propozycji (0.15.0)", "Pobieranie z Jiry i sprawdzanie zmian w Jirze i Confluence jako propozycje w skrzynce (z różnicami i rozstrzyganiem konfliktów), kolejka wysyłki z ponawianiem, wybór co i gdzie publikować w Confluence, strona Confluence jako źródło, ustawienia integracji projektu (ADR-30). Usunięto dawne przyciski „Importuj do AWB” i „Przyjmij zmiany z Jiry”. Na symulacji."],
   ["15", "Prawdziwe adaptery Jira Cloud i Confluence Cloud (0.16.0)", "Adaptery REST za tym samym interfejsem co symulacja, tryb integracji per projekt (administrator), „Sprawdź połączenie”, opis w ADF, klucz projektu w Jirze, ponawianie z Retry-After, testy kontraktu bez sieci; Teams zostaje symulacją; bez migracji (ADR-31)."],
+  ["16", "Uprawnienia per projekt i uwagi z testu HIPO (w toku)", "Panel „Użytkownicy” administratora (zakładanie, dezaktywacja, usuwanie kont bez śladów), dostęp do treści wg zespołu projektu, wyszarzone powiązania z projektów bez dostępu, zmiana zakresu elementu biblioteki, ładniejszy wybór typów zgłoszeń, chip pochodzenia Jira/Confluence zamiast „AI”, wycofane procesy ukryte w drzewie ustawień, projekt HIPO w danych przykładowych (ADR-32)."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
@@ -207,7 +209,8 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
 export const PLAN: [string, string][] = [
   ["11", "Dopisanie wyniku porównania modeli (Flash i Flash-Lite), uruchomionego przez Jakuba po iteracji."],
   ["15", "Prawdziwe adaptery Jira Cloud i Confluence Cloud (ADR-31) — gotowe (0.16.0); dane demo i kroki sprawdzenia na Renderze w docs/demo/atlassian-dane-demo.md."],
-  ["16–17", "Opcjonalnie: skille analityczne projektu (wraz z podpowiedzią kroku przez AI dla storek z Jiry, uwaga 132), tryb MCP."],
+  ["16", "Uprawnienia per projekt, panel „Użytkownicy”, projekt HIPO jako przestrzeń na oddanie (ADR-32) — w toku."],
+  ["17", "Opcjonalnie: skille analityczne projektu (wraz z podpowiedzią kroku przez AI dla storek z Jiry, uwaga 132), tryb MCP."],
   ["18", "Szlif i oddanie."],
 ];
 

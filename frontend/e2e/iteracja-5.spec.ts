@@ -122,9 +122,9 @@ test("lider konfiguruje zespół, analityk widzi skład bez edycji (uwaga 45)", 
   await nav(page).getByRole("link", { name: "Zespół" }).click();
   await expect(page.getByRole("heading", { level: 1, name: /Zespół/ })).toBeVisible();
   const add = page.getByRole("form", { name: "Dodaj osobę do zespołu" });
-  await add.getByLabel("Osoba").selectOption({ label: "Osoba spoza listy (podaj e-mail)…" });
-  await add.getByRole("textbox", { name: "E-mail" }).fill("ewa.nowak@bank.example.com");
-  await add.getByRole("textbox", { name: "Imię i nazwisko" }).fill("Ewa Nowak — PO");
+  // osoby wybiera się tylko z katalogu użytkowników (ADR-32) — konto założył administrator
+  await expect(add.getByLabel("Osoba").locator("option", { hasText: "ewa.nowak@bank.example.com" })).toHaveCount(1);
+  await add.getByLabel("Osoba").selectOption({ label: "Ewa Nowak — PO (ewa.nowak@bank.example.com)" });
   await add.getByLabel("Rola").selectOption("contributor");
   await add.getByRole("button", { name: "Dodaj do zespołu" }).click();
   const row = page.locator(".team-row[data-email='ewa.nowak@bank.example.com']");

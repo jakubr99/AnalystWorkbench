@@ -32,6 +32,7 @@ from app.models import (
     User,
     Workspace,
 )
+from app.seed.hipoteka import ensure_hipo
 from app.services import artifacts as svc
 from app.services import audit, planning
 from app.services import proposals as psvc
@@ -336,6 +337,7 @@ def seed(
                 _ensure_ai_demo(session, project, people)
                 _ensure_integration_demo(session, project, people)
         _ensure_templates(session, existing, lead)
+        ensure_hipo(session, existing)
         return None
 
     ws = Workspace(name="Departament Kredytów Detalicznych", slug=SLUG)
@@ -390,6 +392,7 @@ def seed(
         session, workspace_id=ws.id, actor=lead, action="seed.loaded", entity_type="workspace", entity_id=ws.id,
         summary="Załadowano dane przykładowe: proces „Wniosek kredytowy online”",
     )  # fmt: skip
+    ensure_hipo(session, ws)  # drugi projekt z osobnym zespołem (iteracja 16, ADR-32)
     return ws
 
 

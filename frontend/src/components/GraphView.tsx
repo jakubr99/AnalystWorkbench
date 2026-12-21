@@ -96,8 +96,9 @@ export function GraphView({
     }
     const elements: ElementDefinition[] = [
       ...graph.nodes.map((n) => ({
-        data: { id: n.id, label: n.key, type: n.type, d: distance.get(n.id) ?? 9 },
-        classes: [n.id === graph.root_id ? "root" : "", n.review_required ? "flag" : ""].join(" "),
+        // Element projektu bez dostępu (ADR-32): szary węzeł z kluczem projektu, bez otwierania.
+        data: { id: n.id, label: n.restricted ? `${n.project_key} 🔒` : n.key, type: n.restricted ? "restricted" : n.type, d: distance.get(n.id) ?? 9 },
+        classes: [n.id === graph.root_id ? "root" : "", n.review_required ? "flag" : "", n.restricted ? "restricted" : ""].join(" "),
       })),
       ...graph.edges.map((e) => ({
         data: { id: e.id, source: e.source_id, target: e.target_id, label: RELATION_LABEL[e.type].out },
@@ -127,6 +128,7 @@ export function GraphView({
           },
         },
         { selector: "node[type = 'story']", style: { shape: "round-rectangle", width: 28, height: 20 } },
+        { selector: "node.restricted", style: { "background-color": colors.mut, opacity: 0.55, color: colors.mut } },
         { selector: "node.root", style: { width: 34, height: 26, "border-width": 3, "border-color": colors.ink, "font-size": 13 } },
         { selector: "node.flag", style: { "border-width": 3, "border-color": colors.danger } },
         {
@@ -155,7 +157,9 @@ export function GraphView({
           ? { name: "concentric", concentric: (n) => 10 - n.data("d"), levelWidth: () => 1, minNodeSpacing: 36, animate: false }
           : { name: "cose", animate: false, nodeRepulsion: () => 9000, idealEdgeLength: () => 70, randomize: false },
     });
-    instance.on("tap", "node", (ev) => openRef.current(ev.target.id()));
+    instance.on("tap", "node", (ev) => {
+      if (!ev.target.hasClass("restricted")) openRef.current(ev.target.id());
+    });
     instance.on("mouseover", "node", (ev) => {
       const n = ev.target;
       const near = n.closedNeighborhood();
@@ -211,10 +215,16 @@ function NodeList({ nodes, onOpen }: { nodes: NodeT[]; onOpen: (id: string) => v
     <ul className="sr-only" aria-label="Elementy na mapie">
       {nodes.map((n) => (
         <li key={n.id}>
-          <button type="button" onClick={() => onOpen(n.id)}>
-            {n.key} {n.title} ({TYPE_LABEL[n.type]}, {STATUS_LABEL[n.status]}
-            {n.review_required ? ", do aktualizacji" : ""})
-          </button>
+          {n.restricted ? (
+            <span>
+              {TYPE_LABEL[n.type]} projektu {n.project_key} — brak dostępu do projektu
+            </span>
+          ) : (
+            <button type="button" onClick={() => onOpen(n.id)}>
+              {n.key} {n.title} ({TYPE_LABEL[n.type]}, {STATUS_LABEL[n.status]}
+              {n.review_required ? ", do aktualizacji" : ""})
+            </button>
+          )}
         </li>
       ))}
     </ul>
