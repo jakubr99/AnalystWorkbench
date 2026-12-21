@@ -8,6 +8,7 @@ zwrócony przez Atlassian (bez nagłówków żądania).
 import hashlib
 import json
 import logging
+import re
 import threading
 from typing import Any
 from urllib.parse import urlsplit
@@ -32,6 +33,23 @@ TOKEN_HINT = (
     "Token Atlassian wygasł albo jest nieprawidłowy — administrator musi wkleić nowy w ustawieniach serwera "
     "(AWB_ATLASSIAN_API_TOKEN)."
 )
+LOGIN_CHECKS = (
+    " Sprawdź: (1) AWB_ATLASSIAN_EMAIL to e-mail konta, które utworzyło token ({email}); (2) token jest klasyczny "
+    "(„Create API token”, nie „Create API token with scopes” — token z zakresami nie działa z adresem witryny); "
+    "(3) token nie został unieważniony ani nie wygasł; (4) po zmianie zmiennych serwer został ponownie wdrożony."
+)
+CAPTCHA_HINT = (
+    "Atlassian zablokował logowanie tokenem po kilku nieudanych próbach (wymaga CAPTCHA). Zaloguj się raz tym kontem "
+    "w przeglądarce na {site} (wyloguj się i zaloguj ponownie), potem sprawdź połączenie jeszcze raz."
+)
+
+
+def masked_email(email: str | None) -> str:
+    """E-mail konta w komunikacie — tylko początek nazwy i domena (np. ja***@example.com)."""
+    if not email or "@" not in email:
+        return "brak"
+    name, domain = email.rsplit("@", 1)
+    return f"{name[:2]}***@{domain}"
 
 
 class AtlassianNotConfigured(IntegrationError):
@@ -45,6 +63,11 @@ def site_url(settings: Settings) -> str:
         raise AtlassianNotConfigured(
             "Serwer nie ma danych połączenia z Atlassian Cloud (AWB_ATLASSIAN_BASE_URL, AWB_ATLASSIAN_EMAIL, "
             "AWB_ATLASSIAN_API_TOKEN) — ustawia je administrator serwera."
+        )
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", settings.atlassian_email):
+        raise AtlassianNotConfigured(
+            f"AWB_ATLASSIAN_EMAIL ma nieprawidłową postać ({masked_email(settings.atlassian_email)}) — wpisz jeden "
+            "adres e-mail konta, które utworzyło token (dokładnie jedna „@”)."
         )
     parts = urlsplit(raw)
     host = (parts.hostname or "").lower()
@@ -118,6 +141,7 @@ class AtlassianClient:
         self.label = label
         self.prefix = prefix
         self.client = _shared_client(self.site, settings)
+        self.email = masked_email(settings.atlassian_email)
 
     @property
     def host(self) -> str:
@@ -150,7 +174,9 @@ class AtlassianClient:
         reason = _reason(response)
         log.info("%s %s %s → %s %s", self.label, method, path, code, reason)
         if code == 401:
-            raise IntegrationAccessDenied(TOKEN_HINT)
+            if "AUTHENTICATION_DENIED" in response.headers.get("X-Seraph-LoginReason", ""):
+                raise IntegrationAccessDenied(CAPTCHA_HINT.format(site=self.host))
+            raise IntegrationAccessDenied(TOKEN_HINT + LOGIN_CHECKS.format(email=self.email))
         if code == 403:
             raise IntegrationAccessDenied(
                 f"Konto Atlassian nie ma uprawnień do tej operacji w {self.label}"
