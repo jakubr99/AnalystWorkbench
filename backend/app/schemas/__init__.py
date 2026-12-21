@@ -50,6 +50,33 @@ class DevUserOut(UserOut):
     has_access: bool = True
 
 
+class UserTeamOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    role: Role
+
+
+class AdminUserOut(UserOut):
+    """Użytkownik w panelu administratora (ADR-32): zespoły, stan konta, czy można go usunąć."""
+
+    is_active: bool
+    created_at: datetime
+    teams: list[UserTeamOut] = []
+    can_delete: bool = Field(default=False, description="Konto bez śladów pracy — można je usunąć zamiast dezaktywować")
+
+
+class AdminUserCreate(BaseModel):
+    email: EmailStr
+    display_name: str = Field(min_length=1, max_length=200)
+    is_admin: bool = False
+
+
+class AdminUserUpdate(BaseModel):
+    email: EmailStr | None = None
+    display_name: str | None = Field(default=None, min_length=1, max_length=200)
+    is_admin: bool | None = None
+
+
 class WorkspaceCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     slug: str = Field(min_length=2, max_length=80, pattern=r"^[a-z0-9][a-z0-9-]*$")
@@ -151,6 +178,9 @@ class ProjectOut(ORM):
     archived: bool
     team: TeamRef | None = None
     created_at: datetime
+    my_role: Role | None = Field(
+        default=None, description="Rola bieżącej osoby w projekcie = rola w jego zespole (ADR-32); null — spoza zespołu"
+    )
 
 
 class StepIn(BaseModel):
@@ -298,6 +328,12 @@ class ArtifactSummary(ORM):
     status: ArtifactStatus
     current_version: int
     review_required: bool
+    restricted: bool = Field(
+        default=False,
+        description="Element projektu, do którego osoba nie ma dostępu (ADR-32): klucz i tytuł są puste, "
+        "widać tylko typ i projekt",
+    )
+    project_key: str | None = Field(default=None, description="Klucz projektu elementu niedostępnego (`restricted`)")
 
 
 class ArtifactOut(ArtifactSummary):
@@ -451,6 +487,19 @@ class RelationOut(ORM):
     status: RelationStatus
     origin: Origin
     created_at: datetime
+
+
+class ScopeChange(BaseModel):
+    project_id: uuid.UUID | None = Field(description="Projekt albo null — element wspólny dla całej przestrzeni")
+
+
+class ScopeOption(BaseModel):
+    """Możliwa zmiana zakresu elementu biblioteki (ADR-32) — z powodem, gdy niedostępna."""
+
+    project_id: uuid.UUID | None
+    label: str
+    allowed: bool
+    reason: str | None = None
 
 
 class RelationDetailOut(RelationOut):

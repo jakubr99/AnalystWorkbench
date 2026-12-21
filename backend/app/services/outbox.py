@@ -29,7 +29,6 @@ from app.models import (
     ExternalLink,
     IntegrationOutbox,
     IntegrationSystem,
-    Membership,
     OutboxStatus,
     Process,
     Project,
@@ -38,6 +37,7 @@ from app.models import (
 from app.models.enums import STATUS_LABEL_PL
 from app.services import audit
 from app.services import integrations as integ
+from app.services.access import Access, project_role
 
 log = logging.getLogger(__name__)
 
@@ -321,7 +321,8 @@ def _execute(session: Session, job: IntegrationOutbox, actor: User) -> ExternalL
     artifact = session.get(Artifact, job.artifact_id) if job.artifact_id else None
     if artifact is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Element AWB do wysłania już nie istnieje.")
-    membership = session.get(Membership, (artifact.workspace_id, actor.id))
+    role = project_role(session, actor, session.get(Project, artifact.project_id))
+    membership = Access(artifact.workspace_id, actor.id, role, artifact.project_id) if role else None
     if membership is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Osoba, która zleciła wysyłkę, nie ma już dostępu.")
     return integ.push_story_to_jira(session, artifact, actor=actor, membership=membership, force=force)

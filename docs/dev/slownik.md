@@ -10,6 +10,10 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Projekt | `Project` (`key`, np. KRED), trasa `/p/` | projekt |
 | Proces / krok procesu | `Process`, `ProcessStep` (`code` S1…) | proces, krok |
 | Członkostwo, rola | `Membership`, `Role` | czytelnik, kontrybutor, analityk, lider zespołu (`owner`) |
+| Rola w projekcie (ADR-32) | `project_role`, `ProjectOut.my_role` — rola w zespole projektu | twoja rola w projekcie |
+| Zakres elementu biblioteki | `artifacts.project_id` (puste = cała przestrzeń), `POST /artifacts/{id}/scope` | „wspólny dla przestrzeni”, „Udostępnij całej przestrzeni”, „Tylko projekt X” |
+| Element niedostępnego projektu | `restricted`, `project_key` w `ArtifactSummary` | „brak dostępu do projektu X” (wyszarzone) |
+| Katalog użytkowników, dezaktywacja | `/admin/users`, `users.is_active` | Ustawienia → Użytkownicy, „Dezaktywuj” |
 | Administrator systemu | `User.is_admin`, `AWB_ADMIN_EMAILS`, trasa `/ustawienia` | administrator, Ustawienia |
 | Lider procesu | `Process.lead_id`, `PUT /processes/{id}/lead`, `require_process_editor` | lider procesu, „prowadzisz” (wybierany z zespołu projektu, ma w nim co najmniej rolę analityka; uprawnienia tylko w swoim procesie, ADR-28) |
 | Wycofana przestrzeń | `Workspace.archived`, `PATCH /workspaces/{id}` | „Wycofaj przestrzeń”, „pokaż wycofane”, „Przywróć” |

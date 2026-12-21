@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openProjectMap, settle } from "./helpers";
+import { openProjectMap, settle, ensureUser } from "./helpers";
 
 /** Poprawki po teście eksploracyjnym dema (2026-12-15): błędy B1–B10 i usprawnienia QoL 1–13 z raportu. */
 
@@ -146,7 +146,9 @@ test("B8, B10: bez uprawnień 403 przed walidacją; przełącznik nie pokazuje p
   await settle(page);
   const res = await page.request.post("/api/v1/workspaces", { headers: { "X-User-Email": ANALYST }, data: {} });
   expect(res.status()).toBe(403);
-  await page.request.get("/api/v1/me", { headers: { "X-User-Email": "ktos.przypadkowy@example.com" } });
+  // nieznany adres nie zakłada konta (ADR-32) — konto bez zespołu zakłada administrator
+  expect((await page.request.get("/api/v1/me", { headers: { "X-User-Email": "ktos.przypadkowy@example.com" } })).status()).toBe(403);
+  await ensureUser(page.request, "ktos.przypadkowy@example.com", "Ktoś Przypadkowy");
   const users = await (await page.request.get("/api/v1/auth/dev-users")).json();
   const byEmail = Object.fromEntries(users.map((u: { email: string; has_access: boolean }) => [u.email, u.has_access]));
   expect(byEmail["ktos.przypadkowy@example.com"]).toBe(false); // w przełączniku oznaczone „(bez dostępu)”

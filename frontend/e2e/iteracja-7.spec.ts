@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settle } from "./helpers";
+import { settle, ensureUser } from "./helpers";
 
 /**
  * Iteracja 7 — zespoły przypisywane do projektów (ADR-18), lider procesu z zespołu projektu, wycofywanie projektów
@@ -121,6 +121,7 @@ test("lider procesu usuwa krok bez storek; krok ze storkami jest chroniony", asy
 });
 
 test("osoba usunięta z zespołu: przełącznik pokazuje „bez dostępu”, powrót na innego użytkownika działa", async ({ page }) => {
+  await ensureUser(page.request, "imie.nazwisko@bank.example.com", "Imię Nazwisko");
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
   await settle(page);

@@ -2,6 +2,8 @@
 
 import pytest
 
+from tests.conftest import ensure_user
+
 LEAD = "lider.procesu@bank.example.com"
 
 
@@ -21,6 +23,9 @@ def structure(owner):
 def lead_team(owner, structure):
     """Zespół z liderem LEAD przypisany do projektu (ADR-18) i LEAD jako lider procesu."""
     _, project, process = structure
+    ensure_user(LEAD, "Ewa Lider")
+    ensure_user("anna@bank.example.com")
+    ensure_user("jan@bank.example.com")
     team = owner.post(
         "/teams", 201, json={"name": "Zespół kart", "leader": {"email": LEAD, "display_name": "Ewa Lider"}}
     )

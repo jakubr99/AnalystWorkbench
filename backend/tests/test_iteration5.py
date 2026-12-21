@@ -2,6 +2,8 @@
 
 import pytest
 
+from tests.conftest import ensure_user
+
 LEAD = "lider@bank.example.com"
 
 
@@ -16,6 +18,7 @@ def admin(owner):
 def led_workspace(admin):
     """Przestrzeń założona przez administratora; zespół z innym liderem przypisany do projektu (ADR-18)."""
     ws = admin.post("/workspaces", 201, json={"name": "Karty", "slug": "karty"}).json()
+    ensure_user(LEAD, "Lider kart")
     team = admin.post(
         "/teams", 201, json={"name": "Zespół kart", "leader": {"email": LEAD, "display_name": "Lider kart"}}
     ).json()
@@ -71,6 +74,8 @@ def test_structure_only_by_admin(admin, as_user, led_workspace):
 def test_leader_configures_team(admin, as_user, led_workspace):
     lead = as_user(LEAD)
     ws, tid = led_workspace["id"], led_workspace["team"]["id"]
+    for email in ("anna@bank.example.com", "po@bank.example.com", "x@bank.example.com"):
+        ensure_user(email)
     m = lead.put(f"/teams/{tid}/members", 200, json={"email": "anna@bank.example.com", "role": "analyst"}).json()
     lead.put(f"/teams/{tid}/members", 200, json={"email": "po@bank.example.com", "role": "contributor"})
     lead.put(f"/teams/{tid}/members", 200, json={"user_id": m["user"]["id"], "role": "owner"})

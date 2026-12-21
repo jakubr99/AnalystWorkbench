@@ -21,6 +21,7 @@ from app.schemas import (
 from app.services import audit
 from app.services import graph as svc
 from app.services import team as team_svc
+from app.services.access import Visibility
 
 KIND_LABEL = {
     "repeated": "ten sam warunek w kilku storkach",
@@ -38,10 +39,10 @@ def _describe(c: svc.ReuseCandidate) -> str:
 router = APIRouter(tags=["Graf powiązań"])
 
 
-def _graph(nodes, edges, root_id=None) -> GraphOut:
+def _graph(seen: Visibility, nodes, edges, root_id=None) -> GraphOut:
     return GraphOut(
         root_id=root_id,
-        nodes=[GraphNode.model_validate(a) for a in nodes],
+        nodes=[seen.summary(a, GraphNode) for a in nodes],
         edges=[GraphEdge.model_validate(r) for r in edges],
     )
 
@@ -55,20 +56,20 @@ def artifact_graph(
 ):
     root = load_artifact(session, user, artifact_id, Role.viewer)
     nodes, edges = svc.neighborhood(session, root, depth=depth)
-    return _graph(nodes, edges, root.id)
+    return _graph(Visibility(session, user), nodes, edges, root.id)
 
 
 @router.get("/projects/{project_id}/graph", response_model=GraphOut, summary="Graf powiązań projektu")
 def project_graph(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.viewer)
     nodes, edges = svc.project_graph(session, project.id)
-    return _graph(nodes, edges)
+    return _graph(Visibility(session, user), nodes, edges)
 
 
 def _visible_candidates(session, project, user) -> list[svc.ReuseCandidate]:
     """Lider zespołu widzi wszystkie propozycje; lider procesu — także te ze storek swojego procesu (ADR-28);
     pozostali tylko te z własnych storek (owner_id). Odrzucenia są osobiste."""
-    membership = require_role(session, user, project.workspace_id, Role.viewer)
+    membership = require_role(session, user, project.workspace_id, Role.viewer, project.id)
     found = svc.reuse_candidates(session, project.id, project.workspace_id, user.id)
     if membership.role == Role.owner:
         return found
@@ -157,7 +158,7 @@ def _dismissal_out(session, d: ReuseDismissal) -> ReuseDismissalOut:
 def list_dismissals(project_id: uuid.UUID, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.viewer)
     stmt = select(ReuseDismissal).where(ReuseDismissal.project_id == project.id)
-    if require_role(session, user, project.workspace_id, Role.viewer).role != Role.owner:
+    if require_role(session, user, project.workspace_id, Role.viewer, project.id).role != Role.owner:
         stmt = stmt.where(ReuseDismissal.dismissed_by == user.id)  # lider widzi wszystkie (z osobą i datą)
     rows = session.scalars(stmt.order_by(ReuseDismissal.created_at.desc()))
     return [_dismissal_out(session, d) for d in rows]
@@ -171,7 +172,10 @@ def list_dismissals(project_id: uuid.UUID, session: SessionDep, user: UserDep):
 def restore_dismissal(dismissal_id: uuid.UUID, session: SessionDep, user: UserDep):
     d = _get_or_404(session, ReuseDismissal, dismissal_id)
     project = load_project(session, user, d.project_id, Role.analyst)
-    if d.dismissed_by != user.id and require_role(session, user, project.workspace_id, Role.analyst).role != Role.owner:
+    if (
+        d.dismissed_by != user.id
+        and require_role(session, user, project.workspace_id, Role.analyst, project.id).role != Role.owner
+    ):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")  # cudze odrzucenia przywraca lider
     audit.record(
         session,

@@ -47,11 +47,24 @@ def _clean_tables():
         conn.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
 
 
+def ensure_user(email: str, display_name: str | None = None) -> None:
+    """Konto w katalogu użytkowników (ADR-32: konta zakłada administrator) — testy wołają API w imieniu wielu osób."""
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO users (id, email, display_name, is_active, is_admin, created_at) "
+                "VALUES (gen_random_uuid(), :e, :n, true, false, now()) ON CONFLICT (email) DO NOTHING"
+            ),
+            {"e": email.strip().lower(), "n": display_name or email.split("@")[0]},
+        )
+
+
 class Api:
     """Klient API w imieniu konkretnego użytkownika (tryb uwierzytelniania dev)."""
 
     def __init__(self, client: TestClient, email: str):
         self.client, self.headers = client, {"X-User-Email": email}
+        ensure_user(email)
 
     def __getattr__(self, method):
         def call(path, expected=None, **kw):
@@ -96,6 +109,7 @@ def add_member(owner, team):
     """Dodaje osobę do zespołu projektu z daną rolą."""
 
     def add(email, role, *, by=None, expected=200):
+        ensure_user(email)
         return (by or owner).put(f"/teams/{team['id']}/members", expected, json={"email": email, "role": role})
 
     return add

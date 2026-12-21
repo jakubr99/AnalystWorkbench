@@ -116,7 +116,7 @@ def get_result(operation_id: uuid.UUID, session: SessionDep, user: UserDep):
     op = session.get(AiOperation, operation_id)
     if op is None or not story_ai.is_story_kind(op.kind):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
-    require_role(session, user, op.workspace_id, Role.analyst)
+    require_role(session, user, op.workspace_id, Role.analyst, op.project_id)
     return assist_out(session, op, False)
 
 

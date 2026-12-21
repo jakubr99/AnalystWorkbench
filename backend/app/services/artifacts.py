@@ -19,6 +19,7 @@ from app.models import (
     ArtifactVersion,
     Origin,
     ProcessStep,
+    Project,
     Relation,
     RelationStatus,
     RelationType,
@@ -546,3 +547,74 @@ def add_note(session: Session, artifact: Artifact, *, actor: User, text_: str):
         data={"full_text": text_},
     )
     return note
+
+
+def set_scope(session: Session, artifact: Artifact, project: Project | None, *, actor: User) -> Artifact:
+    """Zakres elementu biblioteki: projekt albo cała przestrzeń (ADR-32, Z16-8). Bez nowej wersji — jak status.
+
+    Uprawnienia sprawdza trasa (lider zespołu projektu, do którego element należy albo do którego trafia); tu — reguły
+    modelu: tylko elementy biblioteki, projekt z tej samej przestrzeni, zawężenie tylko bez powiązań z innymi
+    projektami (inaczej element zniknąłby z ich storek)."""
+    if artifact.type in (ArtifactType.story, ArtifactType.question):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Zakres zmienia się tylko elementom biblioteki.")
+    target_id = project.id if project else None
+    if artifact.project_id == target_id:
+        return artifact
+    if project is not None:
+        if project.workspace_id != artifact.workspace_id:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Projekt należy do innej przestrzeni.")
+        if artifact.project_id is not None:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "Element należy do innego projektu — najpierw udostępnij go całej przestrzeni.",
+            )
+        other = [r for r in _relations_of(session, artifact) if r.project_id not in (None, project.id)]
+        if other:
+            keys = sorted(
+                {k for k in session.scalars(select(Project.key).where(Project.id.in_({r.project_id for r in other})))}
+            )
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"Z elementu korzystają elementy innych projektów ({len(other)}: {', '.join(keys)}) — "
+                "zawężenie zabrałoby je tamtym storkom. Najpierw usuń te powiązania.",
+            )
+    before = session.get(Project, artifact.project_id) if artifact.project_id else None
+    # Element wspólny nie ma kroku procesu (krok należy do procesu jednego projektu).
+    dropped_step = artifact.step_id if project is None else None
+    if dropped_step:
+        artifact.step_id = None
+    artifact.project_id = target_id
+    session.flush()
+    audit.record(
+        session,
+        workspace_id=artifact.workspace_id,
+        actor=actor,
+        action="artifact.scope_changed",
+        entity_type="artifact",
+        entity_id=artifact.id,
+        summary=f"{artifact.key}: zakres {_scope_label(before)} → {_scope_label(project)}"
+        + (" (bez przypięcia do kroku procesu)" if dropped_step else ""),
+        data={
+            "from_project_id": str(before.id) if before else None,
+            "project_id": str(target_id) if target_id else None,
+        },
+    )
+    return artifact
+
+
+def _relations_of(session: Session, artifact: Artifact) -> list[Artifact]:
+    """Elementy powiązane z danym (w obie strony)."""
+    ids = set(session.scalars(select(Relation.source_id).where(Relation.target_id == artifact.id))) | set(
+        session.scalars(select(Relation.target_id).where(Relation.source_id == artifact.id))
+    )
+    return list(session.scalars(select(Artifact).where(Artifact.id.in_(ids)))) if ids else []
+
+
+def _scope_label(project: Project | None) -> str:
+    return f"projekt {project.key}" if project else "cała przestrzeń"
+
+
+def scope_blockers(session: Session, artifact: Artifact, project: Project) -> list[str]:
+    """Klucze projektów, których elementy korzystają z elementu — blokują zawężenie do `project`."""
+    projects = {r.project_id for r in _relations_of(session, artifact) if r.project_id not in (None, project.id)}
+    return sorted(session.scalars(select(Project.key).where(Project.id.in_(projects)))) if projects else []

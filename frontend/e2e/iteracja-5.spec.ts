@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settle } from "./helpers";
+import { settle, ensureUser } from "./helpers";
 
 /** Iteracja 5 — odpowiedź na przegląd iteracji 4 (uwagi 40–45 w docs/iteracje.md) i rola administratora (ADR-16). */
 
@@ -115,6 +115,7 @@ test("historia: „rozwiń” pokazuje pełną treść skróconego wpisu (uwaga 
 // Scenariusz administratora (uwaga 45) zastąpił w iteracji 6 widok hierarchii — zob. iteracja-6.spec.ts.
 
 test("lider konfiguruje zespół, analityk widzi skład bez edycji (uwaga 45)", async ({ page, context }) => {
+  await ensureUser(page.request, "ewa.nowak@bank.example.com", "Ewa Nowak — PO");
   await loginAs(page, "lider@bank.example.com");
   await page.goto("/");
   await settle(page);

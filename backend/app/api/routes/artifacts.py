@@ -6,7 +6,17 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import func, or_, select
 
-from app.api.deps import PageDep, SessionDep, UserDep, load_artifact, load_project, require_role
+from app.api.deps import (
+    PageDep,
+    SessionDep,
+    UserDep,
+    accessible_project_ids,
+    is_project_team_lead,
+    load_artifact,
+    load_project,
+    require_artifact_role,
+    require_role,
+)
 from app.config import get_settings
 from app.models import (
     DEPENDENCY_RELATIONS,
@@ -17,6 +27,7 @@ from app.models import (
     ArtifactType,
     ArtifactVersion,
     AuditEvent,
+    Project,
     Relation,
     Role,
     StoryQuestion,
@@ -39,11 +50,14 @@ from app.schemas import (
     RelationDetailOut,
     RelationOut,
     ReviewIn,
+    ScopeChange,
+    ScopeOption,
     SprintRef,
     VersionOut,
 )
 from app.services import artifacts as svc
 from app.services import audit, planning, story_ai
+from app.services.access import Visibility, audit_visible_clause, mask_flagged
 
 router = APIRouter(tags=["Artefakty i relacje"])
 
@@ -134,6 +148,11 @@ def _create(session, user, workspace_id: uuid.UUID, project_id: uuid.UUID | None
     )
     # Sprint i termin nowej storki — osobny wpis `artifact.planning_changed` w historii (niezmiennik 3).
     planning.set_planning(session, artifact, plan_changes, actor=user)
+    # Powiązanie należy do storki (źródła) — wiązać można tylko storki projektów, w których osoba jest analitykiem.
+    for story_id in set(link_story_ids or []):
+        story = session.get(Artifact, story_id)
+        if story is not None and story.workspace_id == workspace_id:
+            require_artifact_role(session, user, story, Role.analyst)
     svc.link_stories(session, artifact, link_story_ids, actor=user)
     if operation_id:
         story_ai.mark_saved(session, artifact, operation_id, ai_ids)
@@ -248,7 +267,8 @@ def update_artifact_endpoint(artifact_id: uuid.UUID, body: ArtifactUpdate, sessi
     planning.set_planning(session, artifact, plan_changes, actor=user)
     if operation_id and result.new_version:
         story_ai.mark_saved(session, artifact, operation_id, ai_ids)
-    flagged = [ArtifactSummary.model_validate(a) for a in result.flagged]
+    seen = Visibility(session, user)
+    flagged = [seen.summary(a) for a in result.flagged]
     return _out(session, artifact).model_copy(update={"flagged_for_review": flagged})
 
 
@@ -275,6 +295,9 @@ def artifact_history(
     artifact = load_artifact(session, user, artifact_id, Role.viewer)
     aid = str(artifact.id)
     stmt = select(AuditEvent)
+    visible = audit_visible_clause(session, user, artifact.workspace_id)
+    if visible is not None:
+        stmt = stmt.where(visible)
     if action:
         stmt = stmt.where(or_(*[AuditEvent.action.startswith(a) for a in action]))
     events = session.scalars(
@@ -291,7 +314,7 @@ def artifact_history(
         .limit(page.limit)
         .offset(page.offset)
     ).all()
-    return audit.to_out(session, list(events))
+    return mask_flagged(session, user, artifact.workspace_id, audit.to_out(session, list(events)))
 
 
 @router.get("/artifacts/{artifact_id}/notes", response_model=list[NoteOut], summary="Notatki do artefaktu")
@@ -346,6 +369,68 @@ def review_artifact(artifact_id: uuid.UUID, session: SessionDep, user: UserDep, 
     return _out(session, artifact)
 
 
+@router.get(
+    "/artifacts/{artifact_id}/scope-options",
+    response_model=list[ScopeOption],
+    summary="Możliwe zmiany zakresu elementu biblioteki dla bieżącej osoby (ADR-32)",
+)
+def scope_options(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
+    artifact = load_artifact(session, user, artifact_id, Role.viewer)
+    if artifact.type in (ArtifactType.story, ArtifactType.question):
+        return []
+    if artifact.project_id is not None:
+        project = session.get(Project, artifact.project_id)
+        lead = is_project_team_lead(session, user, project)
+        return [
+            ScopeOption(
+                project_id=None,
+                label="Udostępnij całej przestrzeni",
+                allowed=lead,
+                reason=None if lead else f"Udostępnia lider zespołu projektu {project.key}.",
+            )
+        ]
+    out = []
+    for project_id in sorted(accessible_project_ids(session, user, artifact.workspace_id), key=str):
+        project = session.get(Project, project_id)
+        if project.archived:
+            continue
+        blockers = svc.scope_blockers(session, artifact, project)
+        lead = is_project_team_lead(session, user, project)
+        reason = (
+            f"Zawęża lider zespołu projektu {project.key}."
+            if not lead
+            else f"Korzystają z niego elementy projektów: {', '.join(blockers)}."
+            if blockers
+            else None
+        )
+        out.append(
+            ScopeOption(
+                project_id=project.id, label=f"Tylko projekt {project.key}", allowed=reason is None, reason=reason
+            )
+        )
+    return sorted(out, key=lambda o: o.label)
+
+
+@router.post(
+    "/artifacts/{artifact_id}/scope",
+    response_model=ArtifactOut,
+    summary="Zmień zakres elementu biblioteki: projekt ↔ cała przestrzeń (lider zespołu, bez nowej wersji)",
+)
+def change_scope(artifact_id: uuid.UUID, body: ScopeChange, session: SessionDep, user: UserDep):
+    artifact = load_artifact(session, user, artifact_id, Role.viewer)
+    # Udostępnia lider zespołu projektu, do którego element należy; zawęża — lider zespołu projektu docelowego.
+    deciding = artifact.project_id or body.project_id
+    project = session.get(Project, deciding) if deciding else None
+    if project is None or project.workspace_id != artifact.workspace_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono projektu.")
+    require_role(session, user, artifact.workspace_id, Role.viewer, project.id)
+    if not is_project_team_lead(session, user, project):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, f"Zakres elementu zmienia lider zespołu projektu {project.key}.")
+    target = session.get(Project, body.project_id) if body.project_id else None
+    svc.set_scope(session, artifact, target, actor=user)
+    return _out(session, artifact)
+
+
 @router.get("/artifacts/{artifact_id}/impact", response_model=ImpactOut, summary="Analiza wpływu zmiany")
 def get_impact(
     artifact_id: uuid.UUID,
@@ -356,10 +441,11 @@ def get_impact(
     artifact = load_artifact(session, user, artifact_id, Role.viewer)
     depth = min(depth, get_settings().impact_max_depth)
     items = svc.impact(session, artifact, max_depth=depth)
+    seen = Visibility(session, user)
     return ImpactOut(
         root=ArtifactSummary.model_validate(artifact),
         max_depth=depth,
-        impacted=[ImpactItem(artifact=ArtifactSummary.model_validate(a), depth=d) for a, d in items],
+        impacted=[ImpactItem(artifact=seen.summary(a), depth=d) for a, d in items],
     )
 
 
@@ -372,9 +458,8 @@ def list_relations(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
         .order_by(Relation.created_at)
     ).all()
     ids = {r.source_id for r in rels} | {r.target_id for r in rels}
-    ends = {
-        a.id: ArtifactSummary.model_validate(a) for a in session.scalars(select(Artifact).where(Artifact.id.in_(ids)))
-    }
+    seen = Visibility(session, user)
+    ends = {a.id: seen.summary(a) for a in session.scalars(select(Artifact).where(Artifact.id.in_(ids)))}
     return [
         RelationDetailOut(
             **RelationOut.model_validate(r).model_dump(), source=ends[r.source_id], target=ends[r.target_id]
@@ -395,8 +480,16 @@ def delete_relation(relation_id: uuid.UUID, session: SessionDep, user: UserDep):
     rel = session.get(Relation, relation_id)
     if rel is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
-    require_role(session, user, rel.workspace_id, Role.analyst)
     source, target = session.get(Artifact, rel.source_id), session.get(Artifact, rel.target_id)
+    # Powiązanie należy do elementu, który zależy (źródła): usuwa je analityk jego projektu (ADR-32, Z16-7).
+    # Osoba, która widzi powiązanie od strony celu, dostaje czytelne 403 zamiast 404.
+    require_artifact_role(session, user, target if Visibility(session, user).can_see(target) else source, Role.viewer)
+    if not Visibility(session, user).can_see(source):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "To powiązanie należy do elementu innego projektu — usuwa je analityk tamtego projektu.",
+        )
+    require_artifact_role(session, user, source, Role.analyst)
     audit.record(
         session,
         workspace_id=rel.workspace_id,

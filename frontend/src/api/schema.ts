@@ -526,6 +526,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/artifacts/{artifact_id}/scope-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Możliwe zmiany zakresu elementu biblioteki dla bieżącej osoby (ADR-32) */
+        get: operations["scope_options_api_v1_artifacts__artifact_id__scope_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/artifacts/{artifact_id}/scope": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zmień zakres elementu biblioteki: projekt ↔ cała przestrzeń (lider zespołu, bez nowej wersji) */
+        post: operations["change_scope_api_v1_artifacts__artifact_id__scope_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/artifacts/{artifact_id}/impact": {
         parameters: {
             query?: never;
@@ -1910,6 +1944,76 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Wszyscy użytkownicy (także nieaktywni) */
+        get: operations["list_users_api_v1_admin_users_get"];
+        put?: never;
+        /** Dodaj użytkownika */
+        post: operations["create_user_api_v1_admin_users_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Usuń konto bez śladów pracy */
+        delete: operations["delete_user_api_v1_admin_users__user_id__delete"];
+        options?: never;
+        head?: never;
+        /** Zmień nazwę, e-mail lub rolę administratora */
+        patch: operations["update_user_api_v1_admin_users__user_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dezaktywuj: znika z list wyboru i zespołów, historia zostaje */
+        post: operations["deactivate_user_api_v1_admin_users__user_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aktywuj ponownie (bez zespołów) */
+        post: operations["activate_user_api_v1_admin_users__user_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1940,11 +2044,75 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** @description Rola bieżącej osoby w projekcie = rola w jego zespole (ADR-32); null — spoza zespołu */
+            my_role?: components["schemas"]["Role"] | null;
             /**
              * Processes
              * @default []
              */
             processes: components["schemas"]["ProcessOut"][];
+        };
+        /** AdminUserCreate */
+        AdminUserCreate: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Is Admin
+             * @default false
+             */
+            is_admin: boolean;
+        };
+        /**
+         * AdminUserOut
+         * @description Użytkownik w panelu administratora (ADR-32): zespoły, stan konta, czy można go usunąć.
+         */
+        AdminUserOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Is Admin
+             * @default false
+             */
+            is_admin: boolean;
+            /** Is Active */
+            is_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Teams
+             * @default []
+             */
+            teams: components["schemas"]["UserTeamOut"][];
+            /**
+             * Can Delete
+             * @description Konto bez śladów pracy — można je usunąć zamiast dezaktywować
+             * @default false
+             */
+            can_delete: boolean;
+        };
+        /** AdminUserUpdate */
+        AdminUserUpdate: {
+            /** Email */
+            email?: string | null;
+            /** Display Name */
+            display_name?: string | null;
+            /** Is Admin */
+            is_admin?: boolean | null;
         };
         /**
          * AdminWorkspaceOut
@@ -2372,6 +2540,17 @@ export interface components {
             /** Review Required */
             review_required: boolean;
             /**
+             * Restricted
+             * @description Element projektu, do którego osoba nie ma dostępu (ADR-32): klucz i tytuł są puste, widać tylko typ i projekt
+             * @default false
+             */
+            restricted: boolean;
+            /**
+             * Project Key
+             * @description Klucz projektu elementu niedostępnego (`restricted`)
+             */
+            project_key?: string | null;
+            /**
              * Workspace Id
              * Format: uuid
              */
@@ -2466,6 +2645,17 @@ export interface components {
             current_version: number;
             /** Review Required */
             review_required: boolean;
+            /**
+             * Restricted
+             * @description Element projektu, do którego osoba nie ma dostępu (ADR-32): klucz i tytuł są puste, widać tylko typ i projekt
+             * @default false
+             */
+            restricted: boolean;
+            /**
+             * Project Key
+             * @description Klucz projektu elementu niedostępnego (`restricted`)
+             */
+            project_key?: string | null;
         };
         /**
          * ArtifactType
@@ -3291,6 +3481,17 @@ export interface components {
             current_version: number;
             /** Review Required */
             review_required: boolean;
+            /**
+             * Restricted
+             * @description Element projektu, do którego osoba nie ma dostępu (ADR-32): klucz i tytuł są puste, widać tylko typ i projekt
+             * @default false
+             */
+            restricted: boolean;
+            /**
+             * Project Key
+             * @description Klucz projektu elementu niedostępnego (`restricted`)
+             */
+            project_key?: string | null;
             /** Project Id */
             project_id: string | null;
             /** Step Id */
@@ -3862,6 +4063,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** @description Rola bieżącej osoby w projekcie = rola w jego zespole (ADR-32); null — spoza zespołu */
+            my_role?: components["schemas"]["Role"] | null;
         };
         /**
          * ProjectQuestionOut
@@ -4421,6 +4624,28 @@ export interface components {
          * @enum {string}
          */
         Role: "viewer" | "contributor" | "analyst" | "owner";
+        /** ScopeChange */
+        ScopeChange: {
+            /**
+             * Project Id
+             * @description Projekt albo null — element wspólny dla całej przestrzeni
+             */
+            project_id: string | null;
+        };
+        /**
+         * ScopeOption
+         * @description Możliwa zmiana zakresu elementu biblioteki (ADR-32) — z powodem, gdy niedostępna.
+         */
+        ScopeOption: {
+            /** Project Id */
+            project_id: string | null;
+            /** Label */
+            label: string;
+            /** Allowed */
+            allowed: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
         /** SimilarStoryOut */
         SimilarStoryOut: {
             artifact: components["schemas"]["ArtifactSummary"];
@@ -5207,6 +5432,17 @@ export interface components {
              */
             is_admin: boolean;
         };
+        /** UserTeamOut */
+        UserTeamOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            role: components["schemas"]["Role"];
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -5545,7 +5781,10 @@ export interface operations {
     };
     list_members_api_v1_workspaces__workspace_id__members_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Tylko zespół tego projektu, z rolami w projekcie (ADR-32) */
+                project_id?: string | null;
+            };
             header?: {
                 "x-user-email"?: string | null;
                 "x-user-name"?: string | null;
@@ -6717,6 +6956,78 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": components["schemas"]["ReviewIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scope_options_api_v1_artifacts__artifact_id__scope_options_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopeOption"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_scope_api_v1_artifacts__artifact_id__scope_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                artifact_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopeChange"];
             };
         };
         responses: {
@@ -9909,6 +10220,212 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_users_api_v1_admin_users_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_user_api_v1_admin_users_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUserCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_user_api_v1_admin_users__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_user_api_v1_admin_users__user_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminUserUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_user_api_v1_admin_users__user_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_user_api_v1_admin_users__user_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserOut"];
                 };
             };
             /** @description Validation Error */

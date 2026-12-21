@@ -11,6 +11,7 @@ from app.api.deps import PageDep, SessionDep, UserDep, require_role
 from app.models import AuditEvent, Origin, Role
 from app.schemas import AuditOut
 from app.services import audit
+from app.services.access import audit_visible_clause, mask_flagged
 
 router = APIRouter(tags=["Historia"])
 
@@ -28,6 +29,9 @@ def list_audit(
 ):
     require_role(session, user, workspace_id, Role.viewer)
     stmt = select(AuditEvent).where(AuditEvent.workspace_id == workspace_id)
+    visible = audit_visible_clause(session, user, workspace_id)
+    if visible is not None:
+        stmt = stmt.where(visible)
     if actor_type:
         stmt = stmt.where(AuditEvent.actor_type.in_(actor_type))
     if entity_id:
@@ -38,4 +42,4 @@ def list_audit(
         stmt = stmt.where(AuditEvent.occurred_at >= since)
     stmt = stmt.order_by(AuditEvent.id.desc()).limit(page.limit).offset(page.offset)
     events = session.scalars(stmt).all()
-    return audit.to_out(session, list(events))
+    return mask_flagged(session, user, workspace_id, audit.to_out(session, list(events)))

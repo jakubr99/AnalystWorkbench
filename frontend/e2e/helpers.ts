@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 
 /**
  * Czeka, aż aplikacja skończy przekierowania startowe („/” → przestrzeń → projekt → proces) i pobierze dane.
@@ -17,4 +17,13 @@ export async function settle(page: Page) {
 export async function openProjectMap(page: Page) {
   await page.getByRole("navigation", { name: "Sekcje" }).getByRole("link", { name: "Biblioteka" }).click();
   await page.getByRole("navigation", { name: "Widoki biblioteki" }).getByRole("link", { name: "Mapa powiązań" }).click();
+}
+
+/** Konto w katalogu użytkowników (ADR-32): zakłada je administrator, zespół wybiera tylko istniejące osoby. */
+export async function ensureUser(request: APIRequestContext, email: string, displayName: string) {
+  const res = await request.post("/api/v1/admin/users", {
+    headers: { "X-User-Email": "admin@bank.example.com" },
+    data: { email, display_name: displayName },
+  });
+  if (![201, 409].includes(res.status())) throw new Error(`Nie udało się założyć konta ${email}: ${res.status()}`);
 }

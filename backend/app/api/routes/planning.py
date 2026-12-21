@@ -12,9 +12,10 @@ from app.api.deps import (
     load_project,
     load_project_for_lead,
     load_project_or_admin,
+    project_role,
     require_role,
 )
-from app.models import Membership, Process, Project, Role, Sprint, User
+from app.models import Process, Project, Role, Sprint, User
 from app.schemas import (
     ArtifactSummary,
     DashboardOut,
@@ -139,7 +140,7 @@ def close_sprint(sprint_id: uuid.UUID, body: SprintCloseIn, session: SessionDep,
         session, sprint, project, actor=user, default_action=body.default_action, decisions=body.decisions
     )
     # Administrator spoza przestrzeni dostaje same liczby — bez kluczy i tytułów storek (ADR-16).
-    member = session.get(Membership, (project.workspace_id, user.id)) is not None
+    member = project_role(session, user, project) is not None
     return SprintCloseOut(
         sprint=_sprints_out(session, project, [sprint])[0],
         moved_count=len(moved),
@@ -182,7 +183,7 @@ def get_dashboard(
 ):
     # Administrator bez członkostwa nie widzi treści (ADR-16) — 404 jak przy innych odczytach treści.
     project = load_project(session, user, project_id, Role.viewer)
-    membership = require_role(session, user, project.workspace_id, Role.viewer)
+    membership = require_role(session, user, project.workspace_id, Role.viewer, project.id)
     processes = list(
         session.scalars(
             select(Process)

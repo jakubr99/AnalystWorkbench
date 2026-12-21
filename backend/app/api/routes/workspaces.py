@@ -1,12 +1,13 @@
 """Przestrzenie robocze, członkowie i użytkownik bieżący."""
 
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 
-from app.api.deps import SessionDep, UserDep, _get_or_404, admin_only, require_admin, require_role
-from app.models import Membership, Process, Project, Role, User, Workspace
+from app.api.deps import SessionDep, UserDep, _get_or_404, admin_only, load_project, require_admin, require_role
+from app.models import Membership, Process, Project, Role, TeamMember, User, Workspace
 from app.schemas import (
     AdminProjectOut,
     AdminWorkspaceOut,
@@ -156,7 +157,19 @@ def get_workspace(workspace_id: uuid.UUID, session: SessionDep, user: UserDep):
     response_model=list[MemberOut],
     summary="Osoby z dostępem do przestrzeni (wynika z zespołów jej projektów)",
 )
-def list_members(workspace_id: uuid.UUID, session: SessionDep, user: UserDep):
+def list_members(
+    workspace_id: uuid.UUID,
+    session: SessionDep,
+    user: UserDep,
+    project_id: Annotated[
+        uuid.UUID | None, Query(description="Tylko zespół tego projektu, z rolami w projekcie (ADR-32)")
+    ] = None,
+):
+    if project_id is not None:
+        project = load_project(session, user, project_id, Role.viewer)
+        if project.workspace_id != workspace_id or project.team_id is None:
+            return []
+        return session.scalars(select(TeamMember).where(TeamMember.team_id == project.team_id)).all()
     if not user.is_admin:
         require_role(session, user, workspace_id, Role.viewer)
     return session.scalars(select(Membership).where(Membership.workspace_id == workspace_id)).all()

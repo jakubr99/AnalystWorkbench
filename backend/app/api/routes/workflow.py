@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Response, UploadFile, status
 from sqlalchemy import select
 
-from app.api.deps import SessionDep, UserDep, load_artifact, load_project, require_role
+from app.api.deps import SessionDep, UserDep, load_artifact, load_project, require_artifact_role, require_role
 from app.api.routes.artifacts import _out
 from app.models import (
     OPEN_QUESTION_STATUSES,
@@ -46,14 +46,14 @@ IMAGE_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
 @router.get("/artifacts/{artifact_id}/status-options", response_model=list[StatusOptionOut])
 def status_options(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
     artifact = load_artifact(session, user, artifact_id, Role.viewer)
-    membership = require_role(session, user, artifact.workspace_id, Role.viewer)
+    membership = require_artifact_role(session, user, artifact, Role.viewer)
     return [StatusOptionOut(**o.__dict__) for o in workflow.options(session, artifact, membership)]
 
 
 @router.post("/artifacts/{artifact_id}/status", response_model=ArtifactOut, summary="Zmień status (przepływ pracy)")
 def change_status(artifact_id: uuid.UUID, body: StatusChange, session: SessionDep, user: UserDep):
     artifact = load_artifact(session, user, artifact_id, Role.contributor)
-    membership = require_role(session, user, artifact.workspace_id, Role.contributor)
+    membership = require_artifact_role(session, user, artifact, Role.contributor)
     workflow.change_status(session, artifact, membership, user, body.status, body.comment)
     return _out(session, artifact)
 

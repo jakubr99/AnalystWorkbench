@@ -22,6 +22,7 @@ from app.models import (
     User,
 )
 from app.models.enums import ROLE_LABEL_PL
+from app.services.access import Access, accessible_project_ids, project_role  # noqa: F401 — używane też w trasach
 
 # scope="function": commit sesji wykonuje się przed wysłaniem odpowiedzi. Domyślnie (scope="request")
 # FastAPI zamyka zależności z yield dopiero po wysłaniu odpowiedzi — przeglądarka mogła wtedy pobrać
@@ -39,14 +40,22 @@ def get_current_user(
         # Docelowo: weryfikacja tokenu Bearer (OIDC) i odczyt adresu e-mail z oświadczeń tokenu.
         raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, "Tryb uwierzytelniania OIDC nie jest jeszcze wdrożony.")
     email = (x_user_email or settings.dev_user_email).strip().lower()
+    admins = {e.strip().lower() for e in settings.admin_emails}
     user = session.scalar(select(User).where(User.email == email))
     if user is None:
+        # Konta zakłada administrator (ADR-32, Z16-4). Wyjątek: użytkownik domyślny trybu dev i adresy
+        # z AWB_ADMIN_EMAILS — inaczej pustej instalacji nie dałoby się uruchomić.
+        if email != settings.dev_user_email.strip().lower() and email not in admins:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN,
+                f"Nie ma konta dla adresu {email}. Poproś administratora o dodanie w Ustawieniach → Użytkownicy.",
+            )
         user = User(email=email, display_name=x_user_name or settings.dev_user_name)
         session.add(user)
         session.flush()
     if not user.is_active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Konto jest nieaktywne.")
-    if not user.is_admin and email in {e.strip().lower() for e in settings.admin_emails}:
+    if not user.is_admin and email in admins:
         user.is_admin = True
     return user
 
@@ -67,15 +76,30 @@ class Page:
 PageDep = Annotated[Page, Depends()]
 
 
-def require_role(session: Session, user: User, workspace_id: uuid.UUID, minimum: Role) -> Membership:
-    """Brak członkostwa → 404 (nie ujawniamy istnienia zasobu); za niska rola → 403."""
+def require_role(
+    session: Session, user: User, workspace_id: uuid.UUID, minimum: Role, project_id: uuid.UUID | None = None
+) -> Access:
+    """Brak członkostwa → 404 (nie ujawniamy istnienia zasobu); za niska rola → 403.
+
+    Z `project_id` liczy się rola w zespole tego projektu (ADR-32): osoba spoza zespołu projektu dostaje 404, nawet
+    jeśli ma dostęp do przestrzeni przez inny projekt. Bez `project_id` — rola w przestrzeni (elementy wspólne)."""
     membership = session.get(Membership, (workspace_id, user.id))
     if membership is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
-    if membership.role.level < minimum.level:
-        needed, has = ROLE_LABEL_PL[minimum.value], ROLE_LABEL_PL[membership.role.value]
+    role = membership.role
+    if project_id is not None:
+        role = project_role(session, user, session.get(Project, project_id))
+        if role is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
+    if role.level < minimum.level:
+        needed, has = ROLE_LABEL_PL[minimum.value], ROLE_LABEL_PL[role.value]
         raise HTTPException(status.HTTP_403_FORBIDDEN, f"Wymagana rola co najmniej „{needed}”, masz „{has}”.")
-    return membership
+    return Access(workspace_id, user.id, role, project_id)
+
+
+def require_artifact_role(session: Session, user: User, artifact: Artifact, minimum: Role) -> Access:
+    """Rola wobec artefaktu: w jego projekcie, a dla elementu wspólnego przestrzeni — w przestrzeni (ADR-32)."""
+    return require_role(session, user, artifact.workspace_id, minimum, artifact.project_id)
 
 
 def require_admin(user: User) -> None:
@@ -94,10 +118,10 @@ def require_structure_admin(session: Session, user: User, workspace_id: uuid.UUI
 
 
 def require_process_editor(session: Session, user: User, process: Process, workspace_id: uuid.UUID) -> None:
-    """Kroki procesu zmienia administrator albo lider tego procesu (ADR-17), o ile należy do zespołu przestrzeni."""
+    """Kroki procesu zmienia administrator albo lider tego procesu (ADR-17), jeśli jest w zespole projektu."""
     if user.is_admin:
         return
-    require_role(session, user, workspace_id, Role.viewer)
+    require_role(session, user, workspace_id, Role.viewer, process.project_id)
     if process.lead_id != user.id:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "Kroki procesu zmienia administrator systemu albo lider tego procesu."
@@ -147,7 +171,7 @@ def _get_or_404[T](session: Session, model: type[T], obj_id: uuid.UUID) -> T:
 
 def load_project(session: Session, user: User, project_id: uuid.UUID, minimum: Role) -> Project:
     project = _get_or_404(session, Project, project_id)
-    require_role(session, user, project.workspace_id, minimum)
+    require_role(session, user, project.workspace_id, minimum, project.id)
     return project
 
 
@@ -165,7 +189,7 @@ def load_step(session: Session, user: User, step_id: uuid.UUID, minimum: Role) -
 
 def load_artifact(session: Session, user: User, artifact_id: uuid.UUID, minimum: Role) -> Artifact:
     artifact = _get_or_404(session, Artifact, artifact_id)
-    require_role(session, user, artifact.workspace_id, minimum)
+    require_artifact_role(session, user, artifact, minimum)
     return artifact
 
 
@@ -195,7 +219,7 @@ def require_project_team_lead(
     Obcy — 404, pozostali — 403 z komunikatem `message`."""
     if user.is_admin:
         return
-    require_role(session, user, project.workspace_id, Role.viewer)
+    require_role(session, user, project.workspace_id, Role.viewer, project.id)
     if not is_project_team_lead(session, user, project):
         raise HTTPException(status.HTTP_403_FORBIDDEN, message)
 
@@ -204,9 +228,9 @@ def load_project_or_admin(session: Session, user: User, project_id: uuid.UUID, m
     """Projekt dla członka przestrzeni z rolą `minimum` albo administratora (struktura, np. sprinty — ADR-27) i
     znacznik członkostwa — administrator spoza przestrzeni nie widzi treści (ADR-16)."""
     project = _get_or_404(session, Project, project_id)
-    member = session.get(Membership, (project.workspace_id, user.id)) is not None
+    member = project_role(session, user, project) is not None
     if not (user.is_admin and not member):
-        require_role(session, user, project.workspace_id, minimum)
+        require_role(session, user, project.workspace_id, minimum, project.id)
     return project, member
 
 
@@ -215,4 +239,4 @@ def load_project_for_lead(session: Session, user: User, project_id: uuid.UUID, m
     jest członkiem przestrzeni — administrator spoza niej nie widzi treści (ADR-16)."""
     project = _get_or_404(session, Project, project_id)
     require_project_team_lead(session, user, project, message)
-    return project, session.get(Membership, (project.workspace_id, user.id)) is not None
+    return project, project_role(session, user, project) is not None

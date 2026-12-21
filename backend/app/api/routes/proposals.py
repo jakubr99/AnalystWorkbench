@@ -102,7 +102,7 @@ def load_proposal(session: Session, user: User, proposal_id: uuid.UUID, minimum:
     proposal = session.get(Proposal, proposal_id)
     if proposal is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
-    require_role(session, user, proposal.workspace_id, minimum)
+    require_role(session, user, proposal.workspace_id, minimum, proposal.project_id)
     return proposal
 
 

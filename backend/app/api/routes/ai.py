@@ -42,7 +42,7 @@ def get_operation(operation_id: uuid.UUID, session: SessionDep, user: UserDep):
     op = session.get(AiOperation, operation_id)
     if op is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono zasobu.")
-    require_role(session, user, op.workspace_id, Role.viewer)
+    require_role(session, user, op.workspace_id, Role.viewer, op.project_id)
     return operation_out(session, op)
 
 

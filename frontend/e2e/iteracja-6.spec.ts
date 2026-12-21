@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settle } from "./helpers";
+import { settle, ensureUser } from "./helpers";
 
 /** Iteracja 6 — panel administracji jako hierarchia Przestrzeń → Projekt → Proces, liderzy przy procesach (ADR-17), zespół w projekcie (ADR-18). */
 
@@ -17,7 +17,8 @@ const detail = (page: Page) => page.getByRole("region", { name: "Szczegóły" })
 const node = (page: Page, name: string | RegExp) => tree(page).getByRole("button", { name });
 
 test("administrator: przestrzeń, projekt i proces w drzewie, lider przy procesie", async ({ page, context, request }) => {
-  // zespół (ADR-18) zakładany przez API — ekran zespołów sprawdza iteracja-7.spec.ts
+  // zespół (ADR-18) zakładany przez API — ekran zespołów sprawdza iteracja-7.spec.ts; konto lidera — administrator
+  await ensureUser(request, "lider.kart@bank.example.com", "Lider zespołu kart");
   await request.post("/api/v1/teams", {
     headers: { "X-User-Email": "admin@bank.example.com" },
     data: { name: "Zespół kart", leader: { email: "lider.kart@bank.example.com", display_name: "Lider zespołu kart" } },

@@ -14,27 +14,25 @@ from sqlalchemy.orm import Session
 from app.models import Membership, Process, ProcessStep, Project, Role, Team, TeamMember, User
 
 
-def user_by_email(session: Session, email: str, display_name: str | None) -> User:
-    """Użytkownik o danym adresie; nowy, jeśli jeszcze go nie ma (tryb dev — docelowo z katalogu OIDC)."""
-    email = email.lower()
-    found = session.scalar(select(User).where(User.email == email))
-    if found is None:
-        found = User(email=email, display_name=display_name or email.split("@")[0])
-        session.add(found)
-        session.flush()
-    return found
-
-
 def person(session: Session, user_id: uuid.UUID | None, email: str | None, display_name: str | None) -> User:
-    """Osoba wskazana z katalogu (`user_id`) albo spoza niego (`email`)."""
+    """Osoba z katalogu użytkowników — wskazana po `user_id` albo adresie e-mail (ADR-32, Z16-3).
+
+    Zespół nie zakłada kont: nową osobę dodaje administrator w Ustawieniach → Użytkownicy. `display_name` zostaje
+    w schemacie tylko dla zgodności wstecz i jest pomijane."""
+    del display_name
+    found = None
     if user_id is not None:
         found = session.get(User, user_id)
-        if found is None or not found.is_active:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono takiej osoby.")
-        return found
-    if email:
-        return user_by_email(session, email, display_name)
-    raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Wskaż osobę z listy albo podaj jej adres e-mail.")
+    elif email:
+        found = session.scalar(select(User).where(User.email == email.strip().lower()))
+    else:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Wybierz osobę z listy użytkowników.")
+    if found is None or not found.is_active:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            "Nie ma takiego użytkownika. Konta zakłada administrator w Ustawieniach → Użytkownicy.",
+        )
+    return found
 
 
 def workspaces_of(session: Session, team_id: uuid.UUID) -> list[uuid.UUID]:
