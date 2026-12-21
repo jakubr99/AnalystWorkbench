@@ -24,6 +24,7 @@ from app.models import (
 )
 from app.schemas import (
     CitationOut,
+    MissingDecisionIn,
     ProposalAcceptIn,
     ProposalDecisionsIn,
     ProposalOut,
@@ -32,7 +33,7 @@ from app.schemas import (
     ProvenanceVersionOut,
 )
 from app.services import proposals as svc
-from app.services.integration_proposals import keep_awb, source_label
+from app.services.integration_proposals import keep_awb, resolve_missing, source_label
 
 router = APIRouter(tags=["Propozycje"])
 
@@ -186,6 +187,18 @@ def reject_proposal(proposal_id: uuid.UUID, session: SessionDep, user: UserDep, 
 def keep_awb_version(proposal_id: uuid.UUID, session: SessionDep, user: UserDep):
     proposal = load_proposal(session, user, proposal_id, Role.analyst)
     keep_awb(session, proposal, actor=user)
+    return proposals_out(session, [proposal])[0]
+
+
+@router.post(
+    "/proposals/{proposal_id}/missing-decision",
+    response_model=ProposalOut,
+    summary="Element usunięty w systemie: anuluj storkę i odłącz, tylko odłącz albo utwórz ponownie",
+)
+def missing_decision(proposal_id: uuid.UUID, body: MissingDecisionIn, session: SessionDep, user: UserDep):
+    proposal = load_proposal(session, user, proposal_id, Role.analyst)
+    access = require_role(session, user, proposal.workspace_id, Role.analyst, proposal.project_id)
+    resolve_missing(session, proposal, body.decision, actor=user, access=access)
     return proposals_out(session, [proposal])[0]
 
 

@@ -1259,6 +1259,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/integrations/{system}/simulation/remote-delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Symulacja: element usunięty po stronie systemu (np. zgłoszenie skasowane w Jirze) */
+        post: operations["simulate_remote_delete_api_v1_projects__project_id__integrations__system__simulation_remote_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/integrations/{system}/simulation/remote-change": {
         parameters: {
             query?: never;
@@ -1577,6 +1594,23 @@ export interface paths {
         put?: never;
         /** Zmiany z systemu: zostaw wersję AWB i wyślij ją do systemu (konflikt, ADR-30) */
         post: operations["keep_awb_version_api_v1_proposals__proposal_id__keep_awb_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/proposals/{proposal_id}/missing-decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Element usunięty w systemie: anuluj storkę i odłącz, tylko odłącz albo utwórz ponownie */
+        post: operations["missing_decision_api_v1_proposals__proposal_id__missing_decision_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2766,6 +2800,11 @@ export interface components {
             created: number;
             /** Conflicts */
             conflicts: number;
+            /**
+             * Missing
+             * @default 0
+             */
+            missing: number;
             /** Pending */
             pending: number;
             /** Rejected */
@@ -3785,6 +3824,17 @@ export interface components {
         MemberOut: {
             user: components["schemas"]["UserOut"];
             role: components["schemas"]["Role"];
+        };
+        /**
+         * MissingDecisionIn
+         * @description Element usunięty w systemie (uwaga 140): anuluj storkę i odłącz, tylko odłącz albo utwórz ponownie.
+         */
+        MissingDecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "cancel" | "unlink" | "recreate";
         };
         /** NoteCreate */
         NoteCreate: {
@@ -8588,6 +8638,43 @@ export interface operations {
             };
         };
     };
+    simulate_remote_delete_api_v1_projects__project_id__integrations__system__simulation_remote_delete_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+                system: components["schemas"]["IntegrationSystem"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulationRemoteChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     simulate_remote_change_api_v1_projects__project_id__integrations__system__simulation_remote_change_post: {
         parameters: {
             query?: never;
@@ -9306,6 +9393,44 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    missing_decision_api_v1_proposals__proposal_id__missing_decision_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MissingDecisionIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

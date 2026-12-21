@@ -829,6 +829,7 @@ class ChangesCheckOut(BaseModel):
     checked: int
     created: int
     conflicts: int
+    missing: int = 0  # propozycje „usunięte w systemie” utworzone w tym sprawdzeniu
     pending: int
     rejected: int
     synced: int
@@ -1078,6 +1079,12 @@ class ProposalAcceptIn(BaseModel):
     step_id: uuid.UUID | None = None
     story_id: uuid.UUID | None = None
     key: str | None = Field(default=None, max_length=40, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+class MissingDecisionIn(BaseModel):
+    """Element usunięty w systemie (uwaga 140): anuluj storkę i odłącz, tylko odłącz albo utwórz ponownie."""
+
+    decision: Literal["cancel", "unlink", "recreate"]
 
 
 class ProposalRejectIn(BaseModel):

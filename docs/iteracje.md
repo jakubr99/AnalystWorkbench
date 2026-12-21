@@ -142,6 +142,7 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 137 | 2026-12-21 | Pojęcie wspólne: w HIPO można usunąć powiązanie ze storką KRED, nie da się zmienić zakresu elementu, powiązania do niedostępnych projektów są klikalne | test HIPO na Renderze (Jakub) | przyjęta 2026-12-21; zaplanowana: iteracja 16 (Z16-6…Z16-8) |
 | 138 | 2026-12-21 | Drobne: checkboxy typów zgłoszeń w Integracjach do wystylizowania; chip „AI” w „Pochodzeniu” storki z Jiry; wycofany proces widoczny w drzewie Ustawień bez „pokaż wycofane” | test HIPO na Renderze (Jakub) | przyjęta 2026-12-21; zaplanowana: iteracja 16 (Z16-9) |
 | 139 | 2026-12-21 | Projekt HIPO (7 kroków, zespół, Jira i Confluence HIPO) jako docelowa przestrzeń na oddanie; dalsze storki, strony i dane demo spójne z tym kontekstem | Jakub (rozmowa) | przyjęta 2026-12-21; zaplanowana: iteracja 16 (Z16-10) |
+| 140 | 2026-12-21 | Zgłoszenie usunięte w Jirze: martwy link przy storce, „Sprawdź zmiany” milczy, storki nie da się „usunąć” → propozycja w skrzynce „usunięte w Jirze” z decyzją: anuluj storkę i odłącz / tylko odłącz / utwórz ponownie; bez kasowania storki (historia zostaje) | test HIPO na Renderze (Jakub) | zrobiona (poprawka 0.17.1, PR 67) |
 
 ## Iteracja 9 — jak sprawdzić
 

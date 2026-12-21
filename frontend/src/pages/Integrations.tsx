@@ -446,7 +446,7 @@ function ItemActions(props: { projectId: string; system: IntegrationSystem; i: E
   const [error, setError] = useState<string | null>(null);
   if (!props.editable) return null;
   const fail = (e: Error) => setError(e.message);
-  const busy = linkItem.isPending || addSource.isPending || sim.remoteChange.isPending;
+  const busy = linkItem.isPending || addSource.isPending || sim.remoteChange.isPending || sim.remoteDelete.isPending;
   const gen = SYSTEM_GENITIVE[system];
   const loc = SYSTEM_LOCATIVE[system];
   return (
@@ -520,6 +520,18 @@ function ItemActions(props: { projectId: string; system: IntegrationSystem; i: E
             }
           >
             Symuluj zmianę w {loc}
+          </button>
+          <button
+            className="btn sm ghost danger"
+            disabled={busy}
+            onClick={() =>
+              sim.remoteDelete.mutate(i.external_id, {
+                onSuccess: () => props.onDone(`Symulacja: ktoś usunął ${i.external_id} w ${loc}. Użyj „Sprawdź zmiany”.`),
+                onError: fail,
+              })
+            }
+          >
+            Symuluj usunięcie
           </button>
           <span className="small muted">
             {system === "jira"

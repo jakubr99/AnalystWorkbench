@@ -6,6 +6,7 @@ import {
   useArtifacts,
   useDecideProposals,
   useKeepAwb,
+  useMissingDecision,
   useProcesses,
   useProposals,
   useProvenance,
@@ -57,6 +58,7 @@ type Payload = {
   converted_from?: { artifact_type?: string | null; status?: string } | null;
   /** Propozycje z integracji (ADR-30). */
   conflict?: boolean;
+  missing?: boolean;
   diff?: Schemas["ExternalLinkOut"]["diff"];
   labels?: string[];
   step_match?: { match: string; step: string } | null;
@@ -247,6 +249,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
   const accept = useAcceptProposal();
   const reject = useRejectProposal();
   const keepAwb = useKeepAwb();
+  const missingDecision = useMissingDecision();
   const [stepId, setStepId] = useState(p.step_id ?? "");
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState(REJECT_REASONS[0]);
@@ -275,6 +278,34 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
       .catch((e: Error) => setError(e.message));
   };
 
+  const MISSING_CHOICES: Record<"cancel" | "unlink" | "recreate", { label: string; message: string; done: string }> = {
+    cancel: {
+      label: "Anuluj storkę i odłącz",
+      message: `Storka ${p.target?.key ?? ""} dostanie status „anulowana” (zatwierdzona lub przekazana — przez „w analizie”), a powiązanie z ${ext?.external_id} zostanie usunięte. Treść, wersje i historia zostają.`,
+      done: "Anulowano storkę i odłączono powiązanie.",
+    },
+    unlink: {
+      label: "Tylko odłącz",
+      message: `Powiązanie z ${ext?.external_id} zostanie usunięte, storka ${p.target?.key ?? ""} zostaje bez zmian.`,
+      done: "Odłączono powiązanie.",
+    },
+    recreate: {
+      label: `Utwórz ponownie w ${SYSTEM_LOCATIVE[sys]}`,
+      message: `Powiązanie z ${ext?.external_id} zostanie usunięte, a storka ${p.target?.key ?? ""} trafi do kolejki wysyłki jako nowe zgłoszenie.`,
+      done: `Storka w kolejce wysyłki do ${SYSTEM_GENITIVE[sys]}.`,
+    },
+  };
+  const doMissing = async (decision: keyof typeof MISSING_CHOICES) => {
+    const c = MISSING_CHOICES[decision];
+    const ok = await confirmDialog({ title: `${c.label}?`, message: c.message, confirmLabel: c.label, danger: decision === "cancel" });
+    if (!ok) return;
+    setError(null);
+    missingDecision
+      .mutateAsync({ id: p.id, decision })
+      .then(() => onDone(c.done))
+      .catch((e: Error) => setError(e.message));
+  };
+
   const doAccept = (body: Omit<Schemas["ProposalAcceptIn"], "id"> = {}) => {
     setError(null);
     // mutateAsync: karta znika z listy po odświeżeniu, a wynik ma trafić do komunikatu listy (onDone).
@@ -300,7 +331,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
   return (
     <article className={`proposal ${pending ? "" : "decided"}`} aria-label={`Propozycja ${p.ref}: ${title}`}>
       <header className="proposal-head">
-        {editable && pending && <input type="checkbox" aria-label={`Zaznacz propozycję ${p.ref}`} checked={selected} onChange={onToggle} />}
+        {editable && pending && !pl.missing && <input type="checkbox" aria-label={`Zaznacz propozycję ${p.ref}`} checked={selected} onChange={onToggle} />}
         {ext ? (
           <span className="chip sim" data-origin={ext.system} title={`Propozycja z ${SYSTEM_GENITIVE[ext.system]} (symulacja) — bez udziału AI`}>
             {SYSTEM_LABEL[ext.system]}
@@ -314,6 +345,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
         {p.kind === "new_question" && <TypePill type="question" label="Pytanie" />}
         <b className="proposal-title">{title}</b>
         {pl.conflict && <span className="chip warn">konflikt</span>}
+        {pl.missing && <span className="chip danger">usunięte w {SYSTEM_LOCATIVE[sys]}</span>}
         <FindingChip status={pl.finding_status} />
         {confidenceLabel(p.confidence)}
         {!pending && <span className={`chip ${PROPOSAL_STATUS_TONE[p.status]}`}>{PROPOSAL_STATUS_LABEL[p.status]}</span>}
@@ -322,7 +354,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
       {ext && (
         <p className="small muted ext-ref" style={{ margin: "2px 0 6px" }}>
           {ext.kind === "page" ? "Strona" : "Zgłoszenie"} w {SYSTEM_LOCATIVE[ext.system]}:{" "}
-          {ext.url ? (
+          {ext.url && !pl.missing ? (
             <a href={ext.url} target="_blank" rel="noreferrer">
               {ext.external_id}
             </a>
@@ -370,7 +402,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
             </div>
           )}
           {ext ? (
-            pl.diff?.length ? (
+            pl.missing ? null : pl.diff?.length ? (
               <div className="sync-diff" aria-label={`Różnice ${p.target.key} ↔ ${ext.external_id}`}>
                 <DiffRows diff={pl.diff} where={SYSTEM_LOCATIVE[sys]} />
               </div>
@@ -469,7 +501,19 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
 
       {error && <p className="error">{error}</p>}
 
-      {pending && editable && !rejecting && (
+      {pending && editable && !rejecting && pl.missing && (
+        <div className="row proposal-actions" role="group" aria-label="Decyzja dla usuniętego zgłoszenia">
+          {(Object.keys(MISSING_CHOICES) as (keyof typeof MISSING_CHOICES)[]).map((d) => (
+            <button key={d} className={`btn sm${d === "cancel" ? " pri" : ""}`} disabled={missingDecision.isPending} onClick={() => void doMissing(d)}>
+              {MISSING_CHOICES[d].label}
+            </button>
+          ))}
+          <button className="btn sm danger" onClick={() => setRejecting(true)}>
+            Odrzuć
+          </button>
+        </div>
+      )}
+      {pending && editable && !rejecting && !pl.missing && (
         <div className="row proposal-actions">
           <button className="btn sm pri" disabled={accept.isPending || needsStep} onClick={() => doAccept()}>
             {ext && p.kind === "update_artifact" ? `Przyjmij wersję z ${SYSTEM_GENITIVE[sys]}` : "Akceptuj"}

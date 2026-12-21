@@ -100,7 +100,7 @@ export function Guide() {
 
         <section id="moduly">
           <h2>3. Moduły</h2>
-          <p>Stan wg wersji 0.17.0. „Symulacja” oznacza, że funkcja działa za wymiennym adapterem, a na demo korzysta z danych przykładowych.</p>
+          <p>Stan wg wersji 0.17.1. „Symulacja” oznacza, że funkcja działa za wymiennym adapterem, a na demo korzysta z danych przykładowych.</p>
           <h3>Moduły z dokumentu głównego (M0–M10) a stan aplikacji</h3>
           <table className="guide-table" data-testid="guide-module-state">
             <thead>

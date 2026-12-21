@@ -88,7 +88,7 @@ export function InboxBar({ projectId, editable, onDone }: { projectId: string; e
                 const text = r.unavailable.length
                   ? `Nie wszystkie systemy odpowiedziały: ${r.unavailable.join(" ")}`
                   : r.created
-                    ? `Sprawdzono ${r.checked} powiązań: ${r.created} propozycji aktualizacji${r.conflicts ? `, w tym konflikty: ${r.conflicts}` : ""}.`
+                    ? `Sprawdzono ${r.checked} powiązań: ${r.created} propozycji aktualizacji${r.conflicts ? `, w tym konflikty: ${r.conflicts}` : ""}${r.missing ? `, usunięte w systemie: ${r.missing}` : ""}.`
                     : `Sprawdzono ${r.checked} powiązań — brak nowych zmian w systemach${r.pending ? ` (czekające propozycje: ${r.pending})` : ""}.`;
                 setResult({ text });
                 onDone(text);

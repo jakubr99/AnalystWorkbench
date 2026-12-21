@@ -918,7 +918,17 @@ export function useSimulation(projectId: string, system: System) {
       ),
     onSuccess: refresh,
   });
-  return { outage, reset, remoteChange };
+  const remoteDelete = useMutation({
+    mutationFn: (externalId: string) =>
+      unwrap(
+        api.POST("/api/v1/projects/{project_id}/integrations/{system}/simulation/remote-delete", {
+          params: { path },
+          body: { external_id: externalId },
+        }),
+      ),
+    onSuccess: refresh,
+  });
+  return { outage, reset, remoteChange, remoteDelete };
 }
 
 /* ------------------------------------------------ źródła, operacje AI, propozycje (iteracja 8, ADR-19/20) */
@@ -1162,6 +1172,21 @@ export function useKeepAwb() {
   const refresh = useRefresh();
   return useMutation({
     mutationFn: (id: string) => unwrap(api.POST("/api/v1/proposals/{proposal_id}/keep-awb", { params: { path: { proposal_id: id } } })),
+    onSuccess: refresh,
+  });
+}
+
+/** Element usunięty w systemie (uwaga 140): anuluj storkę i odłącz, tylko odłącz albo utwórz ponownie. */
+export function useMissingDecision() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: Schemas["MissingDecisionIn"]["decision"] }) =>
+      unwrap(
+        api.POST("/api/v1/proposals/{proposal_id}/missing-decision", {
+          params: { path: { proposal_id: id } },
+          body: { decision },
+        }),
+      ),
     onSuccess: refresh,
   });
 }
