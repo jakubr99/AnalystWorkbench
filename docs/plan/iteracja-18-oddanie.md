@@ -1,6 +1,6 @@
 # Iteracja 18 — szlif i oddanie (propozycja zakresu)
 
-**Stan:** propozycja przygotowana w nocy 2026-12-21/22 na prośbę Jakuba („przygotuj plan i kod do następnej iteracji tak, żeby na jutro było gotowe”). **Rekomendacje przyjęte roboczo — do potwierdzenia przez Jakuba rano.** Kod iteracji 18 powstał na tych rekomendacjach w osobnych PR; jeśli Jakub zmieni któreś założenie, poprawiamy kod przed scaleniem.
+**Stan:** propozycja przygotowana w nocy 2026-12-21/22 na prośbę Jakuba („przygotuj plan i kod do następnej iteracji tak, żeby na jutro było gotowe”). **Jakub przyjął wszystkie założenia Z18-1…Z18-9 i rekomendacje backlogu bez zmian (2026-12-22).** Tego samego dnia przyjął zestaw zasilenia projektu HIPO (`docs/demo/hipo-dane-demo.md`, część 2, PR 76). Kod iteracji 18 powstał na tych rekomendacjach (PR 75, 77, 78), więc nie wymaga poprawek.
 **Data:** 2026-12-22. **Baza kodu:** `main` po iteracji 17 (PR 71, 72; zamknięcie 0.18.0 — PR 73).
 **Wykonał:** Claude, model Opus 5.5. **Agenci pomocniczy:** nie używano (sam dokument planu).
 **Numery:** bez nowego ADR (iteracja nie zmienia architektury; jeśli będzie potrzebny — ADR-34, ostatni na `main`: ADR-33, otwarte PR 72 i 73 nie dodają ADR). Wpisy backlogu od 143.
@@ -36,9 +36,9 @@
 
 **Poza zakresem:** tryb MCP (142), pakiety B i C jakości ekstrakcji (126, 127), DOCX/PDF (70), długie transkrypty (69), eksport (M7), AI Coach (M10), zapasowy dostawca w demo (99).
 
-## 3. Założenia (rekomendacje przyjęte roboczo — do potwierdzenia)
+## 3. Założenia (przyjęte przez Jakuba 2026-12-22)
 
-| # | Temat | Rekomendacja (przyjęta roboczo) | Alternatywa |
+| # | Temat | Rekomendacja (przyjęta) | Alternatywa |
 |---|---|---|---|
 | **Z18-1** | Zakres | Iteracja 18 = szlif i oddanie; jedyna „nowa” funkcja to komunikat o zmianie (punkt 7 planu 17, sam skrypt, mały) | Bez komunikatu — czysty szlif |
 | **Z18-2** | Spójność procesu (AI) | **Po oddaniu.** Wymaga dużego modelu (limit ~20 zapytań dziennie na darmowym Gemini), a M4 ma już kandydatów do biblioteki i ocenę skilla skryptem | Zrobić w iteracji 18 jako trzeci PR (raport bez propozycji) |
@@ -62,7 +62,7 @@
 - Prezentacja i scenariusz mówią o stanie 0.19.0 — uwagi z przeglądu mogą zmienić zrzuty; odświeżenie zrzutów to jedno uruchomienie e2e z `AWB_SCREENSHOTS`.
 - Prawdziwe AI w demo zależy od ustawień Rendera i dziennego limitu (uwaga 97) — demo w symulacji jest planem B.
 
-## 6. Otwarty backlog — rekomendacje (do potwierdzenia)
+## 6. Otwarty backlog — rekomendacje (przyjęte 2026-12-22)
 
 | Nr | Wpis (skrót) | Rekomendacja |
 |---|---|---|
