@@ -2,6 +2,19 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.19.0 — iteracja 18: szlif i oddanie (2026-12-22)
+
+Bez migracji bazy i bez nowego ADR. Zakres Z18-1…Z18-9 (plan `docs/plan/iteracja-18-oddanie.md`, rekomendacje przyjęte roboczo — do potwierdzenia przez Jakuba). PR 74 (plan), 75 (kod), 77 (dokumenty), 76 (propozycja zasilenia HIPO).
+
+- **Komunikat o zmianie** (punkt 7 planu 17, sam skrypt): w zakładce „Wpływ zmiany” przycisk „Komunikat o zmianie” składa temat, „Było/Jest”, opis zmiany, listę zależnych storek (najpierw „Do aktualizacji”) i adresatów (właściciele); „Kopiuj komunikat”. API `GET /artifacts/{id}/change-notice`; elementy z niedostępnych projektów tylko policzone.
+- **Warsztat HIPO z nagraniem symulacji:** transkrypt „HIPO: nieruchomość, wycena i LTV (2026-12-18)” w symulowanym Teams projektu HIPO → 5 propozycji (nowa storka wyceny, pytanie, zmiana R-H01 80% / 90%, pojęcie „Operat szacunkowy”, zmiana kryterium H-04).
+- **Numeracja storek projektu:** nowa storka z propozycji i z kreatora dostaje przedrostek używany w projekcie (HIPO: H-xx zamiast S-xx).
+- **„Pobierz .md”** przy scenariuszach testowych (AI).
+- **Scenariusz oddania jako test e2e** (`scenariusz-oddania.spec.ts`): warsztat → propozycje → „Dostosuj do zmiany (AI)” → Jira → komunikat; zrzuty `docs/zrzuty/oddanie/`. Ten sam plik na żądanie (`AWB_GUIDE_IMG=1`) generuje obrazy przewodnika.
+- **Przewodnik:** rozdział „0. Streszczenie” z „Jak sprawdzić w 15 minut”, pełny opis wszystkich ekranów z 20 obrazami z aktualnej aplikacji (HIPO), iteracja 18.
+- **Dokumenty do oddania:** `docs/oddanie/` (scenariusz demo, konspekt prezentacji, lista kontrolna, przegląd repozytorium), dokument główny (stan na oddanie, sekcja 4, ryzyka, Bedrock i Vertex — uwaga 95), README.
+- **Propozycja zasilenia HIPO** na Renderze: `docs/demo/hipo-dane-demo.md`, część 2 (Jira, Confluence, transkrypty, biblioteka, pytania, sprinty, kolejność).
+
 ## 0.18.0 — iteracja 17: operacje AI w pracy analityka (2026-12-22, ADR-33)
 
 Jedna migracja: pięć nowych rodzajów operacji AI (`ai_operation_kind`). Zakres Z17-1…Z17-11 (plan `docs/plan/iteracja-17-skille-ai.md`).
