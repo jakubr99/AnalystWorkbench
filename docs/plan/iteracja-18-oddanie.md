@@ -1,6 +1,6 @@
 # Iteracja 18 — szlif i oddanie (propozycja zakresu)
 
-**Stan:** propozycja przygotowana w nocy 2026-12-21/22 na prośbę Jakuba („przygotuj plan i kod do następnej iteracji tak, żeby na jutro było gotowe”). **Jakub przyjął wszystkie założenia Z18-1…Z18-9 i rekomendacje backlogu bez zmian (2026-12-22).** Tego samego dnia przyjął zestaw zasilenia projektu HIPO (`docs/demo/hipo-dane-demo.md`, część 2, PR 76). Kod iteracji 18 powstał na tych rekomendacjach (PR 75, 77, 78), więc nie wymaga poprawek.
+**Stan:** propozycja przygotowana w nocy 2026-12-21/22 na prośbę Jakuba („przygotuj plan i kod do następnej iteracji tak, żeby na jutro było gotowe”). **Jakub przyjął założenia Z18-1…Z18-9 i rekomendacje backlogu (2026-12-22), z jedną zmianą: Z18-3 — pokaz na HIPO na prawdziwych danych (Gemini, Jira, Confluence), symulacja tylko na KRED.** Tego samego dnia przyjął zestaw zasilenia projektu HIPO (`docs/demo/hipo-dane-demo.md`, część 2, PR 76). Kod iteracji 18 (PR 75, 77, 78) nie wymaga zmian; scenariusz demo, lista kontrolna, prezentacja i przewodnik dostosujemy do Z18-3 po scaleniu tych PR. Test e2e scenariusza oddania zostaje na symulacji (CI nie łączy się z Gemini ani Atlassian) — sprawdza przepływ, a nie pokaz.
 **Data:** 2026-12-22. **Baza kodu:** `main` po iteracji 17 (PR 71, 72; zamknięcie 0.18.0 — PR 73).
 **Wykonał:** Claude, model Opus 5.5. **Agenci pomocniczy:** nie używano (sam dokument planu).
 **Numery:** bez nowego ADR (iteracja nie zmienia architektury; jeśli będzie potrzebny — ADR-34, ostatni na `main`: ADR-33, otwarte PR 72 i 73 nie dodają ADR). Wpisy backlogu od 143.
@@ -42,7 +42,7 @@
 |---|---|---|---|
 | **Z18-1** | Zakres | Iteracja 18 = szlif i oddanie; jedyna „nowa” funkcja to komunikat o zmianie (punkt 7 planu 17, sam skrypt, mały) | Bez komunikatu — czysty szlif |
 | **Z18-2** | Spójność procesu (AI) | **Po oddaniu.** Wymaga dużego modelu (limit ~20 zapytań dziennie na darmowym Gemini), a M4 ma już kandydatów do biblioteki i ocenę skilla skryptem | Zrobić w iteracji 18 jako trzeci PR (raport bez propozycji) |
-| **Z18-3** | Demo | Pełny scenariusz na **HIPO w symulacji** (AI i Jira), z opcją pokazania prawdziwej Jiry HIPO i prawdziwego Gemini, jeśli Jakub ustawi Render (lista kontrolna) | Demo tylko na prawdziwych systemach (ryzyko limitów i sieci na żywo) |
+| **Z18-3** | Demo | **Zmiana Jakuba (2026-12-22):** pokaz na oddanie idzie na **HIPO na prawdziwych danych** — prawdziwy Gemini oraz prawdziwa Jira i Confluence HIPO; żadnych prac w symulacji na HIPO. Symulacja zostaje tylko na KRED („dla zabawy”). Uwaga: dostawca AI jest ustawieniem całej aplikacji (`AWB_AI_PROVIDER` na Renderze), więc przy Gemini także KRED korzysta z prawdziwego modelu — tryb symulacji per projekt dotyczy tylko integracji Jira i Confluence (ADR-31). Scenariusz demo musi zmieścić się w dziennych limitach zapytań Gemini | (pierwotna rekomendacja) cały scenariusz na HIPO w symulacji, prawdziwe systemy jako opcja |
 | **Z18-4** | Transkrypt HIPO | Nowy fikcyjny warsztat „wycena nieruchomości i LTV” (VTT, ~10 minut, 3–4 osoby), spójny z regułami R-H01 i storkami H-01…H-07, z nagraniem wyniku skilla (stabilne cytaty) | Użyć transkryptu KRED w HIPO (niespójna domena) |
 | **Z18-5** | Prezentacja | Konspekt w Markdown w repozytorium (`docs/oddanie/prezentacja.md`) ze zrzutami; slajdy Jakub składa sam albo na prośbę jako osobne zadanie | Slajdy jako plik PowerPoint w repozytorium |
 | **Z18-6** | Wersja | Zamknięcie iteracji 18 = **0.19.0**; uwagi z przeglądu Jakuba = 0.19.x; **1.0.0** zostaje dla pierwszej wersji produkcyjnej (zasada z CHANGELOG) | 1.0.0 przy oddaniu |
@@ -60,7 +60,7 @@
 
 - Nagranie wyniku skilla dla nowego transkryptu przygotowuje Claude „jako skill”, poza aplikacją — jak dla 01, 05 i 07–09. Cytaty muszą być dosłowne (sprawdza walidacja w aplikacji i test).
 - Prezentacja i scenariusz mówią o stanie 0.19.0 — uwagi z przeglądu mogą zmienić zrzuty; odświeżenie zrzutów to jedno uruchomienie e2e z `AWB_SCREENSHOTS`.
-- Prawdziwe AI w demo zależy od ustawień Rendera i dziennego limitu (uwaga 97) — demo w symulacji jest planem B.
+- Prawdziwe AI w demo zależy od ustawień Rendera i dziennego limitu (uwaga 97). Po zmianie Z18-3 symulacja nie jest planem B dla HIPO: planem B jest próba generalna dzień wcześniej i zapas limitu (pamięć wyników zwraca zapisany wynik bez zapytania).
 
 ## 6. Otwarty backlog — rekomendacje (przyjęte 2026-12-22)
 
