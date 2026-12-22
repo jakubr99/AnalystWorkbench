@@ -58,6 +58,56 @@ def _requests(st: AiOperationStatus, requests: int | None, provider: str | None)
     return requests or 0
 
 
+def record_usage(op: AiOperation, usage: AiUsage, provider) -> AiUsage:
+    """Zapisuje zapytania i tokeny operacji; zwraca zużycie zgłoszone przez dostawcę (podstawa kosztu).
+
+    Próby bez zużycia (503, brak odpowiedzi) dostawca też nalicza — trzymamy je osobno jako szacunek i nie mieszamy
+    z tokenami zgłoszonymi. Szacunek: wejście udanej próby tej samej operacji, a bez niej znaki / 4."""
+    op.requests = getattr(provider, "requests_made", 0) if provider is not None else 0
+    calls = getattr(provider, "calls", None) or []
+    reported = [c.usage for c in calls if c.usage is not None]
+    if reported:  # obejmuje też odpowiedzi odrzucone (odmowa, przycięcie), których potok nie dodał
+        usage = AiUsage(
+            input_tokens=sum(u.input_tokens for u in reported),
+            output_tokens=sum(u.output_tokens for u in reported),
+            cache_read_tokens=sum(u.cache_read_tokens for u in reported),
+            cache_write_tokens=sum(u.cache_write_tokens for u in reported),
+        )
+    known = max((u.input_tokens + u.cache_read_tokens for u in reported), default=0)
+    rows: dict[str, dict[str, Any]] = {}
+    for c in calls:
+        row = rows.setdefault(c.model, {"model": c.model, "requests": 0, "unreported": 0, "unreported_input_tokens": 0})
+        row["requests"] += 1
+        if c.usage is None:
+            row["unreported"] += 1
+            if c.estimated_input_tokens:
+                row["unreported_input_tokens"] += known or c.estimated_input_tokens
+    op.model_calls = list(rows.values()) or None
+    op.input_tokens = usage.input_tokens
+    op.output_tokens = usage.output_tokens
+    op.cache_read_tokens = usage.cache_read_tokens
+    op.cache_write_tokens = usage.cache_write_tokens
+    return usage
+
+
+def record_interrupted(op: AiOperation) -> None:
+    """Operacja przerwana (restart): licznik prób przepadł z procesem. Liczymy co najmniej jedną — zapytanie
+    zwykle już wyszło, a dostawca je naliczył."""
+    if op.provider == SCRIPT_PROVIDER or not op.model or op.requests:
+        return
+    op.requests = 1
+    op.model_calls = [
+        {"model": op.model, "requests": 1, "unreported": 1,
+         "unreported_input_tokens": op.estimated_input_tokens or 0}
+    ]  # fmt: skip
+
+
+def _per_model(model: str | None, requests: int, model_calls: list | None) -> list[dict[str, Any]]:
+    if model_calls:
+        return model_calls
+    return [{"model": model, "requests": requests, "unreported": 0, "unreported_input_tokens": 0}]
+
+
 def _counter(used: int, limit: int | None) -> dict[str, Any]:
     return {
         "used": used,
@@ -76,19 +126,20 @@ def usage_today(session: Session, project: Project | None = None) -> dict[str, A
     start = day_start()
     ops = session.execute(
         select(AiOperation.model, AiOperation.provider_slot, AiOperation.status, AiOperation.requests,
-               AiOperation.provider).where(AiOperation.created_at >= start)
+               AiOperation.provider, AiOperation.model_calls).where(AiOperation.created_at >= start)
     ).all()  # fmt: skip
     primary_used = 0
     per_model: dict[tuple[str, str], int] = {}
-    for model, slot, st, requests, provider in ops:
+    for model, slot, st, requests, provider, model_calls in ops:
         if (provider == "simulated") != (settings.ai_provider == "simulated"):
             continue  # ADR-34: licznik projektu w symulacji liczy symulację, prawdziwego dostawcy — jego zapytania
         n = _requests(st, requests, provider)
         if slot == AiProviderSlot.primary:
             primary_used += n
-        if n and model:
-            key = (routing.normalize_model(model), slot.value)
-            per_model[key] = per_model.get(key, 0) + n
+        for call in _per_model(model, n, None if st in ACTIVE else model_calls):
+            if call["requests"] and call["model"]:
+                key = (routing.normalize_model(call["model"]), slot.value)
+                per_model[key] = per_model.get(key, 0) + call["requests"]
     limits = {routing.normalize_model(k): v for k, v in settings.ai_daily_request_limits.items()}
 
     def model_used(model: str | None) -> int:
@@ -244,9 +295,10 @@ def project_usage(session: Session, project: Project, days: int, *, show_subject
     )
 
     by_model: dict[tuple[str, str], dict[str, Any]] = {}
-    for op in ops:
-        key = (routing.normalize_model(op.model) or "—", op.provider_slot.value)
-        row = by_model.setdefault(
+
+    def model_row(model: str | None, op: AiOperation) -> dict[str, Any]:
+        key = (routing.normalize_model(model) or "—", op.provider_slot.value)
+        return by_model.setdefault(
             key,
             {
                 "model": key[0],
@@ -257,6 +309,8 @@ def project_usage(session: Session, project: Project, days: int, *, show_subject
                 "requests": 0,
                 "input_tokens": 0,
                 "output_tokens": 0,
+                "unreported_requests": 0,
+                "unreported_input_tokens": 0,
                 "cost": 0.0,
                 "list_cost": 0.0,
                 "list_cost_known": True,
@@ -264,10 +318,17 @@ def project_usage(session: Session, project: Project, days: int, *, show_subject
                 "_lat": [],
             },
         )
+
+    for op in ops:
+        row = model_row(op.model, op)
         if op.tier and AI_TIER_LABEL_PL[op.tier.value] not in row["tiers"]:
             row["tiers"].append(AI_TIER_LABEL_PL[op.tier.value])
         row["operations"] += 1
-        row["requests"] += op.requests or 0
+        for call in _per_model(op.model, op.requests or 0, op.model_calls):  # próby na modelu, który je dostał
+            called = model_row(call["model"], op)
+            called["requests"] += call["requests"]
+            called["unreported_requests"] += call["unreported"]
+            called["unreported_input_tokens"] += call["unreported_input_tokens"]
         row["input_tokens"] += (op.input_tokens or 0) + (op.cache_read_tokens or 0)
         row["output_tokens"] += op.output_tokens or 0
         row["cost"] += op.cost or 0.0
@@ -326,6 +387,8 @@ def project_usage(session: Session, project: Project, days: int, *, show_subject
         "requests": sum(op.requests or 0 for op in ops),
         "input_tokens": sum((op.input_tokens or 0) + (op.cache_read_tokens or 0) for op in ops),
         "output_tokens": sum(op.output_tokens or 0 for op in ops),
+        "unreported_requests": sum(m["unreported_requests"] for m in models),
+        "unreported_input_tokens": sum(m["unreported_input_tokens"] for m in models),
         "cost": _round(sum(op.cost or 0.0 for op in ops)),
         "list_cost": _round(total_list_cost),
         "list_cost_complete": not unpriced_models,

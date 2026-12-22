@@ -1367,6 +1367,8 @@ class AiUsageModelRowOut(BaseModel):
     requests: int
     input_tokens: int
     output_tokens: int
+    unreported_requests: int  # próby, dla których dostawca nie odesłał zużycia (503, brak odpowiedzi)
+    unreported_input_tokens: int  # szacunek tokenów wejścia tych prób
     cost: float | None
     list_cost: float | None
     list_cost_known: bool
@@ -1402,6 +1404,8 @@ class AiUsageTotalsOut(BaseModel):
     requests: int
     input_tokens: int
     output_tokens: int
+    unreported_requests: int  # próby, dla których dostawca nie odesłał zużycia (503, brak odpowiedzi)
+    unreported_input_tokens: int  # szacunek tokenów wejścia tych prób
     cost: float | None  # faktyczny koszt (0 na darmowym planie)
     list_cost: float | None  # szacunek „gdyby był płatny” z cen w konfiguracji
     list_cost_complete: bool

@@ -147,6 +147,7 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 142 | 2026-12-21 | Tryb MCP (wiersz 17b planu): serwer MCP nad serwisami AWB, dodawanie propozycji z Claude Code | plan iteracji 17 (Z17-6) | po oddaniu (Z17-6, decyzja Jakuba 2026-12-21) |
 | 143 | 2026-12-22 | Plan iteracji 18 „Szlif i oddanie”: komunikat o zmianie (sam skrypt), transkrypt warsztatu HIPO z nagraniem, scenariusz demo jako e2e, dokument do oddania, scenariusz demo i konspekt prezentacji, lista kontrolna przed oddaniem; spójność procesu po oddaniu | prośba Jakuba 2026-12-21 23:23 (plan i kod na rano) | zrobione (0.19.0, PR 75 i 77); Z18 przyjęte przez Jakuba 2026-12-22, Z18-3 zmienione (HIPO na prawdziwych systemach) |
 | 144 | 2026-12-22 | „Czy symulacja nie powinna obejmować również wywołań AI?” — jeden przełącznik na projekt: projekt w symulacji ma też AI w symulacji, znacznik „Tryb symulacji” w nagłówku, żeby osoba klikająca wiedziała, że nie wywołuje prawdziwych systemów | Jakub 2026-12-22 (karta decyzji: „Tak, jeden przełącznik na projekt”; znacznik — prośba 20:11) | zrobione (0.19.1, ADR-34) |
+| 145 | 2026-12-22 | „Słabo nam się szacują zużyte tokeny”: Google pokazuje dużo więcej niż „Zużycie AI”. Przyczyny: próby z błędem 503 bez tokenów, operacje przerwane restartem z zerem zapytań, próby na modelu zapasowym liczone na główny | przegląd po 0.19.1 | poprawka (próby per model, szacunek tokenów nieudanych prób) |
 
 ## Iteracja 9 — jak sprawdzić
 

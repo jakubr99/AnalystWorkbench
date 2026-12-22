@@ -11,7 +11,7 @@ import time
 
 import httpx
 
-from app.ai.provider import AiError, AiRequest, AiResponse, AiUsage, Tier, tier_model
+from app.ai.provider import AiError, AiRequest, AiResponse, AiUsage, ModelCall, Tier, estimate_tokens, tier_model
 from app.config import Settings
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -26,6 +26,8 @@ class AnthropicProvider:
             raise AiError("Brak klucza API (AWB_AI_API_KEY) — ustaw go albo przełącz AI w tryb symulacji.")
         self.settings = settings
         self.transport = transport
+        self.requests_made = 0
+        self.calls: list[ModelCall] = []
 
     def model_for(self, tier: Tier) -> str:
         return tier_model(self.settings, tier)
@@ -64,22 +66,28 @@ class AnthropicProvider:
                 timeout=self.settings.ai_timeout_s,
                 transport=self.transport,
             ) as client:
-                self.requests_made = getattr(self, "requests_made", 0) + 1
-                resp = client.post("/v1/messages", headers=self.headers(), json=body)
+                sent = {k: body[k] for k in ("system", "messages")}
+                call = ModelCall(
+                    body["model"], estimated_input_tokens=estimate_tokens(json.dumps(sent, ensure_ascii=False))
+                )
+                self.requests_made += 1
+                self.calls.append(call)
+                try:
+                    resp = client.post("/v1/messages", headers=self.headers(), json=body)
+                except (httpx.ConnectError, httpx.ConnectTimeout):
+                    self.requests_made -= 1  # nic nie dotarło do dostawcy
+                    self.calls.pop()
+                    raise
         except httpx.TimeoutException as exc:
             raise AiError("Model nie odpowiedział w wyznaczonym czasie — spróbuj ponownie później.") from exc
         except httpx.HTTPError as exc:
             raise AiError("Brak połączenia z dostawcą AI — sprawdź sieć lub adres AWB_AI_BASE_URL.") from exc
         latency = int((time.monotonic() - started) * 1000)
         if resp.status_code >= 400:
+            if resp.status_code < 500:
+                call.estimated_input_tokens = 0
             raise AiError(_http_error(resp))
         data = resp.json()
-        stop = data.get("stop_reason")
-        if stop == "refusal":
-            raise AiError("Model odmówił przetworzenia tego źródła. Sprawdź treść albo podziel źródło na części.")
-        if stop == "max_tokens":
-            raise AiError("Wynik modelu został przycięty (limit tokenów wyjścia) — podziel źródło na mniejsze części.")
-        text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
         u = data.get("usage") or {}
         usage = AiUsage(
             input_tokens=u.get("input_tokens") or 0,
@@ -87,6 +95,13 @@ class AnthropicProvider:
             cache_read_tokens=u.get("cache_read_input_tokens") or 0,
             cache_write_tokens=u.get("cache_creation_input_tokens") or 0,
         )
+        call.usage = usage
+        stop = data.get("stop_reason")
+        if stop == "refusal":
+            raise AiError("Model odmówił przetworzenia tego źródła. Sprawdź treść albo podziel źródło na części.")
+        if stop == "max_tokens":
+            raise AiError("Wynik modelu został przycięty (limit tokenów wyjścia) — podziel źródło na mniejsze części.")
+        text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
         try:
             content = json.loads(text)
         except json.JSONDecodeError:

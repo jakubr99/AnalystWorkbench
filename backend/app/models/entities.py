@@ -660,6 +660,9 @@ class AiOperation(Base):
     input_hash: Mapped[str | None] = mapped_column(String(64), index=True)
     # Zapytania do dostawcy razem z ponowieniami i modelem zapasowym — podstawa dziennego limitu (ADR-25).
     requests: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    # Te same próby w podziale na modele: {model, requests, unreported, unreported_input_tokens (szacunek)}.
+    # Pusta w starszych operacjach — wtedy wszystkie zapytania liczą się na `model`.
+    model_calls: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     skill: Mapped[str] = mapped_column(String(80), nullable=False)
     skill_version: Mapped[str | None] = mapped_column(String(64))
     provider: Mapped[str | None] = mapped_column(String(40))

@@ -33,6 +33,16 @@ class AiUsage:
 
 
 @dataclass
+class ModelCall:
+    """Jedna próba wywołania modelu (także nieudana i na modelu zapasowym) — do limitów i panelu zużycia."""
+
+    model: str
+    usage: AiUsage | None = None  # None — dostawca nie odesłał zużycia (błąd, brak odpowiedzi)
+    # Szacunek tokenów wejścia próby bez zużycia; 0, gdy zapytanie zostało odrzucone przed przetworzeniem (4xx).
+    estimated_input_tokens: int = 0
+
+
+@dataclass
 class AiResponse:
     content: dict[str, Any] | None  # JSON wyniku (None, gdy model zwrócił niepoprawny JSON)
     raw_text: str
