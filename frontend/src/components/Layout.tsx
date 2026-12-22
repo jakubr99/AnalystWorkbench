@@ -360,7 +360,7 @@ export function Layout() {
             <UserMenu role={role} workspaceId={workspaceId} projectId={projectId} />
           </div>
           {simulation && (
-            <p className="sim-banner" aria-label="Tryb symulacji projektu">
+            <p className="sim-banner">
               <b>Tryb symulacji</b> Ten projekt nie łączy się z prawdziwymi systemami: Jira, Confluence, Teams i
               operacje AI działają na danych symulowanych (ADR-34). Zmiany w aplikacji są prawdziwe, ale nic nie trafia
               do zewnętrznych systemów ani do modelu językowego.
