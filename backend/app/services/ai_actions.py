@@ -117,12 +117,14 @@ def script_step(p: Proposal, steps: list[dict]) -> dict | None:
     if not scored or scored[0][0] < SCRIPT_MIN_SCORE or (len(scored) > 1 and scored[1][0] == scored[0][0]):
         return None
     best, s, shared = scored[0]
+    # Słowa ze zgłoszenia w oryginalnej formie (rdzenie ze skryptu są nieczytelne dla analityka).
+    found = dict.fromkeys(w.lower() for w in re.findall(r"\w+", _item_text(p)) if _analyze(w)[0] & shared)
     return {
         "step_id": str(s["step"].id),
         "step": s["label"],
         "by": "skrypt",
         "confidence": min(0.9, 0.4 + 0.1 * best),
-        "rationale": f"Wspólne słowa ze zgłoszeniem: {', '.join(sorted(shared))} (krok {s['label']}"
+        "rationale": f"Zgłoszenie mówi o: {', '.join(list(found)[:6])} — tak jak krok {s['label']}"
         + (f", proces {s['process']}" if len({x["process"] for x in steps}) > 1 else "")
         + ").",
     }

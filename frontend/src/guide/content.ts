@@ -53,11 +53,11 @@ export interface Module {
 export const MODULE_STATE: [string, string, string, string][] = [
   ["M0", "Projekty i procesy", "działa", "Przestrzenie, projekty, procesy z krokami, zespoły, role, administrator."],
   ["M1", "Zasilanie", "działa (część w symulacji)", "Pliki TXT, MD, VTT, SRT i wklejony tekst; Jira i Confluence w symulacji albo — po przełączeniu projektu przez administratora — na Atlassian Cloud (iteracja 15), Teams w symulacji; DOCX, PDF, BPMN, CSV — po oddaniu."],
-  ["M2", "Discovery", "działa częściowo", "Pytania do biznesu i propozycje pytań z transkryptów; skill luk to na razie przykład poza aplikacją (w aplikacji od iteracji 16)."],
-  ["M3", "Quality", "działa", "Ocena storki (skrypt + AI), podpowiedzi na żywo, bramka gotowości, szablony wymuszane; pełny skill dla procesu — iteracja 16."],
-  ["M4", "Consistency", "przykład skilla", "Wyniki przykładowe w repozytorium; w aplikacji tylko kandydaci do biblioteki ze skryptu; pełna kontrola — iteracja 16."],
+  ["M2", "Discovery", "działa", "Pytania do biznesu, propozycje pytań z transkryptów i „Zaproponuj pytania (AI)” do storki: luki oraz obszary do potwierdzenia z Compliance i Prawnym (iteracja 17)."],
+  ["M3", "Quality", "działa", "Ocena storki (skrypt + AI), podpowiedzi na żywo, bramka gotowości, szablony wymuszane; scenariusze testowe z kryteriów (iteracja 17); ocena skilli skryptem na przykładach."],
+  ["M4", "Consistency", "działa częściowo", "Kandydaci do biblioteki ze skryptu i „Zaproponuj treść (AI)” reguły z kandydata (iteracja 17); pełna kontrola spójności procesu — przykład skilla i ocena skryptem."],
   ["M5", "Proces i zależności", "działa", "Graf i mapa powiązań, kolejność realizacji, sprinty i pulpit lidera."],
-  ["M6", "Aktualność", "działa", "Podejrzane powiązania, „Do aktualizacji”, analiza wpływu zmiany."],
+  ["M6", "Aktualność", "działa", "Podejrzane powiązania, „Do aktualizacji” z „Dostosuj do zmiany (AI)”, analiza wpływu zmiany."],
   ["M7", "Diagramy i eksport", "poza zakresem", "Mermaid, Markdown i CSV są w prototypie; w aplikacji jest mapa powiązań, eksport — po oddaniu."],
   ["M8", "Historia", "działa", "Oś zdarzeń z filtrem człowiek/AI, wersje i historia zmian storki."],
   ["M9", "Dashboard zużycia AI", "działa", "Tokeny, koszt, akceptacja propozycji, limity i routing modeli."],
@@ -159,6 +159,7 @@ export const ADRS: [string, string, string][] = [
   ["30", "Integracje przez skrzynkę propozycji i kolejkę wysyłki", "Przyjęta w iteracji 14 (założenia Z14-1…Z14-13). Dane z Jiry i Confluence nie wchodzą do modelu bezpośrednio: trafiają do skrzynki jako propozycje (bez operacji AI), a analityk przyjmuje, poprawia lub odrzuca; konflikt (zmiany po obu stronach) rozstrzyga człowiek. Wysyłka do systemu idzie przez kolejkę z ponawianiem (1, 5, 15, 60 min, po 5 próbach błąd do ręcznego ponowienia). Strona Confluence jest tylko źródłem (Z14-8). Na symulacji; prawdziwe adaptery — iteracja 15 (ADR-31)."],
   ["31", "Prawdziwe adaptery Atlassian Cloud — tryb per projekt, sekrety w środowisku", "Przyjęta w iteracji 15 (założenia Z15-1…Z15-11). Jira i Confluence Cloud przez REST z tokenem API konta technicznego; jedno połączenie na instalację, dane w zmiennych środowiska serwera (nie w bazie, logach ani komunikatach). Tryb integracji wybiera się per projekt: tryb serwera „live” tylko pozwala administratorowi przełączyć projekt (tylko bez powiązań, otwartych zadań kolejki i czekających propozycji), nieznana wartość konfiguracji oznacza symulację. Opis w ADF, kryteria jako sekcja opisu, rewizja zgłoszenia liczona skryptem, strony Confluence tylko z przestrzeni projektu, „Sprawdź połączenie” i błędy po polsku z ponawianiem według Retry-After. CI nigdy nie łączy się z Atlassian — testy kontraktu na nagranych odpowiedziach. Teams zostaje symulacją."],
   ["32", "Dostęp do treści per projekt i konta zakładane przez administratora", "Przyjęta w iteracji 16 (założenia Z16-1…Z16-11, Jakub 2026-12-21; zastępuje część ADR-18). Rolę w projekcie wyznacza zespół tego projektu — osoba spoza zespołu nie widzi projektu, jego procesów ani storek. Elementy wspólne przestrzeni widzą wszyscy z przestrzeni, ale powiązania do projektów bez dostępu są wyszarzone („brak dostępu do projektu”), z identyfikatorem, ale bez tytułu, nieklikalne i bez usuwania. Zakres elementu biblioteki (proces → projekt → przestrzeń) zmienia lider zespołu; zawężenie blokują powiązania z innych projektów. Konta zakłada i dezaktywuje tylko administrator w panelu „Użytkownicy”; zespół wybiera osoby z tej listy, a logowanie nieznanym adresem nie tworzy konta."],
+  ["33", "Operacje AI w przepływie pracy analityka", "Przyjęta w iteracji 17 (założenia Z17-1…Z17-11, Jakub 2026-12-21; uzupełnia ADR-25 i ADR-26). Wynik AI trafia zawsze do istniejącego miejsca decyzji: „Dostosuj do zmiany” — propozycje do szkicu storki, pytania — skrzynka i zakładka „Pytania”, podpowiedź kroku — karta propozycji z Jiry, treść reguły — formularz nowego elementu. Najpierw skrypt (bramki, dopasowanie kroków), model tylko dla reszty, jednym zapytaniem; wynik modelu sprawdza skrypt (np. odrzuca pytania przesądzające przepisy). Scenariusze testowe są raportem, nie wersją storki. Jakość skilli mierzy skrypt bez modelu na przykładach."],
 ];
 
 export const ITERATIONS: [string, string, string][] = [
@@ -182,6 +183,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["14", "Integracje przez skrzynkę propozycji (0.15.0)", "Pobieranie z Jiry i sprawdzanie zmian w Jirze i Confluence jako propozycje w skrzynce (z różnicami i rozstrzyganiem konfliktów), kolejka wysyłki z ponawianiem, wybór co i gdzie publikować w Confluence, strona Confluence jako źródło, ustawienia integracji projektu (ADR-30). Usunięto dawne przyciski „Importuj do AWB” i „Przyjmij zmiany z Jiry”. Na symulacji."],
   ["15", "Prawdziwe adaptery Jira Cloud i Confluence Cloud (0.16.0)", "Adaptery REST za tym samym interfejsem co symulacja, tryb integracji per projekt (administrator), „Sprawdź połączenie”, opis w ADF, klucz projektu w Jirze, ponawianie z Retry-After, testy kontraktu bez sieci; Teams zostaje symulacją; bez migracji (ADR-31)."],
   ["16", "Uprawnienia per projekt i uwagi z testu HIPO (0.17.0)", "Panel „Użytkownicy” administratora (zakładanie, dezaktywacja, usuwanie kont bez śladów), dostęp do treści wg zespołu projektu, wyszarzone powiązania z projektów bez dostępu, zmiana zakresu elementu biblioteki, ładniejszy wybór typów zgłoszeń, chip pochodzenia Jira/Confluence zamiast „AI”, wycofane procesy ukryte w drzewie ustawień, projekt HIPO w danych przykładowych (ADR-32)."],
+  ["17", "Operacje AI w pracy analityka (w toku)", "„Dostosuj do zmiany (AI)” w banerze „Do aktualizacji”, „Zaproponuj pytania (AI)” i „Obszary do potwierdzenia (AI)” w kreatorze storki, scenariusze testowe jako raport, „Zaproponuj kroki” dla zgłoszeń z Jiry bez kroku (skrypt, potem AI), „Zaproponuj treść (AI)” dla kandydata do biblioteki, ocena skilli skryptem (ADR-33)."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
@@ -210,7 +212,7 @@ export const PLAN: [string, string][] = [
   ["11", "Dopisanie wyniku porównania modeli (Flash i Flash-Lite), uruchomionego przez Jakuba po iteracji."],
   ["15", "Prawdziwe adaptery Jira Cloud i Confluence Cloud (ADR-31) — gotowe (0.16.0); dane demo i kroki sprawdzenia na Renderze w docs/demo/atlassian-dane-demo.md."],
   ["16", "Uprawnienia per projekt, panel „Użytkownicy”, projekt HIPO jako przestrzeń na oddanie (ADR-32) — gotowe (0.17.0); treści do Jiry i Confluence HIPO w docs/demo/hipo-dane-demo.md."],
-  ["17", "Opcjonalnie: skille analityczne projektu (wraz z podpowiedzią kroku przez AI dla storek z Jiry, uwaga 132), tryb MCP."],
+  ["17", "Operacje AI w pracy analityka (ADR-33) — w toku: PR 71 (backend) i PR z ekranami; tryb MCP po oddaniu."],
   ["18", "Szlif i oddanie."],
 ];
 

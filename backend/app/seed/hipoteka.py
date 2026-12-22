@@ -19,6 +19,9 @@ from app.models import (
     Process,
     ProcessStep,
     Project,
+    Proposal,
+    ProposalKind,
+    ProposalOrigin,
     Relation,
     RelationType,
     Role,
@@ -110,6 +113,18 @@ RELATIONS = [
     ("H-06", "depends_on", "H-05"),
 ]  # fmt: skip
 
+# Zgłoszenia z Jiry czekające w skrzynce bez kroku (iteracja 17, „Zaproponuj kroki”, ADR-33): HIPO-4 dopasuje skrypt
+# (S7 „Podpisanie umowy kredytowej”), HIPO-5 nie pasuje do żadnego kroku — trafia do AI.
+JIRA_WAITING = [
+    ("HIPO-4", "Harmonogram spłat przed podpisaniem umowy",
+     "Jako Kredytobiorca chcę zobaczyć harmonogram spłat przed podpisaniem umowy, aby znać wysokość rat.",
+     ["Harmonogram pokazuje raty kapitałowo-odsetkowe dla całego okresu kredytowania.",
+      "Harmonogram można pobrać jako PDF przed podpisaniem umowy."]),
+    ("HIPO-5", "Raport miesięczny dla zarządu",
+     "Jako członek zarządu chcę dostać miesięczne zestawienie sprzedaży, aby śledzić wyniki.",
+     ["Zestawienie pokazuje sprzedaż według regionów."]),
+]  # fmt: skip
+
 QUESTIONS = [
     ("H-05", "Które zgody i oświadczenia są obowiązkowe przy kredycie hipotecznym, a które dobrowolne? "
      "Czy każdy wnioskodawca składa je osobno?", ["Prawny", "Compliance"], "krytyczny"),
@@ -175,6 +190,16 @@ def ensure_hipo(session: Session, ws: Workspace) -> Project | None:
         qsvc.create_question(
             session, by_key[story_key], actor=people["G"], text=text_, addressees=addressee, priority=priority
         )
+    for ref, title, body, ac in JIRA_WAITING:
+        session.add(
+            Proposal(
+                origin=ProposalOrigin.integration, workspace_id=ws.id, project_id=project.id, ref=ref,
+                kind=ProposalKind.new_artifact, artifact_type=ArtifactType.story, step_id=None,
+                payload={"title": title, "body": body, "acceptance_criteria": ac, "labels": ["hipoteka"],
+                         "step_match": None, "rationale": f"Nowe zgłoszenie w Jirze ({ref}) bez etykiety kroku."},
+                citations=[], external_ref={"system": "jira", "external_id": ref, "kind": "Story", "revision": 1},
+            )
+        )  # fmt: skip
     audit.record(
         session, workspace_id=ws.id, actor=lead, action="seed.loaded", entity_type="project", entity_id=project.id,
         summary=f"Załadowano dane przykładowe: projekt {KEY}, proces „{PROCESS_NAME}”",

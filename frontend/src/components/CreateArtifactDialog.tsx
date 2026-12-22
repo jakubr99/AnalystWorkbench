@@ -16,6 +16,8 @@ type Props = {
   defaultType?: Schemas["ArtifactType"];
   defaultStepId?: string;
   defaultTitle?: string;
+  /** Treść (HTML) z „Zaproponuj treść (AI)” — do poprawy przed zapisem (ADR-33). */
+  defaultBody?: string;
   defaultLinkStoryIds?: string[];
   onClose: () => void;
   onCreated: (a: Artifact) => void;
@@ -30,6 +32,7 @@ export function CreateArtifactDialog({
   defaultType,
   defaultStepId,
   defaultTitle,
+  defaultBody,
   defaultLinkStoryIds,
   onClose,
   onCreated,
@@ -46,7 +49,7 @@ export function CreateArtifactDialog({
   const [key, setKey] = useState("");
   const [keyTouched, setKeyTouched] = useState(false);
   const [title, setTitle] = useState(defaultTitle ?? "");
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(defaultBody ?? "");
   const [ac, setAc] = useState("");
   const [sprintId, setSprintId] = useState("");
   const [dueDate, setDueDate] = useState("");
@@ -80,7 +83,7 @@ export function CreateArtifactDialog({
   // Okno zamyka się wyłącznie przyciskiem „Anuluj” (albo Esc) — kliknięcie obok nic nie robi; przy wpisanych danych pytamy.
   const dirty =
     title.trim() !== (defaultTitle ?? "").trim() ||
-    body !== "" ||
+    body !== (defaultBody ?? "") ||
     ac.trim() !== "" ||
     sprintId !== "" ||
     dueDate !== "" ||

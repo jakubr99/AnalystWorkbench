@@ -164,6 +164,17 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Limit w toku | `projects.wip_limit` | limit storek w toku na analityka |
 | Pulpit lidera | `GET /projects/{id}/dashboard`, `services/dashboard.py`, `scope` team / process / mine | Pulpit, „Moje terminy” |
 
+## Operacje AI w pracy analityka (iteracja 17, ADR-33)
+
+| Pojęcie | W kodzie | W interfejsie |
+|---|---|---|
+| Dostosowanie do zmiany | `story_rule_update`, akcja `rule_update`, `story_ai_extra.changes_for` | „Dostosuj do zmiany (AI)” (baner „Do aktualizacji”, kreator), werdykt „Zmiana dotyczy storki” / „Bez wpływu na storkę” |
+| Pytania do storki | `story_questions`, akcje `questions` (tryb `gaps`) i `compliance`; propozycje `new_question` z `payload.origin_label` | „Zaproponuj pytania (AI)”, „Obszary do potwierdzenia (AI)”, „Dodaj do pytań” |
+| Scenariusze testowe | `story_test_scenarios`, akcja `scenarios`, `result_summary.markdown` | „Scenariusze testowe (AI)”, „Kopiuj raport” |
+| Podpowiedź kroku | `step_suggest`, `payload.step_suggestion` (`by` skrypt / AI), `services/ai_actions.py` | „Zaproponuj kroki”, „Podpowiedź: S7 …”, „Użyj podpowiedzi” |
+| Treść elementu biblioteki z kandydata | `library_draft`, `POST /projects/{id}/library-draft` | „Zaproponuj treść (AI)”, „Utwórz regułę z tej treści” |
+| Ocena skilli | `app/ai/evaluate_skills.py`, zestawy `examples/kredyt-gotowkowy/ocena-skilli/` | — (narzędzie dla autora skilli) |
+
 ## Pojęcia planowane (jeszcze nie w kodzie)
 
 Pakiet wiedzy w aplikacji (ADR-06), uwagi analiz (FINDING) — zob. dokument główny. Gdy powstaną, dopisz je tutaj.

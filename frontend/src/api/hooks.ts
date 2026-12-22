@@ -226,7 +226,7 @@ function useRefresh() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check", "sprints", "dashboard", "integration-outbox"].map((k) =>
+      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check", "sprints", "dashboard", "integration-outbox", "story-assist"].map((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       ),
     );
@@ -1260,7 +1260,7 @@ export const useStoryCheck = (projectId: string | undefined, draft: Schemas["Sto
 
 // ---------------------------------------------------------------- asystent AI w edytorze storki (iteracja 10, ADR-25)
 
-export type StoryAiAction = "quality" | "criteria" | "draft";
+export type StoryAiAction = "quality" | "criteria" | "draft" | "rule_update" | "questions" | "compliance" | "scenarios";
 export type StoryAssist = Schemas["StoryAssistOut"];
 
 /** Zapytania do dostawcy AI dziś i dzienny limit (licznik nad przyciskami AI). */
@@ -1343,6 +1343,57 @@ export function useDraftDecision() {
     },
   });
 }
+
+// ---------------------------------------------------------------- operacje AI na projekcie (iteracja 17, ADR-33)
+
+export type AiAction = Schemas["AiActionOut"];
+
+/** „Zaproponuj kroki”: skrypt od razu, reszta jedną paczką do modelu (202 z operacją). */
+export function useSuggestSteps(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["StepSuggestIn"]) =>
+      unwrap(api.POST("/api/v1/projects/{project_id}/proposals/suggest-steps", { params: { path: { project_id: projectId } }, body })),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["proposals"] });
+      void qc.invalidateQueries({ queryKey: ["ai-usage-today"] });
+    },
+  });
+}
+
+/** „Zaproponuj treść (AI)” dla kandydata do biblioteki — wynik wypełnia formularz, niczego nie zapisuje. */
+export function useLibraryDraft(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["LibraryDraftIn"]) =>
+      unwrap(api.POST("/api/v1/projects/{project_id}/library-draft", { params: { path: { project_id: projectId } }, body })),
+    onSuccess: (data) => {
+      qc.setQueryData(["ai-action", data.operation.id], data);
+      void qc.invalidateQueries({ queryKey: ["ai-usage-today"] });
+    },
+  });
+}
+
+/** Wynik operacji AI na projekcie — odpytywany co sekundę do końca; po podpowiedzi kroków odświeża skrzynkę. */
+export const useAiActionResult = (operationId: string | undefined) => {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: ["ai-action", operationId],
+    enabled: on(operationId),
+    queryFn: async () => {
+      const data = await unwrap(api.GET("/api/v1/ai-actions/{operation_id}", { params: { path: { operation_id: operationId! } } }));
+      if (data.operation.status === "succeeded" || data.operation.status === "failed") {
+        void qc.invalidateQueries({ queryKey: ["ai-usage-today"] });
+        if (data.action === "steps") void qc.invalidateQueries({ queryKey: ["proposals"] });
+      }
+      return data;
+    },
+    refetchInterval: (q) => {
+      const st = q.state.data?.operation.status;
+      return st === "queued" || st === "running" ? 1000 : false;
+    },
+  });
+};
 
 // ---------------------------------------------------------------- planowanie i pulpit lidera (ADR-27)
 

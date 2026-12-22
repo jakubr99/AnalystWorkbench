@@ -252,7 +252,17 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
       <ArtifactIntegrations a={a} editable={editable} onDone={setToast} />
 
       {a.review_required && relations.data && (
-        <ReviewBanner a={a} relations={relations.data} editable={editable} onDone={() => setToast(`${a.key}: potwierdzono aktualność.`)} />
+        <ReviewBanner
+          a={a}
+          relations={relations.data}
+          editable={editable}
+          onDone={() => setToast(`${a.key}: potwierdzono aktualność.`)}
+          onAdapt={
+            a.type === "story" && projectId && role !== "contributor"
+              ? () => navigate(`/w/${a.workspace_id}/p/${projectId}/storka/${a.id}/edycja?ai=rule_update`, { state: { from: location.pathname + location.search } })
+              : undefined
+          }
+        />
       )}
 
       {editing ? (
@@ -454,7 +464,20 @@ function ExtractRuleForm({ a, index, text, projectId, onCancel, onDone }: { a: A
 
 /* ------------------------------------------------------------ przegląd aktualności */
 
-function ReviewBanner({ a, relations, editable, onDone }: { a: Artifact; relations: Relation[]; editable: boolean; onDone: () => void }) {
+function ReviewBanner({
+  a,
+  relations,
+  editable,
+  onDone,
+  onAdapt,
+}: {
+  a: Artifact;
+  relations: Relation[];
+  editable: boolean;
+  onDone: () => void;
+  /** „Dostosuj do zmiany (AI)” — otwiera kreator storki i uruchamia akcję (ADR-33). */
+  onAdapt?: () => void;
+}) {
   const review = useReviewArtifact(a.id);
   const open = useOpenArtifact();
   const [note, setNote] = useState("");
@@ -475,6 +498,14 @@ function ReviewBanner({ a, relations, editable, onDone }: { a: Artifact; relatio
             </span>
           ))}
           . Sprawdź, czy ten artefakt nadal jest aktualny — popraw go albo potwierdź aktualność.
+          {editable && onAdapt && (
+            <>
+              {" "}
+              <button type="button" className="btn sm" onClick={onAdapt} title="Otwiera kreator storki: AI porówna zmianę z treścią i kryteriami i zaproponuje poprawki albo werdykt „bez wpływu”.">
+                Dostosuj do zmiany (AI)
+              </button>
+            </>
+          )}
           {suspect.map((r) => (
             <div key={r.id}>
               <b className="small">{r.target.key}:</b>{" "}

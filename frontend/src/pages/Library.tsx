@@ -40,7 +40,7 @@ export function Library() {
   const [type, setType] = useState<Schemas["ArtifactType"] | "all">("all");
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
-  const [creating, setCreating] = useState<false | { title?: string; storyIds?: string[]; type?: Schemas["ArtifactType"] }>(false);
+  const [creating, setCreating] = useState<false | { title?: string; body?: string; storyIds?: string[]; type?: Schemas["ArtifactType"] }>(false);
 
   const all = useMemo(() => artifacts.data ?? [], [artifacts.data]);
   const categories = [...new Set(all.map((a) => a.category ?? NO_CATEGORY))].sort((a, b) =>
@@ -104,7 +104,7 @@ export function Library() {
         projectId={projectId}
         canCreate={canEdit(role)}
         onOpen={open}
-        onCreateRule={(title, storyIds) => setCreating({ title, storyIds, type: "rule" })}
+        onCreateRule={(title, storyIds, body, type) => setCreating({ title, storyIds, body, type: type ?? "rule" })}
       />
 
       <div className="filters" role="group" aria-label="Typ">
@@ -174,6 +174,7 @@ export function Library() {
           kind="library"
           defaultType={creating.type ?? (type === "all" ? "rule" : type)}
           defaultTitle={creating.title}
+          defaultBody={creating.body}
           defaultLinkStoryIds={creating.storyIds}
           onClose={() => setCreating(false)}
           onCreated={(a) => {

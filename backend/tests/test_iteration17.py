@@ -11,7 +11,6 @@ from app.ai.providers.simulated_actions import simulate as simulate_action
 from app.ai.providers.simulated_story import simulate
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import ArtifactType, Proposal, ProposalKind, ProposalOrigin
 from app.seed.kredyt import seed
 from app.services import story_ai_extra
 
@@ -246,7 +245,6 @@ def test_viewer_cannot_run_story_actions(hipo, owner, as_user):
 
 def test_project_ai_actions_permissions(hipo, owner, as_user):
     g, project, keys = hipo
-    _integration_proposal(project["id"], keys["H-01"]["workspace_id"], "HIPO-9", "Raport miesięczny dla zarządu")
     out = g.post(f"/projects/{project['id']}/proposals/suggest-steps", 202, json={}).json()
     ensure_user("czyt2.hipo@bank.example.com", "Czytelnik Hipoteka 2")
     owner.put(f"/teams/{project['team']['id']}/members", 200, json={"email": "czyt2.hipo@bank.example.com",
@@ -262,30 +260,9 @@ def test_project_ai_actions_permissions(hipo, owner, as_user):
 # ---------------------------------------------------------------- podpowiedź kroku (uwaga 132, Z17-3)
 
 
-def _integration_proposal(project_id: str, ws_id, ref: str, title: str, body: str = "") -> None:
-    with SessionLocal.begin() as s:
-        s.add(
-            Proposal(
-                origin=ProposalOrigin.integration,
-                workspace_id=ws_id,
-                project_id=project_id,
-                ref=ref,
-                kind=ProposalKind.new_artifact,
-                artifact_type=ArtifactType.story,
-                step_id=None,
-                payload={"title": title, "body": body, "acceptance_criteria": [], "step_match": None},
-                citations=[],
-                external_ref={"system": "jira", "external_id": ref, "kind": "Story"},
-            )
-        )
-
-
 def test_step_suggestion_script_first_then_ai_for_rest(hipo):
+    """Dane HIPO mają dwa zgłoszenia z Jiry bez kroku: HIPO-4 (harmonogram → S7 skryptem) i HIPO-5 (raport → AI)."""
     g, project, keys = hipo
-    ws_id = keys["H-01"]["workspace_id"]
-    _integration_proposal(project["id"], ws_id, "HIPO-4", "Harmonogram spłat przed podpisaniem umowy",
-                          "Kredytobiorca widzi harmonogram przed podpisaniem.")  # fmt: skip
-    _integration_proposal(project["id"], ws_id, "HIPO-9", "Raport miesięczny dla zarządu")
     out = g.post(f"/projects/{project['id']}/proposals/suggest-steps", 202, json={}).json()
     assert out["by_script"] == 1 and out["for_ai"] == 1
     by_ref = {p["ref"]: p for p in out["proposals"]}
@@ -308,7 +285,9 @@ def test_step_suggestion_script_first_then_ai_for_rest(hipo):
 
 def test_step_suggestion_only_script_when_everything_matches(hipo):
     g, project, keys = hipo
-    _integration_proposal(project["id"], keys["H-01"]["workspace_id"], "HIPO-5", "Dane nieruchomości do wyceny")
+    waiting = g.get(f"/projects/{project['id']}/proposals?origin=integration", 200).json()
+    hipo5 = next(p for p in waiting if p["ref"] == "HIPO-5")
+    g.post(f"/proposals/{hipo5['id']}/reject", 200, json={"reason": "poza zakresem"})
     out = g.post(f"/projects/{project['id']}/proposals/suggest-steps", 200, json={}).json()
     assert out["by_script"] == 1 and out["operation"] is None
 
