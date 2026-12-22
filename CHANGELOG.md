@@ -2,9 +2,21 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
-## Niewydane — poprawki z testu HIPO (0.17.x)
+## 0.18.0 — iteracja 17: operacje AI w pracy analityka (2026-12-22, ADR-33)
 
-Bez migracji bazy. Wersję podbijamy przy zamknięciu iteracji.
+Jedna migracja: pięć nowych rodzajów operacji AI (`ai_operation_kind`). Zakres Z17-1…Z17-11 (plan `docs/plan/iteracja-17-skille-ai.md`).
+
+- **„Dostosuj do zmiany (AI)”** (uwaga 88): przycisk w banerze „Do aktualizacji” otwiera kreator storki; AI porównuje zmianę w powiązanych elementach z treścią i kryteriami i proponuje poprawki do szkicu albo werdykt „bez wpływu”.
+- **Pytania do storki** (uwagi 37, 87): „Zaproponuj pytania (AI)” (luki) i „Obszary do potwierdzenia (AI)” (Compliance, Prawny, Bezpieczeństwo, Ryzyko). Skrypt odrzuca duplikaty, adresatów spoza słownika i przesądzanie przepisów; „Dodaj do pytań” przyjmuje propozycję ze skrzynki.
+- **Scenariusze testowe** (uwaga 89): raport Zakładając / Gdy / Wtedy z odwołaniami do kryteriów, „Kopiuj raport”; storka nie dostaje nowej wersji.
+- **„Zaproponuj kroki”** (uwaga 132): propozycje z Jiry bez kroku dostają podpowiedź — najpierw skrypt, reszta jednym zapytaniem do AI; krok ustawia analityk („Użyj podpowiedzi”).
+- **„Zaproponuj treść (AI)”** (uwaga 94): kandydat do biblioteki → tytuł i treść reguły w formularzu nowego elementu.
+- **Ocena skilli skryptem** (uwaga 92): `python -m app.ai.evaluate_skills` i zestawy w `examples/kredyt-gotowkowy/ocena-skilli/` (luki, jakość storek, spójność).
+- Przydział modeli: średni dla zmiany i pytań, mały dla scenariuszy, kroków i treści biblioteki (Z17-4). Nowe skille `ba-story-update`, `ba-test-scenarios`, `ba-step-suggest`, `ba-library-draft`, tryb pytań w `ba-gap-discovery`. Dane HIPO: dwa zgłoszenia z Jiry bez kroku. PR 71 (backend) i PR 72 (ekrany).
+
+## 0.17.2 — poprawki z testu HIPO (2026-12-21)
+
+Bez migracji bazy. PR 70.
 
 - **Skrzynka propozycji:** „Pobierz nowe zgłoszenia” i „Sprawdź zmiany” wycofują czekające propozycje ze zgłoszeń usuniętych w Jirze (pole `withdrawn` w odpowiedziach). Ekran Integracje: dwie karty z opisem, co robi każdy przycisk.
 - **Pytania do biznesu:** nie dodajemy ich do storek anulowanych, przekazanych do realizacji i wstrzymanych (API 409, przycisk wyszarzony z podpowiedzią).
