@@ -124,7 +124,7 @@ test("nowa storka ze szkicu: „Jak widzi model” bez zapytania, szablon z pola
 
 test("po wyczerpaniu dziennego limitu przyciski AI są wyłączone z komunikatem po polsku", async ({ page }) => {
   await loginAs(page, "analityk.a@bank.example.com");
-  await page.route("**/api/v1/ai/usage/today", (route) =>
+  await page.route("**/api/v1/ai/usage/today*", (route) =>
     route.fulfill({
       json: {
         used: 20,

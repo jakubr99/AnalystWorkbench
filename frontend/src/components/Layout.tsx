@@ -248,6 +248,8 @@ export function Layout() {
   const rememberedProject = workspaceId ? read(lastKey(workspaceId)) : undefined;
   const projectId =
     urlProjectId ?? (projects.data?.some((p) => p.id === rememberedProject) ? rememberedProject : undefined);
+  // ADR-34: projekt w symulacji — Jira, Confluence, Teams i AI bez prawdziwych systemów; znacznik w nagłówku.
+  const simulation = projects.data?.find((p) => p.id === projectId)?.simulation ?? false;
   useEffect(() => {
     if (urlWorkspaceId && memberOfUrl) write("awb.lastWorkspace", urlWorkspaceId);
     if (urlWorkspaceId && urlProjectId && memberOfUrl) write(lastKey(urlWorkspaceId), urlProjectId);
@@ -336,6 +338,7 @@ export function Layout() {
                     {projects.data.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.key} · {p.name}
+                        {p.simulation ? " (symulacja)" : ""}
                       </option>
                     ))}
                   </select>
@@ -356,6 +359,13 @@ export function Layout() {
             </div>
             <UserMenu role={role} workspaceId={workspaceId} projectId={projectId} />
           </div>
+          {simulation && (
+            <p className="sim-banner">
+              <b>Tryb symulacji</b> Ten projekt nie łączy się z prawdziwymi systemami: Jira, Confluence, Teams i
+              operacje AI działają na danych symulowanych (ADR-34). Zmiany w aplikacji są prawdziwe, ale nic nie trafia
+              do zewnętrznych systemów ani do modelu językowego.
+            </p>
+          )}
           {workspaceId && (
             <nav className="tabs" aria-label="Sekcje">
               {/* Trzy grupy (iteracja 13, ADR-29): praca codzienna, AI, projekt. Etykiety grup nie są klikalne. */}

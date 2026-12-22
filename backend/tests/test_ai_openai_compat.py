@@ -194,6 +194,7 @@ def test_status_i_szacunek_przy_darmowym_planie(as_user, monkeypatch):
     for key, value in _settings(ai_free_plan=True, ai_confirm_above_tokens=100).model_dump().items():
         if key.startswith("ai_"):
             monkeypatch.setattr(settings, key, value)
+    monkeypatch.setattr(settings, "integrations_mode", "off")  # ADR-34: inaczej AI w symulacji
     estimate = analyst.get(f"/sources/{source['id']}/estimate", 200).json()
     assert estimate["provider"] == "openai" and estimate["model"] == "gemini-flash"
     assert estimate["estimated_cost"] == 0 and not estimate["needs_confirmation"]
@@ -288,6 +289,7 @@ def test_szacunek_kalibrowany_historia_modelu(as_user, monkeypatch):
     for key, value in _settings(ai_free_plan=True).model_dump().items():
         if key.startswith("ai_"):
             monkeypatch.setattr(settings, key, value)
+    monkeypatch.setattr(settings, "integrations_mode", "off")  # ADR-34: inaczej AI w symulacji
     first = analyst.get(f"/sources/{source['id']}/estimate", 200).json()
     assert first["calibrated_from"] == 0 and first["requests_range"] == [1, 2]
     lo, hi = first["input_tokens_range"]

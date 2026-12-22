@@ -3,7 +3,7 @@
   "info": {
     "title": "Analyst Workbench API",
     "description": "Żywy model wymagań: przestrzenie, projekty, procesy, artefakty z wersjami, relacje, aktualność (podejrzane powiązania), analiza wpływu i dziennik audytu.",
-    "version": "0.19.0"
+    "version": "0.19.1"
   },
   "paths": {
     "/health": {
@@ -10461,8 +10461,26 @@
           "Asystent AI storki"
         ],
         "summary": "Zapytania do AI dziś i dzienny limit",
+        "description": "Z `project_id` — trasy według trybu projektu (ADR-34): projekt w symulacji ma AI w symulacji, bez limitów.",
         "operationId": "usage_today_api_v1_ai_usage_today_get",
         "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          },
           {
             "name": "x-user-email",
             "in": "header",
@@ -12040,6 +12058,12 @@
               }
             ],
             "description": "Rola bieżącej osoby w projekcie = rola w jego zespole (ADR-32); null — spoza zespołu"
+          },
+          "simulation": {
+            "type": "boolean",
+            "title": "Simulation",
+            "description": "Projekt w trybie symulacji (ADR-34): Jira, Confluence, Teams i AI nie łączą się z prawdziwymi systemami",
+            "default": false
           },
           "processes": {
             "items": {
@@ -17917,6 +17941,12 @@
               }
             ],
             "description": "Rola bieżącej osoby w projekcie = rola w jego zespole (ADR-32); null — spoza zespołu"
+          },
+          "simulation": {
+            "type": "boolean",
+            "title": "Simulation",
+            "description": "Projekt w trybie symulacji (ADR-34): Jira, Confluence, Teams i AI nie łączą się z prawdziwymi systemami",
+            "default": false
           }
         },
         "type": "object",

@@ -136,5 +136,7 @@ def draft_decision(proposal_id: uuid.UUID, body: DraftDecisionIn, session: Sessi
 
 
 @router.get("/ai/usage/today", response_model=AiUsageTodayOut, summary="Zapytania do AI dziś i dzienny limit")
-def usage_today(session: SessionDep, user: UserDep):
-    return AiUsageTodayOut(**story_ai.usage_today(session))
+def usage_today(session: SessionDep, user: UserDep, project_id: uuid.UUID | None = None):
+    """Z `project_id` — trasy według trybu projektu (ADR-34): projekt w symulacji ma AI w symulacji, bez limitów."""
+    project = load_project(session, user, project_id, Role.viewer) if project_id else None
+    return AiUsageTodayOut(**story_ai.usage_today(session, project))

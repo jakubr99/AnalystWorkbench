@@ -459,6 +459,7 @@ def test_szacunek_i_potwierdzenie_kosztu_u_prawdziwego_dostawcy(demo, monkeypatc
     monkeypatch.setattr(settings, "ai_provider", "anthropic")
     monkeypatch.setattr(settings, "ai_api_key", "test-key")
     monkeypatch.setattr(settings, "ai_confirm_above_tokens", 100)
+    monkeypatch.setattr(settings, "integrations_mode", "off")  # ADR-34: inaczej AI w symulacji
     estimate = analyst.get(f"/sources/{source['id']}/estimate", 200).json()
     assert estimate["model"] == "claude-opus-5-5" and estimate["estimated_cost"] > 0 and estimate["needs_confirmation"]
     assert "Potwierdź uruchomienie" in analyst.post(f"/sources/{source['id']}/extract", 409, json={}).json()["detail"]

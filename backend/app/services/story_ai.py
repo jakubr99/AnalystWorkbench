@@ -485,11 +485,12 @@ def request_action(
         )
         return op, False
 
-    ai_usage.ensure_quota(session, kind, provider_slot)
+    ai_usage.ensure_quota(session, kind, provider_slot, project)
     op.tier = prepared.request.tier
     op.provider_slot = provider_slot
-    op.provider = routing.settings_for(provider_slot).ai_provider
-    op.model = routing.model_for(kind, provider_slot)
+    project_settings = routing.for_project(project)
+    op.provider = routing.settings_for(provider_slot, project_settings).ai_provider
+    op.model = routing.model_for(kind, provider_slot, project_settings)
     session.add(op)
     session.flush()
     audit.record(
@@ -767,7 +768,7 @@ def run(session: Session, op: AiOperation) -> AiOperation:
         prepared = prepare(session, project, artifact, op.kind, draft)
         if op.tier:  # poziom ustalony przy zleceniu — zmiana konfiguracji nie przenosi operacji z kolejki (ADR-26)
             prepared.request.tier = op.tier.value
-        provider = routing.provider_for(op.provider_slot.value)
+        provider = routing.provider_for(op.provider_slot.value, routing.for_project(project))
         op.provider = provider.name
         op.model = provider.model_for(prepared.request.tier)
         op.skill_version = prepared.request.skill_version

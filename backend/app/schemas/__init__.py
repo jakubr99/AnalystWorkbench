@@ -181,6 +181,11 @@ class ProjectOut(ORM):
     my_role: Role | None = Field(
         default=None, description="Rola bieżącej osoby w projekcie = rola w jego zespole (ADR-32); null — spoza zespołu"
     )
+    simulation: bool = Field(
+        default=False,
+        description="Projekt w trybie symulacji (ADR-34): Jira, Confluence, Teams i AI nie łączą się z prawdziwymi "
+        "systemami",
+    )
 
 
 class StepIn(BaseModel):

@@ -5,20 +5,22 @@ Zbiera otwarte wpisy backlogu, które wymagają Twojego działania (82, 90, 96, 
 ## A. Repozytorium
 
 - [ ] Scalone PR iteracji 17 i 18 w kolejności z raportu (72 → 73 → 74 → 75 → C → D; 76 niezależnie).
-- [ ] Wersja na `main` = 0.19.0, `CHANGELOG.md` bez „Niewydane”.
+- [ ] Wersja na `main` = 0.19.1, `CHANGELOG.md` bez „Niewydane”.
 - [ ] CI na `main` zielone (backend, frontend, e2e w 3 częściach, Docker).
 
 ## B. Render (demo)
 
-- [ ] Usługa wstała po scaleniu, stopka pokazuje `v0.19.0`.
+- [ ] Usługa wstała po scaleniu, stopka pokazuje `v0.19.1`.
 - [ ] `AWB_DEMO_PASSWORD` ustawione; hasło przekazane prowadzącemu osobno (nie w repozytorium).
-- [ ] **Uwaga 97 — routing modeli** (tylko jeśli demo ma używać prawdziwego Gemini): `AWB_AI_MODEL_LARGE`, `AWB_AI_MODEL_MEDIUM`, `AWB_AI_MODEL_SMALL`, `AWB_AI_DAILY_REQUEST_LIMITS`, `AWB_AI_DAILY_REQUEST_LIMIT`, `AWB_AI_EXTRA_PRICES` — wartości w `docs/iteracje.md`, wiersz 97. Nazwy modeli sprawdź w Google AI Studio (zmieniają się).
-- [ ] Decyzja: demo na **symulacji** (rekomendacja, Z18-3 — przewidywalne) czy na Gemini. Dla symulacji: `AWB_AI_PROVIDER=simulated`.
+- [ ] **Uwaga 97 — routing modeli** (wymagane — demo HIPO idzie na prawdziwym Gemini): `AWB_AI_MODEL_LARGE`, `AWB_AI_MODEL_MEDIUM`, `AWB_AI_MODEL_SMALL`, `AWB_AI_DAILY_REQUEST_LIMITS`, `AWB_AI_DAILY_REQUEST_LIMIT`, `AWB_AI_EXTRA_PRICES` — wartości w `docs/iteracje.md`, wiersz 97. Nazwy modeli sprawdź w Google AI Studio (zmieniają się).
+- [ ] Prawdziwe systemy (decyzja Z18-3, ADR-34): `AWB_AI_PROVIDER=openai` z kluczem Gemini i `AWB_INTEGRATIONS_MODE=live` z danymi Atlassian. HIPO przełączony na Atlassian Cloud — w nagłówku **nie ma** paska „Tryb symulacji”; KRED zostaje w symulacji — pasek **jest**.
 - [ ] Projekt HIPO zasilony (`docs/demo/hipo-dane-demo.md`, kolejność D7) i przejście `scenariusz-demo.md` od początku do końca.
 
-## C. Prawdziwe AI (opcjonalnie, uwagi 90 i 96)
+## C. Prawdziwe AI (uwagi 90 i 96)
 
-- [ ] **Uwaga 90:** jedna akcja każdego rodzaju na prawdziwym Gemini (ekstrakcja, ocena, kryteria, szkic, pytania, obszary, scenariusze, dostosowanie, kroki, treść reguły). Zanotuj w `docs/iteracje.md`, co nie zadziałało.
+- [ ] Próba demo na HIPO dzień przed oddaniem (ok. 5 zapytań Gemini, budżet w `scenariusz-demo.md`), w dniu demo tylko pokaz. Ćwiczenia — na KRED (symulacja nie zużywa limitu).
+
+- [ ] **Uwaga 90:** jedna akcja każdego rodzaju na prawdziwym Gemini, na HIPO (na KRED AI jest symulowane) (ekstrakcja, ocena, kryteria, szkic, pytania, obszary, scenariusze, dostosowanie, kroki, treść reguły). Zanotuj w `docs/iteracje.md`, co nie zadziałało.
 - [ ] **Uwaga 90:** sprawdź faktyczny dzienny limit klucza w AI Studio i porównaj z `AWB_AI_DAILY_REQUEST_LIMITS`.
 - [ ] **Uwaga 96:** porównanie modeli: `cd backend && uv run python -m app.ai.compare <model1> <model2> --md ../docs/pomiary/porownanie-modeli.md` (z kluczem w zmiennej środowiska, nie w pliku). Wynik dopisz do przewodnika (rozdział 7, „Ryzyka”) — mogę to zrobić po Twoim uruchomieniu.
 

@@ -1864,7 +1864,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Zapytania do AI dziś i dzienny limit */
+        /**
+         * Zapytania do AI dziś i dzienny limit
+         * @description Z `project_id` — trasy według trybu projektu (ADR-34): projekt w symulacji ma AI w symulacji, bez limitów.
+         */
         get: operations["usage_today_api_v1_ai_usage_today_get"];
         put?: never;
         post?: never;
@@ -2148,6 +2151,12 @@ export interface components {
             created_at: string;
             /** @description Rola bieżącej osoby w projekcie = rola w jego zespole (ADR-32); null — spoza zespołu */
             my_role?: components["schemas"]["Role"] | null;
+            /**
+             * Simulation
+             * @description Projekt w trybie symulacji (ADR-34): Jira, Confluence, Teams i AI nie łączą się z prawdziwymi systemami
+             * @default false
+             */
+            simulation: boolean;
             /**
              * Processes
              * @default []
@@ -4251,6 +4260,12 @@ export interface components {
             created_at: string;
             /** @description Rola bieżącej osoby w projekcie = rola w jego zespole (ADR-32); null — spoza zespołu */
             my_role?: components["schemas"]["Role"] | null;
+            /**
+             * Simulation
+             * @description Projekt w trybie symulacji (ADR-34): Jira, Confluence, Teams i AI nie łączą się z prawdziwymi systemami
+             * @default false
+             */
+            simulation: boolean;
         };
         /**
          * ProjectQuestionOut
@@ -10205,7 +10220,9 @@ export interface operations {
     };
     usage_today_api_v1_ai_usage_today_get: {
         parameters: {
-            query?: never;
+            query?: {
+                project_id?: string | null;
+            };
             header?: {
                 "x-user-email"?: string | null;
                 "x-user-name"?: string | null;

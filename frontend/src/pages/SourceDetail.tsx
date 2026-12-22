@@ -93,7 +93,7 @@ function Extraction({ s }: { s: SourceData }) {
   const ai = useAiStatus();
   const estimate = useExtractionEstimate(s.id, true);
   const start = useStartExtraction(s.id);
-  const usage = useAiUsage();
+  const usage = useAiUsage(s.project_id);
   // Routing (ADR-26): ekstrakcja ma swój model i limit; po jego wyczerpaniu — zapasowy dostawca za zgodą analityka.
   const route = usage.data?.routes?.find((r) => r.kind === "extract_from_source");
   const quotaBlocked = route?.blocked ?? usage.data?.blocked ?? false;
@@ -137,7 +137,7 @@ function Extraction({ s }: { s: SourceData }) {
         <div>
           <h2 style={{ margin: 0 }}>Propozycje AI z tego źródła</h2>
           <p className="small muted" style={{ margin: "4px 0 0" }}>
-            {ai.data?.mode_label ?? "AI"} · skill ba-transcript-extract
+            {usage.data?.provider === "simulated" ? "AI: tryb symulacji" : (ai.data?.mode_label ?? "AI")} · skill ba-transcript-extract
             {estimate.data && (
               <>
                 {" "}

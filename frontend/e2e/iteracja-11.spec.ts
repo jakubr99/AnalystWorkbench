@@ -32,7 +32,7 @@ async function editStory(page: Page, key: string) {
 
 /** Licznik z wyczerpanym limitem jednego modelu: blokuje podane rodzaje operacji, zapasowy dostawca wolny. */
 async function blockModel(page: Page, kinds: string[]) {
-  await page.route("**/api/v1/ai/usage/today", async (route: Route) => {
+  await page.route("**/api/v1/ai/usage/today*", async (route: Route) => {
     const real = await (await route.fetch()).json();
     const routes = real.routes.map((r: { kind: string }) =>
       kinds.includes(r.kind) ? { ...r, model: "gemini-flash", used: 20, limit: 20, blocked: true } : r,

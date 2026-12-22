@@ -1,6 +1,8 @@
 # Scenariusz demo dla prowadzącego (10–15 minut)
 
-**Dla kogo:** Jakub, prezentujący projekt, i osoba oceniająca, która chce sama przejść aplikację. **Gdzie:** projekt **HIPO** („Kredyt hipoteczny”). Demo działa w **trybie symulacji AI** (nagrania i heurystyka), więc nie zależy od klucza ani limitu. Cały przebieg sprawdza test `frontend/e2e/scenariusz-oddania.spec.ts`, a zrzuty z niego są w `docs/zrzuty/oddanie/`.
+**Dla kogo:** Jakub, prezentujący projekt, i osoba oceniająca, która chce sama przejść aplikację. **Gdzie:** projekt **HIPO** („Kredyt hipoteczny”). HIPO działa na **prawdziwych systemach**: AI to Gemini z darmowego planu, Jira i Confluence to Atlassian Cloud (decyzja Jakuba 2026-12-22, Z18-3). Projekt KRED zostaje w całości symulacją — ma w nagłówku pasek „Tryb symulacji” (ADR-34) i można na nim ćwiczyć bez zużycia limitu Gemini. Przebieg na danych przykładowych sprawdza test `frontend/e2e/scenariusz-oddania.spec.ts` (w teście wszystko jest w symulacji), zrzuty z niego są w `docs/zrzuty/oddanie/`.
+
+**Budżet zapytań Gemini na jedno przejście:** ekstrakcja 1–2 zapytania (duży model), „Dostosuj do zmiany” 1 (średni), „Scenariusze testowe” 1 i „Obszary do potwierdzenia” 1 (mały) — razem około 5. Darmowy plan ma osobny dzienny limit dla każdego modelu (duży i średni po ok. 20, mały ok. 500; licznik „AI dziś” nad przyciskami). Dlatego: ćwicz na KRED, na HIPO zrób najwyżej jedną próbę dzień wcześniej, a w dniu demo nie klikaj tych samych akcji „na próbę”. Ten sam wynik dla tej samej treści wraca z pamięci bez zapytania, więc powtórne kliknięcie po próbie nic nie kosztuje.
 
 > Na Renderze HIPO jest Twoim projektem (założonym ręcznie). Jeśli brakuje w nim danych, najpierw zasil go według `docs/demo/hipo-dane-demo.md` (część 2, kolejność D7).
 
@@ -17,15 +19,15 @@
 
 ## 2. Od warsztatu do propozycji (3 minuty)
 
-- **Co kliknąć:** **Źródła i propozycje → Dodaj źródło → Z Teams (symulacja)** → „HIPO: nieruchomość, wycena i LTV (2026-12-18)” → **Wczytaj**. Widać 19 fragmentów z mówcami i czasem.
+- **Co kliknąć:** **Źródła i propozycje → Dodaj źródło → Plik** → `examples/kredyt-hipoteczny/transkrypty/10-warsztat-hipo-wycena-ltv.vtt` → **Wczytaj**. Widać 19 fragmentów z mówcami i czasem. (Teams jest zawsze symulacją, więc na HIPO transkrypt wgrywamy jako plik.)
 - Pokaż **„Jak widzi model”**: imiona i nazwiska są zamaskowane, zanim tekst trafi do modelu.
-- **Wyodrębnij propozycje** → „zakończona — 5 propozycji”. Rozwiń „Przebieg ustaleń”: decyzja o progu LTV zmieniała się w trakcie rozmowy.
+- **Wyodrębnij propozycje** → prawdziwy model zwraca propozycje (liczba może się różnić od testu, który ma 5; ekstrakcja trwa do kilku minut). Rozwiń „Przebieg ustaleń”: decyzja o progu LTV zmieniała się w trakcie rozmowy.
 - **Co powiedzieć:** „Ekstrakcja to skill z repozytorium (`ba-transcript-extract`). Skrypt sprawdza wynik: cytat musi naprawdę być w transkrypcie, a odwołania do istniejących elementów muszą istnieć.”
 
 ## 3. Decyzje w skrzynce (2 minuty)
 
 - **Co kliknąć:** **Propozycje**. Każda propozycja ma cytat, status ustalenia i pewność odczytu.
-- Zaakceptuj kolejno: nową storkę „Zamówienie wyceny nieruchomości online” (krok S4 podpowiedziany), pytanie o koszt drugiej wyceny, zmianę reguły R-H01 (80% / 90%), pojęcie „Operat szacunkowy”, zmianę kryterium H-04.
+- Zaakceptuj propozycje, które pokazują przepływ: nowa storka wyceny (krok podpowiedziany), pytanie do biznesu, **zmiana reguły R-H01 (80% / 90%)** — ta jest kluczowa dla kroku 4 — i nowe pojęcie. Gdyby model nie zaproponował zmiany R-H01, zmień regułę ręcznie w Bibliotece (efekt dla kroku 4 jest ten sam).
 - **Co powiedzieć:** „Akceptacja tworzy nową wersję zwykłym modelem — reguła R-H01 ma teraz wersję 2, więc storka H-01, która z niej korzysta, trafia do «Do aktualizacji».”
 
 ## 4. Aktualność i AI w storce (3 minuty)
@@ -49,13 +51,14 @@
 
 ## Zamknięcie (1 minuta)
 
-- **Co powiedzieć:** „18 iteracji, każda od bazy do ekranu z testami. 33 decyzje architektoniczne. Poza zakresem: tryb MCP, spójność całego procesu przez AI, eksport, SSO — to backlog po oddaniu.”
+- **Co powiedzieć:** „18 iteracji, każda od bazy do ekranu z testami. 34 decyzje architektoniczne. Poza zakresem: tryb MCP, spójność całego procesu przez AI, eksport, SSO — to backlog po oddaniu.”
 
 ## Gdy coś pójdzie nie tak
 
 | Objaw | Co zrobić |
 |---|---|
 | Pierwsze wejście na Render trwa minutę | Plan darmowy usypia usługę — wejdź 2 minuty przed demo |
-| Brak transkryptu HIPO w Teams | Projekt na Renderze musi mieć klucz `HIPO`; inaczej dodaj plik `examples/kredyt-hipoteczny/transkrypty/10-warsztat-hipo-wycena-ltv.vtt` przez „Dodaj źródło → Plik” (wynik z tego samego nagrania) |
-| Przycisk AI wyłączony („limit”) | Na prawdziwym Gemini skończył się dzienny limit; przełącz demo na symulację (`AWB_AI_PROVIDER=simulated`) |
+| Nagłówek HIPO pokazuje „Tryb symulacji” | Projekt nie jest przełączony na Atlassian Cloud: administrator → integracje projektu → „Przełącz na Atlassian Cloud” (serwer musi mieć `AWB_INTEGRATIONS_MODE=live`) |
+| Przycisk AI wyłączony („limit”) | Skończył się dzienny limit modelu Gemini. Pokaż ten sam krok na KRED (symulacja, bez limitu) albo zrzut z `docs/zrzuty/oddanie/`; limit wraca o godzinie podanej przy liczniku |
+| Ekstrakcja trwa długo albo kończy się błędem 503 | Gemini bywa przeciążony; operacja ponawia się sama. Gdy nie przejdzie, użyj modelu zapasowego (`AWB_AI_FALLBACK_MODEL`) albo pokaż krok na KRED |
 | Jira nie odpowiada | Zadanie zostaje w kolejce z ponawianiem — to też jest funkcja; pokaż „Ponów teraz” |
