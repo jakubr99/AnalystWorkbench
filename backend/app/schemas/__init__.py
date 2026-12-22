@@ -520,6 +520,17 @@ class ImpactOut(BaseModel):
     impacted: list[ImpactItem]
 
 
+class ChangeNoticeOut(BaseModel):
+    """Komunikat o zmianie (iteracja 18) — tekst do skopiowania, liczony skryptem."""
+
+    artifact_id: uuid.UUID
+    subject: str
+    text: str
+    recipients: list[str]  # właściciele storek do przejrzenia
+    stories: list[str]  # klucze storek i elementów do przejrzenia (tylko z dostępnych projektów)
+    hidden_projects: dict[str, int]  # klucz projektu bez dostępu → liczba elementów
+
+
 # ---------------------------------------------------------------- audyt
 
 

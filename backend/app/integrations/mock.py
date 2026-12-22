@@ -483,7 +483,30 @@ class MockTeams(MockAdapter):
     can_write = False
 
     def fixtures(self):
-        return [(m["id"], "KRED", "meeting", m) for m in _fixture("teams.json")["meetings"]]
+        return [(m["id"], m.get("project", "KRED"), "meeting", m) for m in _fixture("teams.json")["meetings"]]
+
+    def state(self) -> MockSystemState:
+        """Teams jest tylko do odczytu: nagrania dodane do danych startowych później (np. warsztat HIPO, iteracja 18)
+        dochodzą też do przestrzeni, w których symulację załadowano wcześniej."""
+        state = super().state()
+        known = set(
+            self.session.scalars(
+                select(MockExternalRecord.external_id).where(
+                    MockExternalRecord.workspace_id == self.workspace_id, MockExternalRecord.system == self.system
+                )
+            )
+        )
+        missing = [f for f in self.fixtures() if f[0] not in known]
+        for external_id, project_key, kind, data in missing:
+            self.session.add(
+                MockExternalRecord(
+                    workspace_id=self.workspace_id, system=self.system, external_id=external_id,
+                    project_key=project_key, kind=kind, data=data,
+                )
+            )  # fmt: skip
+        if missing:
+            self.session.flush()
+        return state
 
     def _content(self, filename: str) -> str:
         path = (DATA_DIR / "teams" / filename).resolve()

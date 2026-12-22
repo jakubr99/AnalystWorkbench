@@ -3,7 +3,7 @@ import type { Artifact, Process, Schemas } from "../api/client";
 import { useArtifacts, useCategories, useCreateArtifact, useCreateWorkspaceArtifact, useMe, useMembers } from "../api/hooks";
 import { person } from "../lib/context";
 import { SprintFields } from "./SprintFields";
-import { KEY_PREFIX, LIBRARY_TYPES, nextKey, TYPE_LABEL } from "../lib/labels";
+import { KEY_PREFIX, LIBRARY_TYPES, nextKey, storyPrefix, TYPE_LABEL } from "../lib/labels";
 import { RichEditor } from "./RichText";
 import { confirmDiscard } from "../lib/unsaved";
 
@@ -65,10 +65,11 @@ export function CreateArtifactDialog({
   const keys = useMemo(() => (all.data ?? []).map((a) => a.key), [all.data]);
   const letter = person(members.data, me.data?.user.id)?.letter;
   const suggested = useMemo(() => {
+    const own = type === "story" ? storyPrefix((all.data ?? []).filter((a) => a.type === "story").map((a) => a.key), letter) : null;
     const prefix =
-      type === "story" && letter && keys.some((k) => k.startsWith(`${letter}-`)) ? `${letter}-` : KEY_PREFIX[type];
+      own ?? (type === "story" && letter && keys.some((k) => k.startsWith(`${letter}-`)) ? `${letter}-` : KEY_PREFIX[type]);
     return nextKey(keys, prefix);
-  }, [type, keys, letter]);
+  }, [type, keys, letter, all.data]);
   useEffect(() => {
     if (!keyTouched) setKey(suggested);
   }, [suggested, keyTouched]);

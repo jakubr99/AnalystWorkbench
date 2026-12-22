@@ -3605,6 +3605,81 @@
         }
       }
     },
+    "/api/v1/artifacts/{artifact_id}/change-notice": {
+      "get": {
+        "tags": [
+          "Artefakty i relacje"
+        ],
+        "summary": "Komunikat o zmianie: tekst do skopiowania (skrypt, bez wysyłki)",
+        "operationId": "get_change_notice_api_v1_artifacts__artifact_id__change_notice_get",
+        "parameters": [
+          {
+            "name": "artifact_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Artifact Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangeNoticeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/artifacts/{artifact_id}/relations": {
       "get": {
         "tags": [
@@ -14098,6 +14173,55 @@
           "file"
         ],
         "title": "Body_upload_source_api_v1_projects__project_id__sources_post"
+      },
+      "ChangeNoticeOut": {
+        "properties": {
+          "artifact_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Artifact Id"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "recipients": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Recipients"
+          },
+          "stories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stories"
+          },
+          "hidden_projects": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Hidden Projects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "artifact_id",
+          "subject",
+          "text",
+          "recipients",
+          "stories",
+          "hidden_projects"
+        ],
+        "title": "ChangeNoticeOut",
+        "description": "Komunikat o zmianie (iteracja 18) — tekst do skopiowania, liczony skryptem."
       },
       "ChangesCheckOut": {
         "properties": {

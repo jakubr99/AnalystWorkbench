@@ -611,6 +611,20 @@ function ScenariosReport({ s }: { s: Summary }) {
         >
           Kopiuj raport
         </button>
+        <button
+          type="button"
+          className="btn sm"
+          onClick={() => {
+            const url = URL.createObjectURL(new Blob([s.markdown ?? ""], { type: "text/markdown;charset=utf-8" }));
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${(s.markdown ?? "").match(/— ([A-Z]+-\d+)/)?.[1] ?? "storka"}-scenariusze-testowe.md`;
+            a.click();
+            URL.revokeObjectURL(url);
+          }}
+        >
+          Pobierz .md
+        </button>
         {copied && <span className="small ok-text">Skopiowano.</span>}
       </div>
       {(s.open_points ?? []).length > 0 && (

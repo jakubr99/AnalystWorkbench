@@ -322,7 +322,7 @@ def test_uprawnienia_zrodel_i_propozycji(owner, project, process, add_member, as
 def test_ekstrakcja_z_nagrania_i_decyzje(demo):
     analyst, project, process, keys = demo
     examples = analyst.get(f"/projects/{project['id']}/sources/examples", 200).json()
-    assert len(examples) == 9 and examples[0]["loaded_source_id"] is None
+    assert len(examples) == 10 and examples[0]["loaded_source_id"] is None
     source, op = extract_example(analyst, project, process, "01-warsztat-produkt-kanal-cyfrowy.vtt")
     assert op["status"] == "succeeded" and op["model"] == "symulacja (nagranie)" and op["cost"] == 0
     assert op["result_summary"]["proposed"] == 8 and op["result_summary"]["dropped"] == 1  # zmyślony cytat N-09

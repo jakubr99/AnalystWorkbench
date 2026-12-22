@@ -65,16 +65,37 @@ def _owner_letter(user: User | None) -> str | None:
     return m.group(1) if m else (first or None)
 
 
-def next_key(session: Session, workspace_id: uuid.UUID, type_: ArtifactType, owner: User | None = None) -> str:
+def next_key(
+    session: Session,
+    workspace_id: uuid.UUID,
+    type_: ArtifactType,
+    owner: User | None = None,
+    project_id: uuid.UUID | None = None,
+) -> str:
     """Następny wolny klucz, np. R-03 → R-04 (numeracja co najmniej dwucyfrowa).
 
-    Storka dostaje inicjał właściciela (A-05), jeśli przestrzeń już go używa — tak samo podpowiada interfejs.
+    Storka dostaje inicjał właściciela (A-05), jeśli przestrzeń już go używa — tak samo podpowiada interfejs. Gdy
+    projekt numeruje storki jednym wspólnym przedrostkiem (HIPO: H-01…), nowa storka projektu dostaje ten przedrostek
+    (iteracja 18).
     """
     keys = session.scalars(select(Artifact.key).where(Artifact.workspace_id == workspace_id)).all()
     letter = _owner_letter(owner) if type_ == ArtifactType.story else None
     prefix = f"{letter}-" if letter and any(k.startswith(f"{letter}-") for k in keys) else KEY_PREFIX[type_]
+    if type_ == ArtifactType.story and project_id is not None:
+        own = session.scalars(
+            select(Artifact.key).where(Artifact.project_id == project_id, Artifact.type == ArtifactType.story)
+        ).all()
+        prefix = story_prefix(own, letter) or prefix
     nums = [int(k[len(prefix) :]) for k in keys if k.startswith(prefix) and k[len(prefix) :].isdigit()]
     return f"{prefix}{(max(nums) if nums else 0) + 1:02d}"
+
+
+def story_prefix(project_story_keys: list[str], letter: str | None) -> str | None:
+    """Przedrostek storek projektu: inicjał właściciela, jeśli projekt go używa, inaczej jedyny wspólny przedrostek."""
+    prefixes = {k.split("-", 1)[0] + "-" for k in project_story_keys if "-" in k}
+    if letter and f"{letter}-" in prefixes:
+        return f"{letter}-"
+    return prefixes.pop() if len(prefixes) == 1 else None
 
 
 def current_version(session: Session, artifact: Artifact) -> ArtifactVersion:

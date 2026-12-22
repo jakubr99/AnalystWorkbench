@@ -1,0 +1,62 @@
+WEBVTT
+
+NOTE
+Warsztat „Kredyt hipoteczny — nieruchomość, wycena i LTV”, 2026-12-18, Microsoft Teams (eksport transkryptu).
+Materiał fikcyjny projektu HIPO, przygotowany do demo „od transkryptu do Jiry”.
+
+00:00:03.100 --> 00:00:08.400
+<v Gracjan Dubowski>Dzień dobry. Dzisiaj krok S4, czyli nieruchomość, wycena i wskaźnik LTV. Mam storkę H-04 i regułę R-H01.</v>
+
+00:00:09.000 --> 00:00:12.200
+<v Ewa Sikora>Dzień dobry. Zaczynamy od wyceny, bo to najczęstsza skarga klientów.</v>
+
+00:00:12.900 --> 00:00:27.500
+<v Ewa Sikora>Ustaliliśmy z zarządem, że wnioskodawca zamawia wycenę nieruchomości online, bezpośrednio z wniosku. Nie musi już dzwonić do doradcy ani jechać do oddziału.</v>
+
+00:00:28.100 --> 00:00:36.800
+<v Gracjan Dubowski>Czyli to jest nowa storka w kroku S4: zamówienie wyceny online. A kto płaci za wycenę?</v>
+
+00:00:37.400 --> 00:00:48.900
+<v Ewa Sikora>Pierwsza wycena jest bezpłatna dla wnioskodawcy, koszt pokrywa bank. To jest decyzja promocyjna na cały przyszły rok.</v>
+
+00:00:49.500 --> 00:01:02.300
+<v Ewa Sikora>Wnioskodawca wybiera termin oględzin z kalendarza rzeczoznawcy. Po zamówieniu dostaje potwierdzenie z datą i godziną oględzin.</v>
+
+00:01:03.000 --> 00:01:12.600
+<v Mateusz Nowak>A jeśli pierwsza wycena wyjdzie za nisko i klient chce drugą? Kto wtedy płaci?</v>
+
+00:01:13.200 --> 00:01:22.400
+<v Ewa Sikora>Tego jeszcze nie wiem. To do ustalenia z działem sprzedaży, zapisz jako otwarte.</v>
+
+00:01:23.000 --> 00:01:31.700
+<v Gracjan Dubowski>Zapisuję jako pytanie do Produktu. Przechodzimy do LTV. W regule R-H01 mamy tylko, że próg ustala Departament Ryzyka.</v>
+
+00:01:32.400 --> 00:01:49.900
+<v Tomasz Wrona>Tak, i już go ustaliliśmy. Maksymalny wskaźnik LTV wynosi osiemdziesiąt procent. Do dziewięćdziesięciu procent, jeśli kredyt ma ubezpieczenie niskiego wkładu własnego. To jest decyzja komitetu ryzyka z tego tygodnia.</v>
+
+00:01:50.500 --> 00:01:58.300
+<v Gracjan Dubowski>Czyli mogę zaktualizować regułę R-H01 o te wartości?</v>
+
+00:01:59.000 --> 00:02:08.100
+<v Tomasz Wrona>Tak. Wartości mają być parametrem, nie stałą w aplikacji, bo komitet może je zmienić.</v>
+
+00:02:08.800 --> 00:02:19.400
+<v Mateusz Nowak>To oznacza, że storka H-01 z wstępnym LTV dostanie „Do aktualizacji”. Gracjan, sprawdzisz ją po zmianie reguły.</v>
+
+00:02:20.000 --> 00:02:23.500
+<v Gracjan Dubowski>Tak, sprawdzę.</v>
+
+00:02:24.100 --> 00:02:38.700
+<v Tomasz Wrona>Jeszcze jedno pojęcie. Mówimy „wycena”, a formalnie chodzi o operat szacunkowy, czyli dokument rzeczoznawcy z wartością rynkową nieruchomości. Warto to mieć w słowniku.</v>
+
+00:02:39.300 --> 00:02:46.200
+<v Gracjan Dubowski>Dodam pojęcie operat szacunkowy do biblioteki projektu.</v>
+
+00:02:46.800 --> 00:02:59.900
+<v Ewa Sikora>Była też propozycja, żeby klient sam wpisywał wartość nieruchomości z ogłoszenia i na tej podstawie liczyć LTV.</v>
+
+00:03:00.500 --> 00:03:09.800
+<v Tomasz Wrona>Nie, to odrzucamy. Wartość z ogłoszenia nie jest podstawą do LTV, tylko wartość z operatu.</v>
+
+00:03:10.400 --> 00:03:18.600
+<v Mateusz Nowak>Dobrze. Na dziś tyle. Gracjan, rozpisz wnioski w AWB i wyślij storkę wyceny do Jiry.</v>

@@ -13,6 +13,7 @@ import {
   useChangeScope,
   useScopeOptions,
   useExtractRule,
+  useChangeNotice,
   useImpact,
   useMembers,
   useNotes,
@@ -873,6 +874,54 @@ function Versions({ id }: { id: string }) {
   );
 }
 
+/** Komunikat o zmianie (iteracja 18): gotowy tekst do Teams albo maila — sam skrypt, bez wysyłki. */
+function ChangeNotice({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const notice = useChangeNotice(id, open);
+  if (!open)
+    return (
+      <button type="button" className="btn sm" onClick={() => setOpen(true)} title="Gotowy tekst do Teams albo maila: co się zmieniło i kto ma przejrzeć swoje storki. Bez wysyłki.">
+        Komunikat o zmianie
+      </button>
+    );
+  return (
+    <div className="change-notice" data-testid="change-notice">
+      {notice.isPending && <p className="muted small">Składam komunikat…</p>}
+      {notice.isError && <p className="error small">{notice.error.message}</p>}
+      {notice.data && (
+        <>
+          <p className="small" style={{ margin: "0 0 4px" }}>
+            <b>Temat:</b> {notice.data.subject}
+            {notice.data.recipients.length > 0 && (
+              <>
+                {" "}
+                · <b>Do:</b> {notice.data.recipients.join(", ")}
+              </>
+            )}
+          </p>
+          <textarea aria-label="Treść komunikatu o zmianie" readOnly rows={Math.min(14, notice.data.text.split("\n").length + 1)} value={notice.data.text} />
+          <div className="row" style={{ gap: 6 }}>
+            <button
+              type="button"
+              className="btn sm pri"
+              onClick={() =>
+                void navigator.clipboard?.writeText(`${notice.data.subject}\n\n${notice.data.text}`).then(() => setCopied(true), () => setCopied(false))
+              }
+            >
+              Kopiuj komunikat
+            </button>
+            <button type="button" className="btn sm" onClick={() => setOpen(false)}>
+              Zamknij
+            </button>
+            {copied && <span className="small ok-text">Skopiowano — wklej w Teams albo w mailu.</span>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Impact({ id }: { id: string }) {
   const impact = useImpact(id, 3);
   const open = useOpenArtifact();
@@ -885,6 +934,7 @@ function Impact({ id }: { id: string }) {
         Co zależy od tego artefaktu — bezpośrednio (poziom 1) i pośrednio (do poziomu {impact.data.max_depth}). Zmiana treści oznacza
         artefakty z poziomu 1 jako „do aktualizacji”.
       </p>
+      {items.length > 0 && <ChangeNotice id={id} />}
       {items.length === 0 ? (
         <p className="muted">Nic nie zależy od tego artefaktu.</p>
       ) : (

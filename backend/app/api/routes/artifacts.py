@@ -40,6 +40,7 @@ from app.schemas import (
     ArtifactSummary,
     ArtifactUpdate,
     AuditOut,
+    ChangeNoticeOut,
     DueState,
     ExtractRuleIn,
     ImpactItem,
@@ -56,7 +57,7 @@ from app.schemas import (
     VersionOut,
 )
 from app.services import artifacts as svc
-from app.services import audit, planning, story_ai
+from app.services import audit, change_notice, planning, story_ai
 from app.services.access import Visibility, audit_visible_clause, mask_flagged
 
 router = APIRouter(tags=["Artefakty i relacje"])
@@ -447,6 +448,16 @@ def get_impact(
         max_depth=depth,
         impacted=[ImpactItem(artifact=seen.summary(a), depth=d) for a, d in items],
     )
+
+
+@router.get(
+    "/artifacts/{artifact_id}/change-notice",
+    response_model=ChangeNoticeOut,
+    summary="Komunikat o zmianie: tekst do skopiowania (skrypt, bez wysyłki)",
+)
+def get_change_notice(artifact_id: uuid.UUID, session: SessionDep, user: UserDep):
+    artifact = load_artifact(session, user, artifact_id, Role.viewer)
+    return ChangeNoticeOut(**change_notice.build(session, artifact, user))
 
 
 @router.get("/artifacts/{artifact_id}/relations", response_model=list[RelationDetailOut])

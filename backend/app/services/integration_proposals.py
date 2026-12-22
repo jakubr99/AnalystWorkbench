@@ -762,7 +762,9 @@ def accept(
         if session.scalar(
             select(Artifact.id).where(Artifact.workspace_id == proposal.workspace_id, Artifact.key == wanted)
         ):
-            wanted = artifacts_svc.next_key(session, proposal.workspace_id, ArtifactType.story, owner=actor)
+            wanted = artifacts_svc.next_key(
+                session, proposal.workspace_id, ArtifactType.story, owner=actor, project_id=proposal.project_id
+            )
         artifact = artifacts_svc.create_artifact(
             session, actor=actor, workspace_id=proposal.workspace_id, project_id=proposal.project_id,
             type=ArtifactType.story, key=wanted, title=str(content.get("title") or "").strip()[:500] or external_id,
