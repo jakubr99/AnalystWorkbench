@@ -13106,6 +13106,14 @@
             "type": "integer",
             "title": "Output Tokens"
           },
+          "unreported_requests": {
+            "type": "integer",
+            "title": "Unreported Requests"
+          },
+          "unreported_input_tokens": {
+            "type": "integer",
+            "title": "Unreported Input Tokens"
+          },
           "cost": {
             "anyOf": [
               {
@@ -13154,6 +13162,8 @@
           "requests",
           "input_tokens",
           "output_tokens",
+          "unreported_requests",
+          "unreported_input_tokens",
           "cost",
           "list_cost",
           "list_cost_known",
@@ -13268,6 +13278,14 @@
             "type": "integer",
             "title": "Output Tokens"
           },
+          "unreported_requests": {
+            "type": "integer",
+            "title": "Unreported Requests"
+          },
+          "unreported_input_tokens": {
+            "type": "integer",
+            "title": "Unreported Input Tokens"
+          },
           "cost": {
             "anyOf": [
               {
@@ -13327,6 +13345,8 @@
           "requests",
           "input_tokens",
           "output_tokens",
+          "unreported_requests",
+          "unreported_input_tokens",
           "cost",
           "list_cost",
           "list_cost_complete",

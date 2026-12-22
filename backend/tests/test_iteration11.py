@@ -275,6 +275,27 @@ def test_koszt_gdyby_byl_platny(demo, env):  # noqa: F811
     assert lead_total["list_cost_complete"] is True
 
 
+def test_proby_na_modelu_zapasowym_licza_sie_na_nim(demo, routed, as_user):  # noqa: F811
+    from app.db import SessionLocal
+    from app.models import AiOperation
+
+    analyst, project, process, _ = demo
+    _, op = extract_example(analyst, project, process, "05-komitet-produktowy-decyzje.txt")
+    with SessionLocal.begin() as s:  # główny model 2 × 503, odpowiedział zapasowy
+        row = s.get(AiOperation, op["id"])
+        row.model, row.requests = "zapasowy", 3
+        row.model_calls = [
+            {"model": "gemini-flash", "requests": 2, "unreported": 2, "unreported_input_tokens": 1800},
+            {"model": "zapasowy", "requests": 1, "unreported": 0, "unreported_input_tokens": 0},
+        ]
+    data = as_user("lider@bank.example.com").get(f"/projects/{project['id']}/ai-usage", 200).json()
+    rows = {m["model"]: m for m in data["by_model"]}
+    assert (rows["gemini-flash"]["requests"], rows["zapasowy"]["requests"]) == (2, 1)
+    assert rows["gemini-flash"]["unreported_input_tokens"] == data["totals"]["unreported_input_tokens"] == 1800
+    today = {m["model"]: m["used"] for m in data["today"]["by_model"]}
+    assert (today["gemini-flash"], today["zapasowy"]) == (2, 1)
+
+
 # ---------------------------------------------------------------- porównanie modeli (skrypt)
 
 

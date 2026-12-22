@@ -377,11 +377,7 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
 
 
 def _fill_usage(op: AiOperation, usage: AiUsage, latency: int, settings, provider=None) -> None:
-    op.requests = getattr(provider, "requests_made", 0) if provider is not None else 0
-    op.input_tokens = usage.input_tokens
-    op.output_tokens = usage.output_tokens
-    op.cache_read_tokens = usage.cache_read_tokens
-    op.cache_write_tokens = usage.cache_write_tokens
+    usage = ai_usage.record_usage(op, usage, provider)
     op.latency_ms = latency
     if op.provider == "simulated":
         op.cost = 0.0
@@ -426,5 +422,6 @@ def fail_stale(session: Session) -> int:
             if op.kind == AiOperationKind.extract_from_source
             else "uruchom akcję AI ponownie"
         )
+        ai_usage.record_interrupted(op)
         _fail(session, op, f"Operacja została przerwana (np. restart aplikacji) — {again}.")
     return len(stale)

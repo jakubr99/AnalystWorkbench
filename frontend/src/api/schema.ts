@@ -2529,6 +2529,10 @@ export interface components {
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
+            /** Unreported Requests */
+            unreported_requests: number;
+            /** Unreported Input Tokens */
+            unreported_input_tokens: number;
             /** Cost */
             cost: number | null;
             /** List Cost */
@@ -2581,6 +2585,10 @@ export interface components {
             input_tokens: number;
             /** Output Tokens */
             output_tokens: number;
+            /** Unreported Requests */
+            unreported_requests: number;
+            /** Unreported Input Tokens */
+            unreported_input_tokens: number;
             /** Cost */
             cost: number | null;
             /** List Cost */

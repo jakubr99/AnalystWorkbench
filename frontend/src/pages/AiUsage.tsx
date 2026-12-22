@@ -119,6 +119,12 @@ export function AiUsage() {
               <strong style={{ fontSize: 20 }}>
                 {formatTokens(d.totals.input_tokens)} / {formatTokens(d.totals.output_tokens)}
               </strong>
+              {d.totals.unreported_requests > 0 && (
+                <span className="small" data-testid="unreported-tokens">
+                  + ok. {formatTokens(d.totals.unreported_input_tokens)} wej. (szacunek) z {d.totals.unreported_requests} prób bez
+                  odpowiedzi
+                </span>
+              )}
             </div>
             <div className="kpi">
               <span>Koszt faktyczny</span>
@@ -182,6 +188,11 @@ export function AiUsage() {
                     <td>{m.requests}</td>
                     <td>
                       {formatTokens(m.input_tokens)} / {formatTokens(m.output_tokens)}
+                      {m.unreported_requests > 0 && (
+                        <div className="small muted">
+                          + ok. {formatTokens(m.unreported_input_tokens)} wej. (szacunek, {m.unreported_requests} prób)
+                        </div>
+                      )}
                     </td>
                     <td>{m.latency_ms_avg != null ? `${(m.latency_ms_avg / 1000).toFixed(1)} s` : "—"}</td>
                     <td>{usd(m.cost)}</td>
@@ -197,6 +208,11 @@ export function AiUsage() {
                 )}
               </tbody>
             </table>
+            <p className="small muted">
+              Zapytania obejmują ponowienia i model zapasowy. Dla prób bez odpowiedzi (przeciążenie, przekroczony czas, restart
+              aplikacji) dostawca nie odsyła zużycia, choć zwykle je nalicza — ich tokeny to nasz szacunek, poza sumą i kosztem. Liczby
+              mogą się różnić od panelu dostawcy, bo ten pokazuje inny okres i wszystkie aplikacje na tym kluczu.
+            </p>
             <h3>Rodzaje operacji</h3>
             <table className="guide-table">
               <thead>

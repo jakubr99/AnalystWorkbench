@@ -20,7 +20,16 @@ from collections.abc import Callable
 
 import httpx
 
-from app.ai.provider import AiError, AiRequest, AiResponse, AiUsage, Tier, tier_model
+from app.ai.provider import (
+    AiError,
+    AiRequest,
+    AiResponse,
+    AiUsage,
+    ModelCall,
+    Tier,
+    estimate_tokens,
+    tier_model,
+)
 from app.config import Settings
 
 log = logging.getLogger(__name__)
@@ -45,6 +54,7 @@ class OpenAiCompatProvider:
         self.sleep = sleep
         # Liczba zapytań HTTP wysłanych przez ten obiekt (z ponowieniami i modelem zapasowym) — dzienny limit (ADR-25).
         self.requests_made = 0
+        self.calls: list[ModelCall] = []
 
     def model_for(self, tier: Tier) -> str:
         return tier_model(self.settings, tier)
@@ -111,24 +121,7 @@ class OpenAiCompatProvider:
             choice = data["choices"][0]
         except (ValueError, KeyError, IndexError, TypeError) as exc:
             raise AiError("Dostawca AI zwrócił odpowiedź w nieoczekiwanym formacie (brak „choices”).") from exc
-        message = choice.get("message") or {}
-        finish = choice.get("finish_reason")
-        if message.get("refusal") or finish == "content_filter":
-            raise AiError("Model odmówił przetworzenia tego źródła. Sprawdź treść albo podziel źródło na części.")
-        if finish == "length":
-            raise AiError("Wynik modelu został przycięty (limit tokenów wyjścia) — podziel źródło na mniejsze części.")
-        text = message.get("content") or ""
-        if isinstance(text, list):  # część dostawców zwraca treść jako listę bloków
-            text = "".join(b.get("text", "") for b in text if isinstance(b, dict))
         u = data.get("usage") or {}
-        log.info(
-            "Dostawca AI: odpowiedź %s po %s ms, finish_reason=%s, tokeny=%s, znaków treści=%s",
-            data.get("model") or body["model"],
-            latency,
-            finish,
-            {k: v for k, v in u.items() if isinstance(v, int)},
-            len(text) if isinstance(text, str) else "?",
-        )
         cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
         usage = AiUsage(
             input_tokens=max(0, (u.get("prompt_tokens") or 0) - cached),
@@ -139,6 +132,25 @@ class OpenAiCompatProvider:
             ),
             cache_read_tokens=cached,
         )
+        self.calls[-1].usage = usage
+        self.calls[-1].model = data.get("model") or body["model"]  # ta sama nazwa co w operacji
+        message = choice.get("message") or {}
+        finish = choice.get("finish_reason")
+        if message.get("refusal") or finish == "content_filter":
+            raise AiError("Model odmówił przetworzenia tego źródła. Sprawdź treść albo podziel źródło na części.")
+        if finish == "length":
+            raise AiError("Wynik modelu został przycięty (limit tokenów wyjścia) — podziel źródło na mniejsze części.")
+        text = message.get("content") or ""
+        if isinstance(text, list):  # część dostawców zwraca treść jako listę bloków
+            text = "".join(b.get("text", "") for b in text if isinstance(b, dict))
+        log.info(
+            "Dostawca AI: odpowiedź %s po %s ms, finish_reason=%s, tokeny=%s, znaków treści=%s",
+            data.get("model") or body["model"],
+            latency,
+            finish,
+            {k: v for k, v in u.items() if isinstance(v, int)},
+            len(text) if isinstance(text, str) else "?",
+        )
         return AiResponse(
             content=_parse_json(text),
             raw_text=text,
@@ -147,12 +159,27 @@ class OpenAiCompatProvider:
             latency_ms=latency,
         )
 
+    def _post(self, client: httpx.Client, body: dict) -> httpx.Response:
+        """Jedna próba. Liczymy ją przed wysłaniem: po przekroczeniu czasu dostawca i tak ją widzi i nalicza."""
+        sent = {k: body[k] for k in ("messages", "response_format")}
+        call = ModelCall(body["model"], estimated_input_tokens=estimate_tokens(json.dumps(sent, ensure_ascii=False)))
+        self.requests_made += 1
+        self.calls.append(call)
+        try:
+            resp = client.post("chat/completions", headers=self.headers(), json=body)
+        except (httpx.ConnectError, httpx.ConnectTimeout):
+            self.requests_made -= 1  # nic nie dotarło do dostawcy
+            self.calls.pop()
+            raise
+        if 400 <= resp.status_code < 500:
+            call.estimated_input_tokens = 0  # odrzucone przed przetworzeniem (klucz, limit, błąd zapytania)
+        return resp
+
     def _post_with_retries(self, client: httpx.Client, body: dict) -> httpx.Response:
         attempt = 0
         while True:
             log.info("Dostawca AI: zapytanie do modelu %s (próba %s)", body["model"], attempt + 1)
-            resp = client.post("chat/completions", headers=self.headers(), json=body)
-            self.requests_made += 1
+            resp = self._post(client, body)
             # Darmowy plan (ADR-25): najwyżej jedno ponowienie — każde zjada dzienną pulę zapytań.
             retries = min(self.settings.ai_retries, 1) if self.settings.ai_free_plan else self.settings.ai_retries
             if resp.status_code not in RETRY_STATUSES or attempt >= retries:

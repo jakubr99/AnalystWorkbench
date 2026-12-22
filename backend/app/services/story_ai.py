@@ -748,12 +748,8 @@ def _fail(session: Session, op: AiOperation, message: str) -> None:
 
 
 def _usage(op: AiOperation, usage: AiUsage, latency: int, provider) -> None:
-    op.input_tokens = usage.input_tokens
-    op.output_tokens = usage.output_tokens
-    op.cache_read_tokens = usage.cache_read_tokens
-    op.cache_write_tokens = usage.cache_write_tokens
+    usage = ai_usage.record_usage(op, usage, provider)
     op.latency_ms = latency
-    op.requests = getattr(provider, "requests_made", 0) if provider is not None else 0
     settings = routing.settings_for(op.provider_slot.value)
     op.cost = 0.0 if op.provider == "simulated" else (cost_of(op.model, usage, settings) if op.model else None)
 
