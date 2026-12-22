@@ -96,6 +96,7 @@ class AnthropicProvider:
             cache_write_tokens=u.get("cache_creation_input_tokens") or 0,
         )
         call.usage = usage
+        call.model = data.get("model") or body["model"]
         stop = data.get("stop_reason")
         if stop == "refusal":
             raise AiError("Model odmówił przetworzenia tego źródła. Sprawdź treść albo podziel źródło na części.")

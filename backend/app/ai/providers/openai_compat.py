@@ -133,6 +133,7 @@ class OpenAiCompatProvider:
             cache_read_tokens=cached,
         )
         self.calls[-1].usage = usage
+        self.calls[-1].model = data.get("model") or body["model"]  # ta sama nazwa co w operacji
         message = choice.get("message") or {}
         finish = choice.get("finish_reason")
         if message.get("refusal") or finish == "content_filter":

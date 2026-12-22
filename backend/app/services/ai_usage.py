@@ -78,11 +78,13 @@ def record_usage(op: AiOperation, usage: AiUsage, provider) -> AiUsage:
     for c in calls:
         row = rows.setdefault(c.model, {"model": c.model, "requests": 0, "unreported": 0, "unreported_input_tokens": 0})
         row["requests"] += 1
-        if c.usage is None:
+        if c.usage is None and c.estimated_input_tokens:  # odrzucone przed przetworzeniem (4xx) nie mają tokenów
             row["unreported"] += 1
-            if c.estimated_input_tokens:
-                row["unreported_input_tokens"] += known or c.estimated_input_tokens
+            row["unreported_input_tokens"] += known or c.estimated_input_tokens
     op.model_calls = list(rows.values()) or None
+    answered = next((c.model for c in reversed(calls) if c.usage is not None), None)
+    if answered:  # także przy odrzuconej odpowiedzi: tokeny i koszt należą do modelu, który odpowiedział
+        op.model = answered
     op.input_tokens = usage.input_tokens
     op.output_tokens = usage.output_tokens
     op.cache_read_tokens = usage.cache_read_tokens
