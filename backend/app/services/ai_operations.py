@@ -25,7 +25,7 @@ from app.ai.skills import SkillNotFound, load_skill
 from app.ai.validate import check, parse_output
 from app.config import get_settings
 from app.db import utcnow
-from app.models import AiOperation, AiOperationKind, AiOperationStatus, Origin, Source, User
+from app.models import AiOperation, AiOperationKind, AiOperationStatus, Origin, Project, Source, User
 from app.models.enums import PROJECT_AI_KINDS, STORY_AI_KINDS
 from app.services import ai_usage, audit
 from app.services.proposals import decision_log_out, save_proposals
@@ -95,11 +95,12 @@ def _calibration(session: Session, model: str | None) -> tuple[list[float], list
 def estimate(session: Session, source: Source, provider_slot: str = "primary") -> dict:
     """Szacunek przed uruchomieniem. Bez historii: znaki ÷ 4 i typowe wyjście; z historią tego modelu — korekta
     o medianę stosunku rzeczywistość/szacunek i zakres wyjścia z poprzednich operacji (z rozumowaniem)."""
-    settings = routing.settings_for(provider_slot)  # zapasowy bez konfiguracji → AiError
+    project_settings = routing.for_project(session.get(Project, source.project_id))  # ADR-34: tryb projektu
+    settings = routing.settings_for(provider_slot, project_settings)  # zapasowy bez konfiguracji → AiError
     prepared, _, _ = prepare_extraction(session, source)
     base = prepared.estimated_tokens
     tier = prepared.request.tier
-    model = routing.model_for(AiOperationKind.extract_from_source, provider_slot)
+    model = routing.model_for(AiOperationKind.extract_from_source, provider_slot, project_settings)
     simulated = settings.ai_provider == "simulated"
     ratios, outputs = ([], []) if simulated else _calibration(session, model)
     if ratios:
@@ -152,7 +153,9 @@ def enqueue_extraction(
     if running:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ekstrakcja tego źródła już trwa — poczekaj na wynik.")
     # Dzienny limit: model ekstrakcji i wszystkie zapytania głównego dostawcy (ADR-25, ADR-26).
-    ai_usage.ensure_quota(session, AiOperationKind.extract_from_source, provider_slot)
+    ai_usage.ensure_quota(
+        session, AiOperationKind.extract_from_source, provider_slot, session.get(Project, source.project_id)
+    )
     try:
         info = estimate(session, source, provider_slot)
     except AiError as exc:
@@ -278,7 +281,9 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
         prepared, masker, ctx = prepare_extraction(session, source)
         if op.tier:  # poziom ustalony przy zleceniu (ADR-26)
             prepared.request.tier = op.tier.value
-        provider = routing.provider_for(op.provider_slot.value)
+        provider = routing.provider_for(
+            op.provider_slot.value, routing.for_project(session.get(Project, op.project_id))
+        )
         op.skill_version = prepared.request.skill_version
         op.provider = provider.name
         op.model = provider.model_for(prepared.request.tier)

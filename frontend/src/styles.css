@@ -54,6 +54,8 @@ header.top { background: var(--surface); border-bottom: 1px solid var(--rule); p
 .top-row .brand { grid-area: brand; }
 .top-row .ctx { grid-area: ctx; justify-content: flex-end; }
 .top-row .user-menu { grid-area: menu; padding-bottom: 1px; }
+.sim-banner { margin: 10px 0 0; padding: 6px 12px; border-radius: 8px; font-size: 13px; background: var(--warn-soft); color: var(--ink, inherit); border: 1px dashed var(--warn); }
+.sim-banner b { color: var(--warn); text-transform: uppercase; letter-spacing: .04em; margin-right: 8px; }
 @media (max-width: 900px) {
   .top-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand menu" "ctx ctx"; }
   .top-row .ctx { justify-content: flex-start; }

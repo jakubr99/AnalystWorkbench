@@ -145,7 +145,8 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 140 | 2026-12-21 | Zgłoszenie usunięte w Jirze: martwy link przy storce, „Sprawdź zmiany” milczy, storki nie da się „usunąć” → propozycja w skrzynce „usunięte w Jirze” z decyzją: anuluj storkę i odłącz / tylko odłącz / utwórz ponownie; bez kasowania storki (historia zostaje) | test HIPO na Renderze (Jakub) | zrobiona (poprawka 0.17.1, PR 67) |
 | 141 | 2026-12-21 | Plan iteracji 17 „Operacje AI w pracy analityka”: dostosuj storkę do zmiany reguły (88), podpowiedź kroku dla propozycji z Jiry (132), treść reguły z kandydata (94), pytania z luk i obszarów Compliance do storki, scenariusze testowe z kryteriów (37, 89), ewaluacje skilli (92); komunikat o zmianie i spójność procesu — jeśli czas; ADR-33 zarezerwowany. Założenia Z17-1…Z17-11 i przegląd otwartego backlogu: `docs/plan/iteracja-17-skille-ai.md` | koordynator (plan) | przyjęta 2026-12-21 (Z17-1…Z17-11 wg rekomendacji); zaplanowana (iteracja 17) |
 | 142 | 2026-12-21 | Tryb MCP (wiersz 17b planu): serwer MCP nad serwisami AWB, dodawanie propozycji z Claude Code | plan iteracji 17 (Z17-6) | po oddaniu (Z17-6, decyzja Jakuba 2026-12-21) |
-| 143 | 2026-12-22 | Plan iteracji 18 „Szlif i oddanie”: komunikat o zmianie (sam skrypt), transkrypt warsztatu HIPO z nagraniem, scenariusz demo jako e2e, dokument do oddania, scenariusz demo i konspekt prezentacji, lista kontrolna przed oddaniem; spójność procesu po oddaniu | prośba Jakuba 2026-12-21 23:23 (plan i kod na rano) | zrobione (0.19.0, PR 75 i 77) — założenia Z18 do potwierdzenia przez Jakuba |
+| 143 | 2026-12-22 | Plan iteracji 18 „Szlif i oddanie”: komunikat o zmianie (sam skrypt), transkrypt warsztatu HIPO z nagraniem, scenariusz demo jako e2e, dokument do oddania, scenariusz demo i konspekt prezentacji, lista kontrolna przed oddaniem; spójność procesu po oddaniu | prośba Jakuba 2026-12-21 23:23 (plan i kod na rano) | zrobione (0.19.0, PR 75 i 77); Z18 przyjęte przez Jakuba 2026-12-22, Z18-3 zmienione (HIPO na prawdziwych systemach) |
+| 144 | 2026-12-22 | „Czy symulacja nie powinna obejmować również wywołań AI?” — jeden przełącznik na projekt: projekt w symulacji ma też AI w symulacji, znacznik „Tryb symulacji” w nagłówku, żeby osoba klikająca wiedziała, że nie wywołuje prawdziwych systemów | Jakub 2026-12-22 (karta decyzji: „Tak, jeden przełącznik na projekt”; znacznik — prośba 20:11) | zrobione (0.19.1, ADR-34) |
 
 ## Iteracja 9 — jak sprawdzić
 
@@ -447,3 +448,12 @@ PR 71 (backend) i PR z ekranami. Zrzuty: `docs/zrzuty/iteracja-17/`, e2e: `front
 5. W storce przy „Scenariusze testowe (AI)” jest teraz „Pobierz .md”.
 
 Zrzuty: `docs/zrzuty/oddanie/01–07`. Test e2e: `scenariusz-oddania.spec.ts`.
+
+## Poprawka 0.19.1 — jeden przełącznik symulacji na projekt (ADR-34) — jak sprawdzić
+
+1. Zaloguj się i otwórz projekt KRED: pod paskiem wyboru jest pomarańczowy pasek **„Tryb symulacji”**, a na liście projektów KRED ma dopisek „(symulacja)”.
+2. W storce KRED otwórz „Pomoc AI”: obok licznika jest „symulacja”, a zapytania nie zmniejszają limitu Gemini.
+3. Otwórz HIPO (Atlassian Cloud): paska nie ma, licznik pokazuje prawdziwy limit Gemini.
+4. Administracja → integracje projektu → „Wróć do symulacji” / „Przełącz na Atlassian Cloud”: okno mówi, że razem z Jirą i Confluence zmienia się AI.
+
+Zrzut: `docs/zrzuty/poprawki-0-19-1/01-znacznik-symulacji.png`. Test e2e: `poprawki-0-19-1.spec.ts`, backend: `test_tryb_projektu_ai.py`.

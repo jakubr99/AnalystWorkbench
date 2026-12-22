@@ -136,7 +136,7 @@ export function Guide() {
 
         <section id="moduly">
           <h2>3. Moduły</h2>
-          <p>Stan wg wersji 0.19.0 (iteracja 18). Obrazy pochodzą z aktualnej aplikacji na danych projektu HIPO (generuje je test e2e). „Symulacja” oznacza, że funkcja działa za wymiennym adapterem, a na demo korzysta z danych przykładowych.</p>
+          <p>Stan wg wersji 0.19.1 (iteracja 18). Obrazy pochodzą z aktualnej aplikacji na danych projektu HIPO (generuje je test e2e, w którym wszystkie projekty są w symulacji — stąd pasek „Tryb symulacji”). „Symulacja” oznacza, że funkcja działa za wymiennym adapterem na danych przykładowych; o trybie decyduje jeden przełącznik na projekt (ADR-34): KRED — symulacja, HIPO — prawdziwe Gemini, Jira i Confluence.</p>
           <h3>Moduły z dokumentu głównego (M0–M10) a stan aplikacji</h3>
           <table className="guide-table" data-testid="guide-module-state">
             <thead>

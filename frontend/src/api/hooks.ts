@@ -854,6 +854,8 @@ export function useSetIntegrationMode(projectId: string) {
         qc.invalidateQueries({ queryKey: ["integration-links"] }),
         qc.invalidateQueries({ queryKey: ["confluence-spaces", projectId] }),
         qc.invalidateQueries({ queryKey: ["confluence-pages", projectId] }),
+        qc.invalidateQueries({ queryKey: ["projects"] }), // znacznik „Tryb symulacji” w nagłówku (ADR-34)
+        qc.invalidateQueries({ queryKey: ["ai-usage-today"] }),
         qc.invalidateQueries({ queryKey: ["audit"] }),
       ]);
     },
@@ -1264,10 +1266,11 @@ export type StoryAiAction = "quality" | "criteria" | "draft" | "rule_update" | "
 export type StoryAssist = Schemas["StoryAssistOut"];
 
 /** Zapytania do dostawcy AI dziś i dzienny limit (licznik nad przyciskami AI). */
-export const useAiUsage = () =>
+export const useAiUsage = (projectId?: string) =>
   useQuery({
-    queryKey: ["ai-usage-today"],
-    queryFn: () => unwrap(api.GET("/api/v1/ai/usage/today")),
+    queryKey: ["ai-usage-today", projectId ?? null],
+    // ADR-34: z projektem — trasy według trybu projektu (projekt w symulacji ma AI w symulacji, bez limitów).
+    queryFn: () => unwrap(api.GET("/api/v1/ai/usage/today", { params: { query: { project_id: projectId ?? null } } })),
     refetchInterval: 60_000,
   });
 

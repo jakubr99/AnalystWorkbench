@@ -37,8 +37,8 @@ export function IntegrationConnection({ projectId, onDone }: { projectId: string
     const ok = await confirmDialog({
       title: live ? "Wrócić do symulacji?" : "Przełączyć projekt na Atlassian Cloud?",
       message: live
-        ? "Jira i Confluence znów będą symulowane w aplikacji. Prawdziwe zgłoszenia i strony zostaną bez zmian."
-        : `Jira i Confluence projektu będą prawdziwymi systemami w witrynie ${s.atlassian_site}. Wysyłka z AWB zmieni prawdziwe zgłoszenia i strony. Teams zostaje symulacją.`,
+        ? "Jira, Confluence i operacje AI znów będą symulowane w aplikacji (ADR-34), a nagłówek projektu pokaże znacznik „Tryb symulacji”. Prawdziwe zgłoszenia i strony zostaną bez zmian."
+        : `Jira i Confluence projektu będą prawdziwymi systemami w witrynie ${s.atlassian_site}. Wysyłka z AWB zmieni prawdziwe zgłoszenia i strony. Operacje AI pójdą do prawdziwego dostawcy z ustawień serwera i zużyją jego dzienny limit (ADR-34). Teams zostaje symulacją.`,
       confirmLabel: live ? "Wróć do symulacji" : "Przełącz na Atlassian Cloud",
     });
     if (!ok) return;

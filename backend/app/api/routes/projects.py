@@ -5,6 +5,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 
+from app.ai.routing import project_in_simulation
 from app.api.deps import (
     SessionDep,
     UserDep,
@@ -53,7 +54,9 @@ def list_projects(workspace_id: uuid.UUID, session: SessionDep, user: UserDep, i
 
 
 def _with_role(session, user: User, project: Project) -> ProjectOut:
-    return ProjectOut.model_validate(project).model_copy(update={"my_role": project_role(session, user, project)})
+    return ProjectOut.model_validate(project).model_copy(
+        update={"my_role": project_role(session, user, project), "simulation": project_in_simulation(project)}
+    )
 
 
 @router.post(

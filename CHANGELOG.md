@@ -2,9 +2,18 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## 0.19.1 — jeden przełącznik symulacji na projekt (2026-12-22, ADR-34)
+
+Bez migracji bazy. Decyzja Jakuba: symulacja projektu obejmuje też AI.
+
+- **Projekt w symulacji ma AI w symulacji:** projekt, którego integracje działają w symulacji (KRED), używa symulowanego AI w estymacji, kolejce i wykonaniu operacji — bez zapytań do prawdziwego modelu i bez zużycia jego dziennego limitu. Projekt na Atlassian Cloud (HIPO) używa dostawcy z ustawień serwera (Gemini).
+- **Znacznik w interfejsie:** w nagłówku projektu w symulacji pasek „Tryb symulacji” (Jira, Confluence, Teams i operacje AI bez prawdziwych systemów), na liście projektów dopisek „(symulacja)”; okno przełączania trybu integracji mówi, że zmienia się też AI.
+- **Licznik „AI dziś”** liczy według projektu: `GET /ai/usage/today?project_id=…`; zapytania symulacji nie zużywają limitu prawdziwego dostawcy. `ProjectOut.simulation`.
+- **Dokumenty pod demo na prawdziwych systemach (Z18-3):** scenariusz demo i lista kontrolna z budżetem zapytań Gemini, prezentacja, przewodnik.
+
 ## 0.19.0 — iteracja 18: szlif i oddanie (2026-12-22)
 
-Bez migracji bazy i bez nowego ADR. Zakres Z18-1…Z18-9 (plan `docs/plan/iteracja-18-oddanie.md`, rekomendacje przyjęte roboczo — do potwierdzenia przez Jakuba). PR 74 (plan), 75 (kod), 77 (dokumenty), 76 (propozycja zasilenia HIPO).
+Bez migracji bazy i bez nowego ADR. Zakres Z18-1…Z18-9 (plan `docs/plan/iteracja-18-oddanie.md`, przyjęte przez Jakuba 2026-12-22; Z18-3 zmienione: demo na HIPO na prawdziwych systemach, zob. 0.19.1). PR 74 (plan), 75 (kod), 77 (dokumenty), 76 (propozycja zasilenia HIPO).
 
 - **Komunikat o zmianie** (punkt 7 planu 17, sam skrypt): w zakładce „Wpływ zmiany” przycisk „Komunikat o zmianie” składa temat, „Było/Jest”, opis zmiany, listę zależnych storek (najpierw „Do aktualizacji”) i adresatów (właściciele); „Kopiuj komunikat”. API `GET /artifacts/{id}/change-notice`; elementy z niedostępnych projektów tylko policzone.
 - **Warsztat HIPO z nagraniem symulacji:** transkrypt „HIPO: nieruchomość, wycena i LTV (2026-12-18)” w symulowanym Teams projektu HIPO → 5 propozycji (nowa storka wyceny, pytanie, zmiana R-H01 80% / 90%, pojęcie „Operat szacunkowy”, zmiana kryterium H-04).

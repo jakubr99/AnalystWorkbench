@@ -119,7 +119,7 @@ export function StoryAiPanel(props: {
   /** Akcja uruchamiana raz po otwarciu (np. z banera „Do aktualizacji” w panelu storki). */
   autoAction?: StoryAiAction | null;
 }) {
-  const usage = useAiUsage();
+  const usage = useAiUsage(props.projectId);
   const run = useStoryAssist(props.projectId);
   const preview = useStoryAssistPreview(props.projectId);
   const [results, setResults] = useState<{ action: StoryAiAction; id: string; cached: boolean }[]>([]);

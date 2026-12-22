@@ -67,10 +67,12 @@ def _counter(used: int, limit: int | None) -> dict[str, Any]:
     }
 
 
-def usage_today(session: Session) -> dict[str, Any]:
+def usage_today(session: Session, project: Project | None = None) -> dict[str, Any]:
     """Licznik nad przyciskami AI: wszystkie zapytania głównego dostawcy, podział na modele, trasy rodzajów operacji
-    i stan zapasowego dostawcy."""
-    settings = get_settings()
+    i stan zapasowego dostawcy. Z projektem — trasy według trybu projektu (ADR-34: projekt w symulacji ma AI
+    w symulacji, bez limitów)."""
+    base = get_settings()
+    settings = routing.for_project(project, base)
     start = day_start()
     ops = session.execute(
         select(AiOperation.model, AiOperation.provider_slot, AiOperation.status, AiOperation.requests,
@@ -79,6 +81,8 @@ def usage_today(session: Session) -> dict[str, Any]:
     primary_used = 0
     per_model: dict[tuple[str, str], int] = {}
     for model, slot, st, requests, provider in ops:
+        if (provider == "simulated") != (settings.ai_provider == "simulated"):
+            continue  # ADR-34: licznik projektu w symulacji liczy symulację, prawdziwego dostawcy — jego zapytania
         n = _requests(st, requests, provider)
         if slot == AiProviderSlot.primary:
             primary_used += n
@@ -148,9 +152,11 @@ def usage_today(session: Session) -> dict[str, Any]:
     }
 
 
-def ensure_quota(session: Session, kind: AiOperationKind, slot: str = "primary") -> None:
+def ensure_quota(
+    session: Session, kind: AiOperationKind, slot: str = "primary", project: Project | None = None
+) -> None:
     """Bramka przed kolejką: wyczerpany limit modelu blokuje tylko ten model; głównego — proponuje zapasowego."""
-    info = usage_today(session)
+    info = usage_today(session, project)
     secondary = info["secondary"]
     if slot == AiProviderSlot.secondary.value:
         if secondary is None:

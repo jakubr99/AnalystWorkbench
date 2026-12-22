@@ -73,6 +73,37 @@ def secondary_settings(settings: Settings | None = None) -> Settings:
     )
 
 
+def for_project(project, settings: Settings | None = None) -> Settings:
+    """Ustawienia AI dla projektu (ADR-34): projekt w symulacji integracji używa też symulacji AI.
+
+    Jeden przełącznik na projekt — tryb integracji (Ustawienia → projekt) decyduje o Jirze, Confluence i AI. Projekt
+    na prawdziwych systemach (Atlassian Cloud) korzysta z dostawcy z konfiguracji serwera (`AWB_AI_PROVIDER`), projekt
+    w symulacji — z symulacji AI, bez limitów i bez zapasowego dostawcy. Przy wyłączonych integracjach
+    (`AWB_INTEGRATIONS_MODE=off`) i przy dostawcy „simulated” nic się nie zmienia.
+    """
+    s = settings or get_settings()
+    if project is None or s.ai_provider == "simulated":
+        return s
+    from app.integrations import registry  # import lokalny: rejestr integracji zależy od modeli i konfiguracji
+
+    if registry.effective_mode(project) != "mock":
+        return s
+    return s.model_copy(
+        update={
+            "ai_provider": "simulated",
+            "ai_daily_request_limit": None,
+            "ai_daily_request_limits": {},
+            "ai_secondary_provider": None,
+        }
+    )
+
+
+def project_simulated(project, settings: Settings | None = None) -> bool:
+    """Czy AI projektu działa w symulacji, choć serwer ma prawdziwego dostawcę (ADR-34)."""
+    s = settings or get_settings()
+    return s.ai_provider != "simulated" and for_project(project, s).ai_provider == "simulated"
+
+
 def settings_for(slot: Slot | str, settings: Settings | None = None) -> Settings:
     settings = settings or get_settings()
     return secondary_settings(settings) if slot == "secondary" else settings
@@ -114,3 +145,10 @@ def normalize_model(model: str | None) -> str | None:
     if model.startswith("symulacja"):
         return "symulacja"
     return model.removeprefix("models/")
+
+
+def project_in_simulation(project) -> bool:
+    """Czy projekt działa w symulacji (ADR-34): integracje i AI w symulacji; interfejs pokazuje znacznik."""
+    from app.integrations import registry
+
+    return project is not None and registry.effective_mode(project) == "mock"
