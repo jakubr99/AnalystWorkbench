@@ -18,6 +18,7 @@ Ten plik jest krótki celowo: zasady, których nie wolno złamać, i mapa, gdzie
 | `docs/iteracje.md` | Przebieg iteracji i backlog uwag użytkownika |
 | `frontend/src/guide/content.ts` | Treść przewodnika (dokumentacji biznesowej i projektowej, `/przewodnik`) dla osób oceniających projekt. **Aktualizuj przy każdej zmianie funkcji, decyzji (ADR) lub iteracji** — robi to `dokumentalista` |
 | `docs/plan/` | Plany i projekty techniczne kolejnych iteracji (propozycje do przeglądu) — czytać przed rozpoczęciem iteracji |
+| `docs/oddanie/` | Materiały do oddania: scenariusz demo (HIPO), konspekt prezentacji, lista kontrolna, przegląd repozytorium. Obrazy przewodnika generuje `AWB_GUIDE_IMG=1 npx playwright test e2e/scenariusz-oddania.spec.ts` |
 
 ## Zasady pracy
 

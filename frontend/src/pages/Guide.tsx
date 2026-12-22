@@ -1,4 +1,4 @@
-import { ADRS, DATA_GROUPS, GLOSSARY, INVARIANTS, ITERATIONS, KPIS, MODEL_CHOICE, MODULES, MODULE_STATE, PLAN, PRINCIPLES, PROBLEMS, ROLES, SECTIONS, SECURITY } from "../guide/content";
+import { ADRS, DATA_GROUPS, GLOSSARY, INVARIANTS, ITERATIONS, KPIS, MODEL_CHOICE, MODULES, MODULE_STATE, PLAN, PRINCIPLES, PROBLEMS, ROLES, SECTIONS, SECURITY, SUMMARY } from "../guide/content";
 
 const images = import.meta.glob("../guide/img/*.jpg", { eager: true, import: "default" }) as Record<string, string>;
 const img = (name: string) => images[`../guide/img/${name}.jpg`];
@@ -22,13 +22,49 @@ export function Guide() {
       </aside>
 
       <article className="guide-body">
-        <section id="cel">
+        <section id="streszczenie">
           <h1>Analyst Workbench — dokumentacja rozwiązania</h1>
           <p className="guide-lead">
             Narzędzie dla analityka biznesowo-systemowego, w którym wymagania są <b>żywym modelem</b> — grafem powiązanych procesów, kroków, storek,
             reguł, pojęć, pytań i właścicieli — a operacje AI są zapisane jako skille. Projekt zaliczeniowy szkolenia „AI-First Analityk Architekt”
             (wariant B — aplikacja). Przykładowa domena: bankowość detaliczna, proces „Wniosek o kredyt gotówkowy online”.
           </p>
+          <h2>0. Streszczenie</h2>
+          <p>{SUMMARY.what}</p>
+          <div className="guide-cards">
+            {SUMMARY.highlights.map(([t, d]) => (
+              <div className="guide-card" key={t}>
+                <h4>{t}</h4>
+                <p>{d}</p>
+              </div>
+            ))}
+          </div>
+          <table className="guide-table" data-testid="guide-numbers">
+            <tbody>
+              {SUMMARY.numbers.map(([n, d]) => (
+                <tr key={d}>
+                  <td>
+                    <b>{n}</b>
+                  </td>
+                  <td>{d}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <h3>Jak sprawdzić w 15 minut (projekt HIPO)</h3>
+          <ol data-testid="guide-demo">
+            {SUMMARY.demo.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ol>
+          <p className="muted">{SUMMARY.outOfScope}</p>
+          <p className="muted">
+            Dalsze rozdziały opisują cały system: problem i koncepcję (1–2), wszystkie ekrany z obrazami z aktualnej aplikacji (3), role (4),
+            architekturę i model danych (5–6), AI i bezpieczeństwo (7), decyzje (8), jakość (9) i przebieg iteracji (10).
+          </p>
+        </section>
+
+        <section id="cel">
           <h2>1. Cel i problem</h2>
           <p>Wymagania w backlogu żyją jako niepowiązane storki. W praktyce prowadzi to do sześciu powtarzalnych problemów:</p>
           <table className="guide-table">
@@ -100,7 +136,7 @@ export function Guide() {
 
         <section id="moduly">
           <h2>3. Moduły</h2>
-          <p>Stan wg wersji 0.17.1. „Symulacja” oznacza, że funkcja działa za wymiennym adapterem, a na demo korzysta z danych przykładowych.</p>
+          <p>Stan wg wersji 0.19.0 (iteracja 18). Obrazy pochodzą z aktualnej aplikacji na danych projektu HIPO (generuje je test e2e). „Symulacja” oznacza, że funkcja działa za wymiennym adapterem, a na demo korzysta z danych przykładowych.</p>
           <h3>Moduły z dokumentu głównego (M0–M10) a stan aplikacji</h3>
           <table className="guide-table" data-testid="guide-module-state">
             <thead>
@@ -203,7 +239,7 @@ export function Guide() {
               <b>Kontrakt API</b> jest generowany z kodu (OpenAPI), a CI blokuje rozjazd z typami frontu (ADR-10).
             </li>
             <li>
-              <b>Warstwa AI</b> to wymienne adaptery (symulacja, Anthropic API); operacje trwające dłużej idą w tle przez kolejkę w bazie (ADR-19, ADR-20).
+              <b>Warstwa AI</b> to wymienne adaptery (symulacja, Anthropic API, adapter zgodny z OpenAI — np. Gemini); skille czytane z repozytorium <code>skills/</code>; operacje idą w tle przez kolejkę w bazie, z bramką skryptową, pamięcią wyników, limitem i routingiem modeli (ADR-19, ADR-20, ADR-25, ADR-26, ADR-33).
             </li>
             <li>
               <b>Integracje</b> Jira, Confluence i Teams są za interfejsem adaptera; domyślnie działa symulacja (ADR-21), a Jira i Confluence mogą w wybranym projekcie działać na prawdziwym Atlassian Cloud (ADR-31).
@@ -310,8 +346,8 @@ export function Guide() {
         <section id="jakosc">
           <h2>9. Jakość i testy</h2>
           <ul>
-            <li>Testy backendu (pytest, ponad 100) działają na prawdziwym PostgreSQL, bez mockowania bazy; migracje są sprawdzane w górę i w dół.</li>
-            <li>Testy end-to-end w przeglądarce (Playwright) obejmują scenariusze każdej iteracji; z nich powstają zrzuty ekranu w repozytorium.</li>
+            <li>Testy backendu (pytest, ok. 300) działają na prawdziwym PostgreSQL, bez mockowania bazy; migracje są sprawdzane w górę i w dół.</li>
+            <li>Testy end-to-end w przeglądarce (Playwright) obejmują scenariusze każdej iteracji (ok. 110 w 29 plikach, w CI w trzech częściach); z nich powstają zrzuty ekranu w repozytorium i obrazy tego przewodnika. Scenariusz oddania (<code>scenariusz-oddania.spec.ts</code>) przechodzi cały przepływ demo na HIPO.</li>
             <li>CI (GitHub Actions): lint i testy backendu, typy, lint i build frontu, e2e, budowa obrazu Docker; PR tylko z dokumentacją pomija ciężkie kroki.</li>
             <li>Pracę wspierają agenci pomocniczy: weryfikator (pełna kontrola przed PR), recenzent spójności (zgodność z niezmiennikami) i dokumentalista.</li>
             <li>Praca iteracyjna: każda iteracja to kawałek „od bazy do ekranu” (backend, front, testy) i osobny pull request z instrukcją sprawdzenia i zrzutami.</li>
@@ -351,7 +387,7 @@ export function Guide() {
               ))}
             </tbody>
           </table>
-          <p className="muted">Przebieg, uwagi z przeglądów i backlog: docs/iteracje.md; plan iteracji 8–16: docs/plan/.</p>
+          <p className="muted">Przebieg, uwagi z przeglądów i backlog: docs/iteracje.md; plany iteracji 8–18: docs/plan/; materiały do oddania: docs/oddanie/.</p>
         </section>
 
         <section id="slownik">

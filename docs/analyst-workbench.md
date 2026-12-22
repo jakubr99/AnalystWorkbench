@@ -43,6 +43,8 @@ Aplikacja obsługuje **wiele przestrzeni roboczych, projektów i procesów** —
 
 Kluczowa zasada: **AI proponuje, analityk zatwierdza** (human-in-the-loop). Każdy artefakt ma źródło pochodzenia, wersję i historię.
 
+**Stan na oddanie (wersja 0.19.0, iteracja 18).** Aplikacja działa od bazy do ekranu: przestrzenie, projekty, procesy i zespoły z rolami per projekt; storki w krokach procesu z wersjami, kreatorem, szablonami i bramką gotowości; biblioteka reguł i pojęć z grafem powiązań, „Do aktualizacji” i analizą wpływu (z komunikatem o zmianie); źródła (transkrypty) z maskowaniem danych osobowych, ekstrakcją przez skill i skrzynką propozycji z cytatami; pomoc AI w storce (ocena, kryteria, redakcja, pytania, obszary do potwierdzenia, scenariusze testowe, dostosowanie do zmiany); Jira i Confluence przez skrzynkę i kolejkę wysyłki (symulacja albo Atlassian Cloud); sprinty, pulpit lidera, panel zużycia AI i niezmienny dziennik audytu. Co działa, a co jest planem — sekcja 4; przebieg — sekcja 11; scenariusz demo na projekcie HIPO — `docs/oddanie/scenariusz-demo.md`; ta sama treść w skrócie — przewodnik w aplikacji (`/przewodnik`, rozdział „0. Streszczenie”).
+
 ---
 
 ## 2. Kontekst biznesowy
@@ -186,20 +188,20 @@ Przestrzeń robocza (Workspace)      np. „Departament Kredytów Detalicznych�
 | M9 Dashboard zużycia AI | ✅ Tokeny, koszt, operacje | Budżety i alerty | Raporty zespołowe |
 | M10 AI Coach | ✅ Prompt lint + rekomendacje | Biblioteka promptów z metrykami | Porównanie wersji promptów (A/B) |
 
-**Stan modułów w aplikacji (wersja 0.14.0).** Tabela powyżej opisuje zakres docelowy i prototyp; poniżej to, co faktycznie działa w aplikacji — żeby osoba oceniająca od razu widziała różnicę między funkcją, przykładem skilla i planem.
+**Stan modułów w aplikacji (wersja 0.19.0, oddanie).** Tabela powyżej opisuje zakres docelowy i prototyp; poniżej to, co faktycznie działa w aplikacji — żeby osoba oceniająca od razu widziała różnicę między funkcją, przykładem skilla i planem. Ta sama tabela jest w przewodniku (`/przewodnik`, rozdział 3).
 
 | Moduł | Stan w aplikacji | Co dokładnie |
 |---|---|---|
-| M0 Projekty i procesy | działa | Przestrzenie, projekty, procesy z krokami, zespoły, role, administrator systemu |
-| M1 Zasilanie | działa (część w symulacji) | Pliki TXT, MD, VTT, SRT i wklejony tekst, maskowanie danych osobowych, skrzynka propozycji; Jira i Confluence działają w symulacji albo — po przełączeniu projektu przez administratora — na Atlassian Cloud (ADR-31, iteracja 15), Teams zawsze w symulacji; DOCX/PDF, BPMN i CSV — po oddaniu |
-| M2 Discovery | działa częściowo | Pytania do biznesu (cykl życia, adresaci, wątek) oraz propozycje pytań z transkryptów; skill `ba-gap-discovery` to na razie przykład poza aplikacją — w aplikacji od iteracji 16 |
-| M3 Quality | działa | Ocena storki (skrypt liczy wynik, model uzupełnia uwagi), podpowiedzi na żywo, bramka gotowości i szablony wymuszane przed weryfikacją; pełny skill `ba-story-quality` dla całego procesu — iteracja 16 |
-| M4 Consistency | przykład skilla | Skill `ba-consistency-check` ma wyniki przykładowe w `examples/`; w aplikacji tylko kandydaci do biblioteki wykrywani skryptem — pełna kontrola od iteracji 16 |
-| M5 Proces i zależności | działa | Graf powiązań, mapa, kolejność realizacji i storki w złej kolejności, sprinty i pulpit lidera (ADR-27) |
-| M6 Aktualność | działa | Podejrzane powiązania, „Do aktualizacji”, analiza wpływu zmiany |
-| M7 Diagramy i eksport | poza zakresem | Mermaid, Markdown i CSV są w prototypie; w aplikacji jest mapa powiązań, a eksport — po oddaniu |
+| M0 Projekty i procesy | działa | Przestrzenie, projekty, procesy z krokami, zespoły przypisane do projektów, role per projekt (ADR-32), lider procesu, administrator systemu zakładający konta |
+| M1 Zasilanie | działa (część w symulacji) | Pliki TXT, MD, VTT, SRT i wklejony tekst, podgląd przed importem, maskowanie danych osobowych, skrzynka propozycji; Jira i Confluence w symulacji albo na Atlassian Cloud (ADR-31), Teams zawsze w symulacji; DOCX/PDF, BPMN i CSV — po oddaniu |
+| M2 Discovery | działa | Pytania do biznesu (cykl życia, adresaci, wątek), propozycje pytań z transkryptów, „Zaproponuj pytania (AI)” i „Obszary do potwierdzenia (AI)” do storki (iteracja 17) |
+| M3 Quality | działa | Ocena storki (wynik liczy skrypt, model uzupełnia uwagi), podpowiedzi na żywo, bramka gotowości, szablony wymuszane, scenariusze testowe z kryteriów; ocena skilli skryptem (`app.ai.evaluate_skills`) |
+| M4 Consistency | działa częściowo | Kandydaci do biblioteki ze skryptu i „Zaproponuj treść (AI)” reguły z kandydata; pełna kontrola spójności procesu przez AI — przykład skilla `ba-consistency-check` w `examples/`, w aplikacji po oddaniu (Z18-2) |
+| M5 Proces i zależności | działa | Graf powiązań, mapa, kolejność realizacji i storki w złej kolejności, sprinty i pulpit lidera (ADR-27), podpowiedź kroku dla zgłoszeń z Jiry |
+| M6 Aktualność | działa | Podejrzane powiązania, „Do aktualizacji” z „Dostosuj do zmiany (AI)”, analiza wpływu i komunikat o zmianie dla zespołu (iteracja 18) |
+| M7 Diagramy i eksport | poza zakresem | Mermaid, Markdown i CSV są w prototypie; w aplikacji mapa powiązań i raport scenariuszy „Pobierz .md”, eksport — po oddaniu |
 | M8 Historia | działa | Oś zdarzeń (dziennik audytu z filtrem człowiek/AI), wersje i historia zmian storki |
-| M9 Dashboard zużycia AI | działa | Panel „Zużycie AI” lidera: tokeny, koszt, akceptacja propozycji, limity i routing modeli (ADR-26) |
+| M9 Dashboard zużycia AI | działa | Panel „Zużycie AI” lidera: zapytania per model, tokeny, koszt, akceptacja propozycji, limity i routing modeli (ADR-26) |
 | M10 AI Coach | poza zakresem | Backlog „po oddaniu” (uwaga 36) |
 
 ---
@@ -847,6 +849,7 @@ Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wy
 - **Wpływ na wcześniejsze ADR:** doprecyzowuje **ADR-07** (aplikacja czyta skille z repozytorium zamiast z Skills API; poza aplikacją nadal działają w Claude Code i claude.ai) oraz **ADR-09** (tryb „API” staje się wymienną warstwą adapterów, symulacja jest jednym z adapterów; tryb MCP — bez zmian, iteracja 14). Zamyka ryzyko „niedostępność skilli na platformie banku” z sekcji 9.
 - **Alternatywy:** SDK jednego dostawcy w kodzie domenowym (odrzucone — brak wymienności, trudne testy); Skills API dostawcy (odrzucone — niedostępne na części platform, ADR-07); wspólna biblioteka do wielu modeli (odrzucone na tym etapie — dodatkowa zależność, a własny interfejs jest mały i testowalny).
 - **Uzupełnienie (2026-12-15):** Jakub zgodził się na zmianę `Dockerfile` — obraz zawiera katalog `skills/` i bazę transkryptów, więc aplikacja wdrożona na Renderze czyta skille z obrazu (nie z repozytorium w czasie działania) i ma dostęp do przykładowych transkryptów.
+- **Bedrock i Vertex (uzupełnienie 2026-12-22, uwaga 95, Z18-7):** bank, który ma umowę z AWS albo Google Cloud, może użyć modeli przez **Amazon Bedrock** albo **Google Vertex AI** w regionie UE, bez zmiany logiki domenowej. Dwie drogi: (1) **przez istniejący adapter zgodny z OpenAI** — wskazać w `AWB_AI_BASE_URL` endpoint zgodny z OpenAI udostępniany przez platformę albo wewnętrzną bramę banku (np. proxy LLM), z kluczem lub tokenem w `AWB_AI_API_KEY`; (2) **przez nowy adapter** `AiProvider` (np. `bedrock`, `vertex`) z uwierzytelnieniem platformy (rola IAM / konto serwisowe zamiast klucza), wybierany w `AWB_AI_PROVIDER` i objęty tym samym testem kontraktu co pozostałe adaptery. Model dla poziomu (`AWB_AI_MODEL_*`), cennik (`AWB_AI_EXTRA_PRICES`) i limity pozostają w konfiguracji. Dostępność konkretnych modeli i regionów oraz warunki przetwarzania danych — do potwierdzenia u dostawcy i z Compliance (rejestr dostawców ICT); nie jest to osobna decyzja architektoniczna, tylko konfiguracja ADR-19.
 - **Konsekwencje:** ➕ zmiana dostawcy bez zmian w kodzie, demo i CI bez kluczy, dokładny koszt z odpowiedzi modelu, jedna wiedza (skille) w aplikacji i poza nią; ➖ własny kod adapterów do utrzymania (format wymuszania JSON różni się między dostawcami — sprawdzany przy implementacji z aktualną dokumentacją), a jakość wyników różni się między modelami (stąd zestaw referencyjny z iteracji 11).
 - **Wybór dostawcy na demo i do nauki (2026-12-15):** **Google Gemini (rodzina Flash) z darmowego planu Google AI Studio**, przez endpoint zgodny z OpenAI. Powody: klucz bez karty płatniczej; duży limit tokenów na minutę i długi kontekst — cały transkrypt (ok. 5–15 tys. tokenów z promptem skilla) idzie w jednym zapytaniu; dzienny limit zapytań wystarcza na demo (jedna ekstrakcja to 1–2 zapytania); structured outputs (`json_schema`) przez warstwę zgodną z OpenAI, a gdy zawiodą — tryb `json_object` (`AWB_AI_JSON_MODE`); walidacja i jedno ponowienie w potoku (ADR-15) chronią przed słabszym JSON. **Odrzucone:** Anthropic API (najlepsza jakość i już zaimplementowane, ale płatne — subskrypcja Pro nie obejmuje API; zostaje opcją jednego przełącznika), Groq (nie trenuje na danych i jest szybki, ale darmowy limit ok. 6–12 tys. tokenów na minutę nie wystarcza na jedną ekstrakcję), OpenRouter `:free` (ok. 50 zapytań dziennie bez doładowania, darmowe modele często znikają, zmienni podwykonawcy). **Ryzyka:** w darmowym planie Google może wykorzystywać treści do ulepszania produktów (możliwy przegląd przez ludzi) — dopuszczalne tylko dla danych fikcyjnych; w banku wyłącznie płatny endpoint w UE z umową wykluczającą trenowanie (sekcja o dostawcy LLM). Warunki Google dla EOG/UK mogą ograniczać darmowy plan w aplikacjach udostępnianych użytkownikom z EOG — obszar do potwierdzenia, bez przesądzania. Limity i nazwy modeli zmieniają się bez zapowiedzi, dlatego model jest w konfiguracji (`AWB_AI_MODEL`), nie w kodzie. Jakość jest słabsza niż modeli Claude — różnicę zmierzy zestaw referencyjny (iteracja 11).
 
@@ -963,7 +966,12 @@ Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wy
 | Wymogi regulacyjne wobec dostawcy chmury/LLM | Średnie | Wysoki | Wariant wdrożenia w chmurze banku, rejestr dostawców ICT (DORA) |
 | Niedostępność skilli lub code execution na platformie wymaganej przez bank | Średnie | Średni | Skille przechowywane w repozytorium jako źródło prawdy; tryb awaryjny: orkiestrator wkleja treść `SKILL.md` i pakietu wiedzy do promptu systemowego |
 
-**Ograniczenia prototypu:** jeden użytkownik, brak integracji z Jirą (eksport CSV), dane przykładowe, maskowanie PII uproszczone.
+| Demo AI na darmowym planie (niski dzienny limit, zmienne nazwy modeli) | Wysokie | Średni | Tryb symulacji jako domyślny na demo (nagrania), bramka skryptowa, pamięć wyników, limity per model w aplikacji, model w konfiguracji |
+| Jeden autor i krótki czas realizacji | Wysokie | Średni | Praca iteracyjna z PR i testami, agenci pomocniczy (weryfikator, recenzent spójności, dokumentalista), zamrożenie zakresu przed oddaniem (ADR-29) |
+
+**Ograniczenia stanu na oddanie (0.19.0):** logowanie deweloperskie (osoba z listy) i hasło HTTP Basic na demo zamiast SSO (OIDC); AI na demo w trybie symulacji (nagrania dla wybranych transkryptów, heurystyka dla pozostałych) — jakość prawdziwego modelu zależy od konfiguracji i porównania z `docs/pomiary/`; Teams tylko w symulacji; maskowanie danych osobowych regułami (typowe formaty), nie modelem; kontrola spójności całego procesu, eksport, AI Coach i tryb MCP — po oddaniu. Dane w repozytorium i na demo są fikcyjne.
+
+**Ograniczenia prototypu (`prototype/`):** jeden użytkownik, brak integracji z Jirą (eksport CSV), dane przykładowe, maskowanie PII uproszczone.
 
 ---
 
