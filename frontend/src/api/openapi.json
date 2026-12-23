@@ -2727,6 +2727,107 @@
         }
       }
     },
+    "/api/v1/projects/{project_id}/artifacts/next-key": {
+      "get": {
+        "tags": [
+          "Artefakty i relacje"
+        ],
+        "summary": "Podpowiedź klucza nowego artefaktu (przedrostek projektu i najbliższy wolny numer)",
+        "operationId": "next_artifact_key_api_v1_projects__project_id__artifacts_next_key_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ArtifactType",
+              "default": "story"
+            }
+          },
+          {
+            "name": "owner_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Owner Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextKeyOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/workspaces/{workspace_id}/artifacts": {
       "post": {
         "tags": [
@@ -17858,6 +17959,19 @@
         "title": "MissingDecisionIn",
         "description": "Element usunięty w systemie (uwaga 140): anuluj storkę i odłącz, tylko odłącz albo utwórz ponownie."
       },
+      "NextKeyOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "NextKeyOut"
+      },
       "NoteCreate": {
         "properties": {
           "text": {
@@ -18328,6 +18442,41 @@
         ],
         "title": "ProcessCreate"
       },
+      "ProcessLeadOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "is_admin": {
+            "type": "boolean",
+            "title": "Is Admin",
+            "default": false
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "display_name"
+        ],
+        "title": "ProcessLeadOut",
+        "description": "Lider procesu; `is_active` = False oznacza dezaktywowane konto (liderem mógł zostać przed dezaktywacją)."
+      },
       "ProcessLeadSet": {
         "properties": {
           "user_id": {
@@ -18377,7 +18526,7 @@
           "lead": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/UserOut"
+                "$ref": "#/components/schemas/ProcessLeadOut"
               },
               {
                 "type": "null"

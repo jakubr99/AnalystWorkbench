@@ -44,6 +44,12 @@ class UserOut(ORM):
     is_admin: bool = False
 
 
+class ProcessLeadOut(UserOut):
+    """Lider procesu; `is_active` = False oznacza dezaktywowane konto (liderem mógł zostać przed dezaktywacją)."""
+
+    is_active: bool = True
+
+
 class DevUserOut(UserOut):
     """Użytkownik w przełączniku trybu dev; `has_access` = należy do zespołu z aktywną przestrzenią lub jest adminem."""
 
@@ -221,7 +227,7 @@ class ProcessOut(ORM):
     project_id: uuid.UUID
     name: str
     description: str | None
-    lead: UserOut | None
+    lead: ProcessLeadOut | None
     archived: bool = False
     created_at: datetime
     steps: list[StepOut]
@@ -295,6 +301,10 @@ class DeletionEntry(BaseModel):
 ArtifactKey = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40, pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 ]
+
+
+class NextKeyOut(ORM):
+    key: str
 
 
 class ArtifactCreate(BaseModel):

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import type { Artifact, Member, Relation, Schemas, Version } from "../api/client";
 import {
+  useNextKey,
   useAddNote,
   useArtifact,
   useArtifactGraph,
@@ -31,7 +32,6 @@ import {
   dateRange,
   dueBadge,
   formatDate,
-  nextKey,
   ORIGIN_LABEL,
   pluralPl,
   RELATION_LABEL,
@@ -402,10 +402,9 @@ function Content({ a, editable, projectId, onEdit, onExtracted }: { a: Artifact;
 }
 
 function ExtractRuleForm({ a, index, text, projectId, onCancel, onDone }: { a: Artifact; index: number; text: string; projectId: string; onCancel: () => void; onDone: (key: string) => void }) {
-  const all = useArtifacts(projectId);
   const categories = useCategories(projectId);
   const extract = useExtractRule(a.id);
-  const suggested = useMemo(() => nextKey((all.data ?? []).map((x) => x.key), "R-"), [all.data]);
+  const suggested = useNextKey(projectId, "rule").data?.key ?? "";
   const [key, setKey] = useState<string | null>(null);
   const [title, setTitle] = useState(text);
   const [category, setCategory] = useState("");

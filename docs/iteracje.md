@@ -459,6 +459,16 @@ Zrzuty: `docs/zrzuty/oddanie/01–07`. Test e2e: `scenariusz-oddania.spec.ts`.
 
 Zrzut: `docs/zrzuty/poprawki-0-19-1/01-znacznik-symulacji.png`. Test e2e: `poprawki-0-19-1.spec.ts`, backend: `test_tryb_projektu_ai.py`.
 
+## Uwagi z przeglądu HIPO (2026-12-23) — jak sprawdzić
+
+1. HIPO → „+ Dodaj user story”: pole „Klucz” ma `H-…` z pierwszym numerem po najwyższym zajętym.
+2. W tej samej storce wybierz krok z otwartym pytaniem: klucz pytania i etykieta uwagi są przy lewej krawędzi.
+3. Tablica procesu: nad chipami są tylko kafle prowadzące dalej; kliknięty chip „zatwierdzona” jest czytelny.
+4. Integracje i Administracja → projekt: nagłówek bez pustego miejsca, pola i pola wyboru w stylu aplikacji.
+5. Administracja: wycofaj proces, zmień zespół projektu — zmiana przechodzi; „Przywróć” wymaga lidera z nowego zespołu.
+
+Uwaga o przewodniku (punkt 3 przeglądu) — osobny wątek i PR. Zrzuty: `docs/zrzuty/przeglad-hipo/`, e2e: `przeglad-hipo.spec.ts`, backend: `test_hipo_review.py`.
+
 ## Trwałe usuwanie przestrzeni, projektów i procesów (ADR-35) — jak sprawdzić
 
 Prośba Jakuba z 2026-12-23. Sprawdzaj na próbnej przestrzeni, nie na HIPO — usunięcia nie da się cofnąć.
