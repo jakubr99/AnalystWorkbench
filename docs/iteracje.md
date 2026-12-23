@@ -458,3 +458,15 @@ Zrzuty: `docs/zrzuty/oddanie/01–07`. Test e2e: `scenariusz-oddania.spec.ts`.
 4. Administracja → integracje projektu → „Wróć do symulacji” / „Przełącz na Atlassian Cloud”: okno mówi, że razem z Jirą i Confluence zmienia się AI.
 
 Zrzut: `docs/zrzuty/poprawki-0-19-1/01-znacznik-symulacji.png`. Test e2e: `poprawki-0-19-1.spec.ts`, backend: `test_tryb_projektu_ai.py`.
+
+## Trwałe usuwanie przestrzeni, projektów i procesów (ADR-35) — jak sprawdzić
+
+Prośba Jakuba z 2026-12-23. Sprawdzaj na próbnej przestrzeni, nie na HIPO — usunięcia nie da się cofnąć.
+
+1. Jako administrator: **Administracja → Struktura → + Nowa przestrzeń** („Próba”), w niej projekt z zespołem i proces z krokiem. Jako analityk dodaj storkę.
+2. Zaznacz proces → **„Usuń proces”**. Okno pokazuje liczbę storek i pytań. „Usuń trwale” jest nieaktywne, dopóki nie przepiszesz nazwy.
+3. Zaznacz projekt → **„Usuń projekt”**, potem przestrzeń → **„Usuń przestrzeń”**.
+4. Pod drzewem rozwiń **„Trwale usunięte”**: co, kto i kiedy.
+5. Lider i analityk nie mają tych przycisków. W trakcie operacji AI albo wysyłki do Jiry usunięcie projektu jest zablokowane z wyjaśnieniem.
+
+Zrzuty: `docs/zrzuty/trwale-usuwanie/`. Test e2e: `trwale-usuwanie.spec.ts`, backend: `test_trwale_usuwanie.py`.

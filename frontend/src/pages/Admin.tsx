@@ -3,10 +3,13 @@ import { IntegrationSettingsEditor } from "../components/IntegrationQueue";
 import { useState } from "react";
 import type { Schemas } from "../api/client";
 import {
+  fetchDeletionPreview,
   useAdminAddStep,
   useAdminCreateProcess,
   useAdminCreateProject,
   useAdminCreateWorkspace,
+  useAdminDeleteStructure,
+  useAdminDeletions,
   useAdminUpdateProcess,
   useAdminUpdateProject,
   useAdminUpdateWorkspace,
@@ -21,6 +24,7 @@ import {
   useTeams,
 } from "../api/hooks";
 import { confirmDialog } from "../components/ConfirmDialog";
+import { formatDate } from "../lib/labels";
 import { PersonPicker, TeamCard } from "../components/TeamCard";
 import { UsersAdmin } from "../components/UsersAdmin";
 
@@ -253,12 +257,34 @@ function Structure() {
               <Breadcrumb found={found} onPick={select} />
               {found.kind === "workspace" && <WorkspaceDetail key={found.ws.id} w={found.ws} onPick={select} />}
               {found.kind === "project" && <ProjectDetail key={found.project.id} p={found.project} onPick={select} />}
-              {found.kind === "process" && <ProcessDetail key={found.process.id} proc={found.process} project={found.project} />}
+              {found.kind === "process" && <ProcessDetail key={found.process.id} proc={found.process} project={found.project} onPick={select} />}
             </>
           )}
         </section>
       </div>
+      <Deletions />
     </>
+  );
+}
+
+/** Ślad trwałych usunięć (ADR-35): kto, co i kiedy — z dziennika audytu, także po usunięciu całej przestrzeni. */
+function Deletions() {
+  const deletions = useAdminDeletions();
+  if (!deletions.data?.length) return null;
+  return (
+    <details className="admin-deletions">
+      <summary>Trwale usunięte ({deletions.data.length})</summary>
+      <ul className="admin-list" aria-label="Trwale usunięte">
+        {deletions.data.map((d) => (
+          <li key={d.id}>
+            <span>{d.summary}</span>
+            <span className="small muted">
+              {d.actor_name ?? "—"} · {formatDate(d.occurred_at)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -450,6 +476,7 @@ function WorkspaceDetail({ w, onPick }: { w: Ws; onPick: (s: Selection) => void 
             Wycofaj przestrzeń
           </button>
         )}
+        <DeleteButton kind="workspace" id={w.id} />
       </DetailHead>
       <dl className="admin-facts">
         <dt>Zespoły</dt>
@@ -515,6 +542,7 @@ function ProjectDetail({ p, onPick }: { p: Proj; onPick: (s: Selection) => void 
           pending={update.isPending}
           onChange={(archived) => update.mutate({ projectId: p.id, archived })}
         />
+        <DeleteButton kind="project" id={p.id} onDeleted={() => onPick({ kind: "workspace", id: p.workspace_id })} />
       </DetailHead>
       {update.isError && <p className="error">{update.error.message}</p>}
       <ProjectTeam p={p} />
@@ -576,7 +604,77 @@ function ProjectIntegrations({ p }: { p: Proj }) {
   );
 }
 
-/** Wycofanie / przywrócenie elementu struktury (bez usuwania — historia jest tylko do dopisywania). */
+const DELETE_TEXT = {
+  workspace: { what: "przestrzeń", note: "Zespoły i konta zostają." },
+  project: { what: "projekt", note: "Elementy wspólne przestrzeni i zespół zostają." },
+  process: { what: "proces", note: "Biblioteka, źródła i sprinty projektu zostają." },
+} as const;
+
+/** Skutki usunięcia jako lista zdań: tylko niezerowe pozycje. */
+function deletionDetails({ counts: c }: Schemas["DeletionPreview"]) {
+  const rows: [number, string, string, string][] = [
+    [c.projects, "projekt", "projekty", "projektów"],
+    [c.processes, "proces", "procesy", "procesów"],
+    [c.stories, "storka", "storki", "storek"],
+    [c.library, "element biblioteki", "elementy biblioteki", "elementów biblioteki"],
+    [c.questions, "pytanie do biznesu", "pytania do biznesu", "pytań do biznesu"],
+    [c.sources, "źródło", "źródła", "źródeł"],
+    [c.sprints, "sprint", "sprinty", "sprintów"],
+    [c.pending_proposals, "propozycja do decyzji", "propozycje do decyzji", "propozycji do decyzji"],
+    [c.external_links, "powiązanie z Jirą lub Confluence", "powiązania z Jirą lub Confluence", "powiązań z Jirą lub Confluence"],
+    [c.unsent_jobs, "niewysłane zadanie do Jiry lub Confluence", "niewysłane zadania do Jiry lub Confluence", "niewysłanych zadań do Jiry lub Confluence"],
+  ];
+  const out = rows.filter(([n]) => n > 0).map(([n, one, few, many]) => count(n, one, few, many));
+  if (c.outside_relations)
+    out.push(`powiązania z tą treścią straci ${count(c.outside_relations, "element", "elementy", "elementów")} spoza usuwanego zakresu`);
+  return out.length ? out : ["brak zawartości"];
+}
+
+/** Trwałe usunięcie (ADR-35): podgląd skutków, potem okno z przepisaniem nazwy. Wycofanie zostaje łagodniejszą opcją. */
+function DeleteButton({ kind, id, onDeleted }: { kind: keyof typeof DELETE_TEXT; id: string; onDeleted?: () => void }) {
+  const remove = useAdminDeleteStructure();
+  const [error, setError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+  const { what, note } = DELETE_TEXT[kind];
+  const onClick = async () => {
+    setError(null);
+    setChecking(true);
+    try {
+      const preview = await fetchDeletionPreview(kind, id);
+      if (preview.blocked) return setError(preview.blocked);
+      const ok = await confirmDialog({
+        title: `Trwale usunąć ${what} „${preview.name}”?`,
+        message: "Tego nie da się cofnąć. Zniknie:",
+        details: deletionDetails(preview),
+        note: `${note} Zgłoszenia w Jirze i strony w Confluence też. W historii zostaje wpis, kto i kiedy usunął.`,
+        requireText: preview.name,
+        confirmLabel: "Usuń trwale",
+        danger: true,
+      });
+      if (!ok) return;
+      await remove.mutateAsync({ kind, id, confirm: preview.name });
+      onDeleted?.();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setChecking(false);
+    }
+  };
+  return (
+    <>
+      <button className="btn sm danger" disabled={checking || remove.isPending} onClick={onClick}>
+        Usuń {what}
+      </button>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Wycofanie / przywrócenie elementu struktury — odwracalne, treść i historia zostają. */
 function ArchiveButton(props: {
   what: string;
   name: string;
@@ -640,7 +738,7 @@ function ProjectTeam({ p }: { p: Proj }) {
   );
 }
 
-function ProcessDetail({ proc, project }: { proc: Proc; project: Proj }) {
+function ProcessDetail({ proc, project, onPick }: { proc: Proc; project: Proj; onPick: (s: Selection) => void }) {
   const rename = useAdminUpdateProcess();
   const teams = useTeams();
   return (
@@ -654,6 +752,7 @@ function ProcessDetail({ proc, project }: { proc: Proc; project: Proj }) {
           pending={rename.isPending}
           onChange={(archived) => rename.mutate({ processId: proc.id, archived })}
         />
+        <DeleteButton kind="process" id={proc.id} onDeleted={() => onPick({ kind: "project", id: project.id })} />
       </DetailHead>
       {rename.isError && <p className="error">{rename.error.message}</p>}
       <ProcessLead proc={proc} team={teams.data?.find((t) => t.id === project.team?.id)} noTeam={!project.team} />

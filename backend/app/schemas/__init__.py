@@ -255,6 +255,39 @@ class AdminWorkspaceOut(BaseModel):
     projects: list[AdminProjectOut]
 
 
+class DeletionCounts(BaseModel):
+    """Co zniknie przy trwałym usunięciu (ADR-35) — same liczby, administrator nie widzi treści."""
+
+    projects: int = 0
+    processes: int = 0
+    stories: int = 0
+    library: int = Field(default=0, description="Elementy biblioteki, które znikną")
+    questions: int = 0
+    sources: int = 0
+    sprints: int = 0
+    pending_proposals: int = 0
+    external_links: int = Field(default=0, description="Powiązania z Jirą i Confluence (elementy w systemach zostają)")
+    unsent_jobs: int = Field(default=0, description="Zlecone, niewysłane zadania do Jiry i Confluence")
+    outside_relations: int = Field(default=0, description="Elementy poza zakresem, które stracą powiązanie")
+
+
+class DeletionPreview(BaseModel):
+    kind: Literal["workspace", "project", "process"]
+    id: uuid.UUID
+    name: str = Field(description="Nazwa do przepisania w potwierdzeniu")
+    counts: DeletionCounts
+    blocked: str | None = Field(default=None, description="Powód, dla którego teraz nie można usunąć")
+
+
+class DeletionEntry(BaseModel):
+    """Ślad trwałego usunięcia z dziennika audytu — dla administratora."""
+
+    id: int
+    occurred_at: datetime
+    actor_name: str | None
+    summary: str
+
+
 # ---------------------------------------------------------------- artefakty
 
 

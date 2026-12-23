@@ -19,6 +19,7 @@ from app.api.routes import (
     ai_actions,
     artifacts,
     audit,
+    deletion,
     graph,
     integrations,
     planning,
@@ -152,6 +153,7 @@ def create_app() -> FastAPI:
         ai_actions,
         planning,
         users,
+        deletion,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
 
