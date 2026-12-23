@@ -1,54 +1,68 @@
-/** Treść dokumentacji (/przewodnik). Stan wg iteracji 18 (0.19.1); zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
+/** Treść przewodnika (/przewodnik): streszczenie i część II (dokumentacja). Część I to `walkthrough.ts`, tabele szczegółowe
+ * `reference.ts`. Zmieniaj razem z funkcją, której dotyczy. Źródła: docs/analyst-workbench.md i docs/dev/. */
 
-export const SECTIONS = [
-  { id: "streszczenie", title: "0. Streszczenie" },
-  { id: "cel", title: "1. Cel i problem" },
-  { id: "koncepcja", title: "2. Koncepcja" },
-  { id: "moduly", title: "3. Moduły" },
-  { id: "role", title: "4. Role i uprawnienia" },
-  { id: "architektura", title: "5. Architektura" },
-  { id: "dane", title: "6. Model danych" },
-  { id: "ai", title: "7. AI i bezpieczeństwo" },
-  { id: "adr", title: "8. Decyzje (ADR)" },
-  { id: "jakosc", title: "9. Jakość i testy" },
-  { id: "iteracje", title: "10. Iteracje i plan" },
-  { id: "slownik", title: "11. Słownik" },
+export interface SectionGroup {
+  title: string;
+  items: { id: string; title: string }[];
+}
+
+/** Spis treści w trzech grupach; ćwiczenia dopisuje strona z `walkthrough.ts`. */
+export const SECTIONS: SectionGroup[] = [
+  { title: "Na początek", items: [{ id: "streszczenie", title: "Streszczenie" }] },
+  {
+    title: "Część I. Instrukcja",
+    items: [
+      { id: "start", title: "Zanim zaczniesz" },
+      { id: "cwiczenia", title: "Ćwiczenia krok po kroku" },
+      { id: "problemy", title: "Gdy coś wygląda inaczej" },
+    ],
+  },
+  {
+    title: "Część II. Dokumentacja",
+    items: [
+      { id: "cel", title: "1. Cel i problem" },
+      { id: "koncepcja", title: "2. Koncepcja" },
+      { id: "moduly", title: "3. Ekrany i funkcje" },
+      { id: "przeplywy", title: "4. Statusy i powiązania" },
+      { id: "role", title: "5. Role i uprawnienia" },
+      { id: "ai", title: "6. AI i bezpieczeństwo" },
+      { id: "integracje", title: "7. Integracje" },
+      { id: "architektura", title: "8. Architektura" },
+      { id: "dane", title: "9. Model danych" },
+      { id: "api", title: "10. API i konfiguracja" },
+      { id: "adr", title: "11. Decyzje (ADR)" },
+      { id: "jakosc", title: "12. Jakość i testy" },
+      { id: "iteracje", title: "13. Iteracje i plan" },
+      { id: "slownik", title: "14. Słownik" },
+    ],
+  },
 ];
 
-/** Streszczenie dla osoby oceniającej projekt (iteracja 18): co to jest, co działa, jak sprawdzić w 15 minut. */
+/** Streszczenie dla osoby oceniającej projekt: co to jest, co działa, w jakiej skali. */
 export const SUMMARY = {
-  what: "Analyst Workbench (AWB) to aplikacja webowa dla analityka biznesowo-systemowego. Wymagania są w niej żywym modelem: storki, reguły, pojęcia i pytania są węzłami grafu przypiętymi do kroków procesu, a zmiana jednego elementu automatycznie oznacza do aktualizacji wszystko, co od niego zależy. AI pomaga tam, gdzie potrzebny jest język — wyciąga ustalenia z transkryptów, ocenia i uzupełnia storki, proponuje pytania i scenariusze testowe — ale nigdy nie zapisuje niczego bez decyzji człowieka.",
+  what: "Analyst Workbench (AWB) to aplikacja webowa dla analityka biznesowo-systemowego. Storki, reguły, pojęcia i pytania są w niej połączone ze sobą i z krokami procesu. Gdy zmieni się reguła, aplikacja sama wskazuje storki, które trzeba sprawdzić. AI czyta transkrypty, pisze i ocenia storki, proponuje pytania i testy, ale niczego nie zapisuje bez decyzji człowieka.",
   highlights: [
-    ["Żywy model wymagań", "Wersje treści, skierowane powiązania, „Do aktualizacji” i analiza wpływu liczone skryptem (ADR-15) — bez AI."],
-    ["Od warsztatu do storki", "Transkrypt (Teams, plik, wklejony tekst) → maskowanie danych osobowych → ekstrakcja → skrzynka propozycji z cytatami → decyzja analityka."],
-    ["Pomoc AI w storce", "Ocena, kryteria, redakcja ze szkicu, pytania do biznesu, obszary do potwierdzenia z Compliance, scenariusze testowe, dostosowanie do zmiany — propozycje do szkicu."],
-    ["Kontrola AI", "Bramka skryptowa, pamięć wyników, dzienny limit, model dobrany do zadania, panel „Zużycie AI”; dostawca wymienny (symulacja, Gemini, Anthropic)."],
-    ["Jira i Confluence", "Ta sama skrzynka i kolejka wysyłki na symulacji i na prawdziwym Atlassian Cloud. Jeden przełącznik na projekt (ADR-34): projekt w symulacji ma też AI w symulacji i pasek „Tryb symulacji”; Teams zawsze w symulacji."],
-    ["Praca zespołu", "Role per projekt, lider zespołu i lider procesu, administrator bez dostępu do treści, sprinty, terminy gotowości i pulpit lidera."],
+    ["Żywy model wymagań", "Każda zmiana reguły lub pojęcia trafia do „Do aktualizacji” we wszystkich zależnych storkach. Liczy to skrypt, nie AI."],
+    ["Od spotkania do storki", "Transkrypt zamienia się w propozycje z cytatami. Analityk przyjmuje, poprawia albo odrzuca każdą z nich."],
+    ["AI pod kontrolą", "Dane osobowe są maskowane, wynik sprawdza skrypt, a zużycie i limity widać w aplikacji. Dostawcę można wymienić."],
+    ["Jira i Confluence", "Zmiany z systemów przechodzą przez skrzynkę, a wysyłka przez kolejkę z ponawianiem. Działa na prawdziwym Atlassian Cloud i w symulacji."],
+    ["Praca zespołu", "Role w projekcie, sprinty, terminy, pulpit lidera i pełna historia zmian."],
   ] as [string, string][],
   numbers: [
-    ["18", "iteracji (każda: backend + ekran + testy, osobny PR)"],
-    ["34", "decyzje architektoniczne (ADR)"],
+    ["18", "iteracji, każda od bazy do ekranu, z testami i osobnym pull requestem"],
+    ["35", "decyzji architektonicznych (ADR)"],
     ["9", "skilli operacji AI w repozytorium"],
-    ["≈300", "testów backendu na prawdziwym PostgreSQL"],
-    ["≈110", "scenariuszy e2e w przeglądarce, z nich zrzuty ekranu"],
+    ["≈330", "testów backendu na prawdziwym PostgreSQL"],
+    ["≈120", "scenariuszy testowych w przeglądarce"],
   ] as [string, string][],
-  demo: [
-    "Zaloguj się jako Gracjan Dubowski (analityk HIPO). Proces „Wnioskowanie o kredyt hipoteczny” ma 7 kroków i storki H-01…H-07.",
-    "Źródła i propozycje → Dodaj źródło → plik transkryptu warsztatu „HIPO: nieruchomość, wycena i LTV” (19 fragmentów z mówcami) → „Wyodrębnij propozycje”: prawdziwy model (Gemini) zwraca propozycje z cytatami.",
-    "Skrzynka: przyjmij nową storkę wyceny (krok S4), pytanie, zmianę reguły R-H01 (80% / 90%), pojęcie „Operat szacunkowy”. Storka H-01 trafia do „Do aktualizacji”.",
-    "H-01 → „Dostosuj do zmiany (AI)” → przyjmij poprawkę kryterium → Zapisz (nowa wersja „z pomocą AI”) → „Przekaż do Jiry”.",
-    "Biblioteka → R-H01 → Wpływ zmiany → „Komunikat o zmianie”. Historia pokazuje każdy krok z rozróżnieniem człowiek / AI.",
-    "Jako Mateusz Nowak (lider zespołu): Pulpit, Zespół → Sprinty, Zużycie AI. Jako administrator: Ustawienia → Struktura, Zespoły, Użytkownicy.",
-  ],
-  outOfScope: "Poza zakresem oddania (backlog „po oddaniu”): tryb MCP, kontrola spójności całego procesu przez AI, eksport i diagramy, AI Coach, logowanie SSO i wdrożenie on-prem. Demo idzie na projekcie HIPO na prawdziwych systemach: Gemini z darmowego planu (dzienny limit zapytań, więc pokaz ma budżet zapytań), Jira i Confluence w Atlassian Cloud. Projekt KRED zostaje w całości symulacją (pasek „Tryb symulacji”, ADR-34) — można na nim klikać bez zużycia limitu.",
+  outOfScope: "Poza zakresem oddania: tryb MCP, kontrola spójności całego procesu przez AI, eksport i diagramy, AI Coach, logowanie firmowe (SSO) i wdrożenie u klienta.",
 };
 
 export const PROBLEMS: [string, string, string][] = [
   ["P1", "Luki w pytaniach do biznesu", "Brakujące scenariusze wyjątków i aspekty regulacyjne wychodzą na jaw dopiero w developmencie lub testach — rework i opóźnienia."],
   ["P2", "Dezaktualizacja storek", "Reguły i procesy się zmieniają, storki nie — zespół implementuje i testuje według nieaktualnej specyfikacji."],
   ["P3", "Zła kolejność realizacji", "Storki planowane bez uwzględnienia procesu i zależności — blokady w sprincie, obejścia, dług techniczny."],
-  ["P4", "Obszar rozbity między analitków", "Ten sam obszar (np. limity, zgody) opisany różnym językiem — duplikaty i sprzeczne reguły wychodzące na integracji."],
+  ["P4", "Obszar rozbity między analityków", "Ten sam obszar (np. limity, zgody) opisany różnym językiem — duplikaty i sprzeczne reguły wychodzące na integracji."],
   ["P5", "Ręczne przepisywanie ustaleń", "Warsztaty i spotkania trzeba ręcznie zamieniać na storki — czasochłonne, tracone są informacje."],
   ["P6", "Nieprzejrzyste użycie AI", "Analitycy używają AI ad hoc — bez wiedzy o kosztach, skuteczności i bez wspólnego kontekstu projektu."],
 ];
@@ -73,15 +87,18 @@ export const PRINCIPLES: [string, string][] = [
 export interface Module {
   id: string;
   name: string;
+  /** Gdzie to jest w aplikacji. */
+  where: string;
   text: string;
-  more?: string;
+  points: string[];
   img?: string;
+  /** Czy ekran korzysta z modelu językowego lub systemów zewnętrznych. */
   state: string;
 }
 
 /** Stan modułów M0–M10 z dokumentu głównego (sekcja 4) — co faktycznie działa w aplikacji. */
 export const MODULE_STATE: [string, string, string, string][] = [
-  ["M0", "Projekty i procesy", "działa", "Przestrzenie, projekty, procesy z krokami, zespoły, role, administrator."],
+  ["M0", "Projekty i procesy", "działa", "Przestrzenie, projekty, procesy z krokami, zespoły, role, administrator; wycofywanie i trwałe usuwanie struktury."],
   ["M1", "Zasilanie", "działa (część w symulacji)", "Pliki TXT, MD, VTT, SRT i wklejony tekst; Jira i Confluence w symulacji albo — po przełączeniu projektu przez administratora — na Atlassian Cloud (iteracja 15), Teams w symulacji; DOCX, PDF, BPMN, CSV — po oddaniu."],
   ["M2", "Discovery", "działa", "Pytania do biznesu, propozycje pytań z transkryptów i „Zaproponuj pytania (AI)” do storki: luki oraz obszary do potwierdzenia z Compliance i Prawnym (iteracja 17)."],
   ["M3", "Quality", "działa", "Ocena storki (skrypt + AI), podpowiedzi na żywo, bramka gotowości, szablony wymuszane; scenariusze testowe z kryteriów (iteracja 17); ocena skilli skryptem na przykładach."],
@@ -95,46 +112,242 @@ export const MODULE_STATE: [string, string, string, string][] = [
 ];
 
 export const MODULES: Module[] = [
-  { id: "tablica", name: "Proces (tablica)", state: "działa", img: "tablica", text: "Storki ułożone wg kroków procesu, sprintów lub osi czasu, ze statusem, właścicielem i sygnałami jakości. Przepływ statusów storki ma kontrolę Definition of Ready — zatwierdzenie jest zablokowane, dopóki storka nie spełnia warunków, a przekazanie do weryfikacji wymaga zgodności z szablonem (ADR-23). „Dodaj user story” i „Edytuj” prowadzą do kreatora." },
-  { id: "kreator", name: "Kreator storki", state: "działa", img: "kreator", text: "Osobna strona do tworzenia i edycji storki: duży edytor treści i kryteriów akceptacji, wybór szablonu, kroku i właściciela. Szkic zapisuje się w przeglądarce, więc odświeżenie strony nie gubi pracy. Wpisanie „#” wstawia odwołanie do reguły, pojęcia lub storki. Z odpowiedzi na pytanie do biznesu można utworzyć storkę albo dopisać kryterium." },
-  { id: "szablony", name: "Szablony storek", state: "działa", img: "szablony", text: "Szablony przestrzeni (np. formularz, integracja, raport): szkielet treści z polami do uzupełnienia, wymagane sekcje (wybierane spośród nagłówków szkieletu), minimalna liczba kryteriów, scenariusz negatywny, minimalna długość treści. Zarządza nimi lider zespołu; formularz szablonu pokazuje na żywo, co sprawdzi panel „Gotowość”. Storki z brakami nie da się przekazać do weryfikacji ani zatwierdzić." },
-  { id: "podpowiedzi", name: "Podpowiedzi i gotowość storki", state: "działa (bez AI)", img: "podpowiedzi", text: "Panel obok edytora liczony skryptem na bieżąco: lista gotowości (ta sama, która blokuje przepływ), słowa niejednoznaczne, brak scenariusza negatywnego, „ten warunek wygląda jak R-01 — powiąż” z ostrzeżeniem o różnych wartościach, pojęcia ze słownika, podobne storki i otwarte pytania z kroku." },
-  { id: "pomoc-ai", name: "Pomoc AI w kreatorze", state: "działa (Gemini na HIPO, symulacja na KRED)", img: "pomoc-ai", text: "Panel w kreatorze storki z trzema akcjami, każda to świadome kliknięcie i najwyżej jedno zapytanie do modelu. „Oceń storkę (AI)”: ocenę 0–100 liczy skrypt z kodów Q (skrypt sprawdza Q01, Q02, Q03, Q05, Q06 i Q10, model tylko Q04, Q07, Q08, Q09, Q11 i Q12), więc A-01 zawsze dostaje 62 jak w przykładowym wyniku skilla.", more: "„Uzupełnij kryteria”: brakujące scenariusze negatywne i brzegowe, każde ze statusem ustalenia (potwierdzone, założenie, otwarte) i odwołaniem do reguły; kryterium bez źródła jest tylko założeniem, nawet jeśli brzmi wiarygodnie, a pewność modelu pokazana jest osobno. „Zredaguj ze szkicu”: notatka lub wklejony mail zamienia się w storkę według szablonu, a to, o czym szkic milczy, zostaje jako {do uzupełnienia}. Wyniki to propozycje „było → jest”: analityk przyjmuje, poprawia lub odrzuca każdą z osobna, a przyjęcie zmienia tylko szkic w przeglądarce. Nowa wersja powstaje dopiero przy „Zapisz”, z opisem np. „zmiana z pomocą AI (2 z 3 propozycji przyjęte)” i odnośnikiem do operacji AI. „Jak widzi model” pokazuje zamaskowane wejście bez zapytania. Nad przyciskami widać licznik „AI dziś: x z y zapytań”. Akcje wymagają roli analityka." },
-  { id: "zuzycie-ai", name: "Zużycie AI i routing modeli", state: "działa (Gemini na HIPO, symulacja na KRED)", img: "zuzycie-ai", text: "Każda operacja AI trafia do modelu dobranego do rodzaju zadania: ekstrakcja — duży, ocena storki i kryteria — średni, szkic — mały (konfiguracja, ADR-26). Przy przyciskach Pomocy AI widać model i poziom, a limit liczy się osobno dla każdego modelu — wyczerpanie jednego blokuje tylko jego akcje.", more: "Po limicie interfejs proponuje „Użyj zapasowego dostawcy (…)” z oknem zgody, bo dane trafią do innej firmy; nic nie przełącza się po cichu. Zakładka „Zużycie AI” lidera zespołu: zapytania per model, routing, okres 7/30/90 dni lub od początku projektu, akceptacja propozycji osobno ze źródeł i z edytora, koszt faktyczny i szacunek „gdyby był płatny”, próby bez odpowiedzi (503, brak odpowiedzi, restart) z szacunkiem tokenów wejścia, 10 najdroższych operacji. Administrator widzi liczby bez tytułów i kluczy." },
-  { id: "planowanie", name: "Sprinty i pulpit lidera", state: "działa", img: "planowanie", text: "Sprinty projektu z datami i celem (zakładka „Sprinty” w Zespole): lider zespołu dodaje sprint albo kilka kolejnych naraz, a aplikacja pilnuje, żeby się nie nakładały. Storka dostaje sprint i termin gotowości — domyślnie początek sprintu minus bufor w dniach roboczych, chyba że analityk wpisze termin ręcznie (ma pierwszeństwo, ADR-27).", more: "Zmiana sprintu lub terminu nie tworzy nowej wersji, ale trafia do historii. Stan sprintu liczy kod: planowany, trwa, do zamknięcia (minął koniec, wszystkie storki gotowe), przeterminowany (minął koniec, a są niegotowe storki), zamknięty. Zamyka lider zespołu i dla każdej niegotowej storki decyduje: do następnego sprintu albo bez sprintu. Pulpit lidera pokazuje kafle KPI z listami: sprinty wymagające uwagi, storki po terminie i z bliskim terminem (z powodem ryzyka), pytania blokujące, następny sprint, dotrzymane terminy, obciążenie analityków (z limitem pracy w toku) i obciążenie per sprint, luki, czekające na weryfikację, przeniesione z poprzedniego sprintu, zależności w złej kolejności i storki długo „Do aktualizacji”. Lider procesu widzi pulpit swojego procesu (ADR-28), analityk — „Moje terminy”." },
-  { id: "biblioteka", name: "Biblioteka", state: "działa", img: "biblioteka", text: "Reguły, pojęcia i inne elementy współdzielone przez storki, w kategoriach. Skrypt wskazuje kandydatów do biblioteki (powtarzające się fragmenty kryteriów w kilku storkach) i brakujące powiązania; „Zaproponuj treść (AI)” przy kandydacie pisze treść reguły, a „Utwórz regułę z tej treści” otwiera formularz (iteracja 17). Zakres elementu (proces, projekt, cała przestrzeń) zmienia lider zespołu („Zmień zakres…”)." },
-  { id: "mapa", name: "Mapa powiązań", state: "działa", img: "mapa", text: "Graf zależności w storce i w projekcie. Relacja jest skierowana: źródło zależy od celu. Służy do analizy wpływu zmiany." },
-  { id: "aktualnosc", name: "Do aktualizacji", state: "działa", img: "aktualnosc", text: "Gdy zmienia się treść celu relacji, relacja staje się podejrzana, a storka-źródło trafia na listę „Do aktualizacji”, z widokiem „było → jest”. Człowiek potwierdza aktualność albo poprawia storkę. Baner w storce ma przycisk „Dostosuj do zmiany (AI)”: model porównuje zmianę z treścią i kryteriami storki i proponuje poprawki do szkicu albo werdykt „bez zmian” (iteracja 17)." },
-  { id: "pytania", name: "Pytania do biznesu", state: "działa", img: "pytania", text: "Pytania przy storce: adresaci ze słownika, statusy, wątek odpowiedzi, widok zbiorczy. Otwarte pytania blokują gotowość storki." },
-  { id: "zrodla", name: "Źródła", state: "działa (Gemini na HIPO, symulacja na KRED)", img: "zrodla", text: "Transkrypty spotkań (VTT, SRT, TXT, MD) jako źródła: fragmenty z mówcą i czasem, wykrywanie duplikatów, maskowanie danych osobowych przed modelem z podglądem „Jak widzi model”. Przed importem (plik i wklejony tekst) aplikacja pokazuje podgląd: rozpoznany format, mówców, osoby do zamaskowania i ostrzeżenia — import jest możliwy mimo ostrzeżeń.", more: "Rozpoznaje też transkrypty z Worda w Markdown („[10:00:04] Imię Nazwisko (rola): tekst”, czat, notatki), a osoby, których skrypt nie wykrył, analityk dopisuje do maskowania ręcznie (ADR-22). Po ekstrakcji strona źródła pokazuje „Przebieg ustaleń” (temat, stanowisko, status, cytat — także decyzje zmieniane w trakcie spotkania) oraz, dla transkryptów z zestawu testowego („Zestaw testowy: …” przy imporcie), wynik „Oceny na zestawie testowym”: trafne decyzje, zachowane ograniczenia, wymyślone wymagania, duplikaty (ADR-24). Skrypt wskazuje też „Możliwe pominięte sprawy otwarte” (wypowiedzi typu „zapisuję jako otwarte”, do których nie odnosi się żadna propozycja), a propozycja nowego elementu, przy której rozmowa mówi o istniejącym wymaganiu, ma ostrzeżenie „sprawdź, czy nie zaktualizować istniejącego”." },
-  { id: "propozycje", name: "Propozycje", state: "działa (Gemini na HIPO, symulacja na KRED)", img: "propozycje", text: "Skrzynka propozycji z ekstrakcji: nowe elementy, możliwe aktualizacje (z różnicami) i pytania do biznesu. Akceptacja, poprawa lub odrzucenie z powodem; decyzje zbiorcze.", more: "Akceptacja tworzy storkę lub nową wersję zwykłym modelem, więc aktualność liczy się jak zawsze. Każda propozycja ma status ustalenia (potwierdzone, propozycja, założenie, otwarte) osobno od „pewności odczytu” modelu; kryteria akceptacji mają cytat ze źródła, a aktualizacja storki pokazuje tylko „Zmiany z tej rozmowy” (zmienione, dodane, usuwane z cytatem) i zwija niezmienioną treść. Wartość „do potwierdzenia” nie staje się regułą — trafia jako pytanie „Czy potwierdzić: …?” (ADR-24)." },
-  { id: "pochodzenie", name: "Pochodzenie w storce", state: "działa", img: "pochodzenie", text: "W panelu storki: źródło, cytaty, kto i kiedy zdecydował. W historii znacznik zmian zrobionych z propozycji AI." },
-  { id: "integracje", name: "Integracje", state: "symulacja albo Atlassian Cloud", img: "integracje", text: "Zmiany z systemów trafiają do skrzynki propozycji, a nie prosto do modelu: „Pobierz nowe zgłoszenia” (wybór typów zgłoszeń; zgłoszenia usunięte w Jirze wycofują czekające propozycje) i „Sprawdź zmiany” tworzą propozycje z chipem systemu i różnicami AWB ↔ system; konflikt rozstrzygasz przyciskami „Przyjmij wersję z Jiry/Confluence”, „Zostaw wersję AWB i wyślij”, „Popraw i akceptuj” albo „Odrzuć”. Wysyłka do Jiry i Confluence idzie przez kolejkę z ponawianiem (w kolejce, ponawianie, wysłane, błąd — „Ponów teraz”). „Opublikuj w Confluence…” pozwala wybrać, co (rejestr pytań, specyfikacja procesu, zestawienie storek lub elementów biblioteki) i gdzie (przestrzeń i strona nadrzędna); ustawienia integracji projektu (typy zgłoszeń, słownik etykieta → krok, domyślne miejsce publikacji) edytuje administrator systemu w Administracji (lider zespołu widzi podsumowanie i może sprawdzić połączenie). Strona Confluence może być źródłem (zakładka „Z Confluence (symulacja)”); w Teams — transkrypty spotkań udostępniane przez system. Zgłoszenie lub strona usunięte w systemie trafiają do skrzynki jako propozycja „usunięte w Jirze/Confluence” z decyzją: anuluj storkę i odłącz, tylko odłącz albo utwórz ponownie — AWB nie kasuje storek, historia zostaje (0.17.1). Ta sama skrzynka działa na symulacji i na prawdziwej Jirze i Confluence Cloud (ADR-31): tryb wybiera się per projekt — administrator systemu przełącza projekt w Ustawieniach, gdy serwer ma tryb „live” i dane połączenia (token tylko w ustawieniach serwera, nie w bazie); „Sprawdź połączenie” (administrator i lider zespołu) pokazuje po polsku, czy konto, projekt Jiry i przestrzeń Confluence działają; projekt na Atlassian Cloud ma znaczniki „Jira Cloud” / „Confluence Cloud” zamiast przycisków symulacji, a przełączenie jest możliwe tylko w projekcie bez powiązań i otwartych zadań. Opis zgłoszenia idzie do Jiry w formacie ADF, kryteria akceptacji jako sekcja opisu; status, sprint i osoba w Jirze zostają tylko do odczytu (ADR-13). Teams zawsze w symulacji. Demo KRED zostaje na symulacji, obok można pokazać krok „ta sama skrzynka, prawdziwa Jira” na osobnym projekcie. Lista powiązań pokazuje domyślnie to, co jest „Do podjęcia”; zsynchronizowane są osobno, z historią synchronizacji (kto, kiedy i jaki zakres różnic przeniesiono)." },
-  { id: "operacje-ai", name: "Operacje AI w pracy analityka", state: "działa (Gemini na HIPO, symulacja na KRED)", img: "operacje-ai", text: "Iteracja 17 (ADR-33): kolejne akcje w panelu „Pomoc AI” — „Zaproponuj pytania (AI)” (luki w storce, adresaci ze słownika), „Obszary do potwierdzenia (AI)” (Compliance, Prawny, Bezpieczeństwo — bez przesądzania treści przepisów), „Scenariusze testowe (AI)” (Zakładając / Gdy / Wtedy z odwołaniem do kryterium, raport bez nowej wersji, „Kopiuj raport” i „Pobierz .md”). Wynik zawsze trafia do istniejącego miejsca decyzji: pytania do zakładki pytań po „Dodaj do pytań”, poprawki do szkicu.", more: "Każda akcja ma bramkę skryptową (np. scenariusze bez kryteriów — odmowa bez zapytania), pamięć wyników i model dobrany do zadania (mały, średni). W skrzynce propozycji zgłoszenia z Jiry bez kroku dostają „Zaproponuj kroki”: najpierw skrypt dopasowuje słowa do kroków, a dla reszty idzie jedno zapytanie do modelu dla całej paczki. Jakość skilli sprawdza skrypt (`python -m app.ai.evaluate_skills`) na wynikach wzorcowych, bez modelu." },
-  { id: "komunikat", name: "Komunikat o zmianie", state: "działa (bez AI)", img: "komunikat", text: "Iteracja 18: w zakładce „Wpływ zmiany” elementu przycisk „Komunikat o zmianie” składa gotowy tekst dla zespołu — temat, co było i co jest, opis zmiany, lista storek do przejrzenia (najpierw „Do aktualizacji”) i ich właściciele jako adresaci. Liczy go skrypt z wersji i grafu powiązań; „Kopiuj komunikat” — wysyłkę robi analityk swoim kanałem. Elementy z projektów, do których czytający nie ma dostępu, są tylko policzone." },
-  { id: "zespol", name: "Zespół", state: "działa", img: "zespol", text: "Skład zespołu projektu, role i liderzy procesów. Zespół zakłada administrator, skład ustala jego lider. Obok: „Sprinty” projektu i „Szablony storek” przestrzeni." },
-  { id: "admin", name: "Administracja", state: "działa", img: "admin", text: "Drzewo Przestrzeń → Projekt → Proces z liderem procesu i krokami. Administrator zarządza strukturą, ale nie widzi treści wymagań. Zakładka „Użytkownicy”: konta zakłada tylko administrator (dodanie, dezaktywacja, usunięcie bez śladów), „Zespoły”: zespoły i ich liderzy; ustawienia integracji i tryb Atlassian projektu." },
-  { id: "historia", name: "Historia", state: "działa", img: "historia", text: "Dziennik wszystkich zmian stanu (kto, co, kiedy) z podsumowaniem po polsku; zmiany treści pokazują „było → jest”. Dziennik jest tylko do dopisywania — blokuje to wyzwalacz w bazie." },
+  {
+    id: "tablica", name: "Proces", where: "Proces", state: "bez AI", img: "tablica",
+    text: "Główny ekran projektu: storki ułożone według kroków procesu.",
+    points: [
+      "Trzy widoki: Kroki procesu, Sprinty i Linia procesu.",
+      "Kafle prowadzą do storek bez kroku, otwartych pytań, elementów do aktualizacji i biblioteki. Chipy filtrują po statusie.",
+      "Karta storki pokazuje klucz, status, właściciela, liczbę kryteriów (AC), wersję, sprint, termin i otwarte pytania.",
+      "„+ Dodaj user story” otwiera kreator, także z ustawionym od razu krokiem.",
+      "„Edytuj kroki” widzi administrator i lider tego procesu. Kroku z przypiętymi storkami nie da się usunąć.",
+    ],
+  },
+  {
+    id: "panel", name: "Panel storki", where: "kliknięcie storki lub elementu biblioteki", state: "bez AI", img: "panel",
+    text: "Szczegóły elementu wysuwają się z prawej strony, bez opuszczania ekranu.",
+    points: [
+      "Góra: status z dostępnymi przejściami, krok, sprint, termin, właściciel i powiązanie z Jirą. Gdy przejście jest zablokowane, widać powód.",
+      "Powiązania: lista i mapa, dodawanie i usuwanie relacji.",
+      "Pytania do biznesu, Historia zmian („było → jest”) i Wpływ zmiany (co zależy od tego elementu).",
+      "Notatki zespołu nie zmieniają wersji. „Kopiuj link” daje adres otwierający ten element.",
+      "Punkt kryteriów można wydzielić jako regułę w bibliotece.",
+    ],
+  },
+  {
+    id: "kreator", name: "Kreator storki", where: "+ Dodaj user story albo Edytuj", state: "bez AI", img: "kreator",
+    text: "Osobna strona do pisania storki: treść, kryteria, szablon, krok, właściciel, sprint i termin.",
+    points: [
+      "Edytor ma nagłówki, listy, tabele i grafiki (do 2 MB).",
+      "Wpisanie # wstawia odwołanie do reguły, pojęcia lub innej storki i proponuje powiązanie.",
+      "Szkic zapisuje się w przeglądarce, więc odświeżenie strony nie kasuje pracy.",
+      "Klucz jest podpowiadany według przedrostka używanego w projekcie, na przykład H- w HIPO.",
+      "Z odpowiedzi na pytanie do biznesu można dopisać kryterium albo utworzyć nową storkę.",
+    ],
+  },
+  {
+    id: "podpowiedzi", name: "Gotowość i podpowiedzi", where: "prawa strona kreatora", state: "bez AI", img: "podpowiedzi",
+    text: "Skrypt na bieżąco sprawdza pisaną storkę. Lista „Gotowość” to dokładnie te warunki, które potem blokują przekazanie do weryfikacji.",
+    points: [
+      "Uwagi: słowa niejednoznaczne („szybko”), brak wartości mierzalnej, brak scenariusza negatywnego, za dużo kryteriów.",
+      "Powiązania: „ten warunek wygląda jak R-01”, z ostrzeżeniem, gdy wartości się różnią.",
+      "Podobne storki i otwarte pytania z tego samego kroku.",
+    ],
+  },
+  {
+    id: "pomoc-ai", name: "Pomoc AI: pisanie i ocena", where: "kreator, panel „Pomoc AI”", state: "AI", img: "pomoc-ai",
+    text: "Akcje uruchamiane kliknięciem. Wynik to propozycje „było → jest”, które zmieniają tylko szkic.",
+    points: [
+      "Zredaguj ze szkicu: notatka lub mail zamienia się w storkę według szablonu. Czego brakuje, zostaje w nawiasach {…}.",
+      "Uzupełnij kryteria: scenariusze negatywne, brzegowe i wynikające z reguł. Kryterium bez źródła jest oznaczone jako założenie.",
+      "Oceń storkę (AI): punkty liczy skrypt, a model ocenia tylko to, czego skrypt nie potrafi, na przykład testowalność i wartość biznesową.",
+      "Dostosuj do zmiany (AI): pojawia się, gdy zmienił się powiązany element.",
+      "„Jak widzi model” pokazuje zamaskowane wejście bez wysyłania zapytania. Przy akcji widać model i licznik zapytań.",
+    ],
+  },
+  {
+    id: "operacje-ai", name: "Pomoc AI: pytania i testy", where: "kreator, panel „Pomoc AI”", state: "AI", img: "operacje-ai",
+    text: "Trzy akcje, które pomagają znaleźć luki i przygotować testy. Działają na zapisanej storce.",
+    points: [
+      "Zaproponuj pytania (AI): czego storka nie rozstrzyga i kogo zapytać. „Dodaj do pytań” przenosi pytanie do storki.",
+      "Obszary do potwierdzenia (AI): pytania do Compliance, Prawnego, Bezpieczeństwa i Ryzyka, bez przesądzania treści przepisów.",
+      "Scenariusze testowe (AI): raport Zakładając / Gdy / Wtedy z odwołaniem do kryterium, do skopiowania albo pobrania jako .md.",
+    ],
+  },
+  {
+    id: "szablony", name: "Szablony storek", where: "Zespół → Szablony storek", state: "bez AI", img: "szablony",
+    text: "Szablon daje szkielet treści i warunki, które storka musi spełnić przed weryfikacją.",
+    points: [
+      "Warunki: forma „Jako… chcę… aby…”, wymagane sekcje, liczba kryteriów, scenariusz negatywny, minimalna długość.",
+      "Szablony są wspólne dla przestrzeni, a zmienia je lider zespołu.",
+      "Wycofany szablon znika z listy wyboru, ale storki, które go użyły, zachowują swoje warunki.",
+    ],
+  },
+  {
+    id: "pytania", name: "Pytania do biznesu", where: "Pytania oraz zakładka w storce", state: "bez AI", img: "pytania",
+    text: "Każde pytanie należy do storki, a ekran zbiera je z całego projektu, na przykład przed warsztatem.",
+    points: [
+      "Pytanie ma adresatów ze słownika, priorytet, status i wątek: odpowiedź biznesu, doprecyzowanie, notatka.",
+      "Niezamknięte pytanie blokuje zatwierdzenie storki.",
+      "Filtry: status, adresat i tekst.",
+    ],
+  },
+  {
+    id: "aktualnosc", name: "Do aktualizacji", where: "Do aktualizacji oraz baner w storce", state: "bez AI", img: "aktualnosc",
+    text: "Lista elementów, które zależą od czegoś, co się zmieniło.",
+    points: [
+      "Baner w storce pokazuje, co się zmieniło, z widokiem „pokaż zmianę”.",
+      "Sprawę zamyka „Potwierdzam aktualność”. Sama edycja storki nie wystarcza, bo człowiek ma świadomie potwierdzić, że sprawdził zmianę.",
+      "Można potwierdzić kilka elementów naraz; każdy dostaje osobny wpis w historii.",
+      "Dopóki storka czeka, nie da się jej zatwierdzić.",
+    ],
+  },
+  {
+    id: "komunikat", name: "Komunikat o zmianie", where: "element → Wpływ zmiany", state: "bez AI", img: "komunikat",
+    text: "Gotowy tekst do wysłania zespołowi po zmianie reguły lub pojęcia.",
+    points: [
+      "Zawiera temat, „Było / Jest”, listę storek do przejrzenia i ich właścicieli.",
+      "Aplikacja nie wysyła go sama. „Kopiuj komunikat” i wklej do swojego kanału.",
+      "Elementy z projektów, do których nie masz dostępu, są tylko policzone.",
+    ],
+  },
+  {
+    id: "biblioteka", name: "Biblioteka", where: "Biblioteka", state: "bez AI, treść reguły opcjonalnie z AI", img: "biblioteka",
+    text: "Reguły, pojęcia, wymagania niefunkcjonalne, komponenty, obiekty danych i decyzje, z których korzysta wiele storek.",
+    points: [
+      "Lista według kategorii, z filtrem typu i liczbą elementów, które z danego korzystają.",
+      "Kandydaci do biblioteki: skrypt znajduje powtórzone warunki, sprzeczne wartości i brakujące powiązania.",
+      "Z kandydata powstaje reguła powiązana ze storkami. Treść może zaproponować AI.",
+      "Zakres elementu to projekt albo cała przestrzeń. Zmienia go lider zespołu.",
+      "Odrzucona sugestia znika tylko u osoby, która ją odrzuciła. Lider widzi wszystkie odrzucenia.",
+    ],
+  },
+  {
+    id: "mapa", name: "Mapa powiązań", where: "Biblioteka → Mapa powiązań", state: "bez AI", img: "mapa",
+    text: "Graf storek i biblioteki. Strzałka prowadzi od elementu zależnego do tego, od czego zależy.",
+    points: [
+      "Filtry typu, procesu i „tylko do aktualizacji”, wyszukiwanie węzła.",
+      "Najechanie wyróżnia powiązania, kliknięcie otwiera panel.",
+      "Podejrzane powiązania, czyli takie, których cel się zmienił, mają inny kolor.",
+    ],
+  },
+  {
+    id: "zrodla", name: "Źródła", where: "Źródła i propozycje → Źródła", state: "AI", img: "zrodla",
+    text: "Transkrypty i dokumenty, z których powstają propozycje.",
+    points: [
+      "Przed zapisem widać podgląd: format, mówców, osoby do zamaskowania i ostrzeżenia. Pominiętą osobę można dopisać ręcznie.",
+      "Ten sam plik można dodać tylko raz. Oryginał nie jest przechowywany, zostają wypowiedzi z mówcą i czasem.",
+      "Przed uruchomieniem widać szacunek tokenów i kosztu.",
+      "Przebieg ustaleń pokazuje, kto i kiedy zmienił stanowisko w danej sprawie.",
+      "Skrypt podpowiada sprawy otwarte, do których nie powstała żadna propozycja. Transkrypty testowe mają dodatkowo ocenę jakości wyniku.",
+    ],
+  },
+  {
+    id: "propozycje", name: "Skrzynka propozycji", where: "Źródła i propozycje → Propozycje", state: "AI i systemy zewnętrzne", img: "propozycje",
+    text: "Jedno miejsce decyzji o wszystkim, co nie pochodzi od człowieka: wynikach AI i zmianach z Jiry lub Confluence.",
+    points: [
+      "Rodzaje: nowy element, zmiana istniejącego i pytanie do biznesu.",
+      "Każda propozycja AI ma cytat ze źródła, status ustalenia i osobno pewność odczytu.",
+      "Decyzje: Akceptuj, Popraw i akceptuj, Odrzuć z powodem. Można decydować o kilku naraz.",
+      "Zmiana storki pokazuje tylko różnice. Jeśli element zmienił się w międzyczasie, propozycja staje się nieaktualna i niczego nie nadpisuje.",
+      "Zaproponuj kroki przypisuje krok procesu zgłoszeniom z Jiry.",
+    ],
+  },
+  {
+    id: "pochodzenie", name: "Pochodzenie", where: "panel storki", state: "bez AI", img: "pochodzenie",
+    text: "Odpowiedź na pytanie „skąd to wiemy?”.",
+    points: [
+      "Pokazuje źródło, cytat z rozmowy oraz osobę, która przyjęła propozycję, i datę.",
+      "W historii zmiany zrobione z propozycji AI mają osobny znacznik.",
+    ],
+  },
+  {
+    id: "integracje", name: "Integracje", where: "Integracje", state: "systemy zewnętrzne", img: "integracje",
+    text: "Wymiana danych z Jirą, Confluence i Teams. Zasady są w rozdziale 7.",
+    points: [
+      "Pobieranie nowych zgłoszeń i sprawdzanie zmian w powiązanych elementach.",
+      "Lista powiązań: „Do podjęcia” i zsynchronizowane, z historią synchronizacji.",
+      "Kolejka wysyłki ze stanem każdego zadania i „Ponów teraz”.",
+      "Podgląd elementów systemu, publikacja w Confluence, a w symulacji także awaria i przywrócenie danych.",
+    ],
+  },
+  {
+    id: "planowanie", name: "Pulpit", where: "Pulpit", state: "bez AI", img: "planowanie",
+    text: "Odpowiada na cztery pytania: co się spóźnia, kto ma za dużo pracy, gdzie praca stoi i co jest niespójne.",
+    points: [
+      "Kafel rozwija listę storek z powodem, dla którego się na niej znalazły.",
+      "Obciążenie analityków z limitem pracy w toku i liczbą storek na najbliższe sprinty.",
+      "Pytania blokujące terminy, zależności w złej kolejności, storki długo czekające na aktualizację.",
+      "Lider zespołu widzi cały projekt, lider procesu swój proces, a analityk „Moje terminy”.",
+    ],
+  },
+  {
+    id: "sprinty", name: "Sprinty", where: "Zespół → Sprinty", state: "bez AI", img: "sprinty",
+    text: "Sprinty projektu z datami i celem oraz termin, na który storki mają być gotowe.",
+    points: [
+      "Termin gotowości to początek sprintu minus bufor w dniach roboczych. Ręcznie wpisany termin ma pierwszeństwo.",
+      "Można dodać jeden sprint albo kilka kolejnych. Daty nie mogą na siebie zachodzić.",
+      "Zamyka lider. O każdej niegotowej storce decyduje osobno: następny sprint albo bez sprintu.",
+      "Ustawienia: długość sprintu, bufor, próg „zbliża się termin” i limit storek w toku.",
+    ],
+  },
+  {
+    id: "zespol", name: "Zespół", where: "Zespół → Skład i role", state: "bez AI", img: "zespol",
+    text: "Osoby w projekcie, ich role i liderzy procesów.",
+    points: [
+      "Lider dodaje osoby z listy kont i zmienia role. Zespół musi mieć co najmniej jednego lidera.",
+      "Osoby prowadzącej proces nie można usunąć ani obniżyć jej roli poniżej analityka.",
+    ],
+  },
+  {
+    id: "zuzycie-ai", name: "Zużycie AI", where: "Zużycie AI", state: "bez AI", img: "zuzycie-ai",
+    text: "Ile zapytań poszło do których modeli, ile to kosztowało i czy propozycje się przydały.",
+    points: [
+      "Limity na dziś i model dla każdego rodzaju operacji.",
+      "Koszt faktyczny oraz szacunek dla darmowego planu, gdyby był płatny.",
+      "Odsetek przyjętych propozycji, osobno ze źródeł i z kreatora.",
+      "Nieudane próby są liczone osobno. Administrator widzi liczby bez tytułów storek.",
+    ],
+  },
+  {
+    id: "historia", name: "Historia", where: "Historia", state: "bez AI", img: "historia",
+    text: "Pełny dziennik: kto, co i kiedy zmienił, z rozróżnieniem człowieka, AI, importu i systemu.",
+    points: [
+      "Filtry osoby, rodzaju zmiany, dat i tekstu. „rozwiń” pokazuje wartości przed zmianą i po niej.",
+      "Wpisów nie można zmienić ani usunąć. Pilnuje tego sama baza danych.",
+    ],
+  },
+  {
+    id: "admin", name: "Administracja", where: "menu użytkownika → Administracja", state: "bez AI", img: "admin",
+    text: "Struktura, zespoły i konta. Administrator nie widzi treści wymagań.",
+    points: [
+      "Struktura: drzewo Przestrzeń → Projekt → Proces, zespół projektu, lider i kroki procesu, tryb i ustawienia integracji.",
+      "Zespoły: zakładanie, lider i skład. Użytkownicy: konta zakłada tylko administrator. Osobę, która już pracowała, dezaktywuje się zamiast usuwać.",
+      "„Wycofaj” ukrywa element i można to cofnąć.",
+      "„Usuń przestrzeń / projekt / proces” działa trwale. Okno pokazuje, co zniknie, i wymaga przepisania nazwy.",
+      "Zespoły, konta, zgłoszenia w Jirze i strony w Confluence zostają. Usunięcie jest zablokowane w trakcie operacji AI lub wysyłki, a ślad zostaje na liście „Trwale usunięte”.",
+    ],
+  },
 ];
 
 export const ROLES: [string, string, string][] = [
   ["Czytelnik", "Przegląda procesy, storki, bibliotekę, pytania i historię.", "Nie zmienia treści."],
-  ["Kontrybutor", "Dodaje notatki i wpisy w wątkach pytań.", "Nie edytuje storek ani statusów."],
+  ["Kontrybutor", "Dodaje notatki i wpisy w wątkach pytań. Zatwierdza storki czekające na weryfikację albo odsyła je do poprawy (np. właściciel produktu, architekt).", "Nie edytuje storek i nie zmienia pozostałych statusów."],
   ["Analityk", "Tworzy i edytuje storki w kreatorze (z szablonem) i bibliotekę, zmienia statusy, zadaje pytania, obsługuje „Do aktualizacji”, przypisuje storce sprint i termin gotowości; na pulpicie widzi „Moje terminy”.", "Nie zmienia składu zespołu."],
   ["Lider zespołu", "Wszystko co analityk, plus skład zespołu (osoby z listy kont), role jego członków, zakres elementów biblioteki (proces → projekt → przestrzeń), szablony storek przestrzeni, sprinty projektu (w tym zamknięcie sprintu) i pełny pulpit lidera.", "Nie zakłada przestrzeni, projektów ani zespołów."],
   ["Lider procesu", "Członek zespołu projektu prowadzący proces; zmienia kroki tylko swojego procesu i widzi propozycje do biblioteki ze storek tego procesu, a pulpit lidera tylko dla storek swojego procesu. Dopóki prowadzi proces, nie można go usunąć z zespołu ani obniżyć mu roli poniżej analityka.", "Nie jest osobnym kontem ani rolą w zespole — to analityk (lub lider zespołu) przypisany do procesu; wskazanie nie daje uprawnień lidera zespołu (ADR-28)."],
-  ["Administrator systemu", "Zakłada konta użytkowników (panel „Użytkownicy”: dodanie, dezaktywacja, usunięcie konta bez śladów), przestrzenie, projekty, procesy i zespoły, wskazuje liderów.", "Celowo nie ma dostępu do treści wymagań."],
+  ["Administrator systemu", "Zakłada konta użytkowników (panel „Użytkownicy”: dodanie, dezaktywacja, usunięcie konta bez śladów), przestrzenie, projekty, procesy i zespoły, wskazuje liderów. Może je wycofać albo trwale usunąć (ADR-35).", "Celowo nie ma dostępu do treści wymagań."],
 ];
 
 export const DATA_GROUPS: [string, string][] = [
-  ["Struktura", "workspaces → projects → processes → process_steps; użytkownicy, teams, team_members, memberships (pochodne od zespołów projektów)."],
+  ["Struktura", "workspaces → projects → processes → process_steps; sprints; users, teams, team_members, memberships (pochodne od zespołów projektów)."],
   ["Treść", "artifacts (stan bieżący węzła) i artifact_versions (treść w wersjach), artifact_notes, files (grafiki w bazie)."],
   ["Graf", "relations (source → target, typ, status ok/suspect, wersja celu w chwili powiązania)."],
   ["Pytania", "story_questions i question_entries (wątek)."],
   ["Szablony", "story_templates (szablony storek przestrzeni); storka wskazuje szablon w attributes.template_id swojej wersji."],
   ["Źródła i AI", "sources, source_fragments, ai_operations (rejestr i kolejka zadań), proposals; artifact_versions.proposal_id wskazuje pochodzenie wersji. Status ustalenia, cytaty przy kryteriach, przebieg ustaleń i ocena są zapisane w polach JSON (payload propozycji, result_summary operacji) — bez nowych tabel."],
   ["Integracje", "external_links, integration_outbox (kolejka wysyłki), ustawienia integracji projektu, mock_external_records, mock_system_state (symulacja); tryb integracji i klucz projektu w Jirze w ustawieniach projektu (bez nowej tabeli)."],
-  ["Audyt", "audit_events — tylko do dopisywania (wyzwalacz blokuje UPDATE/DELETE)."],
+  ["Audyt", "audit_events — tylko do dopisywania (wyzwalacz blokuje UPDATE/DELETE); deleted_objects pamięta, do którego projektu należały trwale usunięte elementy."],
 ];
 
 export const INVARIANTS: string[] = [
@@ -152,7 +365,7 @@ export const SECURITY: [string, string][] = [
   ["Kontrola kosztu", "Szacunek tokenów i kosztu przed uruchomieniem, potwierdzenie powyżej progu, koszt liczy kod z cennika, nie model."],
   ["Wymienny dostawca", "Interfejs AiProvider z adapterami: symulacja (domyślna, bez klucza), Anthropic API i adapter zgodny z OpenAI (np. darmowy plan Google Gemini — tylko dane fikcyjne). Demo i CI nie zależą od zewnętrznej usługi."],
   ["Połączenie z Atlassian (ADR-31)", "Adres witryny, e-mail i token API są tylko w zmiennych środowiska serwera — nie w bazie, repozytorium, logach ani komunikatach. Adres musi należeć do atlassian.net, token ma osobne konto demo, a tryb integracji projektu zmienia wyłącznie administrator systemu. Zakres treści wysyłanej do zewnętrznych systemów to obszar do potwierdzenia z Compliance i Prawnym."],
-  ["Uprawnienia", "Role w przestrzeni, osobna rola administratora, kontrola wyłącznie przez wspólne funkcje: brak członkostwa → 404, zbyt niska rola → 403."],
+  ["Uprawnienia", "Role w zespole projektu, osobna rola administratora, kontrola wyłącznie przez wspólne funkcje: brak członkostwa → 404, zbyt niska rola → 403."],
   ["Audyt", "Niezmienny dziennik zmian stanu, blokowany wyzwalaczem bazy."],
   ["Treść HTML", "Oczyszczana na serwerze do bezpiecznego podzbioru (ochrona przed wstrzyknięciem kodu); grafiki w bazie pod nieodgadywalnym adresem."],
   ["Ograniczenia obecnego stanu", "Logowanie w trybie deweloperskim (użytkownik z nagłówka) i hasło HTTP Basic na demo — to zabezpieczenia demonstracyjne. Logowanie SSO (OIDC), wdrożenie on-prem i wymogi regulacyjne (RODO, DORA, KNF) to obszary do potwierdzenia z Compliance i Prawnym przy wdrożeniu produkcyjnym."],
@@ -193,6 +406,7 @@ export const ADRS: [string, string, string][] = [
   ["32", "Dostęp do treści per projekt i konta zakładane przez administratora", "Przyjęta w iteracji 16 (założenia Z16-1…Z16-11, Jakub 2026-12-21; zastępuje część ADR-18). Rolę w projekcie wyznacza zespół tego projektu — osoba spoza zespołu nie widzi projektu, jego procesów ani storek. Elementy wspólne przestrzeni widzą wszyscy z przestrzeni, ale powiązania do projektów bez dostępu są wyszarzone („brak dostępu do projektu”), z identyfikatorem, ale bez tytułu, nieklikalne i bez usuwania. Zakres elementu biblioteki (proces → projekt → przestrzeń) zmienia lider zespołu; zawężenie blokują powiązania z innych projektów. Konta zakłada i dezaktywuje tylko administrator w panelu „Użytkownicy”; zespół wybiera osoby z tej listy, a logowanie nieznanym adresem nie tworzy konta."],
   ["33", "Operacje AI w przepływie pracy analityka", "Przyjęta w iteracji 17 (założenia Z17-1…Z17-11, Jakub 2026-12-21; uzupełnia ADR-25 i ADR-26). Wynik AI trafia zawsze do istniejącego miejsca decyzji: „Dostosuj do zmiany” — propozycje do szkicu storki, pytania — skrzynka i zakładka „Pytania”, podpowiedź kroku — karta propozycji z Jiry, treść reguły — formularz nowego elementu. Najpierw skrypt (bramki, dopasowanie kroków), model tylko dla reszty, jednym zapytaniem; wynik modelu sprawdza skrypt (np. odrzuca pytania przesądzające przepisy). Scenariusze testowe są raportem, nie wersją storki. Jakość skilli mierzy skrypt bez modelu na przykładach."],
   ["34", "Jeden przełącznik symulacji na projekt", "Przyjęta 2026-12-22 (poprawka 0.19.1, decyzja Jakuba; zmienia ADR-19 i ADR-31). Projekt, którego integracje działają w symulacji, ma też AI w symulacji: KRED w całości symulowany (bez zużycia limitu Gemini), HIPO na prawdziwych systemach — Gemini, Jira i Confluence. Nagłówek projektu w symulacji pokazuje pasek „Tryb symulacji”, a lista projektów dopisek „(symulacja)”, żeby osoba klikająca wiedziała, że nie wywołuje prawdziwych systemów ani modelu."],
+  ["35", "Trwałe usuwanie przestrzeni, projektów i procesów", "Przyjęta 2026-12-23 (decyzja Jakuba; zmienia ADR-17 i ADR-18). Administrator może trwale usunąć strukturę razem z treścią po przepisaniu nazwy. Wycofanie zostaje odwracalną opcją. Elementy wspólne przestrzeni, zespoły, konta oraz zgłoszenia w Jirze i strony w Confluence zostają, a w dzienniku zostaje ślad usunięcia."],
 ];
 
 export const ITERATIONS: [string, string, string][] = [
@@ -219,6 +433,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["17", "Operacje AI w pracy analityka (0.18.0)", "„Dostosuj do zmiany (AI)” w banerze „Do aktualizacji”, „Zaproponuj pytania (AI)” i „Obszary do potwierdzenia (AI)” w kreatorze storki, scenariusze testowe jako raport, „Zaproponuj kroki” dla zgłoszeń z Jiry bez kroku (skrypt, potem AI), „Zaproponuj treść (AI)” dla kandydata do biblioteki, ocena skilli skryptem (ADR-33)."],
   ["18", "Szlif i oddanie (0.19.0)", "Scenariusz demo na projekcie HIPO od transkryptu warsztatu do Jiry (nagranie symulacji, e2e i zrzuty), „Komunikat o zmianie” w analizie wpływu, „Pobierz .md” przy scenariuszach testowych, numeracja storek projektu (H-xx), przewodnik jako streszczenie i pełny opis systemu z obrazami z aktualnej aplikacji, dokumenty do oddania."],
   ["18+", "Jeden przełącznik symulacji na projekt (0.19.1)", "Projekt w symulacji ma też AI w symulacji i pasek „Tryb symulacji” w nagłówku; HIPO działa na prawdziwym Gemini, Jirze i Confluence, KRED w całości na symulacji (ADR-34)."],
+  ["18+", "Uwagi z przeglądu, trwałe usuwanie i nowy przewodnik", "Podpowiedź klucza storki według projektu, uporządkowana tablica i formularze, trwałe usuwanie struktury przez administratora (ADR-35), przewodnik podzielony na instrukcję krok po kroku i pełną dokumentację."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
@@ -244,12 +459,8 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
 };
 
 export const PLAN: [string, string][] = [
-  ["11", "Dopisanie wyniku porównania modeli (Flash i Flash-Lite), uruchomionego przez Jakuba po iteracji."],
-  ["15", "Prawdziwe adaptery Jira Cloud i Confluence Cloud (ADR-31) — gotowe (0.16.0); dane demo i kroki sprawdzenia na Renderze w docs/demo/atlassian-dane-demo.md."],
-  ["16", "Uprawnienia per projekt, panel „Użytkownicy”, projekt HIPO jako przestrzeń na oddanie (ADR-32) — gotowe (0.17.0); treści do Jiry i Confluence HIPO w docs/demo/hipo-dane-demo.md."],
-  ["17", "Operacje AI w pracy analityka (ADR-33) — gotowe (0.18.0); tryb MCP po oddaniu."],
-  ["18", "Szlif i oddanie — gotowe (0.19.0): scenariusz demo na HIPO, komunikat o zmianie, dokumenty do oddania (docs/oddanie/)."],
-  ["po oddaniu", "Tryb MCP, kontrola spójności całego procesu przez AI (M4), eksport i diagramy (M7), AI Coach (M10), logowanie SSO — backlog „po oddaniu” w docs/iteracje.md."],
+  ["przed oddaniem", "Doszlifowanie obecnego zakresu po przeglądzie, bez nowych modułów."],
+  ["po oddaniu", "Tryb MCP, kontrola spójności całego procesu przez AI (M4), eksport i diagramy (M7), AI Coach (M10), logowanie SSO, prawdziwe Teams. Pełna lista w docs/iteracje.md."],
 ];
 
 export const GLOSSARY: [string, string][] = [

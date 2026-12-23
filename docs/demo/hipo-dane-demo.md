@@ -16,6 +16,8 @@ Na Renderze jest projekt HIPO, który założyłeś ręcznie, i dane przykładow
 
 ---
 
+> **Stan na demo (Render) różni się od tego pliku.** Zespół Hipoteka: Mateusz Nowak (lider), analitycy Anna Przerwa, Jan Krasnystaw i Monika Bielawa, Julian Osik (kontrybutor), Gracjan Dubowski (czytelnik); Mariusza Kowalskiego nie ma. Gracjan i Mariusz jako analitycy są tylko w danych startowych nowej instalacji. Tam, gdzie kroki niżej mówią „jako Gracjan”, na demo użyj Mateusza Nowaka.
+
 ## A. Jira — projekt `HIPO`, 4 zgłoszenia typu Story
 
 W Jirze kliknij **Create**, wybierz projekt `HIPO` i typ **Story**. Wpisz **Summary**, **Labels** i **Description**. Nagłówek „Kryteria akceptacji” ustaw jako nagłówek (linia zaczyna się od `## `), a punkty jako listę punktowaną (`* `).

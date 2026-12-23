@@ -480,3 +480,14 @@ Prośba Jakuba z 2026-12-23. Sprawdzaj na próbnej przestrzeni, nie na HIPO — 
 5. Lider i analityk nie mają tych przycisków. W trakcie operacji AI albo wysyłki do Jiry usunięcie projektu jest zablokowane z wyjaśnieniem.
 
 Zrzuty: `docs/zrzuty/trwale-usuwanie/`. Test e2e: `trwale-usuwanie.spec.ts`, backend: `test_trwale_usuwanie.py`.
+
+## Przewodnik: instrukcja i pełna dokumentacja (2026-12-23) — jak sprawdzić
+
+Uwaga Jakuba z przeglądu: „W przewodniku błąd już na samym starcie (w poradniku 15-minutowym Gracjan wskazany jako analityk)” oraz prośba, żeby przewodnik zawierał instrukcję dla osoby klikającej i całą szczegółową dokumentację. Przyczyna błędu: instrukcja opierała się na danych startowych, a na demo zespół HIPO ma inny skład.
+
+1. Stopka → **Przewodnik**. Spis treści ma część I (instrukcja) i część II (dokumentacja).
+2. **Część I:** dziewięć ćwiczeń z krokami i oczekiwanym efektem. Klikanie odbywa się na KRED (symulacja), HIPO tylko się ogląda. Osoby w instrukcji mają tę samą rolę na demo i w danych startowych.
+3. **Część II:** 22 ekrany z obrazami, statusy i przejścia, powiązania, tabela uprawnień, skille i droga zapytania AI, integracje, API, konfiguracja, 35 ADR.
+4. Przy okazji: symulacja „Dostosuj do zmiany (AI)” czyta kwotę „60 000 zł” jako jedną wartość i podmienia ją w kryterium (wcześniej dopisywała „60, 000”). Dotyczy tylko projektów w symulacji.
+
+Zrzuty: `docs/zrzuty/przewodnik/`. Testy e2e: `przewodnik.spec.ts`, `zzz-przewodnik-instrukcja.spec.ts` (przechodzi ćwiczenia).

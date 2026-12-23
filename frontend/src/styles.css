@@ -647,12 +647,12 @@ mark.diff-del, .diff-del { background: light-dark(#fecaca, #7f1d1d); color: inhe
 
 /* Przewodnik biznesowy (/przewodnik) */
 .guide { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; padding-block: 20px; }
-.guide-nav { position: sticky; top: 12px; align-self: start; }
+.guide-nav { position: sticky; top: 200px; align-self: start; }
 .guide-nav ul { list-style: none; padding: 0; margin: 0 0 14px; }
 .guide-nav li a { display: block; padding: 6px 8px; border-radius: 6px; text-decoration: none; color: var(--ink); }
 .guide-nav li a:hover { background: var(--surface-2); }
 .guide-body { max-width: 1100px; }
-.guide-body section { margin-bottom: 34px; scroll-margin-top: 12px; }
+.guide-body section { margin-bottom: 34px; scroll-margin-top: 200px; } /* pod przyklejonym nagłówkiem z paskiem symulacji */
 .guide-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-block: 12px; }
 .guide-card { background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; box-shadow: var(--shadow); }
 .guide-card h3, .guide-card h4 { margin-top: 0; }
@@ -827,8 +827,6 @@ button.kpi { text-align: left; cursor: pointer; font: inherit; width: 100%; }
 .status-bar i { display: block; height: 100%; }
 .status-bar i { background: var(--sc); }
 
-.guide-more summary { cursor: pointer; color: var(--brand); font-size: 13px; font-weight: 600; }
-.guide-more p { margin-top: 6px; }
 
 /* Iteracja 14 (ADR-30): skrzynka i kolejka wysyłki integracji */
 .inbox-bar { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 12px 16px; margin: 0 0 14px; display: grid; gap: 8px; }
@@ -879,3 +877,22 @@ button.kpi { text-align: left; cursor: pointer; font: inherit; width: 100%; }
 /* iteracja 18: komunikat o zmianie */
 .change-notice { display: grid; gap: 6px; margin: 6px 0 10px; padding: 10px; border: 1px dashed var(--rule-strong); border-radius: 8px; }
 .change-notice textarea { width: 100%; font-size: 13px; }
+
+/* Przewodnik: dwie części, ćwiczenia, tabele szczegółowe */
+.guide-nav { max-height: calc(100vh - 212px); overflow-y: auto; }
+.guide-nav h3 { font-size: 13px; color: var(--mut); margin: 12px 0 4px; }
+.guide-part { border-top: 2px solid var(--brand); padding-top: 18px; margin-top: 44px; }
+.guide-parts .guide-card { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--ink); }
+.guide-parts .guide-card:hover { border-color: var(--brand); }
+.guide-parts b { color: var(--brand); font-size: 1.05rem; }
+.guide-exercise ol li { margin-bottom: 6px; }
+.guide-toc li { margin-bottom: 2px; }
+.guide-result { border-top: 1px solid var(--rule); padding-top: 10px; }
+.guide-sketch { background: var(--surface-2); border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; user-select: all; }
+.guide-scroll { overflow-x: auto; }
+.guide-table td, .guide-table th { vertical-align: top; }
+.guide-matrix th:not(:first-child), .guide-matrix td:not(:first-child) { text-align: center; }
+.guide-module ul { padding-left: 18px; margin: 8px 0 0; }
+.guide-module li { margin-bottom: 4px; }
+.guide-module { scroll-margin-top: 200px; }
+@media (max-width: 800px) { .guide-nav { max-height: none; } }

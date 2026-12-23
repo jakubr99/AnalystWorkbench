@@ -87,6 +87,23 @@ def test_simulated_update_without_overlap_is_no_impact():
     assert out["verdict"] == "no_impact" and out["fixes"] == []
 
 
+def test_simulated_update_reads_amount_with_thousands_separator():
+    """„60 000 zł” to jedna wartość; data z treści reguły nie trafia do kryterium (ćwiczenie 3 w przewodniku)."""
+    change = {
+        "key": "R-01",
+        "title_before": "Maksymalna kwota kredytu w kanale online wynosi 50 000 zł.",
+        "title_after": "Maksymalna kwota kredytu w kanale online wynosi 60 000 zł.",
+        "body_before": "",
+        "body_after": "Decyzja komitetu z 2026-12-11.",
+    }
+
+    def update(criterion: str) -> dict:
+        return simulate({"mode": "story_rule_update", "criteria": [criterion], "changes": [change]})["fixes"][0]
+
+    assert update("Kwota od 1 000 do 50 000 zł.")["after"] == "Kwota od 1 000 do 60 000 zł."
+    assert update("Maksymalna kwota kredytu wynosi 80 000 zł.")["after"].endswith("— zgodnie z R-01 (60 000 zł).")
+
+
 def test_legal_claims_in_questions_are_dropped():
     from app.services.story_ai import Draft
 

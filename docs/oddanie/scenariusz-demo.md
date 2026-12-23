@@ -8,16 +8,18 @@
 
 ## 0. Otwarcie (1 minuta)
 
-- **Co kliknąć:** stopka → **Przewodnik**, rozdział „0. Streszczenie”.
+- **Co kliknąć:** stopka → **Przewodnik**, „Streszczenie”.
 - **Co powiedzieć:** „Wymagania w backlogu żyją jako luźne storki i się dezaktualizują. AWB trzyma je jako żywy model: storka zależy od reguły, a zmiana reguły automatycznie oznacza storkę do aktualizacji. AI pomaga tam, gdzie potrzebny jest język, ale niczego nie zapisuje bez decyzji analityka.”
 
 ## 1. Proces i storki (1 minuta)
 
-- **Kto:** Gracjan Dubowski (analityk). Wybór osoby w prawym górnym rogu.
-- **Co kliknąć:** **Proces**. Widać 7 kroków procesu „Wnioskowanie o kredyt hipoteczny” i storki H-01…H-07 ze statusami.
-- **Co powiedzieć:** „Storki leżą w krokach procesu. Liczby nad tablicą liczy skrypt: do weryfikacji, otwarte pytania, do aktualizacji.”
+- **Kto:** Mateusz Nowak (lider zespołu; na demo i w danych startowych ma tę samą rolę). Wybór osoby: prawy górny róg → **Menu użytkownika**. Gracjan Dubowski jest na demo tylko czytelnikiem.
+- **Co kliknąć:** **Proces**. Widać 7 kroków procesu „Wnioskowanie o kredyt hipoteczny” i storki H-xx ze statusami.
+- **Co powiedzieć:** „Storki leżą w krokach procesu. Liczby nad tablicą liczy skrypt: otwarte pytania, elementy do aktualizacji. Statusy filtruję chipami.”
 
 ## 2. Od warsztatu do propozycji (3 minuty)
+
+> **Na demo ten transkrypt jest już wczytany** i ma gotowe propozycje, a drugi raz dodać go nie można. Otwórz go z listy źródeł i pokaż wynik. Nową ekstrakcję na żywo zrób na KRED (Lider zespołu analityków → „Z Teams (symulacja)” → **Wczytaj**), bez zużycia limitu Gemini. Kroki niżej dotyczą świeżej instalacji.
 
 - **Co kliknąć:** **Źródła i propozycje → Dodaj źródło → Plik** → `examples/kredyt-hipoteczny/transkrypty/10-warsztat-hipo-wycena-ltv.vtt` → **Wczytaj**. Widać 19 fragmentów z mówcami i czasem. (Teams jest zawsze symulacją, więc na HIPO transkrypt wgrywamy jako plik.)
 - Pokaż **„Jak widzi model”**: imiona i nazwiska są zamaskowane, zanim tekst trafi do modelu.
@@ -33,7 +35,7 @@
 ## 4. Aktualność i AI w storce (3 minuty)
 
 - **Co kliknąć:** **Proces** → H-01. Baner „Do aktualizacji. Zmieniono: R-H01” → **Dostosuj do zmiany (AI)**.
-- W kreatorze: propozycja zmiany kryterium „było → jest” z odwołaniem do R-H01 → **Przyjmij** → **Zapisz**. Nowa wersja ma dopisek „zmiana z pomocą AI”.
+- W kreatorze: propozycja zmiany kryterium „było → jest” z odwołaniem do R-H01 → **Przyjmij** → **Zapisz**. Nowa wersja ma dopisek „zmiana z pomocą AI”. Na końcu **Potwierdzam aktualność** — dopiero to zdejmuje storkę z listy.
 - W tym samym panelu pokaż krótko **Scenariusze testowe (AI)** (raport Zakładając / Gdy / Wtedy, „Pobierz .md”) i **Obszary do potwierdzenia (AI)** (pytania do Compliance i Prawnego, bez przesądzania przepisów).
 - **Co powiedzieć:** „Każde kliknięcie to najwyżej jedno zapytanie. Przed nim jest bramka skryptowa, a ten sam wynik dla tej samej treści wraca z pamięci bez zapytania.”
 
@@ -45,13 +47,13 @@
 
 ## 6. Lider, administrator i historia (2 minuty)
 
-- **Mateusz Nowak (lider zespołu):** **Pulpit** (terminy, obciążenie, pytania blokujące), **Zespół → Sprinty**, **Zużycie AI** (zapytania per model, akceptacja propozycji).
-- **Administrator systemu:** **Ustawienia** → drzewo Przestrzeń → Projekt → Proces, **Użytkownicy**. Administrator nie widzi treści wymagań.
+- **Mateusz Nowak:** **Pulpit** (terminy, obciążenie, pytania blokujące), **Zespół → Sprinty**, **Zużycie AI** (zapytania per model, akceptacja propozycji).
+- **Administrator systemu:** **Administracja** → drzewo Przestrzeń → Projekt → Proces, **Użytkownicy**. Administrator nie widzi treści wymagań.
 - **Historia:** wszystkie kroki demo z rozróżnieniem człowiek / AI; dziennik jest tylko do dopisywania (blokuje to wyzwalacz w bazie).
 
 ## Zamknięcie (1 minuta)
 
-- **Co powiedzieć:** „18 iteracji, każda od bazy do ekranu z testami. 34 decyzje architektoniczne. Poza zakresem: tryb MCP, spójność całego procesu przez AI, eksport, SSO — to backlog po oddaniu.”
+- **Co powiedzieć:** „18 iteracji, każda od bazy do ekranu z testami. 35 decyzji architektonicznych. Poza zakresem: tryb MCP, spójność całego procesu przez AI, eksport, SSO — to backlog po oddaniu.”
 
 ## Gdy coś pójdzie nie tak
 
