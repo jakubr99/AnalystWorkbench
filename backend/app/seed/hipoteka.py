@@ -33,6 +33,7 @@ from app.models import (
 from app.services import artifacts as svc
 from app.services import audit
 from app.services import questions as qsvc
+from app.services.deletion import was_deleted
 from app.services.team import sync_workspace_access
 
 KEY = "HIPO"
@@ -141,8 +142,12 @@ def _user(session: Session, email: str, name: str) -> User:
     return u
 
 
-def ensure_hipo(session: Session, ws: Workspace) -> Project | None:
-    """Projekt HIPO z zespołem, procesem w 7 krokach, storkami i pytaniami; None, gdy już istniał."""
+def ensure_hipo(session: Session, ws: Workspace, *, restore: bool = False) -> Project | None:
+    """Projekt HIPO z zespołem, procesem w 7 krokach, storkami i pytaniami; None, gdy już istniał.
+
+    Projektu usuniętego przez administratora (ADR-35) nie odtwarza, chyba że `restore`."""
+    if not restore and was_deleted(session, "project.deleted", workspace_id=ws.id, key=KEY):
+        return None
     if session.scalar(select(Project.id).where(Project.workspace_id == ws.id, Project.key == KEY)):
         return None
     if session.scalar(select(Artifact.id).where(Artifact.workspace_id == ws.id, Artifact.key == STORIES[0][0])):

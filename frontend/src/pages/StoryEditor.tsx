@@ -10,6 +10,7 @@ import {
   useCreateStoryTemplate,
   useMe,
   useMembers,
+  useNextKey,
   useProcesses,
   useQuestions,
   useStoryCheck,
@@ -21,8 +22,8 @@ import { RichEditor } from "../components/RichText";
 import { SprintFields } from "../components/SprintFields";
 import { StoryAiPanel, type DraftChange } from "../components/StoryAi";
 import { StatusChip } from "../components/Status";
-import { person, useMyRole } from "../lib/context";
-import { acceptanceCriteria, canEdit, flaggedKeys, KEY_PREFIX, nextKey, RELATION_LABEL, storyPrefix, TYPE_LABEL } from "../lib/labels";
+import { useMyRole } from "../lib/context";
+import { acceptanceCriteria, canEdit, flaggedKeys, RELATION_LABEL, TYPE_LABEL } from "../lib/labels";
 
 const clock = (ms: number) => new Date(ms).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
 import { useOpenArtifact } from "../lib/navigation";
@@ -192,18 +193,9 @@ function StoryForm(props: {
   const set = (patch: Partial<Fields>) => setFields((f) => ({ ...f, ...patch }));
   const dirty = !same(fields, initial);
 
-  // Klucz nowej storki: inicjał właściciela i kolejny numer (jak w dotychczasowym oknie).
+  // Klucz nowej storki: przedrostek storek projektu i najbliższy wolny numer (podpowiada serwer).
   const keys = useMemo(() => (all.data ?? []).map((x) => x.key), [all.data]);
-  const letter = person(members.data, fields.ownerId || props.meId)?.letter;
-  const suggestedKey = useMemo(
-    () =>
-      nextKey(
-        keys,
-        storyPrefix((all.data ?? []).filter((x) => x.type === "story").map((x) => x.key), letter) ??
-          (letter && keys.some((k) => k.startsWith(`${letter}-`)) ? `${letter}-` : KEY_PREFIX.story),
-      ),
-    [keys, letter, all.data],
-  );
+  const suggestedKey = useNextKey(a ? undefined : projectId, "story", fields.ownerId || props.meId).data?.key ?? "";
   const key = a ? a.key : fields.key || suggestedKey;
   const keyTaken = !a && keys.includes(key.trim());
   const keyValid = /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(key.trim());
@@ -462,7 +454,7 @@ function StoryForm(props: {
             {key.trim() !== "" && !keyValid && (
               <span className="error">Klucz może zawierać tylko litery, cyfry oraz znaki „-”, „_” i „.” (bez spacji i ukośników).</span>
             )}
-            <span className="small muted">Podpowiedź: inicjał właściciela (np. A-05) i kolejny numer.</span>
+            <span className="small muted">Podpowiedź: przedrostek storek projektu i najbliższy wolny numer.</span>
           </label>
         )}
         <label>

@@ -13,12 +13,13 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
 
 from app import __version__
-from app.api.errors import add_validation_handler
+from app.api.errors import add_conflict_handlers, add_validation_handler
 from app.api.routes import (
     ai,
     ai_actions,
     artifacts,
     audit,
+    deletion,
     graph,
     integrations,
     planning,
@@ -86,6 +87,7 @@ def create_app() -> FastAPI:
     )
 
     add_validation_handler(app)
+    add_conflict_handlers(app)
 
     @app.get("/health", tags=["System"], summary="Stan aplikacji i bazy danych")
     def health():
@@ -152,6 +154,7 @@ def create_app() -> FastAPI:
         ai_actions,
         planning,
         users,
+        deletion,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
 

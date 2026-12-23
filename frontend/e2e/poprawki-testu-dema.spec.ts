@@ -61,7 +61,7 @@ test("B2, QoL 8: klucz z niedozwolonymi znakami jest odrzucony w formularzu i w 
   await dialog.getByLabel("Tytuł").fill("x");
   await expect(dialog.getByText(/Klucz może zawierać tylko litery/)).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Zapisz", exact: true })).toBeDisabled();
-  await expect(dialog.getByText(/inicjał właściciela/)).toBeVisible();
+  await expect(dialog.getByText(/przedrostek storek projektu/)).toBeVisible();
   await shot(page, "03-klucz-walidacja");
   const res = await page.request.post(`/api/v1/projects/${(await api(page, ANALYST, "get", `/workspaces/${(await api(page, ANALYST, "get", "/me")).workspaces[0].id}/projects`))[0].id}/artifacts`, {
     headers: { "X-User-Email": ANALYST },

@@ -82,8 +82,7 @@ class Workspace(Base):
     id: Mapped[uuid.UUID] = _pk()
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     slug: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
-    # Przestrzeń wycofana przez administratora (ADR-17): znika z list, zostaje w historii. Nie usuwamy fizycznie,
-    # bo dziennik audytu jest tylko do dopisywania.
+    # Przestrzeń wycofana przez administratora (ADR-17): znika z list, można ją przywrócić. Trwałe usunięcie: ADR-35.
     archived: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", nullable=False)
     created_at: Mapped[datetime] = _created()
 
@@ -452,9 +451,8 @@ class AuditEvent(Base):
     __table_args__ = (Index("ix_audit_events_workspace_time", "workspace_id", "occurred_at"),)
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    workspace_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("workspaces.id", ondelete="SET NULL"), index=False
-    )
+    # Bez klucza obcego (ADR-35): po usunięciu przestrzeni wpis zostaje bez zmian, razem z jej identyfikatorem.
+    workspace_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     actor_type: Mapped[Origin] = mapped_column(_enum(Origin, "origin"), nullable=False)
@@ -463,6 +461,19 @@ class AuditEvent(Base):
     entity_id: Mapped[str | None] = mapped_column(String(80))
     summary: Mapped[str] = mapped_column(String(1000), nullable=False)
     data: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict, nullable=False)
+
+
+class DeletedObject(Base):
+    """Obiekt usunięty razem z procesem albo projektem (ADR-35): do którego projektu należał.
+
+    Dziennik audytu nie ma kolumny projektu, a po usunięciu nie da się go ustalić z encji. Dzięki tej tabeli historia
+    dalej ukrywa wpisy o usuniętej treści przed osobami spoza projektu (ADR-32). Bez kluczy obcych — celowo."""
+
+    __tablename__ = "deleted_objects"
+
+    object_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    project_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
 
 
 class ReuseDismissal(Base):
