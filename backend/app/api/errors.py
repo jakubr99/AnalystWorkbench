@@ -3,6 +3,8 @@
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.exc import StaleDataError
 
 FIELD_LABEL = {
     "key": "Klucz",
@@ -68,6 +70,25 @@ def message_for(err: dict) -> str:
     if kind in ("greater_than_equal", "less_than_equal", "greater_than", "less_than"):
         return f"{label}: wartość spoza dozwolonego zakresu."
     return f"{label}: niepoprawna wartość."
+
+
+GONE = "Element, którego dotyczy zmiana, został w międzyczasie usunięty. Odśwież stronę."
+FOREIGN_KEY_VIOLATION = "23503"
+
+
+def add_conflict_handlers(app: FastAPI) -> None:
+    """Zapis równoległy z trwałym usunięciem (ADR-35): komunikat zamiast błędu 500. Inne naruszenia spójności to
+    błąd w kodzie — nadal 500."""
+
+    @app.exception_handler(IntegrityError)
+    async def _integrity(_: Request, exc: IntegrityError) -> JSONResponse:
+        if getattr(exc.orig, "sqlstate", None) != FOREIGN_KEY_VIOLATION:
+            raise exc
+        return JSONResponse(status_code=409, content={"detail": GONE})
+
+    @app.exception_handler(StaleDataError)
+    async def _stale(_: Request, exc: StaleDataError) -> JSONResponse:
+        return JSONResponse(status_code=409, content={"detail": GONE})
 
 
 def add_validation_handler(app: FastAPI) -> None:

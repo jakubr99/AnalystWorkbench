@@ -39,6 +39,7 @@ from app.services import proposals as psvc
 from app.services import questions as qsvc
 from app.services import sources as srcsvc
 from app.services import story_templates as tsvc
+from app.services.deletion import was_deleted
 from app.services.team import sync_workspace_access
 
 SLUG = "kredyty-detaliczne"
@@ -312,9 +313,16 @@ def _user(session: Session, email: str, name: str) -> User:
 
 
 def seed(
-    session: Session, owner_email: str = "lider@bank.example.com", *, ai_demo: bool | None = None
+    session: Session,
+    owner_email: str = "lider@bank.example.com",
+    *,
+    ai_demo: bool | None = None,
+    restore: bool = False,
 ) -> Workspace | None:
     """Zwraca nową przestrzeń albo None, jeśli istniała (wtedy tylko uzupełnia bibliotekę).
+
+    Tego, co administrator trwale usunął (ADR-35), start aplikacji nie odtwarza — ślad jest w dzienniku audytu.
+    Świadome przywrócenie danych przykładowych: `python -m app.seed.kredyt` (`restore`).
 
     `ai_demo` (domyślnie z `AWB_SEED_AI_DEMO`): czy dołożyć przetworzone transkrypty i propozycje (D-01)."""
     if ai_demo is None:
@@ -324,11 +332,14 @@ def seed(
     existing = session.scalar(select(Workspace).where(Workspace.slug == SLUG))
     admin = _user(session, ADMIN_EMAIL, "Administrator systemu")
     admin.is_admin = True  # tworzy przestrzenie, projekty i procesy; nie należy do zespołu (ADR-16)
+    if existing is None and not restore and was_deleted(session, "workspace.deleted", slug=SLUG):
+        return None
     lead = _user(session, owner_email, "Lider zespołu analityków")
     people = {code: _user(session, email, name) for code, (email, name) in ANALYSTS.items()}
     if existing:
         project = session.scalar(select(Project).where(Project.workspace_id == existing.id, Project.key == "KRED"))
-        if project:
+        # Po usunięciu procesu uzupełnianie przywracałoby jego treść (np. powiązania i propozycje) — pomijamy.
+        if project and not was_deleted(session, "process.deleted", project_id=str(project.id)):
             _ensure_library(session, existing, project, people, lead)
             _ensure_sprint_dates(session, project, lead)
             _ensure_planning_demo(session, project, lead)
@@ -337,7 +348,7 @@ def seed(
                 _ensure_ai_demo(session, project, people)
                 _ensure_integration_demo(session, project, people)
         _ensure_templates(session, existing, lead)
-        ensure_hipo(session, existing)
+        ensure_hipo(session, existing, restore=restore)
         return None
 
     ws = Workspace(name="Departament Kredytów Detalicznych", slug=SLUG)
@@ -392,7 +403,7 @@ def seed(
         session, workspace_id=ws.id, actor=lead, action="seed.loaded", entity_type="workspace", entity_id=ws.id,
         summary="Załadowano dane przykładowe: proces „Wniosek kredytowy online”",
     )  # fmt: skip
-    ensure_hipo(session, ws)  # drugi projekt z osobnym zespołem (iteracja 16, ADR-32)
+    ensure_hipo(session, ws, restore=restore)  # drugi projekt z osobnym zespołem (iteracja 16, ADR-32)
     return ws
 
 
@@ -756,5 +767,5 @@ def _ensure_questions(session: Session, by_key: dict, people: dict) -> None:
 
 if __name__ == "__main__":
     with SessionLocal.begin() as s:
-        ws = seed(s)
+        ws = seed(s, restore=True)
     print("Załadowano dane przykładowe." if ws else f"Przestrzeń „{SLUG}” już istnieje — pominięto.")

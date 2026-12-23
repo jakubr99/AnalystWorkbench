@@ -60,6 +60,20 @@ export type ArtifactQuery = {
 export const useSystemInfo = () =>
   useQuery({ queryKey: ["system"], queryFn: () => unwrap(api.GET("/api/v1/system")), staleTime: Infinity });
 
+/** Klucz nowego artefaktu nadaje serwer (ten sam algorytm co przy przyjęciu propozycji). */
+export const useNextKey = (projectId?: string, type: Schemas["ArtifactType"] = "story", ownerId?: string) =>
+  useQuery({
+    queryKey: ["next-key", projectId, type, ownerId ?? null],
+    enabled: on(projectId),
+    gcTime: 0,
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/projects/{project_id}/artifacts/next-key", {
+          params: { path: { project_id: projectId! }, query: { type, owner_id: ownerId || undefined } },
+        }),
+      ),
+  });
+
 export const useCategories = (projectId?: string) =>
   useQuery({
     queryKey: ["categories", projectId],
@@ -226,7 +240,7 @@ function useRefresh() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check", "sprints", "dashboard", "integration-outbox", "story-assist", "change-notice"].map((k) =>
+      ["artifacts", "next-key", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check", "sprints", "dashboard", "integration-outbox", "story-assist", "change-notice"].map((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       ),
     );
@@ -627,6 +641,36 @@ export function useDeleteStep() {
     onSuccess: refresh,
   });
 }
+
+type StructureKind = Schemas["DeletionPreview"]["kind"];
+
+/** Co zniknie przy trwałym usunięciu (ADR-35) — pobierane na żądanie, tuż przed oknem potwierdzenia. */
+export const fetchDeletionPreview = (kind: StructureKind, id: string) =>
+  kind === "workspace"
+    ? unwrap(api.GET("/api/v1/admin/workspaces/{workspace_id}/deletion", { params: { path: { workspace_id: id } } }))
+    : kind === "project"
+      ? unwrap(api.GET("/api/v1/admin/projects/{project_id}/deletion", { params: { path: { project_id: id } } }))
+      : unwrap(api.GET("/api/v1/admin/processes/{process_id}/deletion", { params: { path: { process_id: id } } }));
+
+/** Trwałe usunięcie przestrzeni, projektu albo procesu (administrator, ADR-35); `confirm` — wpisana nazwa. */
+export function useAdminDeleteStructure() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ kind, id, confirm }: { kind: StructureKind; id: string; confirm: string }) => {
+      const query = { confirm };
+      if (kind === "workspace")
+        return unwrap(api.DELETE("/api/v1/workspaces/{workspace_id}", { params: { path: { workspace_id: id }, query } }));
+      if (kind === "project")
+        return unwrap(api.DELETE("/api/v1/projects/{project_id}", { params: { path: { project_id: id }, query } }));
+      return unwrap(api.DELETE("/api/v1/processes/{process_id}", { params: { path: { process_id: id }, query } }));
+    },
+    // Usunięcie dotyka prawie każdej listy (storki, biblioteka, powiązania, zużycie AI) — odświeżamy wszystko.
+    onSuccess: () => qc.invalidateQueries(),
+  });
+}
+
+export const useAdminDeletions = () =>
+  useQuery({ queryKey: ["admin-deletions"], queryFn: () => unwrap(api.GET("/api/v1/admin/deletions")) });
 
 // ---------------------------------------------------------------- integracje (ADR-21, symulacja)
 

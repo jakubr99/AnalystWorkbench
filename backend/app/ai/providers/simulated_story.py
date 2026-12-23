@@ -234,7 +234,8 @@ _STOP = {
     "tylko",
     "może",
 }
-_NUM = re.compile(r"\d+(?:[,.]\d+)?\s*%?")
+# Liczba z separatorem tysięcy i jednostką — „60 000 zł” to jedna wartość, a nie „60” i „000”.
+_NUM = re.compile(r"\d{1,3}(?:[ \u00a0]\d{3})+(?:\s*zł)?|\d+(?:[,.]\d+)?\s*%?(?:\s*zł)?")
 _NEGATIVE_CUE = re.compile(r"(?<!\w)(nie|bez|błęd\w*|odrzuc\w*|brak\w*)(?!\w)", re.IGNORECASE)
 _LIMIT_CUE = re.compile(r"(?<!\w)(od|do|maks\w*|min\w*|limit\w*|próg\w*|tylko|co najmniej)(?!\w)|\d", re.IGNORECASE)
 
@@ -243,13 +244,36 @@ def _stems(text: str) -> set[str]:
     return {w.lower()[:5] for w in _WORD.findall(text or "") if w.lower() not in _STOP}
 
 
+def _values(text: str) -> list[str]:
+    return list(dict.fromkeys(n.strip() for n in _NUM.findall(text)))
+
+
 def _update(meta: dict) -> dict:
     criteria = meta.get("criteria", [])
     fixes, new, touched = [], [], []
     for ch in meta.get("changes", []):
         before = f"{ch.get('title_before') or ''} {ch.get('body_before') or ''}"
         after = f"{ch.get('title_after') or ''} {ch.get('body_after') or ''}"
-        added = [n.strip() for n in _NUM.findall(after) if n.strip() not in _NUM.findall(before)]
+        old, new_values = _values(before), _values(after)
+        # Nowa wartość z tytułu ma pierwszeństwo: w treści bywają daty i numery, które nie są wartością reguły.
+        added = [n for n in _values(ch.get("title_after") or "") if n not in old] or [
+            n for n in new_values if n not in old
+        ]
+        removed = [n for n in old if n not in new_values]
+        # Kryterium ze starą wartością reguły (np. „do 50 000 zł”) — jednoznaczna zamiana na nową.
+        swap = next(((i, r) for i, c in enumerate(criteria, 1) for r in removed if r in _values(c)), None)
+        if swap and len(added) == 1:
+            i, value = swap
+            touched.append(ch["key"])
+            fixes.append(
+                {
+                    "index": i,
+                    "before": criteria[i - 1],
+                    "after": criteria[i - 1].replace(value, added[0]),
+                    "rationale": f"{ch['key']} podaje teraz wartość {added[0]} zamiast {value}.",
+                }
+            )
+            continue
         stems = _stems(ch.get("title_after") or "")
         hit = next((i for i, c in enumerate(criteria, 1) if ch["key"] in c or len(stems & _stems(c)) >= 2), None)
         if hit is None:
