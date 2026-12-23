@@ -5,6 +5,8 @@ import { settle } from "./helpers";
 /**
  * Przechodzi część I przewodnika („Instrukcja krok po kroku”, `src/guide/walkthrough.ts`) tak, jak zrobi to osoba
  * oceniająca projekt. Zmiana przycisku w aplikacji ma tu wywrócić test, zanim instrukcja się zdezaktualizuje.
+ * Krótka ścieżka (ćwiczenia 1–3) idzie na HIPO; w teście HIPO jest w symulacji, więc nie zużywa Gemini ani nie pisze do
+ * Jiry. Gdy inny scenariusz wcześniej przyjął zmianę R-H01 lub przekazał H-01, test idzie drogą z podpowiedzi `tip`.
  * Plik uruchamia się ostatni (`zzz-`), bo zmienia R-01 i dodaje storki do danych, na których liczą inne scenariusze.
  */
 
@@ -39,7 +41,91 @@ async function setStatus(page: Page, action: string, target: string) {
 test.use({ actionTimeout: 15_000 });
 test.beforeEach(() => test.setTimeout(90_000));
 
-test("instrukcja 1: od notatki do zgłoszenia w Jirze", async ({ page }) => {
+test("krótka ścieżka 1–3 (HIPO): warsztat → R-H01 → H-01 → Jira", async ({ page }) => {
+  await startAs(page, "Mateusz Nowak");
+  const main = page.getByRole("main");
+  const drawer = page.locator(".drawer");
+  await expect(page.getByRole("heading", { name: "Wnioskowanie o kredyt hipoteczny" })).toBeVisible();
+
+  // Przygotowanie: na wersji demonstracyjnej warsztat jest już wczytany i po ekstrakcji, w danych startowych — nie.
+  await nav(page, "Źródła i propozycje").click();
+  const projectId = /\/p\/([0-9a-f-]+)/.exec(page.url())![1];
+  const read = async (path: string) =>
+    (await page.request.get(`/api/v1/projects/${projectId}/${path}`, { headers: { "X-User-Email": "mateusz.nowak@bank.example.com" } })).json();
+  const source = main.getByRole("link", { name: /HIPO: nieruchomość, wycena i LTV/ });
+  if (!(await read("sources")).some((x: { title: string }) => x.title.startsWith("HIPO: nieruchomość, wycena i LTV"))) {
+    await page.getByRole("tab", { name: "Z Teams (symulacja)" }).click();
+    await page.locator(".example-list li", { hasText: "HIPO: nieruchomość, wycena i LTV" }).getByRole("button", { name: "Wczytaj" }).click();
+    await btn(page, "Wyodrębnij propozycje").click();
+    await expect(main).toContainText("Przebieg ustaleń", { timeout: 30_000 });
+    await nav(page, "Źródła i propozycje").click();
+  }
+
+  // Ćwiczenie 1
+  await source.first().click();
+  await btn(page, "Jak widzi model").click();
+  await expect(main).toContainText(/\[OSOBA-\d+\]/);
+  await page.getByText(/^Przebieg ustaleń/).first().click();
+  await nav(page, "Źródła i propozycje").click();
+  await main.getByRole("link", { name: /^Propozycje/ }).click();
+  await expect(main.getByRole("article").first()).toBeVisible(); // w skrzynce HIPO zawsze coś czeka (zgłoszenia z Jiry)
+  const change = page.getByRole("article", { name: /Maksymalny wskaźnik LTV/ });
+  const rules = await read("artifacts?limit=200");
+  const rule = (Array.isArray(rules) ? rules : rules.items).find((x: { key: string }) => x.key === "R-H01");
+  if (rule.current_version === 1) {
+    await expect(change.locator("blockquote").first()).toBeVisible();
+    await change.getByRole("button", { name: "Akceptuj", exact: true }).click();
+    await expect(change).toHaveCount(0);
+  } else {
+    await nav(page, "Biblioteka").click();
+    await page.locator(".lib-row[data-key='R-H01']").click();
+    await btn(page, "Edytuj").click();
+    const title = page.getByLabel("Tytuł", { exact: true });
+    await title.fill((await title.inputValue()).replace(/80 ?%/, "75%"));
+    await btn(page, "Zapisz").click();
+    await expect(drawer).toContainText("75%");
+  }
+
+  // Ćwiczenie 2
+  await page.goto(page.url().split("?")[0]);
+  await nav(page, "Do aktualizacji").click();
+  await main.getByRole("button", { name: /^H-01/ }).click();
+  await btn(page, "pokaż zmianę").first().click();
+  await btn(page, "Dostosuj do zmiany (AI)").click();
+  await btn(page, "Przyjmij").first().click({ timeout: 20_000 });
+  await btn(page, "Zapisz").click();
+  await btn(page, "Potwierdzam aktualność").click();
+  await expect(btn(page, "Potwierdzam aktualność")).toHaveCount(0);
+  await btn(page, "Edytuj").click();
+  await btn(page, "Scenariusze testowe (AI)").click();
+  await expect(page.getByTestId("ai-result-scenarios")).toBeVisible({ timeout: 20_000 });
+  await btn(page, "Anuluj").first().click();
+  await expect(page).not.toHaveURL(/edycja/);
+  await page.goto(page.url().split("?")[0]);
+  await nav(page, "Biblioteka").click();
+  await page.locator(".lib-row[data-key='R-H01']").click();
+  await page.getByRole("tab", { name: /Wpływ zmiany/ }).click();
+  await btn(page, "Komunikat o zmianie").click();
+  await expect(btn(page, "Kopiuj komunikat")).toBeVisible();
+
+  // Ćwiczenie 3
+  await page.goto(page.url().split("?")[0]);
+  await nav(page, "Proces").click();
+  await page.locator(".item[data-key='H-01']").first().click();
+  await btn(page, "Przekaż do Jiry").or(btn(page, "Wyślij zmiany do Jiry")).click();
+  await expect(drawer).toContainText(/Jira · HIPO-\d+/, { timeout: 20_000 });
+  await expect(drawer).toContainText("zsynchronizowane", { timeout: 20_000 });
+  await expect(page.getByLabel("Przepływ statusu")).toContainText("przekazana do realizacji");
+  await btn(page, "Zamknij").click();
+  await nav(page, "Integracje").click();
+  await expect(main).toContainText("Kolejka wysyłki");
+  await nav(page, "Zużycie AI").click();
+  await expect(page.getByRole("heading", { name: "Zużycie AI" })).toBeVisible();
+  await nav(page, "Historia").click();
+  await expect(main).toContainText("H-01");
+});
+
+test("instrukcja 5 (KRED): od notatki do zgłoszenia w Jirze", async ({ page }) => {
   await startAs(page, "Lider zespołu analityków");
   await expect(page.getByText("Tryb symulacji").first()).toBeVisible();
   await page.getByRole("button", { name: "+ Dodaj user story" }).or(page.getByRole("link", { name: "+ Dodaj user story" })).first().click();
@@ -66,7 +152,7 @@ test("instrukcja 1: od notatki do zgłoszenia w Jirze", async ({ page }) => {
   await expect(page.locator(".drawer")).toContainText("zsynchronizowane");
 });
 
-test("instrukcja 2: zmiana reguły i jej skutki", async ({ page }) => {
+test("instrukcja 6 (KRED): zmiana reguły i kilka storek", async ({ page }) => {
   await startAs(page, "Lider zespołu analityków");
   await nav(page, "Biblioteka").click();
   await openRule(page);
@@ -97,7 +183,7 @@ test("instrukcja 2: zmiana reguły i jej skutki", async ({ page }) => {
   await expect(btn(page, "Kopiuj komunikat")).toBeVisible();
 });
 
-test("instrukcja 3: od spotkania do propozycji", async ({ page }) => {
+test("instrukcja 7 (KRED): od spotkania do propozycji", async ({ page }) => {
   await startAs(page, "Lider zespołu analityków");
   await nav(page, "Źródła i propozycje").click();
   await page.getByRole("tab", { name: "Z Teams (symulacja)" }).or(btn(page, "Z Teams (symulacja)")).first().click();
@@ -112,7 +198,7 @@ test("instrukcja 3: od spotkania do propozycji", async ({ page }) => {
   for (const name of ["Akceptuj", "Popraw i akceptuj", "Odrzuć"]) await expect(btn(page, name).first()).toBeVisible();
 });
 
-test("instrukcja 4 i 9: przegląd HIPO i administracja", async ({ page }) => {
+test("instrukcja 4 i 12: przegląd HIPO i administracja", async ({ page }) => {
   await startAs(page, "Mateusz Nowak");
   await expect(page.getByRole("heading", { name: "Wnioskowanie o kredyt hipoteczny" })).toBeVisible();
   for (const view of ["Sprinty", "Linia procesu", "Kroki procesu"]) await page.getByRole("main").getByText(view, { exact: true }).first().click();
@@ -128,7 +214,7 @@ test("instrukcja 4 i 9: przegląd HIPO i administracja", async ({ page }) => {
   for (const view of ["Zespoły", "Użytkownicy", "Struktura"]) await page.getByRole("main").getByText(view, { exact: true }).first().click();
 });
 
-test("instrukcja 5: pytania do biznesu", async ({ page }) => {
+test("instrukcja 8 (KRED): pytania do biznesu", async ({ page }) => {
   await startAs(page, "Lider zespołu analityków");
   await nav(page, "Pytania").click();
   await expect(page.getByRole("heading", { name: "Pytania do biznesu" })).toBeVisible();
@@ -149,7 +235,7 @@ test("instrukcja 5: pytania do biznesu", async ({ page }) => {
   await expect(q).toHaveClass(/q-closed/);
 });
 
-test("instrukcja 6: Jira i Confluence w obie strony", async ({ page }) => {
+test("instrukcja 9 (KRED): Jira i Confluence w obie strony", async ({ page }) => {
   await startAs(page, "Lider zespołu analityków");
   await nav(page, "Integracje").click();
   await btn(page, "Pobierz nowe zgłoszenia").click();
@@ -160,7 +246,7 @@ test("instrukcja 6: Jira i Confluence w obie strony", async ({ page }) => {
   await expect(page.locator("li[data-outbox='sent']").first()).toBeVisible({ timeout: 20_000 });
 });
 
-test("instrukcja 7 i 8: biblioteka, mapa i ekrany lidera", async ({ page }) => {
+test("instrukcja 10 i 11 (KRED): biblioteka, mapa i ekrany lidera", async ({ page }) => {
   await startAs(page, "Lider zespołu analityków");
   await nav(page, "Biblioteka").click();
   await page.getByText(/^Kandydaci do biblioteki/).first().click();

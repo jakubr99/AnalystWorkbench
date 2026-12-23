@@ -30,7 +30,7 @@ Zbiera otwarte wpisy backlogu, które wymagają Twojego działania (82, 90, 96, 
 
 ## E. Materiały
 
-- [ ] Przewodnik w aplikacji (`/przewodnik`): przejdź sam krótką ścieżkę z części I (ćwiczenia 1–3, ok. 15 minut, na KRED) i przejrzyj część II.
+- [ ] Przewodnik w aplikacji (`/przewodnik`): przejdź sam krótką ścieżkę z części I (ćwiczenia 1–3, ok. 15 minut, na HIPO; 2 zapytania do Gemini i jeden zapis do prawdziwej Jiry) i przejrzyj część II.
 - [ ] W projekcie HIPO na demo Mateusz Nowak jest liderem zespołu, a w KRED działa konto „Lider zespołu analityków” — na tych osobach opiera się instrukcja.
 - [ ] Slajdy wg `prezentacja.md` (opcjonalnie: poproś o wersję PowerPoint jako osobne zadanie).
 - [ ] Link do repozytorium (publiczne) i do demo z hasłem przygotowany dla prowadzącego.

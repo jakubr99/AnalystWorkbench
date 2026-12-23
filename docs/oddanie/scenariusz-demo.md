@@ -2,7 +2,7 @@
 
 **Dla kogo:** Jakub, prezentujący projekt, i osoba oceniająca, która chce sama przejść aplikację. **Gdzie:** projekt **HIPO** („Kredyt hipoteczny”). HIPO działa na **prawdziwych systemach**: AI to Gemini z darmowego planu, Jira i Confluence to Atlassian Cloud (decyzja Jakuba 2026-12-22, Z18-3). Projekt KRED zostaje w całości symulacją — ma w nagłówku pasek „Tryb symulacji” (ADR-34) i można na nim ćwiczyć bez zużycia limitu Gemini. Przebieg na danych przykładowych sprawdza test `frontend/e2e/scenariusz-oddania.spec.ts` (w teście wszystko jest w symulacji), zrzuty z niego są w `docs/zrzuty/oddanie/`.
 
-**Budżet zapytań Gemini na jedno przejście:** ekstrakcja 1–2 zapytania (duży model), „Dostosuj do zmiany” 1 (średni), „Scenariusze testowe” 1 i „Obszary do potwierdzenia” 1 (mały) — razem około 5. Darmowy plan ma osobny dzienny limit dla każdego modelu (duży i średni po ok. 20, mały ok. 500; licznik „AI dziś” nad przyciskami). Dlatego: ćwicz na KRED, na HIPO zrób najwyżej jedną próbę dzień wcześniej, a w dniu demo nie klikaj tych samych akcji „na próbę”. Ten sam wynik dla tej samej treści wraca z pamięci bez zapytania, więc powtórne kliknięcie po próbie nic nie kosztuje.
+**Budżet zapytań Gemini na jedno przejście:** ekstrakcja 1–2 zapytania (duży model), „Dostosuj do zmiany” 1 (średni), „Scenariusze testowe” 1 i „Obszary do potwierdzenia” 1 (mały) — razem około 5. Na demo warsztat jest już po ekstrakcji, więc bez niej wychodzi 3. Krótka ścieżka w przewodniku (część I, ćwiczenia 1–3) to ten sam przebieg i 2 zapytania. Darmowy plan ma osobny dzienny limit dla każdego modelu (duży i średni po ok. 20, mały ok. 500; licznik „AI dziś” nad przyciskami). Dlatego: ćwicz na KRED, na HIPO zrób najwyżej jedną próbę dzień wcześniej, a w dniu demo nie klikaj tych samych akcji „na próbę”. Ten sam wynik dla tej samej treści wraca z pamięci bez zapytania, więc powtórne kliknięcie po próbie nic nie kosztuje.
 
 > Na Renderze HIPO jest Twoim projektem (założonym ręcznie). Jeśli brakuje w nim danych, najpierw zasil go według `docs/demo/hipo-dane-demo.md` (część 2, kolejność D7).
 
@@ -19,7 +19,7 @@
 
 ## 2. Od warsztatu do propozycji (3 minuty)
 
-> **Na demo ten transkrypt jest już wczytany** i ma gotowe propozycje, a drugi raz dodać go nie można. Otwórz go z listy źródeł i pokaż wynik. Nową ekstrakcję na żywo zrób na KRED (Lider zespołu analityków → „Z Teams (symulacja)” → **Wczytaj**), bez zużycia limitu Gemini. Kroki niżej dotyczą świeżej instalacji.
+> **Na demo ten transkrypt jest już wczytany** i ma gotowe propozycje, a drugi raz dodać go nie można. Otwórz go z listy źródeł („Warsztat HIPO: nieruchomość, wycena i LTV”) i pokaż wynik prawdziwego modelu: 0 zapytań. Kroki wczytania i ekstrakcji niżej dotyczą świeżej instalacji.
 
 - **Co kliknąć:** **Źródła i propozycje → Dodaj źródło → Plik** → `examples/kredyt-hipoteczny/transkrypty/10-warsztat-hipo-wycena-ltv.vtt` → **Wczytaj**. Widać 19 fragmentów z mówcami i czasem. (Teams jest zawsze symulacją, więc na HIPO transkrypt wgrywamy jako plik.)
 - Pokaż **„Jak widzi model”**: imiona i nazwiska są zamaskowane, zanim tekst trafi do modelu.
@@ -41,7 +41,7 @@
 
 ## 5. Jira i komunikat o zmianie (2 minuty)
 
-- **Co kliknąć:** H-01 → **Przekaż do Jiry**. Zadanie idzie przez kolejkę wysyłki z ponawianiem; w **Integracje** widać kolejkę i powiązania.
+- **Co kliknąć:** H-01 → **Przekaż do Jiry**. Zadanie idzie przez kolejkę wysyłki z ponawianiem; w **Integracje** widać kolejkę i powiązania. **Uwaga: na HIPO to zapis do prawdziwej Jiry** — zrób go raz. Jeśli H-01 ma już zgłoszenie, przycisk nazywa się **Wyślij zmiany do Jiry** i aktualizuje istniejące.
 - **Biblioteka → R-H01 → Wpływ zmiany → Komunikat o zmianie**: temat, co było i co jest, lista storek do przejrzenia i adresaci. **Kopiuj komunikat**.
 - **Co powiedzieć:** „Komunikat liczy skrypt z wersji i grafu. AWB nie wysyła go sam — analityk wkleja go do swojego kanału.”
 

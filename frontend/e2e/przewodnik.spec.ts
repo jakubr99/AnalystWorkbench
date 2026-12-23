@@ -26,9 +26,13 @@ test("przewodnik: link w stopce, instrukcja i pełna dokumentacja", async ({ pag
     await expect(page.locator(`section#${id}`)).toHaveCount(1);
   }
 
-  // Część I: dziewięć ćwiczeń, trzy na krótkiej ścieżce. Osoby mają tę samą rolę lokalnie i na wersji demonstracyjnej.
-  await expect(page.locator("[data-exercise]")).toHaveCount(9);
-  await expect(page.locator("[data-exercise]", { hasText: "krótka ścieżka" })).toHaveCount(3);
+  // Część I: dwanaście ćwiczeń, trzy na krótkiej ścieżce (HIPO, prawdziwe systemy). Osoby mają tę samą rolę lokalnie i na wersji demonstracyjnej.
+  await expect(page.locator("[data-exercise]")).toHaveCount(12);
+  const quick = page.locator("[data-exercise]", { hasText: "krótka ścieżka" });
+  await expect(quick).toHaveCount(3);
+  for (const card of await quick.all()) await expect(card).toContainText(/projekt HIPO.*do Gemini/);
+  await expect(page.locator("#cw-jira").getByRole("note")).toContainText("prawdziwej Jiry");
+  await expect(page.getByTestId("guide-ai-budget")).toContainText("2 zapytania do Gemini");
   await expect(page.getByTestId("guide-personas").locator("tbody tr")).toHaveCount(3);
   await expect(page.locator("#start, #cwiczenia")).not.toContainText(["Gracjan", "Gracjan"]);
 
@@ -54,7 +58,7 @@ test("przewodnik: link w stopce, instrukcja i pełna dokumentacja", async ({ pag
     await page.setViewportSize({ width: 1360, height: 3000 }); // rozdział w całości, bez przyklejonego nagłówka na środku
     for (const [id, name] of [
       ["start", "02-zanim-zaczniesz"],
-      ["cw-storka", "03-cwiczenie"],
+      ["cw-jira", "03-cwiczenie"],
       ["ekran-tablica", "04-opis-ekranu"],
       ["przeplywy", "05-statusy-i-powiazania"],
       ["role", "06-role-i-uprawnienia"],

@@ -33,7 +33,7 @@ import {
   SOURCE_FORMATS,
   STORY_FLOW,
 } from "../guide/reference";
-import { EXERCISES, type Exercise, PERSONAS, PROJECTS, SKETCH, START, TROUBLE } from "../guide/walkthrough";
+import { AI_BUDGET, EXERCISES, type Exercise, PERSONAS, PROJECTS, SKETCH, START, TROUBLE } from "../guide/walkthrough";
 
 const images = import.meta.glob("../guide/img/*.jpg", { eager: true, import: "default" }) as Record<string, string>;
 const img = (name: string) => images[`../guide/img/${name}.jpg`];
@@ -89,7 +89,13 @@ function ExerciseCard({ e, n }: { e: Exercise; n: number }) {
       </h3>
       <p className="muted">
         {e.who} · projekt {e.project} · ok. {e.time}
+        {e.cost && ` · ${e.cost}`}
       </p>
+      {e.warning && (
+        <p className="notice guide-warning" role="note">
+          <b>Uwaga:</b> {e.warning}
+        </p>
+      )}
       <p>{e.goal}</p>
       <ol>
         {e.steps.map((s) => (
@@ -150,7 +156,7 @@ export function Guide() {
           <div className="guide-cards guide-parts">
             <a className="guide-card" href="#start">
               <b>Chcę poklikać</b>
-              <span>Część I prowadzi przez aplikację krok po kroku. Krótka ścieżka zajmuje ok. 15 minut, całość ok. 40.</span>
+              <span>Część I prowadzi przez aplikację krok po kroku. Krótka ścieżka zajmuje ok. 15 minut, całość ok. godziny.</span>
             </a>
             <a className="guide-card" href="#cel">
               <b>Chcę poznać szczegóły</b>
@@ -183,6 +189,14 @@ export function Guide() {
           </ol>
           <h3>Dwa projekty</h3>
           <Table testId="guide-projects" head={["Projekt", "Co z nim robić", "Dlaczego"]} rows={PROJECTS} />
+          <h3>Limit zapytań do Gemini</h3>
+          <ul data-testid="guide-ai-budget">
+            {AI_BUDGET.map((s) => (
+              <li key={s}>
+                <Rich text={s} />
+              </li>
+            ))}
+          </ul>
           <h3>Osoby, w które się wcielisz</h3>
           <Table testId="guide-personas" head={["Osoba", "Rola", "Do czego"]} rows={PERSONAS} />
         </section>
@@ -190,14 +204,14 @@ export function Guide() {
         <section id="cwiczenia">
           <h2>Ćwiczenia krok po kroku</h2>
           <p>
-            Ćwiczenia są niezależne, więc możesz zacząć od dowolnego. Jeśli masz 15 minut, zrób{" "}
+            Jeśli masz 15 minut, zrób po kolei krótką ścieżkę na prawdziwym projekcie HIPO:{" "}
             {quick.map(({ e, n }, i) => (
               <Fragment key={e.id}>
                 {i > 0 && (i === quick.length - 1 ? " i " : ", ")}
                 <a href={`#${e.id}`}>{n}</a>
               </Fragment>
             ))}
-            .
+            . Pozostałe ćwiczenia są niezależne; te w KRED działają na symulacji, więc możesz klikać dowolnie.
           </p>
           <ol className="guide-toc">
             {EXERCISES.map((e) => (

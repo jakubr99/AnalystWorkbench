@@ -2,14 +2,16 @@
  * Część I przewodnika: instrukcja dla osoby, która chce sama przeklikać system.
  *
  * Zasady (żeby instrukcja działała na każdej instalacji i po każdej osobie, która już klikała):
- * - klikamy na KRED (symulacja), HIPO tylko oglądamy (prawdziwe systemy i dzienne limity modeli);
+ * - krótka ścieżka (15 minut) idzie na HIPO, na prawdziwym Gemini, Jirze i Confluence, spójnie z docs/oddanie/scenariusz-demo.md
+ *   (decyzja Jakuba 2026-12-22); KRED (symulacja) to miejsce do swobodnego klikania;
+ * - przy ćwiczeniu na HIPO podajemy liczbę zapytań do Gemini (`cost`) i ostrzeżenie przed zapisem do Jiry (`warning`);
  * - osoby: tylko takie, które mają tę samą rolę w danych startowych i na wersji demonstracyjnej;
- * - żadnych liczników i numerów, które zmieniają się od klikania; ćwiczenie tworzy własną storkę.
- * Kroki przechodzi test `frontend/e2e/przewodnik-instrukcja.spec.ts`. Zmieniasz przycisk w aplikacji — popraw krok i test.
+ * - żadnych liczników i numerów, które zmieniają się od klikania; gdy ktoś był tu wcześniej, `tip` mówi, co zrobić.
+ * Kroki przechodzi test `frontend/e2e/zzz-przewodnik-instrukcja.spec.ts`. Zmieniasz przycisk w aplikacji — popraw krok i test.
  * Tekst w **gwiazdkach** jest pogrubiony (nazwy przycisków i zakładek).
  */
 
-/** Szkic do wklejenia w ćwiczeniu 1 — wystarcza, żeby powstała kompletna storka. */
+/** Szkic do wklejenia w ćwiczeniu „Od notatki do zgłoszenia” — wystarcza, żeby powstała kompletna storka. */
 export const SKETCH = `Potwierdzenie SMS po złożeniu wniosku
 Klient chce dostać SMS zaraz po wysłaniu wniosku
 Dzięki temu ma pewność, że bank przyjął wniosek
@@ -25,14 +27,21 @@ export const START: string[] = [
 
 /** Osoby używane w instrukcji. */
 export const PERSONAS: [string, string, string][] = [
-  ["Lider zespołu analityków", "KRED, lider zespołu", "Wykonujesz wszystkie ćwiczenia, które coś zmieniają."],
-  ["Mateusz Nowak", "HIPO, lider zespołu i procesu", "Oglądasz pełny projekt na prawdziwych systemach."],
-  ["Administrator systemu", "struktura, bez dostępu do treści", "Oglądasz przestrzenie, zespoły i konta."],
+  ["Mateusz Nowak", "HIPO, lider zespołu i procesu", "Krótka ścieżka na prawdziwych systemach."],
+  ["Lider zespołu analityków", "KRED, lider zespołu", "Ćwiczenia dodatkowe w symulacji."],
+  ["Administrator systemu", "struktura, bez dostępu do treści", "Przestrzenie, zespoły i konta."],
 ];
 
 export const PROJECTS: [string, string, string][] = [
+  ["HIPO — Kredyt hipoteczny", "Krótka ścieżka", "Działa na prawdziwym Gemini, Jirze i Confluence. Rób tylko kroki z instrukcji: modele mają dzienne limity, a wysyłka trafia do prawdziwej Jiry."],
   ["KRED — Cyfrowy kredyt gotówkowy", "Klikaj śmiało", "Jira, Confluence, Teams i AI są symulowane. Nic nie wychodzi na zewnątrz i nic nie kosztuje. Pod nagłówkiem widać pasek „Tryb symulacji”."],
-  ["HIPO — Kredyt hipoteczny", "Tylko oglądaj", "Działa na prawdziwym Gemini, Jirze i Confluence. Modele mają małe dzienne limity, a wysyłka trafia do prawdziwej Jiry."],
+];
+
+/** Budżet krótkiej ścieżki — limity z planu darmowego Gemini ustawione na demo (stan na 2026-12-23). */
+export const AI_BUDGET: string[] = [
+  "Krótka ścieżka zużywa **2 zapytania do Gemini**: jedno do modelu średniego (limit 20 dziennie) i jedno do małego (limit 500). Gdy model jest przeciążony, aplikacja ponawia próbę i licznik może wzrosnąć o kilka.",
+  "Ile zostało, pokazuje **Zużycie AI** oraz znacznik „AI dziś” w panelu „Pomoc AI”. Limit odnawia się o 9:00.",
+  "**Gdy limit się skończy**, akcja AI jest wyłączona z podaną godziną powrotu, a reszta aplikacji działa. Popraw storkę ręcznie i idź dalej albo zrób ten sam krok w KRED, gdzie limitu nie ma.",
 ];
 
 export interface Exercise {
@@ -44,6 +53,10 @@ export interface Exercise {
   time: string;
   /** Należy do krótkiej ścieżki (ok. 15 minut). */
   quick?: boolean;
+  /** Ile zapytań do prawdziwego modelu zużywa ćwiczenie (tylko HIPO). */
+  cost?: string;
+  /** Krok zapisuje coś w prawdziwym systemie. */
+  warning?: string;
   goal: string;
   steps: string[];
   sketch?: boolean;
@@ -53,12 +66,91 @@ export interface Exercise {
 
 export const EXERCISES: Exercise[] = [
   {
+    id: "cw-warsztat",
+    title: "Od warsztatu do decyzji",
+    who: "Mateusz Nowak",
+    project: "HIPO",
+    time: "5 min",
+    quick: true,
+    cost: "0 zapytań do Gemini (wynik jest już zapisany)",
+    goal: "Z zapisu spotkania prawdziwy model zrobił propozycje z cytatami. Nic nie trafia do wymagań bez decyzji człowieka.",
+    steps: [
+      "Przełącz osobę na **Mateusz Nowak**. W zakładce **Proces** zobaczysz siedem kroków wniosku o kredyt hipoteczny i ich storki.",
+      "Otwórz **Źródła i propozycje** i wybierz źródło **Warsztat HIPO: nieruchomość, wycena i LTV**. To rozmowa podzielona na wypowiedzi.",
+      "Kliknij **Jak widzi model**. Nazwiska są zastąpione znacznikami, na przykład [OSOBA-1], zanim tekst trafi do AI.",
+      "Rozwiń **Przebieg ustaleń**. Pokazuje, jak decyzja o progu LTV zmieniała się w trakcie rozmowy.",
+      "Wejdź w **Źródła i propozycje** → **Propozycje** i znajdź zmianę reguły **R-H01** (maksymalny wskaźnik LTV). Karta ma cytat, status ustalenia i pewność odczytu.",
+      "Kliknij przy niej **Akceptuj**.",
+    ],
+    result: "Reguła R-H01 ma nową wersję z progami 80% i 90%, a storka H-01, która z niej korzysta, trafiła do „Do aktualizacji”.",
+    tip: "Propozycji R-H01 już nie ma? Ktoś zdecydował o niej wcześniej. Otwórz **Biblioteka** → **R-H01** → **Edytuj**, zmień próg (w tytule albo w treści) na inny i kliknij **Zapisz**. Skutek jest ten sam.",
+  },
+  {
+    id: "cw-skutki",
+    title: "Zmiana reguły i jej skutki",
+    who: "Mateusz Nowak",
+    project: "HIPO",
+    time: "6 min",
+    quick: true,
+    cost: "2 zapytania do Gemini: 1 do modelu średniego i 1 do małego",
+    goal: "Najważniejszy pomysł projektu: zmiana reguły sama wskazuje storki do sprawdzenia, a AI pomaga je poprawić.",
+    steps: [
+      "Otwórz **Do aktualizacji** i kliknij **H-01**. W żółtym banerze użyj **pokaż zmianę**, żeby zobaczyć, co było i co jest.",
+      "Kliknij **Dostosuj do zmiany (AI)** i poczekaj, zwykle do minuty. To pierwsze zapytanie.",
+      "Kreator pokazuje werdykt i propozycje „było → jest”. Przy każdej kliknij **Przyjmij**, popraw ją albo odrzuć, a potem kliknij **Zapisz**.",
+      "Baner nadal czeka na człowieka. Kliknij **Potwierdzam aktualność**.",
+      "Kliknij **Edytuj** i w panelu „Pomoc AI” wybierz **Scenariusze testowe (AI)**. To drugie zapytanie. Raport nie zmienia storki; wyjdź przez **Anuluj**.",
+      "Otwórz **Biblioteka** → **R-H01** → **Wpływ zmiany** i kliknij **Komunikat o zmianie**. To gotowy tekst dla zespołu; liczy go skrypt i nikomu go nie wysyła.",
+    ],
+    result: "H-01 ma nową wersję z dopiskiem „zmiana z pomocą AI” i znika z listy „Do aktualizacji”.",
+    tip: "Model może też uznać, że zmiana nie dotyczy storki. To poprawny wynik: wróć do storki i kliknij **Potwierdzam aktualność**. Limit się skończył? Popraw kryterium ręcznie (**Edytuj** → **Zapisz**) i idź dalej.",
+  },
+  {
+    id: "cw-jira",
+    title: "Przekazanie do prawdziwej Jiry",
+    who: "Mateusz Nowak",
+    project: "HIPO",
+    time: "4 min",
+    quick: true,
+    cost: "0 zapytań do Gemini",
+    warning: "Krok 2 zapisuje do prawdziwej Jiry projektu HIPO. Zrób go raz i nie klikaj go na innych storkach. Jeśli nie chcesz nic tam zapisywać, pomiń go i zacznij od kroku 4.",
+    goal: "Zatwierdzona storka trafia do Jiry przez kolejkę, która sama ponawia próby, gdy system nie odpowiada.",
+    steps: [
+      "W zakładce **Proces** otwórz **H-01**. Storka jest zatwierdzona, więc można ją przekazać do realizacji.",
+      "Kliknij **Przekaż do Jiry**. Jeśli storka ma już zgłoszenie, zamiast tego może być widoczne **Wyślij zmiany do Jiry**: zaktualizuje istniejące, zamiast tworzyć nowe.",
+      "Po kilku sekundach w panelu widać numer zgłoszenia i stan „zsynchronizowane”.",
+      "Otwórz **Integracje**. Są tam **Kolejka wysyłki** i lista elementów połączonych z Jirą i Confluence.",
+      "Otwórz **Zużycie AI**. Widać, które modele pracowały i ile zapytań zostało na dziś.",
+      "Otwórz **Historia**. Każdy krok tej ścieżki jest zapisany z rozróżnieniem człowiek / AI.",
+    ],
+    result: "H-01 ma status „przekazana do realizacji” i zgłoszenie w Jirze.",
+    tip: "Gdy Jira nie odpowiada, zadanie zostaje w kolejce i ponawia się samo. Nie klikaj drugi raz.",
+  },
+  {
+    id: "cw-hipo",
+    title: "Rozejrzyj się po projekcie HIPO",
+    who: "Mateusz Nowak",
+    project: "HIPO",
+    time: "5 min",
+    cost: "0 zapytań do Gemini",
+    goal: "Zobaczysz projekt wypełniony tak, jak w normalnej pracy. Tu tylko oglądaj.",
+    steps: [
+      "Przełącz osobę na **Mateusz Nowak**. W nagłówku nie ma paska symulacji.",
+      "W zakładce **Proces** jest siedem kroków wniosku o kredyt hipoteczny. Przełącz widok na **Sprinty** i **Linia procesu**.",
+      "Otwórz storkę **H-01** i przejrzyj zakładki: **Powiązania** (lista i mapa), **Pytania do biznesu**, **Historia zmian**, **Wpływ zmiany**.",
+      "Otwórz **Źródła i propozycje** i wybierz dowolne źródło. Obejrzyj propozycje, które zwrócił prawdziwy model.",
+      "Otwórz **Integracje**. Projekt jest połączony z Jirą i Confluence w chmurze, a elementy mają odnośniki do prawdziwych zgłoszeń i stron.",
+      "Otwórz **Zużycie AI**. Widać, które modele pracowały, ile było zapytań i ile propozycji przyjęto.",
+    ],
+    result: "Te same ekrany co w KRED, ale z prawdziwym modelem, Jirą i Confluence. O trybie decyduje jeden przełącznik na projekt.",
+    tip: "Uruchomiona lokalnie aplikacja ma HIPO w symulacji i z mniejszą liczbą danych.",
+  },
+  {
     id: "cw-storka",
     title: "Od notatki do zgłoszenia w Jirze",
     who: "Lider zespołu analityków",
     project: "KRED",
     time: "5 min",
-    quick: true,
     goal: "Zobaczysz całą drogę storki: AI pisze ze szkicu, człowiek decyduje, skrypt pilnuje kompletności, a gotowa storka trafia do Jiry.",
     steps: [
       "W zakładce **Proces** kliknij **+ Dodaj user story**. Otworzy się kreator.",
@@ -76,12 +168,11 @@ export const EXERCISES: Exercise[] = [
   },
   {
     id: "cw-zmiana",
-    title: "Zmiana reguły i jej skutki",
+    title: "Zmiana reguły, od której zależy kilka storek",
     who: "Lider zespołu analityków",
     project: "KRED",
     time: "5 min",
-    quick: true,
-    goal: "Najważniejszy pomysł projektu: zmiana jednej reguły sama wskazuje wszystkie storki, które trzeba sprawdzić.",
+    goal: "To samo co w ćwiczeniu 2, ale jedna zmiana dotyka kilku storek naraz.",
     steps: [
       "Otwórz **Biblioteka** i kliknij regułę **R-01** (maksymalna kwota kredytu online).",
       "Kliknij **Edytuj**, zmień kwotę w tytule na inną, na przykład 55 000 zł, i kliknij **Zapisz**.",
@@ -96,12 +187,11 @@ export const EXERCISES: Exercise[] = [
   },
   {
     id: "cw-transkrypt",
-    title: "Od spotkania do propozycji",
+    title: "Nowa ekstrakcja z transkryptu",
     who: "Lider zespołu analityków",
     project: "KRED",
     time: "5 min",
-    quick: true,
-    goal: "Z zapisu rozmowy powstają propozycje z cytatami. Nic nie trafia do wymagań bez decyzji.",
+    goal: "Sam uruchomisz ekstrakcję i zobaczysz drogę od pliku do propozycji.",
     steps: [
       "Otwórz **Źródła i propozycje** i wybierz **Z Teams (symulacja)**.",
       "Przy spotkaniu, którego nikt jeszcze nie wczytał, kliknij **Wczytaj**, na przykład „Komitet produktowy — decyzje”. Zobaczysz rozmowę podzieloną na wypowiedzi.",
@@ -113,24 +203,6 @@ export const EXERCISES: Exercise[] = [
     ],
     result: "Zaakceptowana propozycja jest storką, regułą, pytaniem albo nową wersją istniejącego elementu. Jeśli zmieniła regułę, zależne storki trafiają do „Do aktualizacji”.",
     tip: "Ten sam transkrypt można wczytać tylko raz. Gdy wszystkie są wczytane, otwórz dowolne źródło z listy: propozycje i przebieg ustaleń są w nim zapisane.",
-  },
-  {
-    id: "cw-hipo",
-    title: "Pełny projekt na prawdziwych systemach",
-    who: "Mateusz Nowak",
-    project: "HIPO",
-    time: "5 min",
-    goal: "Zobaczysz projekt wypełniony tak, jak w normalnej pracy. Tu tylko oglądaj.",
-    steps: [
-      "Przełącz osobę na **Mateusz Nowak**. W nagłówku nie ma paska symulacji.",
-      "W zakładce **Proces** jest siedem kroków wniosku o kredyt hipoteczny. Przełącz widok na **Sprinty** i **Linia procesu**.",
-      "Otwórz storkę **H-01** i przejrzyj zakładki: **Powiązania** (lista i mapa), **Pytania do biznesu**, **Historia zmian**, **Wpływ zmiany**.",
-      "Otwórz **Źródła i propozycje** i wybierz dowolne źródło. Obejrzyj propozycje, które zwrócił prawdziwy model.",
-      "Otwórz **Integracje**. Projekt jest połączony z Jirą i Confluence w chmurze, a elementy mają odnośniki do prawdziwych zgłoszeń i stron.",
-      "Otwórz **Zużycie AI**. Widać, które modele pracowały, ile było zapytań i ile propozycji przyjęto.",
-    ],
-    result: "Te same ekrany co w KRED, ale z prawdziwym modelem, Jirą i Confluence. O trybie decyduje jeden przełącznik na projekt.",
-    tip: "Uruchomiona lokalnie aplikacja ma HIPO w symulacji i z mniejszą liczbą danych.",
   },
   {
     id: "cw-pytania",
@@ -220,6 +292,7 @@ export const TROUBLE: [string, string][] = [
   ["Nie ma projektu na liście", "Wybrana osoba nie należy do jego zespołu. Przełącz osobę według tabeli powyżej."],
   ["Storka, reguła lub transkrypt wygląda inaczej niż w opisie", "Ktoś klikał wcześniej. Kroki działają tak samo na innej storce, innej kwocie i innym transkrypcie."],
   ["Przycisk zmiany statusu jest niedostępny", "Powód jest pod paskiem statusu: otwarte pytanie, niepotwierdzona zmiana albo brak względem szablonu."],
-  ["„Limit darmowego AI na dziś wyczerpany”", "Dotyczy tylko HIPO. Limit wraca o godzinie podanej w komunikacie, a KRED działa bez limitu."],
+  ["„Limit darmowego AI na dziś wyczerpany”", "Dotyczy tylko HIPO. Popraw storkę ręcznie („Edytuj”) albo zrób krok w KRED. Limit wraca o godzinie podanej w komunikacie."],
+  ["Akcja AI trwa długo albo kończy się błędem przeciążenia", "Darmowy model bywa zajęty. Odczekaj kilka minut i spróbuj raz jeszcze; każda próba liczy się do limitu."],
   ["„Dostosuj do zmiany (AI)” mówi, że zmiana nie dotyczy storki", "To poprawny wynik, gdy storka nie powtarza zmienionej wartości. Kliknij „Potwierdzam aktualność”."],
 ];
