@@ -134,6 +134,7 @@ Routery `sources` (tag „Źródła”), `ai`, `proposals` (tag „Propozycje”
 | `GET /projects/{id}/proposals/count` | czytelnik | licznik „do decyzji” w nawigacji |
 | `POST /proposals/{id}/accept` (opcjonalnie z poprawką), `/reject` (powód), `POST /projects/{id}/proposals/decisions` | analityk | decyzje; zbiorcze w jednej transakcji |
 | `GET /artifacts/{id}/provenance` | kontrybutor | pochodzenie: źródło, cytaty, decyzja (czytelnik nie widzi cytatów, Z8-6) |
+| `GET /projects/{id}/artifacts/next-key?type=&owner_id=` | czytelnik | podpowiedź klucza nowego artefaktu: dla storek przedrostek projektu (klucze z Jiry pominięte), numer unikalny w przestrzeni; nic nie rezerwuje |
 | `GET /artifacts/{id}/change-notice` | czytelnik | komunikat o zmianie (iteracja 18, sam skrypt): temat, treść „Było/Jest” dwóch ostatnich wersji, lista storek i elementów bezpośrednio zależnych (najpierw „Do aktualizacji”), adresaci = ich właściciele; elementy z niedostępnych projektów tylko policzone (`hidden_projects`). Nic nie zapisuje, bez audytu |
 
 Akcje audytu: `source.created`, `source.archived`, `ai_operation.queued`, `ai_operation.finished`, `ai_operation.failed`, `proposal.accepted`, `proposal.edited`, `proposal.rejected`, `proposal.superseded`. Zmiana artefaktu po akceptacji zapisuje też zwykły wpis `artifact.*` z `origin=ai`.

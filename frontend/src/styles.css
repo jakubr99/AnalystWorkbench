@@ -65,10 +65,25 @@ header.top { background: var(--surface); border-bottom: 1px solid var(--rule); p
 .brand i::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 3px solid var(--brand-ink); }
 .ctx { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .field { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--mut); font-weight: 600; }
-select, input[type="text"], input[type="email"], input[type="number"], input[type="search"], textarea {
+select, input:not([type]), input[type="text"], input[type="email"], input[type="number"], input[type="search"], input[type="password"], input[type="url"], textarea {
   background: var(--surface); border: 1px solid var(--rule-strong); border-radius: 8px; padding: 6px 10px; font-size: 15px; color: var(--ink);
 }
 select:hover, input:hover, textarea:hover { border-color: var(--brand); }
+/* Pola wyboru i opcje — własny wygląd zamiast systemowego. `:where` (zerowa specyficzność) pozwala wariantom,
+   np. przełączanym pigułkom, schować samo pole. */
+:where(input[type="checkbox"], input[type="radio"]) {
+  appearance: none; flex: none; display: inline-grid; place-content: center; width: 17px; height: 17px; margin: 0; padding: 0;
+  vertical-align: -3px; background: var(--surface); border: 1.5px solid var(--rule-strong); border-radius: 5px; cursor: pointer;
+}
+:where(input[type="radio"]) { border-radius: 50%; }
+:where(input[type="checkbox"], input[type="radio"])::after { content: ""; display: none; }
+:where(input[type="checkbox"])::after { width: 5px; height: 9px; border: solid var(--brand-ink); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+:where(input[type="radio"])::after { width: 7px; height: 7px; border-radius: 50%; background: var(--brand-ink); }
+:where(input[type="checkbox"], input[type="radio"]):checked { background: var(--brand); border-color: var(--brand); }
+:where(input[type="checkbox"], input[type="radio"]):checked::after { display: block; }
+:where(input[type="checkbox"], input[type="radio"]):disabled { opacity: .5; cursor: default; }
+/* Nagłówek na początku panelu nie dokłada odstępu nad sobą. */
+.panel > h2:first-child, .inbox-bar > h2:first-child, .settings-panel > h2:first-child { margin-top: 0; }
 textarea { width: 100%; resize: vertical; }
 /* Cień na krawędzi przewijanego paska zakładek — widać, że jest tam coś więcej (tło „local” znika po dojściu do końca). */
 nav.tabs, .subtabs {
@@ -209,9 +224,9 @@ a.kpi:hover, button.kpi:hover { border-color: var(--brand); }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; align-items: center; }
 .f { border: 1px solid var(--rule-strong); background: var(--surface); border-radius: 20px; padding: 4px 12px; cursor: pointer; font-size: 13px; font-weight: 600; min-height: 32px; color: var(--ink); }
 .f:hover { border-color: var(--brand); }
-.f.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.f.on { background: var(--brand-soft); border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
 .f .n { color: var(--mut); margin-left: 4px; font-weight: 600; }
-.f.on .n { color: inherit; opacity: 0.7; }
+.f.on .n { color: var(--ink); }
 .lib-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 14rem 8.5rem 7.5rem 26px; gap: 12px; align-items: center; padding: 9px 14px; border: 0; border-top: 1px solid var(--rule); background: none; width: 100%; text-align: left; cursor: pointer; }
 .lib-row:hover { background: var(--surface-2); }
 .lib-row.head { cursor: default; font-size: 12px; color: var(--mut); font-weight: 700; background: none; border-top: 0; }
@@ -677,7 +692,7 @@ mark.diff-del, .diff-del { background: light-dark(#fecaca, #7f1d1d); color: inhe
 .checklist li { font-size: 14px; }
 .checklist li.ok > span:first-child { color: var(--ok); font-weight: 800; }
 .checklist li.no > span:first-child { color: var(--danger); font-weight: 800; }
-.hints li { font-size: 14px; display: grid; gap: 4px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); }
+.hints li { font-size: 14px; display: grid; justify-items: start; text-align: left; gap: 4px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); }
 .hints q { display: block; font-style: italic; }
 .hints .suggestion .btn.sm { justify-self: start; }
 .ok-text { color: var(--ok); font-weight: 600; }
@@ -854,6 +869,7 @@ button.kpi { text-align: left; cursor: pointer; font: inherit; width: 100%; }
 .settings-card { background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; }
 .settings-card h4 { margin: 0; font-size: 14px; }
 .settings-card .row { gap: 8px 12px; }
+.settings-card > .btn { justify-self: start; }
 .settings-foot { justify-content: flex-start; }
 .inbox-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
 .inbox-card { background: var(--surface-2); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
