@@ -332,7 +332,7 @@ def seed(
     existing = session.scalar(select(Workspace).where(Workspace.slug == SLUG))
     admin = _user(session, ADMIN_EMAIL, "Administrator systemu")
     admin.is_admin = True  # tworzy przestrzenie, projekty i procesy; nie należy do zespołu (ADR-16)
-    if not restore and was_deleted(session, "workspace.deleted", slug=SLUG):
+    if existing is None and not restore and was_deleted(session, "workspace.deleted", slug=SLUG):
         return None
     lead = _user(session, owner_email, "Lider zespołu analityków")
     people = {code: _user(session, email, name) for code, (email, name) in ANALYSTS.items()}

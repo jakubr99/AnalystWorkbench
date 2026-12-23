@@ -12,9 +12,12 @@ from app.models import (
     AiOperationStatus,
     Artifact,
     AuditEvent,
+    ExternalLink,
     IntegrationOutbox,
     IntegrationSystem,
+    LinkDirection,
     Project,
+    Proposal,
     Workspace,
 )
 from app.seed.kredyt import SLUG, seed
@@ -243,6 +246,58 @@ def test_orphan_images_removed(demo, as_user):
     _delete(admin, f"/projects/{projects['KRED']['id']}", projects["KRED"]["name"])
     with engine.begin() as c:
         assert c.execute(text("SELECT filename FROM files")).scalars().all() == ["b.png"]
+
+
+def test_process_deletion_clears_waiting_jobs_and_suggestions(demo):
+    """Wysyłki dotyczące znikającego procesu i podpowiedzi jego kroków nie zostają w projekcie."""
+    admin, ws, projects = demo
+    kred = projects["KRED"]
+    process = kred["processes"][0]
+    base = {"workspace_id": ws["id"], "project_id": kred["id"], "system": IntegrationSystem.confluence}
+    with SessionLocal.begin() as s:
+        stories = [str(i) for i in s.scalars(select(Artifact.id).where(Artifact.key.in_(["A-01", "A-02"])))]
+        rule = str(s.scalar(select(Artifact.id).where(Artifact.key == "R-01")))
+        link = ExternalLink(
+            **base, external_id="p-1", external_kind="page", subject_type="process_spec", process_id=process["id"],
+            direction=LinkDirection.outbound, synced_hash="x",
+        )  # fmt: skip
+        s.add(link)
+        s.flush()
+        s.add(IntegrationOutbox(**base, action="push_link", subject_key="link", subject_label="x", link_id=link.id))
+        for key, ids in (("gone", stories), ("stays", [*stories, rule])):
+            payload = {"collection": {"kind": "stories", "artifact_ids": ids, "title": ""}}
+            s.add(IntegrationOutbox(**base, action="publish", subject_key=key, subject_label="x", payload=payload))
+        proposal = s.scalar(select(Proposal).where(Proposal.project_id == kred["id"], Proposal.step_id.is_(None)))
+        proposal.payload = {**proposal.payload, "step_suggestion": {"step_id": process["steps"][0]["id"]}}
+        proposal.target_artifact_id = None
+        proposal_id = proposal.id
+    assert admin.get(f"/admin/processes/{process['id']}/deletion", 200).json()["counts"]["unsent_jobs"] == 2
+    _delete(admin, f"/processes/{process['id']}", process["name"])
+    with SessionLocal() as s:
+        assert s.scalars(select(IntegrationOutbox.subject_key)).all() == ["stays"]
+        assert "step_suggestion" not in s.get(Proposal, proposal_id).payload
+
+
+def test_concurrent_write_gets_readable_conflict(client):
+    """Zapis do właśnie usuniętego elementu kończy się komunikatem po polsku, nie błędem 500."""
+    from sqlalchemy.exc import IntegrityError
+
+    from app.main import app
+
+    class Gone(Exception):
+        sqlstate = "23503"
+
+    @app.get("/test-usuniety")
+    def _gone():
+        raise IntegrityError("INSERT", {}, Gone())
+
+    route = app.router.routes.pop()
+    app.router.routes.insert(0, route)  # przed trasą serwującą interfejs
+    try:
+        response = client.get("/test-usuniety")
+    finally:
+        app.router.routes.remove(route)
+    assert response.status_code == 409 and "usunięty" in response.json()["detail"]
 
 
 def test_audit_entry_has_counts(demo):

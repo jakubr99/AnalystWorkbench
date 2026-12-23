@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from fastapi import HTTPException, status
-from sqlalchemy import delete, func, insert, literal, or_, select, text, union_all
+from sqlalchemy import String, cast, delete, func, insert, literal, or_, select, text, union_all, update
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
@@ -56,6 +56,8 @@ class Scope:
     artifacts: Any
     label: str
     data: dict[str, Any] = field(default_factory=dict)
+    # Czekające publikacje zestawień, w których nie zostałaby żadna storka (proces).
+    empty_publications: list[uuid.UUID] = field(default_factory=list)
 
 
 def workspace_scope(session: Session, ws: Workspace) -> Scope:
@@ -77,7 +79,21 @@ def project_scope(project: Project) -> Scope:
     )  # fmt: skip
 
 
-def process_scope(process: Process, project: Project) -> Scope:
+def _empty_publications(session: Session, project_id: uuid.UUID, artifacts) -> list[uuid.UUID]:
+    jobs = session.execute(
+        select(IntegrationOutbox.id, IntegrationOutbox.payload).where(
+            IntegrationOutbox.project_id == project_id,
+            IntegrationOutbox.status != OutboxStatus.sent,
+            IntegrationOutbox.payload["collection"].astext.is_not(None),
+        )
+    ).all()
+    if not jobs:
+        return []
+    removed = {str(i) for i in session.scalars(artifacts)}
+    return [job_id for job_id, payload in jobs if set(payload["collection"]["artifact_ids"]) <= removed]
+
+
+def process_scope(session: Session, process: Process, project: Project) -> Scope:
     """Z procesem znikają jego storki; elementy biblioteki i źródła należą do projektu — tracą tylko przypięcie."""
     steps = select(ProcessStep.id).where(ProcessStep.process_id == process.id)
     artifacts = select(Artifact.id).where(Artifact.type == ArtifactType.story, Artifact.step_id.in_(steps))
@@ -85,6 +101,7 @@ def process_scope(process: Process, project: Project) -> Scope:
         "process", process.id, process.name, project.workspace_id, [project.id], artifacts,
         f"proces „{process.name}” (projekt {project.key})",
         {"name": process.name, "project_id": str(project.id)},
+        _empty_publications(session, project.id, artifacts),
     )  # fmt: skip
 
 
@@ -97,9 +114,13 @@ def _in_scope(scope: Scope, model) -> Any:
     if model is ExternalLink:
         return or_(ExternalLink.artifact_id.in_(scope.artifacts), ExternalLink.process_id == scope.id)
     if model is IntegrationOutbox:
+        # Także „Wyślij zmiany” strony procesu (zadanie zna tylko powiązanie).
+        links = select(ExternalLink.id).where(_in_scope(scope, ExternalLink))
         return or_(
             IntegrationOutbox.artifact_id.in_(scope.artifacts),
+            IntegrationOutbox.link_id.in_(links),
             IntegrationOutbox.payload["process_id"].astext == str(scope.id),
+            IntegrationOutbox.id.in_(scope.empty_publications),
         )
     raise ValueError(model)
 
@@ -228,6 +249,9 @@ def _delete(session: Session, scope: Scope, actor: User) -> None:
         session.execute(select(Workspace.id).where(Workspace.id == scope.id).with_for_update())
         scope.project_ids = list(session.scalars(select(Project.id).where(Project.workspace_id == scope.id)))
     session.execute(select(Project.id).where(Project.id.in_(scope.project_ids)).order_by(Project.id).with_for_update())
+    if scope.kind == "process":  # nikt nie przypnie w tym czasie storki do kroku, który znika
+        session.execute(select(Process.id).where(Process.id == scope.id).with_for_update())
+        session.execute(select(ProcessStep.id).where(ProcessStep.process_id == scope.id).with_for_update())
     reason = blocked_reason(session, scope)
     if reason:
         raise HTTPException(status.HTTP_409_CONFLICT, reason)
@@ -257,6 +281,17 @@ def _delete(session: Session, scope: Scope, actor: User) -> None:
             )
             session.execute(
                 delete(Proposal).where(_in_scope(scope, Proposal), Proposal.status == ProposalStatus.pending),
+                execution_options=run,
+            )
+            # Podpowiedzi kroku w propozycjach z integracji, które wskazują znikające kroki.
+            steps = select(cast(ProcessStep.id, String)).where(ProcessStep.process_id == scope.id)
+            session.execute(
+                update(Proposal)
+                .where(
+                    Proposal.project_id == scope.project_ids[0],
+                    Proposal.payload["step_suggestion"]["step_id"].astext.in_(steps),
+                )
+                .values(payload=Proposal.payload.op("-")("step_suggestion")),
                 execution_options=run,
             )
             session.execute(delete(Artifact).where(Artifact.id.in_(scope.artifacts)), execution_options=run)
