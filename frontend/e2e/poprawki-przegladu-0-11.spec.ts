@@ -12,20 +12,22 @@ const nav = (page: Page) => page.getByRole("navigation", { name: "Sekcje" });
 const LEAD = "lider@bank.example.com";
 const ANALYST = "analityk.a@bank.example.com";
 
-test("kafelki statystyk: wybrany jest podświetlony, klik ponownie zdejmuje filtr; zbędny opis widoku zniknął", async ({ page }) => {
+test("filtr statusu: jeden rząd chipów, klik ponownie zdejmuje filtr; zbędny opis widoku zniknął", async ({ page }) => {
   await loginAs(page, ANALYST);
   await page.goto("/");
   await settle(page);
-  const all = page.locator(".kpi", { hasText: "Storki w procesie" });
-  const review = page.locator(".kpi", { hasText: "Do weryfikacji" });
+  const filters = page.getByRole("group", { name: "Filtr statusu" });
+  const all = filters.getByRole("button", { name: /^Wszystkie statusy/ });
+  const status = filters.getByRole("button").nth(1);
   await expect(all).toHaveAttribute("aria-pressed", "true");
-  await review.click();
-  await expect(review).toHaveAttribute("aria-pressed", "true");
-  await expect(review).toHaveClass(/\bon\b/);
+  await status.click();
+  await expect(status).toHaveAttribute("aria-pressed", "true");
   await expect(all).toHaveAttribute("aria-pressed", "false");
   await shot(page, "01-kafelki");
-  await review.click();
+  await status.click();
   await expect(all).toHaveAttribute("aria-pressed", "true");
+  // Kafle nie dublują filtra statusu — prowadzą tylko do miejsc, gdzie jest coś do zrobienia.
+  await expect(page.locator(".kpi", { hasText: "Zatwierdzone" })).toHaveCount(0);
   await expect(page.getByText("czytelne przy dowolnej liczbie kroków")).toHaveCount(0);
 });
 

@@ -2,6 +2,15 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — uwagi z przeglądu HIPO (2026-12-23)
+
+Bez migracji bazy i bez nowego ADR.
+
+- **Klucz nowej storki:** przedrostek storek projektu i najbliższy wolny numer (HIPO: `H-…`). Klucze przejęte z Jiry (`HIPO-12`) nie zmieniają przedrostka; projekt bez storek zaczyna od swojego klucza. Podpowiedź daje serwer (`GET /projects/{id}/artifacts/next-key`) — ta sama zasada co przy propozycjach.
+- **Tablica procesu:** status filtrują tylko chipy; zniknęły kafle „Storki w procesie”, „Do weryfikacji” i „Zatwierdzone”. Wybrany chip jest czytelny w ciemnym motywie.
+- **Wygląd:** własny styl pól wyboru i opcji, styl pól tekstowych bez typu (klucz projektu w Jirze, etykiety), odstęp nad nagłówkiem skrzynki w Integracjach, panel „Uwagi do treści” i „Otwarte pytania w tym kroku” bez rozciągania.
+- **Wycofany proces** nie blokuje zmiany zespołu projektu; przywrócenie wymaga lidera z aktualnego zespołu (albo „bez lidera”). Przy liderze z wyłączonym kontem dopisek „konto nieaktywne”.
+
 ## 0.19.1 — jeden przełącznik symulacji na projekt (2026-12-22, ADR-34)
 
 Bez migracji bazy. Decyzja Jakuba: symulacja projektu obejmuje też AI.
