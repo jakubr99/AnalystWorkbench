@@ -1,5 +1,7 @@
 """Uwagi z przeglądu HIPO: klucz nowej storki i wycofany proces a zespół projektu."""
 
+from tests.conftest import ensure_user
+
 
 def test_next_key_keeps_project_prefix_despite_imported_keys(owner, project, make_artifact):
     url = f"/projects/{project['id']}/artifacts/next-key"
@@ -38,3 +40,21 @@ def test_archived_process_does_not_block_team_change_but_restore_needs_lead(owne
     owner.put(f"/processes/{process['id']}/lead", 200, json={"user_id": None})
     out = owner.patch(f"/processes/{process['id']}", 200, json={"archived": False}).json()
     assert out["archived"] is False and out["lead"] is None
+
+
+def test_next_key_requires_project_access(owner, as_user, project, add_member):
+    add_member("czytelnik@bank.example.com", "viewer")
+    url = f"/projects/{project['id']}/artifacts/next-key"
+    as_user("czytelnik@bank.example.com").get(url, 200)
+    ensure_user("obcy@bank.example.com")
+    as_user("obcy@bank.example.com").get(url, 404)
+
+
+def test_restore_raises_lead_role_to_analyst(owner, project, process, team, add_member):
+    anna = add_member("anna@bank.example.com", "analyst").json()["user"]
+    owner.put(f"/processes/{process['id']}/lead", 200, json={"user_id": anna["id"]})
+    owner.patch(f"/processes/{process['id']}", 200, json={"archived": True})
+    add_member("anna@bank.example.com", "viewer")
+    owner.patch(f"/processes/{process['id']}", 200, json={"archived": False})
+    members = owner.get(f"/teams/{team['id']}", 200).json()["members"]
+    assert next(m["role"] for m in members if m["user"]["id"] == anna["id"]) == "analyst"

@@ -576,9 +576,9 @@ function ProjectIntegrations({ p }: { p: Proj }) {
   );
 }
 
-/** Wycofanie / przywrócenie elementu struktury (bez usuwania — historia jest tylko do dopisywania). */
 const leadName = (lead: NonNullable<Proc["lead"]>) => `${lead.display_name}${lead.is_active ? "" : " (konto nieaktywne)"}`;
 
+/** Wycofanie / przywrócenie elementu struktury (bez usuwania — historia jest tylko do dopisywania). */
 function ArchiveButton(props: {
   what: string;
   name: string;
@@ -684,11 +684,12 @@ export function ProcessLead({ proc, team, noTeam }: { proc: Proc; team?: TeamT; 
           <span className="warn-text">nie wskazano</span>
         )}
         <span className="spacer" />
-        {!editing && !noTeam && (
+        {!editing && (!noTeam || proc.lead) && (
           <button
             className="btn sm"
             onClick={() => {
-              setChoice(proc.lead?.id ?? "");
+              // Lider spoza zespołu nie ma swojej opcji na liście — zaczynamy od „bez lidera”, żeby stan zgadzał się z widokiem.
+              setChoice(people.some((m) => m.user.id === proc.lead?.id) ? proc.lead!.id : "");
               setEditing(true);
             }}
           >

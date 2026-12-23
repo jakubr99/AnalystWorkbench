@@ -6,7 +6,7 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 
 Bez migracji bazy i bez nowego ADR.
 
-- **Klucz nowej storki:** przedrostek storek projektu i najbliższy wolny numer (HIPO: `H-…`). Klucze przejęte z Jiry (`HIPO-12`) nie zmieniają przedrostka; projekt bez storek zaczyna od swojego klucza. Podpowiedź daje serwer (`GET /projects/{id}/artifacts/next-key`) — ta sama zasada co przy propozycjach.
+- **Klucz nowej storki:** przedrostek storek projektu i najbliższy wolny numer (HIPO: `H-…`). Klucze przejęte z Jiry (`HIPO-12`) nie zmieniają przedrostka; projekt bez storek zaczyna od swojego klucza. Projekt numerujący inicjałami (KRED: `A-…`) daje inicjał właściciela, a osobie bez własnej serii — jak dotąd inicjał używany w przestrzeni albo `S-`. Gdy w projekcie są tylko storki z Jiry, numer może się pokryć z przyszłym zgłoszeniem — przy imporcie dostanie ono inny klucz. Podpowiedź daje serwer (`GET /projects/{id}/artifacts/next-key`) — ta sama zasada co przy propozycjach.
 - **Tablica procesu:** status filtrują tylko chipy; zniknęły kafle „Storki w procesie”, „Do weryfikacji” i „Zatwierdzone”. Wybrany chip jest czytelny w ciemnym motywie.
 - **Wygląd:** własny styl pól wyboru i opcji, styl pól tekstowych bez typu (klucz projektu w Jirze, etykiety), odstęp nad nagłówkiem skrzynki w Integracjach, panel „Uwagi do treści” i „Otwarte pytania w tym kroku” bez rozciągania.
 - **Wycofany proces** nie blokuje zmiany zespołu projektu; przywrócenie wymaga lidera z aktualnego zespołu (albo „bez lidera”). Przy liderze z wyłączonym kontem dopisek „konto nieaktywne”.

@@ -93,4 +93,12 @@ test("wycofany proces z nieaktywnym liderem: dopisek przy liderze, przywrócenie
   await detail.getByRole("button", { name: "Przywróć" }).click();
   await expect(detail.getByText(/nie należy do zespołu projektu/)).toBeVisible();
   await shot(page, "06-nieaktywny-lider");
+
+  // To, co każe komunikat: „bez lidera”, potem przywrócenie.
+  await detail.getByRole("button", { name: "Zmień lidera" }).click();
+  await detail.getByRole("button", { name: "Zapisz lidera" }).click();
+  await expect(detail.getByRole("group", { name: "Lider procesu" })).toContainText("nie wskazano");
+  await detail.getByRole("button", { name: "Przywróć" }).click();
+  await expect(detail.getByRole("button", { name: "Wycofaj proces" })).toBeVisible();
+  await api("patch", `/processes/${proc.id}`, { archived: true }); // nie zostawiamy aktywnego procesu kolejnym testom
 });
