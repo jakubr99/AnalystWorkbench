@@ -604,8 +604,6 @@ function ProjectIntegrations({ p }: { p: Proj }) {
   );
 }
 
-const leadName = (lead: NonNullable<Proc["lead"]>) => `${lead.display_name}${lead.is_active ? "" : " (konto nieaktywne)"}`;
-
 const DELETE_TEXT = {
   workspace: { what: "przestrzeń", note: "Zespoły i konta zostają." },
   project: { what: "projekt", note: "Elementy wspólne przestrzeni i zespół zostają." },
@@ -676,7 +674,9 @@ function DeleteButton({ kind, id, onDeleted }: { kind: keyof typeof DELETE_TEXT;
   );
 }
 
-/** Wycofanie / przywrócenie elementu struktury — odwracalne, treść i historia zostają. */
+const leadName = (lead: NonNullable<Proc["lead"]>) => `${lead.display_name}${lead.is_active ? "" : " (konto nieaktywne)"}`;
+
+/** Wycofanie / przywrócenie elementu struktury — odwracalne, treść i historia zostają. Trwałe usunięcie: DeleteButton. */
 function ArchiveButton(props: {
   what: string;
   name: string;

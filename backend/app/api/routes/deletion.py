@@ -30,7 +30,7 @@ def _process(session, user: User, process_id: uuid.UUID) -> svc.Scope:
     process = _get_or_404(session, Process, process_id)
     project = _get_or_404(session, Project, process.project_id)
     require_structure_admin(session, user, project.workspace_id)
-    return svc.process_scope(process, project)
+    return svc.process_scope(session, process, project)
 
 
 @router.get(
