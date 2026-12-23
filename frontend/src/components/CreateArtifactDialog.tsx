@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Artifact, Process, Schemas } from "../api/client";
-import { useArtifacts, useCategories, useCreateArtifact, useCreateWorkspaceArtifact, useMe, useMembers } from "../api/hooks";
-import { person } from "../lib/context";
+import { useArtifacts, useCategories, useCreateArtifact, useCreateWorkspaceArtifact, useMe, useNextKey } from "../api/hooks";
 import { SprintFields } from "./SprintFields";
-import { KEY_PREFIX, LIBRARY_TYPES, nextKey, storyPrefix, TYPE_LABEL } from "../lib/labels";
+import { LIBRARY_TYPES, TYPE_LABEL } from "../lib/labels";
 import { RichEditor } from "./RichText";
 import { confirmDiscard } from "../lib/unsaved";
 
@@ -38,7 +37,6 @@ export function CreateArtifactDialog({
   onCreated,
 }: Props) {
   const me = useMe();
-  const members = useMembers(workspaceId, projectId);
   const all = useArtifacts(projectId);
   const categories = useCategories(projectId);
   const createInProject = useCreateArtifact(projectId);
@@ -63,13 +61,7 @@ export function CreateArtifactDialog({
   }, [type, sharedTouched]);
 
   const keys = useMemo(() => (all.data ?? []).map((a) => a.key), [all.data]);
-  const letter = person(members.data, me.data?.user.id)?.letter;
-  const suggested = useMemo(() => {
-    const own = type === "story" ? storyPrefix((all.data ?? []).filter((a) => a.type === "story").map((a) => a.key), letter) : null;
-    const prefix =
-      own ?? (type === "story" && letter && keys.some((k) => k.startsWith(`${letter}-`)) ? `${letter}-` : KEY_PREFIX[type]);
-    return nextKey(keys, prefix);
-  }, [type, keys, letter, all.data]);
+  const suggested = useNextKey(projectId, type, me.data?.user.id).data?.key ?? "";
   useEffect(() => {
     if (!keyTouched) setKey(suggested);
   }, [suggested, keyTouched]);
@@ -164,7 +156,7 @@ export function CreateArtifactDialog({
             <span className="error">Klucz może zawierać tylko litery, cyfry oraz znaki „-”, „_” i „.” (bez spacji i ukośników).</span>
           )}
           <span className="small muted">
-            Klucz jest podpowiadany automatycznie: {isStory ? "litera to inicjał właściciela (np. A-05), potem kolejny numer" : "przedrostek typu i kolejny numer"}. Możesz go zmienić; spacje na brzegach są pomijane.
+            Klucz jest podpowiadany automatycznie: przedrostek {isStory ? "storek projektu" : "typu"} i najbliższy wolny numer. Możesz go zmienić; spacje na brzegach są pomijane.
           </span>
           <label>
             Tytuł

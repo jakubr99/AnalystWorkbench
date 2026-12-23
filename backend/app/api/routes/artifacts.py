@@ -45,6 +45,7 @@ from app.schemas import (
     ExtractRuleIn,
     ImpactItem,
     ImpactOut,
+    NextKeyOut,
     NoteCreate,
     NoteOut,
     RelationCreate,
@@ -164,6 +165,23 @@ def _create(session, user, workspace_id: uuid.UUID, project_id: uuid.UUID | None
 def create_project_artifact(project_id: uuid.UUID, body: ArtifactCreate, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.analyst)
     return _create(session, user, project.workspace_id, project.id, body)
+
+
+@router.get(
+    "/projects/{project_id}/artifacts/next-key",
+    response_model=NextKeyOut,
+    summary="Podpowiedź klucza nowego artefaktu (przedrostek projektu i najbliższy wolny numer)",
+)
+def next_artifact_key(
+    project_id: uuid.UUID,
+    session: SessionDep,
+    user: UserDep,
+    type: ArtifactType = ArtifactType.story,
+    owner_id: uuid.UUID | None = None,
+):
+    project = load_project(session, user, project_id, Role.viewer)
+    owner = session.get(User, owner_id) if owner_id else user
+    return {"key": svc.next_key(session, project.workspace_id, type, owner=owner, project_id=project.id)}
 
 
 @router.post(

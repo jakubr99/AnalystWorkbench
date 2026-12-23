@@ -225,7 +225,7 @@ function Structure() {
                         key={proc.id}
                         level={3}
                         label={proc.name}
-                        hint={proc.archived ? "wycofany" : proc.lead ? `lider: ${proc.lead.display_name}` : "bez lidera"}
+                        hint={proc.archived ? "wycofany" : proc.lead ? `lider: ${leadName(proc.lead)}` : "bez lidera"}
                         warn={!proc.archived && !proc.lead}
                         dim={proc.archived}
                         active={!creatingWs && found?.kind === "process" && found.process.id === proc.id}
@@ -544,7 +544,7 @@ function ProjectDetail({ p, onPick }: { p: Proj; onPick: (s: Selection) => void 
               {proc.name}
             </button>
             <span className={`small ${proc.lead || proc.archived ? "muted" : "warn-text"}`}>
-              {proc.archived ? "wycofany" : proc.lead ? `lider: ${proc.lead.display_name}` : "bez lidera"} ·{" "}
+              {proc.archived ? "wycofany" : proc.lead ? `lider: ${leadName(proc.lead)}` : "bez lidera"} ·{" "}
               {count(proc.steps.length, "krok", "kroki", "kroków")}
             </span>
           </li>
@@ -575,6 +575,8 @@ function ProjectIntegrations({ p }: { p: Proj }) {
     </section>
   );
 }
+
+const leadName = (lead: NonNullable<Proc["lead"]>) => `${lead.display_name}${lead.is_active ? "" : " (konto nieaktywne)"}`;
 
 /** Wycofanie / przywrócenie elementu struktury (bez usuwania — historia jest tylko do dopisywania). */
 function ArchiveButton(props: {
@@ -675,17 +677,19 @@ export function ProcessLead({ proc, team, noTeam }: { proc: Proc; team?: TeamT; 
         <span className="eyebrow">Lider procesu</span>
         {proc.lead ? (
           <b>
-            {proc.lead.display_name} <span className="small muted">({proc.lead.email})</span>
+            {proc.lead.display_name} <span className="small muted">({proc.lead.email})</span>{" "}
+            {!proc.lead.is_active && <span className="chip warn">konto nieaktywne</span>}
           </b>
         ) : (
           <span className="warn-text">nie wskazano</span>
         )}
         <span className="spacer" />
-        {!editing && !noTeam && (
+        {!editing && (!noTeam || proc.lead) && (
           <button
             className="btn sm"
             onClick={() => {
-              setChoice(proc.lead?.id ?? "");
+              // Lider spoza zespołu nie ma swojej opcji na liście — zaczynamy od „bez lidera”, żeby stan zgadzał się z widokiem.
+              setChoice(people.some((m) => m.user.id === proc.lead?.id) ? proc.lead!.id : "");
               setEditing(true);
             }}
           >

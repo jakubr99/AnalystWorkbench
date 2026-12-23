@@ -388,6 +388,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/artifacts/next-key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Podpowiedź klucza nowego artefaktu (przedrostek projektu i najbliższy wolny numer) */
+        get: operations["next_artifact_key_api_v1_projects__project_id__artifacts_next_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspaces/{workspace_id}/artifacts": {
         parameters: {
             query?: never;
@@ -3989,6 +4006,11 @@ export interface components {
              */
             decision: "cancel" | "unlink" | "recreate";
         };
+        /** NextKeyOut */
+        NextKeyOut: {
+            /** Key */
+            key: string;
+        };
         /** NoteCreate */
         NoteCreate: {
             /** Text */
@@ -4148,6 +4170,31 @@ export interface components {
             steps: components["schemas"]["StepIn"][];
         };
         /**
+         * ProcessLeadOut
+         * @description Lider procesu; `is_active` = False oznacza dezaktywowane konto (liderem mógł zostać przed dezaktywacją).
+         */
+        ProcessLeadOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Is Admin
+             * @default false
+             */
+            is_admin: boolean;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /**
          * ProcessLeadSet
          * @description Lider procesu — członek zespołu projektu; `user_id` puste = proces bez lidera.
          */
@@ -4171,7 +4218,7 @@ export interface components {
             name: string;
             /** Description */
             description: string | null;
-            lead: components["schemas"]["UserOut"] | null;
+            lead: components["schemas"]["ProcessLeadOut"] | null;
             /**
              * Archived
              * @default false
@@ -6845,6 +6892,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArtifactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    next_artifact_key_api_v1_projects__project_id__artifacts_next_key_get: {
+        parameters: {
+            query?: {
+                type?: components["schemas"]["ArtifactType"];
+                owner_id?: string | null;
+            };
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextKeyOut"];
                 };
             };
             /** @description Validation Error */
