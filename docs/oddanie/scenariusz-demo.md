@@ -1,10 +1,12 @@
 # Scenariusz demo dla prowadzącego (10–15 minut)
 
-**Dla kogo:** Jakub, prezentujący projekt, i osoba oceniająca, która chce sama przejść aplikację. **Gdzie:** projekt **HIPO** („Kredyt hipoteczny”). HIPO działa na **prawdziwych systemach**: AI to Gemini z darmowego planu, Jira i Confluence to Atlassian Cloud (decyzja Jakuba 2026-12-22, Z18-3). Projekt KRED zostaje w całości symulacją — ma w nagłówku pasek „Tryb symulacji” (ADR-34) i można na nim ćwiczyć bez zużycia limitu Gemini. Przebieg na danych przykładowych sprawdza test `frontend/e2e/scenariusz-oddania.spec.ts` (w teście wszystko jest w symulacji), zrzuty z niego są w `docs/zrzuty/oddanie/`.
+**Dla kogo:** Jakub, prezentujący projekt, i osoba oceniająca, która chce sama przejść aplikację. **Gdzie:** projekt **HIPO** („Kredyt hipoteczny”). HIPO działa na **prawdziwych systemach**: AI to Gemini z darmowego planu, Jira i Confluence to Atlassian Cloud (decyzja Jakuba 2026-12-22, Z18-3). Projekt KRED zostaje w całości symulacją — ma w nagłówku pasek „Tryb symulacji” (ADR-34) i służy tylko do swobodnego klikania. Przebieg na danych przykładowych sprawdza test `frontend/e2e/scenariusz-oddania.spec.ts` (w teście wszystko jest w symulacji), zrzuty z niego są w `docs/zrzuty/oddanie/`.
 
-**Budżet zapytań Gemini na jedno przejście:** ekstrakcja 1–2 zapytania (duży model), „Dostosuj do zmiany” 1 (średni), „Scenariusze testowe” 1 i „Obszary do potwierdzenia” 1 (mały) — razem około 5. Na demo warsztat jest już po ekstrakcji, więc bez niej wychodzi 3. Krótka ścieżka w przewodniku (część I, ćwiczenia 1–3) to ten sam przebieg i 2 zapytania. Darmowy plan ma osobny dzienny limit dla każdego modelu (duży i średni po ok. 20, mały ok. 500; licznik „AI dziś” nad przyciskami). Dlatego: ćwicz na KRED, na HIPO zrób najwyżej jedną próbę dzień wcześniej, a w dniu demo nie klikaj tych samych akcji „na próbę”. Ten sam wynik dla tej samej treści wraca z pamięci bez zapytania, więc powtórne kliknięcie po próbie nic nie kosztuje.
+**Budżet zapytań Gemini na jedno przejście:** ekstrakcja 1–2 zapytania (duży model), „Dostosuj do zmiany” 1 (średni), „Scenariusze testowe” 1 i „Obszary do potwierdzenia” 1 (mały) — razem około 5. Na demo warsztat jest już po ekstrakcji, więc bez niej wychodzi 3. Krótka ścieżka w przewodniku (część I, ćwiczenia 1–3) to ten sam przebieg i 2 zapytania; wszystkie 12 ćwiczeń, też na HIPO, to 5–6 zapytań, jeden zapis do Jiry i jeden do Confluence. Darmowy plan ma osobny dzienny limit dla każdego modelu (duży i średni po ok. 20, mały ok. 500; licznik „AI dziś” nad przyciskami). Dlatego: na HIPO zrób jedną próbę dzień wcześniej, a w dniu demo nie klikaj tych samych akcji „na próbę”. Ten sam wynik dla tej samej treści wraca z pamięci bez zapytania, więc powtórne kliknięcie po próbie nic nie kosztuje.
 
 > Na Renderze HIPO jest Twoim projektem (założonym ręcznie). Jeśli brakuje w nim danych, najpierw zasil go według `docs/demo/hipo-dane-demo.md` (część 2, kolejność D7).
+
+> **Stan HIPO:** po próbie z 26 grudnia 2026 dane startowe są przywrócone. Propozycja zmiany R-H01 czeka w skrzynce, a H-01 jest zatwierdzona i nieprzekazana. Jeśli ktoś przejdzie przed Tobą ćwiczenia z przewodnika, zmień R-H01 ręcznie w Bibliotece (np. 80% na 75%). Jeśli H-01 jest już przekazana, w kroku 5 użyj **Wyślij zmiany do Jiry**.
 
 ## 0. Otwarcie (1 minuta)
 
@@ -23,7 +25,7 @@
 
 - **Co kliknąć:** **Źródła i propozycje → Dodaj źródło → Plik** → `examples/kredyt-hipoteczny/transkrypty/10-warsztat-hipo-wycena-ltv.vtt` → **Wczytaj**. Widać 19 fragmentów z mówcami i czasem. (Teams jest zawsze symulacją, więc na HIPO transkrypt wgrywamy jako plik.)
 - Pokaż **„Jak widzi model”**: imiona i nazwiska są zamaskowane, zanim tekst trafi do modelu.
-- **Wyodrębnij propozycje** → prawdziwy model zwraca propozycje (liczba może się różnić od testu, który ma 5; ekstrakcja trwa do kilku minut). Rozwiń „Przebieg ustaleń”: decyzja o progu LTV zmieniała się w trakcie rozmowy.
+- **Wyodrębnij propozycje** → prawdziwy model zwraca propozycje (liczba może się różnić od testu, który ma 5; ekstrakcja trwa do kilku minut). Rozwiń „Przebieg ustaleń”: każda sprawa ma status (potwierdzone, otwarte, odrzucone), autora i cytat.
 - **Co powiedzieć:** „Ekstrakcja to skill z repozytorium (`ba-transcript-extract`). Skrypt sprawdza wynik: cytat musi naprawdę być w transkrypcie, a odwołania do istniejących elementów muszą istnieć.”
 
 ## 3. Decyzje w skrzynce (2 minuty)
@@ -61,6 +63,6 @@
 |---|---|
 | Pierwsze wejście na Render trwa minutę | Plan darmowy usypia usługę — wejdź 2 minuty przed demo |
 | Nagłówek HIPO pokazuje „Tryb symulacji” | Projekt nie jest przełączony na Atlassian Cloud: administrator → integracje projektu → „Przełącz na Atlassian Cloud” (serwer musi mieć `AWB_INTEGRATIONS_MODE=live`) |
-| Przycisk AI wyłączony („limit”) | Skończył się dzienny limit modelu Gemini. Pokaż ten sam krok na KRED (symulacja, bez limitu) albo zrzut z `docs/zrzuty/oddanie/`; limit wraca o godzinie podanej przy liczniku |
-| Ekstrakcja trwa długo albo kończy się błędem 503 | Gemini bywa przeciążony; operacja ponawia się sama. Gdy nie przejdzie, użyj modelu zapasowego (`AWB_AI_FALLBACK_MODEL`) albo pokaż krok na KRED |
+| Przycisk AI wyłączony („limit”) | Skończył się dzienny limit modelu Gemini. Pokaż zapisany wynik wcześniejszej operacji albo zrzut z `docs/zrzuty/oddanie/`; limit wraca o godzinie podanej przy liczniku |
+| Ekstrakcja trwa długo albo kończy się błędem 503 | Gemini bywa przeciążony; operacja ponawia się sama. Gdy nie przejdzie, użyj modelu zapasowego (`AWB_AI_FALLBACK_MODEL`) albo pokaż wcześniejszy wynik na HIPO |
 | Jira nie odpowiada | Zadanie zostaje w kolejce z ponawianiem — to też jest funkcja; pokaż „Ponów teraz” |

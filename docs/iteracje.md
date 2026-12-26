@@ -150,6 +150,7 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 145 | 2026-12-22 | „Słabo nam się szacują zużyte tokeny”: Google pokazuje dużo więcej niż „Zużycie AI”. Przyczyny: próby z błędem 503 bez tokenów, operacje przerwane restartem z zerem zapytań, próby na modelu zapasowym liczone na główny | przegląd po 0.19.1 | poprawka (próby per model, szacunek tokenów nieudanych prób) |
 | 146 | 2026-12-26 | Przeklikanie 0.19.1 (raport z 23.12): 19 błędów i drobne — m.in. tytuł źródła z PESEL bez maskowania, równoległa edycja kasuje zmiany, pytanie bez storki nie do przyjęcia z karty, zbiorcza akceptacja gubi krok, zatwierdzona storka po zmianie treści zostaje zatwierdzona, wejście na Render bez użytkownika, Historia szuka tylko we wczytanych wpisach | Jakub 2026-12-26: „Wszystkie naprawy błędów wdrażamy”; punkt 5: „Cofać do weryfikacji” | w toku (PR 1: błędy, ADR-36, ADR-37) |
 | 147 | 2026-12-26 | Przeklikanie 0.19.1: 11 usprawnień wygody (powód „Do aktualizacji”, wynik AI pod przyciskiem, „Cofnij” powiązania, zwijany pasek symulacji, „Moje storki” i wyszukiwarka, filtr „Pytanie” i zwijane karty, `#R-01` proponuje powiązanie, porównanie i przywracanie wersji, opis terminu, święta w terminach, Historia z bieżącego projektu) | Jakub 2026-12-26: „wszystkie [usprawnienia] również — zgodnie z Twoimi sugestiami” | w toku (Historia z projektu w PR 1, reszta w PR 2) |
+| 148 | 2026-12-26 | Kreator storki: „Zapisz” kliknięte tuż po „Przyjmij” zapisywało storkę bez przyjętej propozycji AI (serwer potwierdzał decyzję, zanim zmiana trafiła do szkicu) | losowa porażka e2e w CI PR 87 | poprawka: „Zapisz” czeka na przyjęcie propozycji |
 
 ## Iteracja 9 — jak sprawdzić
 
@@ -488,11 +489,18 @@ Zrzuty: `docs/zrzuty/trwale-usuwanie/`. Test e2e: `trwale-usuwanie.spec.ts`, bac
 Uwaga Jakuba z przeglądu: „W przewodniku błąd już na samym starcie (w poradniku 15-minutowym Gracjan wskazany jako analityk)” oraz prośba, żeby przewodnik zawierał instrukcję dla osoby klikającej i całą szczegółową dokumentację. Przyczyna błędu: instrukcja opierała się na danych startowych, a na demo zespół HIPO ma inny skład.
 
 1. Stopka → **Przewodnik**. Spis treści ma część I (instrukcja) i część II (dokumentacja).
-2. **Część I:** dwanaście ćwiczeń z krokami i oczekiwanym efektem. Krótka ścieżka (1–3, ok. 15 minut) idzie na HIPO z prawdziwym Gemini i Jirą, zgodnie z decyzją Jakuba z 2026-12-22: 2 zapytania do Gemini i jeden zapis do Jiry z ostrzeżeniem. Pozostałe ćwiczenia, poza przeglądem HIPO i administracją, są w KRED do swobodnego klikania. Osoby w instrukcji mają tę samą rolę na demo i w danych startowych.
+2. **Część I:** dwanaście ćwiczeń z krokami i oczekiwanym efektem, wszystkie na prawdziwym projekcie HIPO (decyzja Jakuba 2026-12-26: „przejście po symulacji nie daje nawet widoku rzeczywistego działania aplikacji”). Krótka ścieżka (1–3, ok. 15 minut) to 2 zapytania do Gemini i jeden zapis do Jiry. Całość to 5–6 zapytań, jeden zapis do Jiry (ćwiczenie 3) i jeden do Confluence (ćwiczenie 9), oba z ostrzeżeniem. KRED jest tylko wspomniany jako miejsce do swobodnego klikania.
 3. **Część II:** 22 ekrany z obrazami, statusy i przejścia, powiązania, tabela uprawnień, skille i droga zapytania AI, integracje, API, konfiguracja, 35 ADR.
 4. Przy okazji: symulacja „Dostosuj do zmiany (AI)” czyta kwotę „60 000 zł” jako jedną wartość i podmienia ją w kryterium (wcześniej dopisywała „60, 000”). Dotyczy tylko projektów w symulacji.
 
 Zrzuty: `docs/zrzuty/przewodnik/`. Testy e2e: `przewodnik.spec.ts`, `zzz-przewodnik-instrukcja.spec.ts` (przechodzi ćwiczenia).
+
+**Próba na prawdziwych systemach (2026-12-26, Render, Claude na prośbę Jakuba).** Wszystkie 12 ćwiczeń przeszło na prawdziwym Gemini, Jirze i Confluence.
+
+- Zużycie: 6 zapytań — 1 do modelu średniego (dostosowanie H-01, 53 s), 1 do dużego (ekstrakcja, 39 s), 4 do małego (scenariusze 2, bo aplikacja ponowiła próbę; szkic 1; treść reguły 1).
+- Jakość: dostosowanie, scenariusze i ekstrakcja wierne źródłu. Szkic dostał nietrafiony tytuł („Przeglądanie…” zamiast „Przypomnienie…”), więc ćwiczenie 5 każe czytać propozycje i pokazuje „Popraw”.
+- Poprawione w opisie: ekran wyboru osoby na starcie, „Przebieg ustaleń”, szukanie propozycji na stronie źródła zamiast wśród 25 kart, brak zmian z Jiry jako poprawny wynik, kafel „Po terminie”, własna wypowiedź w ćwiczeniu 7 (ten sam tekst jest odrzucany), sprzątanie storki w ćwiczeniu 5, H-01 już przekazana.
+- Sprzątanie (decyzja Jakuba 2026-12-26: wyczyścić wszystkie efekty próby): R-H01, T-LTV i H-01 mają znów treść sprzed próby (jako wersja 3), H-01 jest zatwierdzona i odłączona od Jiry, a nowa ekstrakcja (1 zapytanie) przywróciła propozycję R-H01. Aplikacja nie usuwa trwale storek, pytań i źródeł, więc H-09 i H-10 są anulowane, dwa pytania „nieaktualne”, a źródło „Transkrypt 26.12.2026” wycofane. Wpisy w historii zostają. Do ręcznego usunięcia: HIPO-19 i strona rejestru pytań w Confluence.
 
 ## Poprawki z przeklikania 0.19.1, PR 1 — błędy (2026-12-26, ADR-36, ADR-37) — jak sprawdzić
 

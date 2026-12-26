@@ -33,7 +33,7 @@ import {
   SOURCE_FORMATS,
   STORY_FLOW,
 } from "../guide/reference";
-import { AI_BUDGET, EXERCISES, type Exercise, PERSONAS, PROJECTS, SKETCH, START, TROUBLE } from "../guide/walkthrough";
+import { AI_BUDGET, EXERCISES, type Exercise, PERSONAS, PROJECTS, START, TROUBLE } from "../guide/walkthrough";
 
 const images = import.meta.glob("../guide/img/*.jpg", { eager: true, import: "default" }) as Record<string, string>;
 const img = (name: string) => images[`../guide/img/${name}.jpg`];
@@ -89,7 +89,7 @@ function ExerciseCard({ e, n }: { e: Exercise; n: number }) {
       </h3>
       <p className="muted">
         {e.who} · projekt {e.project} · ok. {e.time}
-        {e.cost && ` · ${e.cost}`}
+        {` · ${e.cost}`}
       </p>
       {e.warning && (
         <p className="notice guide-warning" role="note">
@@ -104,11 +104,11 @@ function ExerciseCard({ e, n }: { e: Exercise; n: number }) {
           </li>
         ))}
       </ol>
-      {e.sketch && (
+      {e.sample && (
         <>
           <p className="small muted">Tekst do wklejenia:</p>
           <pre className="guide-sketch" data-testid="guide-sketch">
-            {SKETCH}
+            {e.sample}
           </pre>
         </>
       )}
@@ -204,21 +204,22 @@ export function Guide() {
         <section id="cwiczenia">
           <h2>Ćwiczenia krok po kroku</h2>
           <p>
-            Jeśli masz 15 minut, zrób po kolei krótką ścieżkę na prawdziwym projekcie HIPO:{" "}
+            Ćwiczenia idą na projekcie HIPO, na prawdziwym Gemini, Jirze i Confluence. Jeśli masz 15 minut, zrób po kolei krótką
+            ścieżkę:{" "}
             {quick.map(({ e, n }, i) => (
               <Fragment key={e.id}>
                 {i > 0 && (i === quick.length - 1 ? " i " : ", ")}
                 <a href={`#${e.id}`}>{n}</a>
               </Fragment>
             ))}
-            . Pozostałe ćwiczenia są niezależne; te w KRED działają na symulacji, więc możesz klikać dowolnie.
+            . Pozostałe są niezależne.
           </p>
           <ol className="guide-toc">
             {EXERCISES.map((e) => (
               <li key={e.id}>
                 <a href={`#${e.id}`}>{e.title}</a>{" "}
                 <span className="muted">
-                  {e.project === "—" ? "administracja" : e.project} · ok. {e.time}
+                  ok. {e.time} · {e.cost}
                 </span>
               </li>
             ))}

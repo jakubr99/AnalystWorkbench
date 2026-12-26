@@ -113,6 +113,8 @@ export function StoryAiPanel(props: {
   projectId: string;
   draft: Schemas["StoryCheckIn"];
   apply: (p: Proposal, text?: string, dryRun?: boolean) => boolean;
+  /** Trwa przyjmowanie propozycji — do tego czasu kreator nie pozwala zapisać storki bez niej. */
+  onApplying: (active: boolean) => void;
   onAskQuestion?: (text: string) => Promise<void>;
   /** Storka „Do aktualizacji” — pokazuje „Dostosuj do zmiany (AI)”. */
   needsUpdate?: boolean;
@@ -274,7 +276,7 @@ export function StoryAiPanel(props: {
           {results
             .filter((r) => r.action === a.action)
             .map((r) => (
-              <AiResult key={r.id} id={r.id} action={r.action} cached={r.cached} apply={props.apply} onAskQuestion={props.onAskQuestion} onRerun={() => start(r.action, true)} blocked={blocked} />
+              <AiResult key={r.id} id={r.id} action={r.action} cached={r.cached} apply={props.apply} onApplying={props.onApplying} onAskQuestion={props.onAskQuestion} onRerun={() => start(r.action, true)} blocked={blocked} />
             ))}
           </Fragment>
         ))}
@@ -289,6 +291,8 @@ function AiResult(props: {
   action: StoryAiAction;
   cached: boolean;
   apply: (p: Proposal, text?: string, dryRun?: boolean) => boolean;
+  /** Trwa przyjmowanie propozycji — do tego czasu kreator nie pozwala zapisać storki bez niej. */
+  onApplying: (active: boolean) => void;
   onAskQuestion?: (text: string) => Promise<void>;
   onRerun: () => void;
   blocked: boolean;
@@ -312,16 +316,23 @@ function AiResult(props: {
       setError("Treść storki zmieniła się od czasu propozycji — nie da się jej przyjąć automatycznie. Wprowadź zmianę ręcznie albo odrzuć.");
       return;
     }
+    props.onApplying(true);
     try {
       await decide.mutateAsync({ id: p.id, decision: text !== undefined ? "edited" : "accepted", text: text ?? null, reason: null });
+      props.apply(p, text);
     } catch (e) {
       setError((e as Error).message);
-      return;
+    } finally {
+      props.onApplying(false);
     }
-    props.apply(p, text);
   };
   const acceptAll = async () => {
-    for (const p of pending) await accept(p);
+    props.onApplying(true);
+    try {
+      for (const p of pending) await accept(p);
+    } finally {
+      props.onApplying(false);
+    }
   };
 
   return (
@@ -494,7 +505,7 @@ function ChangeCard(props: {
     <li className={`ai-change ${decided ? `decided ${p.status}` : ""}`} data-testid="ai-change">
       <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
         <b>{CHANGE_LABEL(c)}</b>
-        {c.kind_label && <span className="chip">{c.kind_label.replace("_", " ")}</span>}
+        {c.kind_label && <span className="chip">{c.kind_label.replace("z_reguly", "z reguły").replace("_", " ")}</span>}
         {c.finding_status && (
           <span className={`chip ${FINDING_STATUS_TONE[c.finding_status]}`} title={FINDING_STATUS_HINT[c.finding_status]}>
             {FINDING_STATUS_LABEL[c.finding_status]}

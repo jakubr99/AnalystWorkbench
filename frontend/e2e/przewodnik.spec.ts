@@ -33,7 +33,10 @@ test("przewodnik: link w stopce, instrukcja i pełna dokumentacja", async ({ pag
   for (const card of await quick.all()) await expect(card).toContainText(/projekt HIPO.*do Gemini/);
   await expect(page.locator("#cw-jira").getByRole("note")).toContainText("prawdziwej Jiry");
   await expect(page.getByTestId("guide-ai-budget")).toContainText("2 zapytania do Gemini");
-  await expect(page.getByTestId("guide-personas").locator("tbody tr")).toHaveCount(3);
+  await expect(page.locator("[data-exercise]", { hasText: "projekt HIPO" })).toHaveCount(11); // dwunaste to administracja
+  await expect(page.locator("[data-exercise]", { hasText: "projekt KRED" })).toHaveCount(0);
+  await expect(page.locator("#cw-integracje").getByRole("note")).toContainText("prawdziwym Confluence");
+  await expect(page.getByTestId("guide-personas").locator("tbody tr")).toHaveCount(2);
   await expect(page.locator("#start, #cwiczenia")).not.toContainText(["Gracjan", "Gracjan"]);
 
   // Część II: każdy ekran ma opis i obraz, tabele są kompletne.
@@ -58,7 +61,7 @@ test("przewodnik: link w stopce, instrukcja i pełna dokumentacja", async ({ pag
     await page.setViewportSize({ width: 1360, height: 3000 }); // rozdział w całości, bez przyklejonego nagłówka na środku
     for (const [id, name] of [
       ["start", "02-zanim-zaczniesz"],
-      ["cw-jira", "03-cwiczenie"],
+      ["cw-integracje", "03-cwiczenie"],
       ["ekran-tablica", "04-opis-ekranu"],
       ["przeplywy", "05-statusy-i-powiazania"],
       ["role", "06-role-i-uprawnienia"],

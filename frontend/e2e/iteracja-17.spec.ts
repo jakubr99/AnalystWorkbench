@@ -73,8 +73,17 @@ test("Do aktualizacji → „Dostosuj do zmiany (AI)” proponuje poprawkę kryt
   await expect(change).toContainText("80%");
   await expect(change).toContainText("wynika z R-H01");
   await shot(page, "02-dostosuj-do-zmiany");
+  // Wolny serwer: „Zapisz” czeka, aż przyjęta propozycja trafi do szkicu (inaczej storka zapisałaby się bez niej).
+  await page.route("**/draft-decision", async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  const save = page.getByRole("button", { name: "Zapisz", exact: true });
+  await expect(save).toBeEnabled();
   await change.getByRole("button", { name: "Przyjmij" }).click();
+  await expect(save).toBeDisabled();
   await expect(change).toContainText("przyjęta do szkicu");
+  await expect(save).toBeEnabled();
   await expect(page.getByLabel("Kryteria akceptacji (jedno w linii)")).toHaveValue(/80%/);
 });
 
