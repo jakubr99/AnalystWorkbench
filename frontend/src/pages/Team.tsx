@@ -143,7 +143,7 @@ function ProjectProcesses(props: { projectId: string; label: string; team?: Sche
             {canManage ? (
               <ProcessLead proc={proc} team={props.team} />
             ) : (
-              <span className="small muted">Lider procesu: {proc.lead?.display_name ?? "nie wskazano"}</span>
+              <span className="small muted">Lider procesu: {proc.lead?.display_name ?? "nie wskazano"}{proc.lead && !proc.lead.is_active && " (konto nieaktywne)"}</span>
             )}
             {mine && open === proc.id && <ProcessSteps proc={proc} />}
           </div>

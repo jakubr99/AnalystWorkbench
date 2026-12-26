@@ -89,19 +89,8 @@ export function Board() {
         </div>
       </div>
 
+      {/* Kafle prowadzą tam, gdzie jest coś do zrobienia; status filtrują wyłącznie chipy poniżej (bez dublowania). */}
       <div className="kpis">
-        <button className={`kpi brand${!statusFilter ? " on" : ""}`} aria-pressed={!statusFilter} onClick={() => setStatusFilter(null)}>
-          <span>Storki w procesie</span>
-          <strong>{allStories.length}</strong>
-        </button>
-        <button className={`kpi${statusFilter === "in_review" ? " on" : ""}`} aria-pressed={statusFilter === "in_review"} onClick={() => setStatusFilter(statusFilter === "in_review" ? null : "in_review")}>
-          <span>Do weryfikacji</span>
-          <strong>{allStories.filter((a) => a.status === "in_review").length}</strong>
-        </button>
-        <button className={`kpi${statusFilter === "approved" ? " on" : ""}`} aria-pressed={statusFilter === "approved"} onClick={() => setStatusFilter(statusFilter === "approved" ? null : "approved")}>
-          <span>Zatwierdzone</span>
-          <strong>{allStories.filter((a) => a.status === "approved").length}</strong>
-        </button>
         {unassignedAll.length > 0 && (
           <a className="kpi warn" href="#bez-kroku">
             <span>Storki bez kroku</span>
@@ -132,14 +121,14 @@ export function Board() {
       )}
 
       <div className="filters" role="group" aria-label="Filtr statusu">
-        <button className={`f${!statusFilter ? " on" : ""}`} onClick={() => setStatusFilter(null)}>
+        <button className={`f${!statusFilter ? " on" : ""}`} aria-pressed={!statusFilter} onClick={() => setStatusFilter(null)}>
           Wszystkie statusy<span className="n">{allStories.length}</span>
         </button>
         {STORY_STATUSES.map((s) => {
           const n = allStories.filter((a) => a.status === s).length;
           if (!n) return null;
           return (
-            <button key={s} className={`f${statusFilter === s ? " on" : ""}`} onClick={() => setStatusFilter(statusFilter === s ? null : s)}>
+            <button key={s} className={`f${statusFilter === s ? " on" : ""}`} aria-pressed={statusFilter === s} onClick={() => setStatusFilter(statusFilter === s ? null : s)}>
               <span className={`status st-${s}`} style={{ border: 0, background: "none", padding: 0 }}>
                 {STATUS_LABEL[s]}
               </span>

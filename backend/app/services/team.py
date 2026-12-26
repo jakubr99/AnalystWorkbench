@@ -131,8 +131,12 @@ def keep_an_owner(session: Session, team_id: uuid.UUID) -> None:
 
 
 def leads_outside(session: Session, project_id: uuid.UUID, team_id: uuid.UUID | None) -> list[str]:
-    """Procesy projektu, których lider nie należy do wskazanego zespołu (blokuje zmianę zespołu projektu)."""
-    procs = session.scalars(select(Process).where(Process.project_id == project_id, Process.lead_id.is_not(None)))
+    """Aktywne procesy projektu, których lider nie należy do wskazanego zespołu (blokują zmianę zespołu projektu)."""
+    procs = session.scalars(
+        select(Process).where(
+            Process.project_id == project_id, Process.lead_id.is_not(None), Process.archived.is_(False)
+        )
+    )
     return [
         f"„{p.name}” ({p.lead.display_name})"
         for p in procs

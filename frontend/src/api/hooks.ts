@@ -60,6 +60,20 @@ export type ArtifactQuery = {
 export const useSystemInfo = () =>
   useQuery({ queryKey: ["system"], queryFn: () => unwrap(api.GET("/api/v1/system")), staleTime: Infinity });
 
+/** Klucz nowego artefaktu nadaje serwer (ten sam algorytm co przy przyjęciu propozycji). */
+export const useNextKey = (projectId?: string, type: Schemas["ArtifactType"] = "story", ownerId?: string) =>
+  useQuery({
+    queryKey: ["next-key", projectId, type, ownerId ?? null],
+    enabled: on(projectId),
+    gcTime: 0,
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/projects/{project_id}/artifacts/next-key", {
+          params: { path: { project_id: projectId! }, query: { type, owner_id: ownerId || undefined } },
+        }),
+      ),
+  });
+
 export const useCategories = (projectId?: string) =>
   useQuery({
     queryKey: ["categories", projectId],
@@ -226,7 +240,7 @@ function useRefresh() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      ["artifacts", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check", "sprints", "dashboard", "integration-outbox", "story-assist", "change-notice"].map((k) =>
+      ["artifacts", "next-key", "artifact", "relations", "versions", "impact", "audit", "history", "notes", "categories", "questions", "status-options", "project-questions", "graph", "reuse", "integration-links", "integration-items", "sources", "source", "proposals", "proposal-count", "provenance", "ai-operation", "story-templates", "story-check", "sprints", "dashboard", "integration-outbox", "story-assist", "change-notice"].map((k) =>
         qc.invalidateQueries({ queryKey: [k] }),
       ),
     );

@@ -43,7 +43,7 @@ ATTRIBUTE_LABELS = {"acceptance_criteria": "kryteria akceptacji", "sprint": "spr
 _MAX_VALUE = 2000
 
 
-# Prefiks klucza nowego artefaktu (zgodny z podpowiedzią w interfejsie: frontend/src/lib/labels.ts KEY_PREFIX).
+# Prefiks klucza nowego artefaktu (interfejs pobiera gotową podpowiedź z `next_key`).
 KEY_PREFIX = {
     ArtifactType.story: "S-",
     ArtifactType.rule: "R-",
@@ -72,29 +72,38 @@ def next_key(
     owner: User | None = None,
     project_id: uuid.UUID | None = None,
 ) -> str:
-    """Następny wolny klucz, np. R-03 → R-04 (numeracja co najmniej dwucyfrowa).
+    """Następny wolny klucz, np. R-03 → R-04 (numeracja co najmniej dwucyfrowa, unikalna w przestrzeni).
 
-    Storka dostaje inicjał właściciela (A-05), jeśli przestrzeń już go używa — tak samo podpowiada interfejs. Gdy
-    projekt numeruje storki jednym wspólnym przedrostkiem (HIPO: H-01…), nowa storka projektu dostaje ten przedrostek
-    (iteracja 18).
+    Storka projektu dostaje przedrostek storek tego projektu (HIPO: H-…) — zob. `story_prefix`. Ta sama funkcja
+    podpowiada klucz w interfejsie (`GET /projects/{id}/artifacts/next-key`) i nadaje go przy przyjęciu propozycji.
     """
     keys = session.scalars(select(Artifact.key).where(Artifact.workspace_id == workspace_id)).all()
     letter = _owner_letter(owner) if type_ == ArtifactType.story else None
     prefix = f"{letter}-" if letter and any(k.startswith(f"{letter}-") for k in keys) else KEY_PREFIX[type_]
     if type_ == ArtifactType.story and project_id is not None:
-        own = session.scalars(
-            select(Artifact.key).where(Artifact.project_id == project_id, Artifact.type == ArtifactType.story)
+        rows = session.execute(
+            select(Artifact.key, Artifact.external_id).where(
+                Artifact.project_id == project_id, Artifact.type == ArtifactType.story
+            )
         ).all()
-        prefix = story_prefix(own, letter) or prefix
+        # Klucz zgłoszenia przejęty z Jiry (HIPO-12) należy do numeracji Jiry, nie do numeracji storek projektu.
+        native = [key for key, external_id in rows if key != external_id]
+        project_key = re.sub(r"[^A-Za-z0-9._-]", "", session.get(Project, project_id).key).strip("._-")
+        prefix = story_prefix(native, letter, project_key or None) or prefix
     nums = [int(k[len(prefix) :]) for k in keys if k.startswith(prefix) and k[len(prefix) :].isdigit()]
     return f"{prefix}{(max(nums) if nums else 0) + 1:02d}"
 
 
-def story_prefix(project_story_keys: list[str], letter: str | None) -> str | None:
-    """Przedrostek storek projektu: inicjał właściciela, jeśli projekt go używa, inaczej jedyny wspólny przedrostek."""
-    prefixes = {k.split("-", 1)[0] + "-" for k in project_story_keys if "-" in k}
+def story_prefix(project_story_keys: list[str], letter: str | None, project_key: str | None = None) -> str | None:
+    """Przedrostek storek projektu: inicjał właściciela, jeśli projekt go używa; inaczej jedyny przedrostek projektu
+    (domyślne „S-” nie liczy się, gdy jest też inny); projekt bez storek — jego klucz. None — kilka przedrostków."""
+    prefixes = {k.rsplit("-", 1)[0] + "-" for k in project_story_keys if "-" in k}
     if letter and f"{letter}-" in prefixes:
         return f"{letter}-"
+    if len(prefixes) > 1:
+        prefixes.discard(KEY_PREFIX[ArtifactType.story])
+    if not prefixes:
+        return f"{project_key}-" if project_key else None
     return prefixes.pop() if len(prefixes) == 1 else None
 
 

@@ -4,6 +4,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from app.ai.routing import project_in_simulation
 from app.api.deps import (
@@ -22,7 +23,7 @@ from app.api.deps import (
     structure_admin_in_project,
     structure_admin_in_workspace,
 )
-from app.models import Artifact, Process, ProcessStep, Project, Role, Team, User, Workspace
+from app.models import Artifact, Process, ProcessStep, Project, Role, Team, TeamMember, User, Workspace
 from app.models.enums import ROLE_LABEL_PL
 from app.schemas import (
     ProcessCreate,
@@ -133,8 +134,11 @@ def update_project(project_id: uuid.UUID, body: ProjectUpdate, session: SessionD
             old = project.team.name if project.team else "bez zespołu"
             parts.append(f"zespół „{old}” → „{new_team.name}”" if new_team else f"zespół „{old}” → bez zespołu")
             # Lider procesu ma w zespole projektu co najmniej rolę analityka (ADR-28) — podnosimy ją w nowym zespole.
+            # Wycofane procesy nie blokują zmiany zespołu — lidera sprawdzamy przy ich przywracaniu.
             for proc in session.scalars(
-                select(Process).where(Process.project_id == project.id, Process.lead_id.is_not(None))
+                select(Process).where(
+                    Process.project_id == project.id, Process.lead_id.is_not(None), Process.archived.is_(False)
+                )
             ):
                 previous = team.ensure_leader(session, new_team, proc.lead)
                 if previous:
@@ -233,6 +237,17 @@ def _structure_process(session, user, process_id: uuid.UUID, *, lead_allowed: bo
     return process, project
 
 
+def _restored_lead(session: Session, project: Project, process: Process):
+    """Przywracany proces musi mieć lidera z aktualnego zespołu projektu; zwraca rolę sprzed podniesienia."""
+    if project.team is None or session.get(TeamMember, (project.team_id, process.lead_id)) is None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"Lider procesu ({process.lead.display_name}) nie należy do zespołu projektu. "
+            "Najpierw wskaż innego lidera (albo „bez lidera”), potem przywróć proces.",
+        )
+    return team.ensure_leader(session, project.team, process.lead)
+
+
 @router.put(
     "/processes/{process_id}/lead",
     response_model=ProcessOut,
@@ -299,6 +314,10 @@ def update_process(process_id: uuid.UUID, body: ProcessUpdate, session: SessionD
             if not changes["archived"] and project.archived:
                 raise HTTPException(status.HTTP_409_CONFLICT, "Projekt jest wycofany — najpierw go przywróć.")
             parts.append("wycofany" if changes["archived"] else "przywrócony")
+            if not changes["archived"] and process.lead_id is not None:
+                previous = _restored_lead(session, project, process)
+                if previous:
+                    parts.append(f"{process.lead.display_name}: {ROLE_LABEL_PL[previous.value]} → analityk")
     if "name" in changes and changes["name"] != process.name:
         parts.append(f"nazwa „{process.name}” → „{changes['name']}”")
     if "description" in changes and changes["description"] != process.description:
@@ -306,6 +325,8 @@ def update_process(process_id: uuid.UUID, body: ProcessUpdate, session: SessionD
     for k, v in changes.items():
         setattr(process, k, v)
     if parts:
+        if project.team_id is not None and "archived" in changes:
+            team.sync_team_access(session, project.team_id)
         audit.record(
             session,
             workspace_id=project.workspace_id,
