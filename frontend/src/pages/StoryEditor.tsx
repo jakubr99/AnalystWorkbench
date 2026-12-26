@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { api, ApiError, unwrap } from "../api/client";
 import type { Artifact, ArtifactSummary, Process, Proposal, Schemas, StoryCheck, StoryTemplate } from "../api/client";
 import {
   useArtifact,
@@ -46,7 +47,9 @@ type Fields = {
 };
 type Draft = Fields & { baseVersion: number | null; savedAt: number };
 
-const storageKey = (projectId: string, artifactId?: string) => `awb.draft.story.${artifactId ?? `new.${projectId}`}`;
+/** Szkic nowej storki jest osobny dla kroku i osoby — inaczej szkic z S3 wracał przy nowej storce w S5. */
+const storageKey = (projectId: string, artifactId?: string, stepId?: string, userId?: string) =>
+  `awb.draft.story.${artifactId ?? `new.${projectId}.${stepId || "bez-kroku"}.${userId || "anon"}`}`;
 const readDraft = (k: string): Draft | null => {
   try {
     const raw = localStorage.getItem(k);
@@ -179,7 +182,7 @@ function StoryForm(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const storeKey = storageKey(projectId, a?.id);
+  const storeKey = storageKey(projectId, a?.id, props.defaultStepId, props.meId);
   const [restored] = useState(() => {
     const d = readDraft(storeKey);
     return d && !question ? d : null;
@@ -249,6 +252,19 @@ function StoryForm(props: {
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
   }, [dirty, navigate]);
+
+  // „Wróć bez zmian” pyta tak samo jak wyjście przez menu — szkic zostaje w przeglądarce.
+  const back = async () => {
+    const ok =
+      !dirty ||
+      (await confirmDialog({
+        title: "Niezapisane zmiany",
+        message: "Storka nie jest zapisana. Szkic zostaje w tej przeglądarce — wrócisz do niego, otwierając kreator ponownie.",
+        confirmLabel: "Wyjdź bez zapisywania",
+        cancelLabel: "Wróć do edycji",
+      }));
+    if (ok) leave(a?.id);
+  };
 
   const cancel = async () => {
     const ok =
@@ -328,7 +344,12 @@ function StoryForm(props: {
   };
   const askQuestion = useCreateQuestion(a?.id ?? "");
 
-  const save = async () => {
+  // Wersja, od której zaczęto edycję (ADR-37): szkic przywrócony z przeglądarki pamięta swoją wersję.
+  const [baseVersion, setBaseVersion] = useState<number | null>(() => restored?.baseVersion ?? a?.current_version ?? null);
+  const [conflict, setConflict] = useState(false);
+
+  const save = async (overwrite = false) => {
+    setConflict(false);
     const attributes: Record<string, unknown> = { ...attrs };
     if (criteria.length) attributes.acceptance_criteria = criteria;
     else delete attributes.acceptance_criteria;
@@ -336,7 +357,15 @@ function StoryForm(props: {
     else delete attributes.template_id;
     let saved: Artifact;
     if (a) {
-      saved = await update.mutateAsync({
+      let base = baseVersion ?? a.current_version;
+      if (overwrite) {
+        const fresh = await unwrap(api.GET("/api/v1/artifacts/{artifact_id}", { params: { path: { artifact_id: a.id } } }));
+        base = fresh.current_version;
+        setBaseVersion(base);
+      }
+      try {
+        saved = await update.mutateAsync({
+        base_version: base,
         title: fields.title.trim(),
         body: fields.body || null,
         attributes,
@@ -346,7 +375,11 @@ function StoryForm(props: {
         ai_proposal_ids: fields.aiProposals,
         ...(fields.sprintId !== (a.sprint_id ?? "") ? { sprint_id: fields.sprintId || null } : {}),
         ...(fields.due !== (a.due_date ?? "") ? { due_date: fields.due || null } : {}),
-      });
+        });
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 409 && /nowszą wersję/.test(e.message)) setConflict(true);
+        return;
+      }
     } else {
       saved = await create.mutateAsync({
         type: "story",
@@ -371,7 +404,11 @@ function StoryForm(props: {
       !a
         ? `Utworzono storkę ${saved.key}.`
         : saved.current_version > a.current_version
-          ? `Zapisano wersję ${saved.current_version}.` + (flagged.length ? ` Do aktualizacji: ${flaggedKeys(flagged)}.` : "")
+          ? `Zapisano wersję ${saved.current_version}.` +
+            (a.status === "approved" && saved.status === "in_review"
+              ? " Storka wróciła do weryfikacji — zatwierdzenie dotyczyło poprzedniej treści."
+              : "") +
+            (flagged.length ? ` Do aktualizacji: ${flaggedKeys(flagged)}.` : "")
           : "Zapisano zmiany.",
     );
   };
@@ -391,7 +428,9 @@ function StoryForm(props: {
       <div className="page-head">
         <div>
           <p className="small muted" style={{ margin: 0 }}>
-            <Link to={returnTo}>← Wróć bez zmian</Link>
+            <button type="button" className="btn link" onClick={() => void back()}>
+              ← Wróć bez zapisywania
+            </button>
           </p>
           <h1>{a ? `Edycja storki ${a.key}` : "Nowa user story"}</h1>
           <p className="lead">
@@ -406,7 +445,7 @@ function StoryForm(props: {
         <div className="banner" role="status">
           Przywrócono niezapisany szkic z {clock(restored.savedAt)}.
           {a && restored.baseVersion !== null && restored.baseVersion !== a.current_version && (
-            <b> Uwaga: storka zmieniła się od tego czasu (wersja {a.current_version}) — zapis nadpisze tamte zmiany.</b>
+            <b> Uwaga: storka zmieniła się od tego czasu (wersja {a.current_version}) — przy zapisie zapytamy, czy nadpisać tamte zmiany.</b>
           )}{" "}
           <button
             className="btn sm"
@@ -538,7 +577,6 @@ function StoryForm(props: {
               ))}
             </div>
           )}
-          {saveError && <p className="error">{saveError.message}</p>}
           <div className="story-actions">
             <button className="btn pri" disabled={saving || !fields.title.trim() || (!a && (keyTaken || !keyValid))}>
               Zapisz
@@ -546,15 +584,42 @@ function StoryForm(props: {
             <button type="button" className="btn" onClick={cancel}>
               Anuluj
             </button>
+            {saveError && (
+              <span className="error small" role="alert">
+                {saveError.message}
+                {saveError instanceof ApiError && saveError.status === 0 && " Szkic jest zachowany w tej przeglądarce."}
+              </span>
+            )}
+            {conflict && (
+              <button
+                type="button"
+                className="btn sm danger"
+                onClick={async () => {
+                  const ok = await confirmDialog({
+                    title: "Nadpisać nowszą wersję?",
+                    message: "Ktoś zapisał tę storkę po rozpoczęciu Twojej edycji. Zapis Twojej treści zastąpi tamte zmiany (zostaną w historii wersji).",
+                    confirmLabel: "Nadpisz",
+                    cancelLabel: "Wróć do edycji",
+                    danger: true,
+                  });
+                  if (ok) void save(true);
+                }}
+              >
+                Nadpisz nowszą wersję
+              </button>
+            )}
+            {!saveError && (
             <span className="small muted">
               {dirty ? (savedAt ? `Szkic zapisany w przeglądarce o ${clock(savedAt)}.` : "Zmiany niezapisane.") : "Bez zmian."}
             </span>
+            )}
             <span className="spacer" />
             {role === "owner" && <SaveAsTemplate workspaceId={workspaceId} body={fields.body} criteria={criteria} />}
           </div>
           {a && (
             <p className="muted small" style={{ margin: 0 }}>
-              Zmiana tytułu, treści lub kryteriów tworzy nową wersję i oznacza zależne artefakty jako „do aktualizacji”. Status zmieniasz w
+              Zmiana tytułu, treści lub kryteriów tworzy nową wersję i oznacza zależne artefakty jako „do aktualizacji”.
+              {a.status === "approved" && <b> Storka jest zatwierdzona — zmiana treści cofnie ją do weryfikacji.</b>} Status zmieniasz w
               panelu storki — przekazanie do weryfikacji wymaga kompletu z listy „Gotowość”.
             </p>
           )}

@@ -422,6 +422,12 @@ def close_sprint(
     Zwraca (przeniesione, zostawione bez sprintu)."""
     if sprint.closed_at is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, f"{sprint.name} jest już zamknięty.")
+    if sprint.starts_on is not None and today() < sprint.starts_on:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"{sprint.name} jeszcze się nie zaczął (start {sprint.starts_on:%d.%m.%Y}) — zamyka się sprint trwający "
+            "albo zakończony.",
+        )
     open_stories = list(
         session.scalars(
             select(Artifact)

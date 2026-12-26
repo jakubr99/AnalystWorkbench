@@ -42,7 +42,7 @@ from app.models import (
     SyncStatus,
     User,
 )
-from app.models.enums import STATUS_LABEL_PL
+from app.models.enums import PROPOSALS_ACC, PROPOSALS_NOM, STATUS_LABEL_PL, count_pl
 from app.services import artifacts as artifacts_svc
 from app.services import audit, outbox
 from app.services import integrations as integ
@@ -461,10 +461,10 @@ def fetch_jira(
     skipped = counts["linked"] + counts["pending"] + counts["rejected"]
     _record(
         session, project, actor, "integration.proposals_created",
-        f"Pobrano z Jiry {counts['created']} propozycji storek"
+        f"Pobrano z Jiry {count_pl(counts['created'], *PROPOSALS_ACC)} storek"
         + (f" ({counts['without_step']} bez dopasowanego kroku)" if counts["without_step"] else "")
         + (f"; pominięto {skipped} (powiązane z AWB albo już w skrzynce)" if skipped else "")
-        + (f"; wycofano {withdrawn} propozycji usuniętych w Jirze" if withdrawn else "")
+        + (f"; wycofano {count_pl(withdrawn, *PROPOSALS_ACC)} usuniętych w Jirze" if withdrawn else "")
         + (" — w Jirze jest więcej zgłoszeń, pobrano najnowsze" if truncated else ""),
         adapter.simulated, system="jira", issue_types=types, counts=counts, truncated=truncated,
         external_ids=[p.ref for p in created],
@@ -582,12 +582,13 @@ def check_changes(session: Session, project: Project, *, actor: User) -> dict[st
     if counts["withdrawn"] and not counts["created"]:
         _record(
             session, project, actor, "integration.proposals_created",
-            f"Wycofano {counts['withdrawn']} propozycji ze zgłoszeń usuniętych w Jirze", simulated, counts=counts,
+            f"Wycofano {count_pl(counts['withdrawn'], *PROPOSALS_ACC)} ze zgłoszeń usuniętych w Jirze",
+            simulated, counts=counts,
         )  # fmt: skip
     if links and (counts["created"] or not unavailable):
         _record(
             session, project, actor, "integration.proposals_created",
-            f"Sprawdzono zmiany w systemach: {counts['created']} propozycji aktualizacji"
+            f"Sprawdzono zmiany w systemach: {count_pl(counts['created'], *PROPOSALS_NOM)} aktualizacji"
             + (f", wycofano {counts['withdrawn']} usuniętych w Jirze" if counts["withdrawn"] else "")
             + (f", w tym {counts['conflicts']} konfliktów" if counts["conflicts"] else "")
             + (f", {counts['missing']} usuniętych w systemie" if counts["missing"] else "")

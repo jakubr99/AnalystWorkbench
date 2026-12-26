@@ -8,6 +8,7 @@ import {
   formatDate,
   OUTBOX_STATUS_LABEL,
   OUTBOX_STATUS_TONE,
+  pluralPl,
   SYNC_TONE,
   syncLabel,
   SYSTEM_GENITIVE,
@@ -255,7 +256,7 @@ export function SyncActions({ link, editable, onDone }: { link: ExternalLink; ed
                   setChecked(true);
                   onDone(
                     r.created
-                      ? `Sprawdzono zmiany: ${r.created} propozycji w skrzynce${r.conflicts ? ` (konflikty: ${r.conflicts})` : ""}.`
+                      ? `Sprawdzono zmiany: ${r.created} ${pluralPl(r.created, "propozycja", "propozycje", "propozycji")} w skrzynce${r.conflicts ? ` (konflikty: ${r.conflicts})` : ""}.`
                       : "Sprawdzono zmiany — propozycje już czekają w skrzynce.",
                   );
                 },

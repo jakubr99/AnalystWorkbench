@@ -25,7 +25,7 @@ from app.models import (
     RelationType,
     User,
 )
-from app.models.enums import RELATION_LABEL_PL, STATUS_LABEL_PL
+from app.models.enums import RELATION_LABEL_PL, STATUS_LABEL_PL, TYPE_ACCUSATIVE_PL
 from app.services import audit, workflow
 from app.services.content import sanitize_html
 
@@ -194,7 +194,7 @@ def create_artifact(
         action="artifact.created",
         entity_type="artifact",
         entity_id=artifact.id,
-        summary=f"Utworzono {type.value} {key}: {title}",
+        summary=f"Utworzono {TYPE_ACCUSATIVE_PL.get(type.value, type.value)} {key}: {title}",
         data={"key": key, "type": type.value},
     )
     return artifact
@@ -251,14 +251,27 @@ def update_artifact(
     origin: Origin = Origin.human,
     propagate: bool = True,
     proposal_id: uuid.UUID | None = None,
+    base_version: int | None = None,
 ) -> UpdateResult:
     """Zmiana treści → nowa wersja + oznaczenie zależnych artefaktów do przeglądu. Metadane → bez wersji.
 
-    Każda zmiana trafia do historii z wartościami „było → jest”.
+    Każda zmiana trafia do historii z wartościami „było → jest”. `base_version` to wersja, od której zaczęto
+    edycję (ADR-37): gdy ktoś w międzyczasie zapisał nowszą, zmiana treści jest odrzucana (409), zamiast po cichu
+    cofać cudze poprawki. Zmiana treści zatwierdzonej storki cofa ją do weryfikacji (ADR-36).
     """
     note = changes.pop("change_note", None)
     if "body" in changes:
         changes["body"] = sanitize_html(changes["body"])
+    if base_version is not None and any(f in changes for f in CONTENT_FIELDS):
+        # Blokada wiersza: dwa równoczesne zapisy tej samej storki nie przejdą obok siebie.
+        latest = session.scalar(select(Artifact.current_version).where(Artifact.id == artifact.id).with_for_update())
+        if latest is not None and latest != base_version:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                f"Ktoś zapisał w międzyczasie nowszą wersję {artifact.key} (wersja {latest}, edycję zaczęto od "
+                f"wersji {base_version}). Twoje zmiany nie zostały zapisane — porównaj je z nowszą wersją "
+                "albo świadomie ją nadpisz.",
+            )
     cur = current_version(session, artifact)
     content = {f: changes[f] for f in CONTENT_FIELDS if f in changes and changes[f] != getattr(cur, f)}
 
@@ -332,6 +345,8 @@ def update_artifact(
         )
         if propagate:
             flagged = propagate_change(session, artifact, actor=actor)
+        if artifact.type == ArtifactType.story and artifact.status == ArtifactStatus.approved:
+            _return_to_review(session, artifact, actor=actor, origin=origin)
     if meta_diff:
         audit.record(
             session,
@@ -345,6 +360,33 @@ def update_artifact(
             data={"changes": meta_diff},
         )
     return UpdateResult(artifact=artifact, new_version=bool(content), flagged=flagged)
+
+
+def _return_to_review(session: Session, artifact: Artifact, *, actor: User | None, origin: Origin) -> None:
+    """ADR-36: zatwierdzona storka ze zmienioną treścią wraca do weryfikacji — zatwierdzenie dotyczyło innej treści.
+
+    Storka przekazana do realizacji zostaje w swoim statusie (zmiana idzie do Jiry przez kolejkę integracji).
+    """
+    before = STATUS_LABEL_PL[artifact.status.value]
+    artifact.status = ArtifactStatus.in_review
+    after = STATUS_LABEL_PL[artifact.status.value]
+    audit.record(
+        session,
+        workspace_id=artifact.workspace_id,
+        actor=actor,
+        actor_type=origin,
+        action="artifact.status_changed",
+        entity_type="artifact",
+        entity_id=artifact.id,
+        summary=f"Zmieniono status {artifact.key}: {before} → {after} — zmieniono treść zatwierdzonej storki "
+        f"(wersja {artifact.current_version}), zatwierdzenie trzeba powtórzyć",
+        data={
+            "changes": [{"field": "status", "label": "status", "before": before, "after": after}],
+            "from": ArtifactStatus.approved.value,
+            "to": ArtifactStatus.in_review.value,
+            "reason": "content_changed",
+        },
+    )
 
 
 def propagate_change(session: Session, changed: Artifact, *, actor: User | None) -> list[Artifact]:

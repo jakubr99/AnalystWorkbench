@@ -219,9 +219,18 @@ export const useImpact = (id?: string, depth = 3) =>
       ),
   });
 
-export const useAudit = (workspaceId: string | undefined, actions: string[], limit: number, origin?: Schemas["Origin"]) =>
+export type AuditFilters = {
+  origin?: Schemas["Origin"];
+  actorId?: string;
+  q?: string;
+  since?: string; // ISO
+  until?: string; // ISO
+  projectId?: string; // tylko wpisy projektu i elementów wspólnych
+};
+
+export const useAudit = (workspaceId: string | undefined, actions: string[], limit: number, filters: AuditFilters = {}) =>
   useQuery({
-    queryKey: ["audit", workspaceId, actions, limit, origin ?? null],
+    queryKey: ["audit", workspaceId, actions, limit, filters],
     enabled: on(workspaceId),
     placeholderData: (prev) => prev,
     queryFn: () =>
@@ -229,7 +238,16 @@ export const useAudit = (workspaceId: string | undefined, actions: string[], lim
         api.GET("/api/v1/workspaces/{workspace_id}/audit", {
           params: {
             path: { workspace_id: workspaceId! },
-            query: { limit, ...(actions.length ? { action: actions } : {}), ...(origin ? { actor_type: [origin] } : {}) },
+            query: {
+              limit,
+              ...(actions.length ? { action: actions } : {}),
+              ...(filters.origin ? { actor_type: [filters.origin] } : {}),
+              ...(filters.actorId ? { actor_id: filters.actorId } : {}),
+              ...(filters.q ? { q: filters.q } : {}),
+              ...(filters.since ? { since: filters.since } : {}),
+              ...(filters.until ? { until: filters.until } : {}),
+              ...(filters.projectId ? { project_id: filters.projectId } : {}),
+            },
           },
         }),
       ),

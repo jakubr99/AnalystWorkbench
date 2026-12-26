@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { getUserEmail, setUserEmail } from "../api/client";
+import { ApiError, getUserEmail, setUserEmail, type Schemas } from "../api/client";
 import {
   useArtifact,
   useAiStatus,
@@ -124,6 +124,11 @@ function UserMenu({ role, workspaceId, projectId }: { role: ReturnType<typeof us
                   window.location.assign("/");
                 }}
               >
+                {!current && (
+                  <option value="" disabled>
+                    — wybierz użytkownika —
+                  </option>
+                )}
                 {!options.some((u) => u.email === current) && current && <option value={current}>{current}</option>}
                 {options.map((u) => (
                   <option key={u.id} value={u.email}>
@@ -195,10 +200,20 @@ const write = (key: string, value: string) => {
 };
 
 /** Strona dla kogoś, kto nie jest członkiem przestrzeni z adresu (administrator nie widzi treści — ADR-16). */
-function NoAccess({ admin }: { admin: boolean }) {
+function NoAccess({ admin, project = false }: { admin: boolean; project?: boolean }) {
   return (
     <div className="empty" role="alert">
-      {admin ? (
+      {project && !admin ? (
+        <>
+          <p>
+            <b>Nie masz dostępu do tego projektu.</b>
+          </p>
+          <p>Treść projektu widzą członkowie jego zespołu. Poproś lidera zespołu o dodanie albo wybierz swój projekt u góry.</p>
+          <Link className="btn" to="/">
+            Wróć na start
+          </Link>
+        </>
+      ) : admin ? (
         <>
           <p>
             <b>Administrator systemu nie ma dostępu do treści przestrzeni.</b>
@@ -220,6 +235,50 @@ function NoAccess({ admin }: { admin: boolean }) {
   );
 }
 
+/** Wybór osoby w trybie demonstracyjnym (przegląd 0.19.1, nr 6): kto jest kim, jedno kliknięcie i start. */
+function ChooseUser({ users, error }: { users: Schemas["DevUserOut"][]; error?: string }) {
+  const qc = useQueryClient();
+  const pick = (email: string) => {
+    setUserEmail(email);
+    qc.clear();
+    window.location.assign("/");
+  };
+  const withAccess = users.filter((u) => u.has_access);
+  return (
+    <div className="choose-user">
+      <h1>Wybierz użytkownika</h1>
+      <p className="lead">
+        To wersja demonstracyjna bez logowania. Wybierz osobę, w której imieniu chcesz pracować — zmienisz ją w każdej chwili w menu
+        użytkownika w prawym górnym rogu.
+      </p>
+      <ul className="small role-legend">
+        <li>
+          <b>Lider zespołu</b> — wszystko w projektach swojego zespołu, skład zespołu, szablony storek, zużycie AI.
+        </li>
+        <li>
+          <b>Analityk</b> — pisze storki, przyjmuje propozycje AI, zadaje pytania do biznesu.
+        </li>
+        <li>
+          <b>Kontrybutor</b> (np. Product Owner) — weryfikuje i zatwierdza storki; <b>czytelnik</b> tylko przegląda.
+        </li>
+        <li>
+          <b>Administrator systemu</b> — przestrzenie, projekty, procesy i konta, bez dostępu do treści.
+        </li>
+      </ul>
+      {error && !/nieaktywne/.test(error) && <p className="small muted">{error}</p>}
+      <div className="choose-grid">
+        {withAccess.map((u) => (
+          <button key={u.id} className="btn choose-btn" onClick={() => pick(u.email)}>
+            <b>{u.display_name.split(" — ")[0]}</b>
+            {u.display_name.includes(" — ") && <span className="small muted">{u.display_name.split(" — ").slice(1).join(" — ")}</span>}
+            <span className="small muted">{u.email}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Tytuł karty przeglądarki: „A-01 · Rozpoczęcie wniosku — Analyst Workbench” albo „Do aktualizacji (3) — …”. */
 function useDocumentTitle(parts: (string | undefined)[]) {
   const title = [...parts.filter(Boolean), "Analyst Workbench"].join(" — ");
@@ -235,6 +294,11 @@ export function Layout() {
   const [searchParams] = useSearchParams();
   const me = useMe();
   const isAdmin = me.data?.user.is_admin ?? false;
+  // Tryb dev bez wybranej osoby albo z kontem nieaktywnym: ekran wyboru zamiast błędu „Konto jest nieaktywne”.
+  const auth = useAuthInfo();
+  const devMode = auth.data?.mode === "dev";
+  const devUsers = useDevUsers(devMode);
+  const chooseUser = devMode && me.isError && me.error instanceof ApiError && me.error.status === 403;
   const memberOfUrl = me.data?.workspaces.some((w) => w.id === urlWorkspaceId) ?? false;
   const noAccess =
     !!urlWorkspaceId && !!me.data && !memberOfUrl && !(isAdmin && /\/zespol$/.test(pathname));
@@ -246,14 +310,17 @@ export function Layout() {
       (me.data?.workspaces.some((w) => w.id === rememberedWorkspace) ? rememberedWorkspace : undefined));
   const projects = useProjects(workspaceId);
   const rememberedProject = workspaceId ? read(lastKey(workspaceId)) : undefined;
-  const projectId =
-    urlProjectId ?? (projects.data?.some((p) => p.id === rememberedProject) ? rememberedProject : undefined);
+  // Link do projektu, do którego osoba nie należy (ADR-32): komunikat zamiast pustego ekranu z zerami i nazwy innego projektu.
+  const noProjectAccess = !noAccess && !!urlProjectId && !!projects.data && !projects.data.some((p) => p.id === urlProjectId);
+  const projectId = noProjectAccess
+    ? undefined
+    : (urlProjectId ?? (projects.data?.some((p) => p.id === rememberedProject) ? rememberedProject : undefined));
   // ADR-34: projekt w symulacji — Jira, Confluence, Teams i AI bez prawdziwych systemów; znacznik w nagłówku.
   const simulation = projects.data?.find((p) => p.id === projectId)?.simulation ?? false;
   useEffect(() => {
     if (urlWorkspaceId && memberOfUrl) write("awb.lastWorkspace", urlWorkspaceId);
-    if (urlWorkspaceId && urlProjectId && memberOfUrl) write(lastKey(urlWorkspaceId), urlProjectId);
-  }, [urlWorkspaceId, urlProjectId, memberOfUrl]);
+    if (urlWorkspaceId && urlProjectId && memberOfUrl && !noProjectAccess) write(lastKey(urlWorkspaceId), urlProjectId);
+  }, [urlWorkspaceId, urlProjectId, memberOfUrl, noProjectAccess]);
   const processes = useProcesses(projectId);
   const review = useArtifacts(projectId, { review_required: true });
   const questions = useProjectQuestions(projectId);
@@ -303,8 +370,18 @@ export function Layout() {
         return "Zużycie AI";
       case "pulpit":
         return "Pulpit";
+      case "integracje":
+        return "Integracje";
+      case "nowa":
+        return "Nowa storka";
+      case "edycja":
+        return "Edycja storki";
     }
   })();
+  // Wąskie okno: menu zakładek przewija się w bok — pokazujemy aktywną zakładkę, żeby było wiadomo, gdzie się jest.
+  useEffect(() => {
+    document.querySelector("nav.tabs a.active")?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [pathname]);
   useDocumentTitle([openArtifact.data ? `${openArtifact.data.key} · ${openArtifact.data.title}` : undefined, section]);
 
   return (
@@ -412,7 +489,17 @@ export function Layout() {
           )}
         </div>
       </header>
-      <main className="wrap">{noAccess ? <NoAccess admin={isAdmin} /> : <Outlet context={{ currentProcess }} />}</main>
+      <main className="wrap">
+        {chooseUser ? (
+          <ChooseUser users={devUsers.data ?? []} error={me.error?.message} />
+        ) : noAccess ? (
+          <NoAccess admin={isAdmin} />
+        ) : noProjectAccess ? (
+          <NoAccess admin={isAdmin} project />
+        ) : (
+          <Outlet context={{ currentProcess }} />
+        )}
+      </main>
       <Footer />
       <ArtifactDrawer />
     </>

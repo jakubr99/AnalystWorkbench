@@ -11,7 +11,7 @@ import {
   type StoryAiAction,
 } from "../api/hooks";
 import { ModelChip, SecondaryOffer } from "./AiRouting";
-import { FINDING_STATUS_HINT, FINDING_STATUS_LABEL, FINDING_STATUS_TONE, REJECT_REASONS, type FindingStatus } from "../lib/labels";
+import { FINDING_STATUS_HINT, FINDING_STATUS_LABEL, FINDING_STATUS_TONE, pluralPl, REJECT_REASONS, type FindingStatus } from "../lib/labels";
 
 /** Zmiana proponowana przez asystenta (payload propozycji `draft_change`, ADR-25). */
 export type DraftChange = {
@@ -599,7 +599,7 @@ function ScenariosReport({ s }: { s: Summary }) {
   return (
     <div className="ai-scenarios" data-testid="ai-scenarios">
       <p className="small" style={{ margin: "4px 0" }}>
-        <b>{s.scenario_count ?? 0}</b> {s.scenario_count === 1 ? "scenariusz" : "scenariuszy"}
+        <b>{s.scenario_count ?? 0}</b> {pluralPl(s.scenario_count ?? 0, "scenariusz", "scenariusze", "scenariuszy")}
         {uncovered.length === 0 ? " — każde kryterium ma co najmniej jeden." : ""} Raport nie zmienia storki — skopiuj go do narzędzia testów.
       </p>
       <pre className="ai-report">{s.markdown}</pre>

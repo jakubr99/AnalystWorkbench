@@ -118,12 +118,28 @@ def audit_visible_clause(session: Session, user: User, workspace_id: uuid.UUID):
     deleted = _hidden_deleted(session, user, workspace_id)
     if not hidden and session.scalar(deleted.limit(1)) is None:
         return None
+    return not_(audit_of_projects(hidden, deleted))
+
+
+def audit_project_clause(session: Session, workspace_id: uuid.UUID, project_id: uuid.UUID):
+    """Historia tylko z jednego projektu: bez wpisów o pozostałych projektach przestrzeni. Wpisy o elementach wspólnych
+    przestrzeni (biblioteka bez projektu, zespoły, szablony) zostają — dotyczą też tego projektu."""
+    others = set(session.scalars(select(Project.id).where(Project.workspace_id == workspace_id))) - {project_id}
+    deleted = select(cast(DeletedObject.object_id, String)).where(
+        DeletedObject.workspace_id == workspace_id, DeletedObject.project_id != project_id
+    )
+    return not_(audit_of_projects(others, deleted))
+
+
+def audit_of_projects(projects: set[uuid.UUID], deleted):
+    """Warunek SQL: wpis dotyczy któregoś z projektów `projects` (albo obiektu usuniętego z listy `deleted`)."""
 
     def by(entity_type: str, stmt):
         return (AuditEvent.entity_type == entity_type) & AuditEvent.entity_id.in_(
             select(cast(stmt.subquery().c[0], String))
         )
 
+    hidden = projects
     hidden_artifacts = select(Artifact.id).where(Artifact.project_id.in_(hidden))
     conditions = [
         (AuditEvent.entity_type == "project") & AuditEvent.entity_id.in_([str(i) for i in hidden]),
@@ -148,7 +164,7 @@ def audit_visible_clause(session: Session, user: User, workspace_id: uuid.UUID):
         *[AuditEvent.data[k].astext.in_(deleted) for k in ("project_id", "source_id", "target_id")],
     ]
     # coalesce: brak klucza `project_id` albo pusty `entity_id` daje w SQL NULL, a NOT NULL odrzuciłby wpis.
-    return not_(or_(*[func.coalesce(c, false()) for c in conditions]))
+    return or_(*[func.coalesce(c, false()) for c in conditions])
 
 
 def mask_flagged(session: Session, user: User, workspace_id: uuid.UUID, items: list) -> list:

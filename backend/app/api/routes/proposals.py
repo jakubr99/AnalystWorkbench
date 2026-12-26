@@ -26,13 +26,17 @@ from app.schemas import (
     CitationOut,
     MissingDecisionIn,
     ProposalAcceptIn,
+    ProposalDecisionFailure,
     ProposalDecisionsIn,
+    ProposalDecisionsOut,
     ProposalOut,
     ProposalRejectIn,
     ProposalTarget,
+    ProposalTwin,
     ProvenanceVersionOut,
 )
 from app.services import proposals as svc
+from app.services.graph import _analyze, _similar
 from app.services.integration_proposals import keep_awb, resolve_missing, source_label
 
 router = APIRouter(tags=["Propozycje"])
@@ -82,6 +86,7 @@ def proposals_out(session: Session, proposals: list[Proposal]) -> list[ProposalO
             )
         ).all()
     )
+    twins = _twins(session, proposals, titles)
     result = []
     for p in proposals:
         target = svc.target_snapshot(session, p)
@@ -95,10 +100,63 @@ def proposals_out(session: Session, proposals: list[Proposal]) -> list[ProposalO
                     "decided_by_name": names.get(p.decided_by),
                     "result_artifact_key": keys.get(p.result_artifact_id),
                     "target": ProposalTarget(**target) if target else None,
+                    "twins": twins.get(p.id, []),
                 }
             )
         )
     return result
+
+
+def _twins(
+    session: Session, proposals: list[Proposal], titles: dict[uuid.UUID, str]
+) -> dict[uuid.UUID, list[ProposalTwin]]:
+    """Podobne propozycje nowych elementów w tym samym projekcie: czekające albo już przyjęte z innego źródła.
+
+    Ta sama storka przychodzi czasem z transkryptu i z Jiry — bez ostrzeżenia trafiała do projektu dwa razy."""
+    pending = [p for p in proposals if p.status == ProposalStatus.pending and p.kind == ProposalKind.new_artifact]
+    if not pending:
+        return {}
+    others = session.scalars(
+        select(Proposal).where(
+            Proposal.project_id.in_({p.project_id for p in pending}),
+            Proposal.kind == ProposalKind.new_artifact,
+            Proposal.status.in_([ProposalStatus.pending, ProposalStatus.accepted, ProposalStatus.edited]),
+        )
+    ).all()
+    missing = {o.source_id for o in others if o.source_id and o.source_id not in titles}
+    if missing:
+        titles = titles | dict(session.execute(select(Source.id, Source.title).where(Source.id.in_(missing))).all())
+    keys = dict(
+        session.execute(
+            select(Artifact.id, Artifact.key).where(
+                Artifact.id.in_({o.result_artifact_id for o in others if o.result_artifact_id})
+            )
+        ).all()
+    )
+    words = {o.id: _analyze(str(o.payload.get("title") or ""))[0] for o in others}
+    out: dict[uuid.UUID, list[ProposalTwin]] = {}
+    for p in pending:
+        mine = words.get(p.id) or _analyze(str(p.payload.get("title") or ""))[0]
+        for o in others:
+            if o.id == p.id or o.project_id != p.project_id or o.artifact_type != p.artifact_type:
+                continue
+            # z tej samej operacji AI duplikaty usuwa już walidacja — tu chodzi o różne źródła
+            if o.operation_id is not None and o.operation_id == p.operation_id:
+                continue
+            if not mine or not words[o.id] or not _similar(mine, words[o.id]):
+                continue
+            label = f"AI: {titles.get(o.source_id, 'źródło')}" if o.origin == ProposalOrigin.ai else source_label(o)
+            out.setdefault(p.id, []).append(
+                ProposalTwin(
+                    id=o.id,
+                    ref=o.ref,
+                    title=str(o.payload.get("title") or o.ref),
+                    origin_label=label,
+                    status=o.status,
+                    artifact_key=keys.get(o.result_artifact_id),
+                )
+            )
+    return out
 
 
 def load_proposal(session: Session, user: User, proposal_id: uuid.UUID, minimum: Role) -> Proposal:
@@ -206,22 +264,31 @@ def missing_decision(proposal_id: uuid.UUID, body: MissingDecisionIn, session: S
 
 @router.post(
     "/projects/{project_id}/proposals/decisions",
-    response_model=list[ProposalOut],
-    summary="Decyzje zbiorcze (jedna transakcja)",
+    response_model=ProposalDecisionsOut,
+    summary="Decyzje zbiorcze: każda karta osobno, błędne nie blokują pozostałych",
 )
 def decide_many(project_id: uuid.UUID, body: ProposalDecisionsIn, session: SessionDep, user: UserDep):
     project = load_project(session, user, project_id, Role.analyst)
-    done = []
+    done: list[Proposal] = []
+    failed: list[ProposalDecisionFailure] = []
     for item in body.items:
         proposal = session.get(Proposal, item.id)
         if proposal is None or proposal.project_id != project.id:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "Nie znaleziono propozycji w tym projekcie.")
-        if item.action == "accept":
-            svc.accept(session, proposal, actor=user)
-        else:
-            svc.reject(session, proposal, actor=user, reason=item.reason)
-        done.append(proposal)
-    return proposals_out(session, done)
+            failed.append(ProposalDecisionFailure(id=item.id, message="Nie znaleziono propozycji w tym projekcie."))
+            continue
+        # Punkt zapisu na kartę: błąd jednej cofa tylko ją, reszta zapisuje się w tej samej transakcji.
+        savepoint = session.begin_nested()
+        try:
+            if item.action == "accept":
+                svc.accept(session, proposal, actor=user, step_id=item.step_id, story_id=item.story_id)
+            else:
+                svc.reject(session, proposal, actor=user, reason=item.reason)
+            savepoint.commit()
+            done.append(proposal)
+        except HTTPException as exc:
+            savepoint.rollback()
+            failed.append(ProposalDecisionFailure(id=item.id, message=str(exc.detail)))
+    return ProposalDecisionsOut(done=proposals_out(session, done), failed=failed)
 
 
 @router.get(

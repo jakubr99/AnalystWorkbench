@@ -1663,7 +1663,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Decyzje zbiorcze (jedna transakcja) */
+        /** Decyzje zbiorcze: każda karta osobno, błędne nie blokują pozostałych */
         post: operations["decide_many_api_v1_projects__project_id__proposals_decisions_post"];
         delete?: never;
         options?: never;
@@ -2491,6 +2491,11 @@ export interface components {
             tier_label: string;
             /** Model */
             model: string | null;
+            /**
+             * Kind Used
+             * @default 0
+             */
+            kind_used: number;
             /** Used */
             used: number;
             /** Limit */
@@ -2906,6 +2911,11 @@ export interface components {
             category?: string | null;
             /** Change Note */
             change_note?: string | null;
+            /**
+             * Base Version
+             * @description Wersja, od której zaczęto edycję (ADR-37). Gdy ktoś zapisał nowszą, zmiana treści → 409.
+             */
+            base_version?: number | null;
             /**
              * Ai Proposal Ids
              * @description Przyjęte w edytorze propozycje asystenta AI (pochodzenie, ADR-25)
@@ -4569,7 +4579,10 @@ export interface components {
             /** Key */
             key?: string | null;
         };
-        /** ProposalDecision */
+        /**
+         * ProposalDecision
+         * @description Decyzja dla jednej karty — z wyborami z karty (krok, storka dla pytania), jak przy akceptacji pojedynczej.
+         */
         ProposalDecision: {
             /**
              * Id
@@ -4583,11 +4596,35 @@ export interface components {
             action: "accept" | "reject";
             /** Reason */
             reason?: string | null;
+            /** Step Id */
+            step_id?: string | null;
+            /** Story Id */
+            story_id?: string | null;
+        };
+        /** ProposalDecisionFailure */
+        ProposalDecisionFailure: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message */
+            message: string;
         };
         /** ProposalDecisionsIn */
         ProposalDecisionsIn: {
             /** Items */
             items: components["schemas"]["ProposalDecision"][];
+        };
+        /**
+         * ProposalDecisionsOut
+         * @description Wynik decyzji zbiorczych: poprawne zapisane, a błędne opisane przy swojej karcie (przegląd 0.19.1, nr 4).
+         */
+        ProposalDecisionsOut: {
+            /** Done */
+            done: components["schemas"]["ProposalOut"][];
+            /** Failed */
+            failed: components["schemas"]["ProposalDecisionFailure"][];
         };
         /**
          * ProposalKind
@@ -4660,6 +4697,8 @@ export interface components {
             result_artifact_id: string | null;
             /** Result Artifact Key */
             result_artifact_key?: string | null;
+            /** Twins */
+            twins?: components["schemas"]["ProposalTwin"][];
             /**
              * Created At
              * Format: date-time
@@ -4721,6 +4760,26 @@ export interface components {
             version: number;
             /** Changed Since */
             changed_since: boolean;
+        };
+        /**
+         * ProposalTwin
+         * @description Podobna propozycja w skrzynce (przegląd 0.19.1, nr 16): ta sama storka z transkryptu i z Jiry.
+         */
+        ProposalTwin: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ref */
+            ref: string;
+            /** Title */
+            title: string;
+            /** Origin Label */
+            origin_label: string;
+            status: components["schemas"]["ProposalStatus"];
+            /** Artifact Key */
+            artifact_key?: string | null;
         };
         /**
          * ProvenanceVersionOut
@@ -8376,6 +8435,12 @@ export interface operations {
                 /** @description Prefiksy akcji, np. artifact.updated, relation. */
                 action?: string[] | null;
                 since?: string | null;
+                until?: string | null;
+                actor_id?: string | null;
+                /** @description Tekst w opisie wpisu, np. klucz C-02 */
+                q?: string | null;
+                /** @description Tylko wpisy projektu i elementów wspólnych */
+                project_id?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -10070,7 +10135,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProposalOut"][];
+                    "application/json": components["schemas"]["ProposalDecisionsOut"];
                 };
             };
             /** @description Validation Error */

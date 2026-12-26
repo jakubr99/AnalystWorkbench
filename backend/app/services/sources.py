@@ -4,6 +4,7 @@ import hashlib
 import re
 import uuid
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from fastapi import HTTPException, status
@@ -270,7 +271,13 @@ def create_source(
             else (SourceKind.document if filename else SourceKind.note)
         )
     if not title:
-        title = Path(filename).stem.replace("-", " ").replace("_", " ") if filename else _title_from(text)
+        # Wklejony tekst: tytuł z rodzaju i daty, nie z pierwszego wiersza — ten bywa danymi osobowymi (np. PESEL),
+        # a tytuł widzi każdy w projekcie i trafia do nieusuwalnej historii.
+        title = (
+            Path(filename).stem.replace("-", " ").replace("_", " ")
+            if filename
+            else f"{SOURCE_KIND_LABEL_PL[kind.value].capitalize()} {date.today():%d.%m.%Y}"
+        )
     meta = dict(parsed.meta, format=parsed.format)
     if origin_ref:
         meta["origin_ref"] = origin_ref
@@ -337,12 +344,6 @@ def _reparse(session: Session, source: Source, parsed: Parsed, *, actor: User) -
         data={"project_id": str(source.project_id), "format": parsed.format},
     )
     return source
-
-
-def _title_from(text: str) -> str:
-    first = next((ln.strip() for ln in text.splitlines() if ln.strip()), "Notatka")
-    first = re.sub(r"^#+\s*", "", first)
-    return first if len(first) <= 80 else first[:77] + "…"
 
 
 def list_examples(session: Session, project: Project) -> list[ExampleFile]:

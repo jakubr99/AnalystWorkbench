@@ -128,7 +128,7 @@ def test_pobierz_z_jiry_tworzy_propozycje_storek(owner, project, process, mappin
     assert bugs.json()["created"] == 1
 
     audit = owner.get(f"/workspaces/{workspace['id']}/audit", 200).json()
-    assert any(e["action"] == "integration.proposals_created" and "4 propozycji" in e["summary"] for e in audit)
+    assert any(e["action"] == "integration.proposals_created" and "4 propozycje" in e["summary"] for e in audit)
     with SessionLocal() as s:
         assert s.scalar(select(AiOperation.id)) is None  # „Zużycie AI” liczy tylko AI (Z14-6)
 

@@ -6,7 +6,7 @@ import { ChipSelect } from "../components/ChipSelect";
 import { NewQuestion, QuestionStatusChip } from "../components/Questions";
 import { useMyRole } from "../lib/context";
 import { useOpenArtifact } from "../lib/navigation";
-import { NO_NEW_QUESTIONS_STATUSES, OPEN_QUESTION, PRIORITY_LABEL, QUESTION_STATUS_LABEL, QUESTION_STATUSES } from "../lib/labels";
+import { NO_NEW_QUESTIONS_STATUSES, OPEN_QUESTION, PRIORITY_LABEL, QUESTION_STATUS_LABEL, QUESTION_STATUSES, canEdit } from "../lib/labels";
 
 type Q = Schemas["ProjectQuestionOut"];
 const PRIORITY_ORDER = ["krytyczny", "wysoki", "sredni", "niski"];
@@ -50,7 +50,8 @@ export function Questions() {
         Zaznacz adresatów, aby zobaczyć pytania skierowane do nich (także wspólne z innymi działami).
         Odpowiedzi i statusy prowadzi się w storce (zakładka „Pytania do biznesu”).
       </p>
-      {role && role !== "viewer" && (
+      {/* Pytanie dodaje analityk (jak w storce) — kontrybutor widział przycisk i dostawał odmowę po wypełnieniu. */}
+      {canEdit(role) && (
         <div style={{ marginBottom: 12 }}>
           {!adding ? (
             <button className="btn pri" onClick={() => setAdding(true)}>

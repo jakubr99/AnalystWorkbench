@@ -1,7 +1,7 @@
 """Iteracja 8: źródła, maskowanie, operacje AI w tle, skrzynka propozycji i pochodzenie (ADR-19, ADR-20)."""
 
 import json
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 import httpx
@@ -281,7 +281,8 @@ def test_wgranie_zrodla_duplikat_i_nieobslugiwany_format(owner, project, process
     big = owner.post(f"/projects/{project['id']}/sources", 413, files={"file": ("d.txt", b"a" * (2 * 1024 * 1024 + 1))})
     assert "2 MB" in big.json()["detail"]
     note = owner.post(f"/projects/{project['id']}/sources/text", 201, json={"text": "Klient musi podać dochód."})
-    assert note.json()["kind"] == "note" and note.json()["title"] == "Klient musi podać dochód."
+    # Tytuł wklejonego tekstu: rodzaj i data, nie pierwszy wiersz (bywa danymi osobowymi; przegląd 0.19.1, nr 1).
+    assert note.json()["kind"] == "note" and note.json()["title"] == f"Notatka {date.today():%d.%m.%Y}"
     detail = owner.get(f"/sources/{source['id']}", 200).json()
     assert detail["fragments"][0]["speaker"] == "Joanna Wójcik"
     masked = owner.get(f"/sources/{source['id']}/masked-preview", 200).json()
@@ -413,6 +414,8 @@ def test_decyzja_komitetu_aktualizuje_regule_i_oznacza_storki(demo):
             "items": [{"id": proposals["N-01"]["id"], "action": "accept"}, {"id": decision["id"], "action": "accept"}]
         },
     ).json()
+    assert done["failed"] == []
+    done = done["done"]
     assert [d["status"] for d in done] == ["accepted", "accepted"]
     assert done[1]["result_artifact_key"] == "D-01"
     r01 = analyst.get(f"/artifacts/{keys['R-01']['id']}", 200).json()
@@ -420,10 +423,17 @@ def test_decyzja_komitetu_aktualizuje_regule_i_oznacza_storki(demo):
     flagged = analyst.get(f"/projects/{project['id']}/artifacts?review_required=true", 200).json()
     assert {"A-01", "A-04", "B-03"} <= {a["key"] for a in flagged}  # propagacja aktualności
 
-    # Cel zmienił się po powstaniu propozycji → „nieaktualna”.
-    analyst.patch(f"/artifacts/{keys['A-01']['id']}", 200, json={"title": "Rozpoczęcie wniosku w aplikacji"})
-    stale = analyst.post(f"/proposals/{proposals['N-03']['id']}/accept", 200).json()
-    assert stale["status"] == "superseded"
+    # Cel zmienił się po powstaniu propozycji → zmiana przenoszona na aktualną wersję (przegląd 0.19.1, nr 15).
+    a01_id = keys["A-01"]["id"]
+    a01 = analyst.patch(f"/artifacts/{a01_id}", 200, json={"title": "Rozpoczęcie wniosku w aplikacji"}).json()
+    stale = analyst.get(f"/projects/{project['id']}/proposals", 200).json()
+    n03 = next(p for p in stale if p["ref"] == "N-03")
+    assert n03["target"]["changed_since"]
+    moved = analyst.post(f"/proposals/{n03['id']}/accept", 200).json()
+    assert moved["status"] == "accepted"
+    versions = analyst.get(f"/artifacts/{keys['A-01']['id']}/versions", 200).json()
+    assert versions[-1]["version"] == a01["current_version"] + 1
+    assert "przeniesiono z wersji" in versions[-1]["change_note"]
 
 
 def test_ponowna_ekstrakcja_w_toku_i_przerwana_operacja(demo):
@@ -476,3 +486,30 @@ def test_wycofanie_zrodla(demo, as_user):
     assert analyst.get(f"/projects/{project['id']}/sources", 200).json() == []
     assert len(analyst.get(f"/projects/{project['id']}/sources?archived=true", 200).json()) == 1
     analyst.post(f"/sources/{source['id']}/extract", 409)
+
+
+def test_decyzje_zbiorcze_z_wyborem_kroku_i_bledem_jednej_karty(demo):
+    """Przegląd 0.19.1, nr 4: zbiorcza akceptacja bierze krok z karty, a błąd jednej nie przekreśla pozostałych."""
+    analyst, project, process, _ = demo
+    extract_example(analyst, project, process, "01-warsztat-produkt-kanal-cyfrowy.vtt")
+    proposals = {p["ref"]: p for p in analyst.get(f"/projects/{project['id']}/proposals", 200).json()}
+    s3 = next(s["id"] for s in process["steps"] if s["code"] == "S3")
+    result = analyst.post(
+        f"/projects/{project['id']}/proposals/decisions",
+        200,
+        json={
+            "items": [
+                {"id": proposals["N-03"]["id"], "action": "accept", "step_id": s3},
+                # pytanie do proponowanej storki, której nie przyjęto — błąd tylko tej karty
+                {"id": proposals["N-05"]["id"], "action": "accept"},
+                {"id": proposals["N-02"]["id"], "action": "reject", "reason": "duplikat"},
+            ]
+        },
+    ).json()
+    assert [d["status"] for d in result["done"]] == ["accepted", "rejected"]
+    assert [f["id"] for f in result["failed"]] == [proposals["N-05"]["id"]]
+    assert "najpierw ją zaakceptuj" in result["failed"][0]["message"]
+    created = analyst.get(f"/artifacts/{result['done'][0]['result_artifact_id']}", 200).json()
+    assert created["step_id"] == s3  # krok wybrany na karcie, nie podpowiedź AI (S1)
+    still = analyst.get(f"/projects/{project['id']}/proposals", 200).json()
+    assert proposals["N-05"]["id"] in {p["id"] for p in still}  # czeka dalej

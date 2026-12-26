@@ -155,7 +155,7 @@ def _extraction(provider, meter: Meter) -> list[dict]:
             skill_version=skill.version,
             tier="large",
             system=skill.system_prompt(),
-            user=user_message(ctx, fragments_block(source, rows)),
+            user=user_message(ctx, fragments_block(source, rows, masker)),
             output_schema=skill.schema,
             max_tokens=get_settings().ai_max_output_tokens,
             meta={"content_sha256": hashlib.sha256(raw).hexdigest(), "fragments": {r[0]: r[3] for r in rows}},

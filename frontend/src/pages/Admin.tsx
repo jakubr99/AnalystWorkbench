@@ -185,7 +185,7 @@ function Structure() {
     <>
       <p className="lead">
         Struktura pracy: <b>przestrzeń</b> (np. departament) → <b>projekt</b> → <b>proces</b> z krokami. Każdy projekt ma{" "}
-        <b>zespół</b> (zakładka „Zespoły”) — jego członkowie mają dostęp do przestrzeni. Każdy proces ma <b>lidera</b> z zespołu
+        <b>zespół</b> (zakładka „Zespoły”) — jego członkowie mają dostęp do treści tego projektu i do elementów wspólnych przestrzeni. Każdy proces ma <b>lidera</b> z zespołu
         projektu, który zmienia kroki swojego procesu. Administrator nie ma dostępu do treści (storek, biblioteki), chyba że należy do
         zespołu.
       </p>
@@ -710,7 +710,7 @@ function ArchiveButton(props: {
   );
 }
 
-/** Zespół projektu (ADR-18): jego członkowie mają dostęp do przestrzeni; liderów procesów wybiera się z niego. */
+/** Zespół projektu (ADR-18, ADR-32): jego członkowie mają dostęp do treści projektu; liderów procesów wybiera się z niego. */
 function ProjectTeam({ p }: { p: Proj }) {
   const teams = useTeams();
   const update = useAdminUpdateProject();
@@ -733,7 +733,7 @@ function ProjectTeam({ p }: { p: Proj }) {
         </select>
       </div>
       <p className="small muted" style={{ margin: "4px 0 0" }}>
-        Członkowie zespołu mają dostęp do przestrzeni projektu. Nowy zespół załóż w zakładce „Zespoły”.
+        Członkowie zespołu mają dostęp do treści tego projektu (i do elementów wspólnych przestrzeni). Nowy zespół załóż w zakładce „Zespoły”.
       </p>
       {update.isError && <p className="error">{update.error.message}</p>}
     </div>

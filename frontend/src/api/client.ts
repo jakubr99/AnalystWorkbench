@@ -79,9 +79,18 @@ function describe(error: unknown): string {
   return "Wystąpił błąd serwera. Spróbuj ponownie.";
 }
 
+export const NETWORK_ERROR = "Brak połączenia z serwerem. Sprawdź sieć i spróbuj ponownie.";
+
 /** Zwraca dane albo rzuca ApiError z komunikatem z backendu. */
 export async function unwrap<T>(call: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
-  const { data, error, response } = await call;
+  let result: { data?: T; error?: unknown; response: Response };
+  try {
+    result = await call;
+  } catch {
+    // fetch rzuca „Failed to fetch” (TypeError), gdy nie ma sieci albo serwer nie odpowiada.
+    throw new ApiError(0, NETWORK_ERROR);
+  }
+  const { data, error, response } = result;
   if (!response.ok) throw new ApiError(response.status, describe(error));
   return data as T;
 }

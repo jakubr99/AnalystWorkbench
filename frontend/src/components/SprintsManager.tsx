@@ -77,7 +77,7 @@ export function SprintsManager({ projectId }: { projectId: string }) {
                     Zmień
                   </button>
                 )}
-                {canManage && s.state !== "closed" && s.state !== "undated" && (
+                {canManage && s.state !== "closed" && s.state !== "undated" && s.state !== "planned" && (
                   <button className={`btn sm${s.state === "overdue" || s.state === "to_close" ? " pri" : ""}`} onClick={() => setClosing(closing === s.id ? null : s.id)}>
                     Zamknij sprint
                   </button>
@@ -176,7 +176,7 @@ function GenerateSprints({ projectId, start, length, onDone }: { projectId: stri
         </label>
       </div>
       <p className="small muted">
-        Sprinty jeden po drugim, bez przerw: {count} × {days} dni od {shortDate(from)} do {shortDate(addDays(from, count * days - 1))}.
+        Sprinty jeden po drugim, bez przerw: {count} × {days} {days === 1 ? "dzień" : "dni"} od {shortDate(from)} do {shortDate(addDays(from, count * days - 1))}.
       </p>
       {generate.error && <p className="error">{generate.error.message}</p>}
       <div className="row">

@@ -27,7 +27,7 @@ const SYSTEM_ABOUT: Record<IntegrationSystem, string> = {
   confluence:
     "Confluence: strony z dokumentacją. Z AWB publikujesz rejestr pytań, specyfikację procesu albo zestawienie wybranych storek lub elementów biblioteki — w wybranej przestrzeni, pod wybraną stroną. Istniejącą stronę dodajesz jako źródło: reguły i pojęcia z niej przyjdą jako propozycje z cytatem, jak z transkryptu.",
   teams:
-    "Teams: nagrania i transkrypty spotkań, tylko do odczytu. Transkrypty nie są dodawane ręcznie — system sam je udostępnia po spotkaniu. W symulacji to 6 przykładowych spotkań z bazy transkryptów; w wersji docelowej AWB pobierze je z Teams przez API. Do ekstrakcji propozycji transkrypt wczytujesz jako źródło (Źródła → „Z Teams (symulacja)”).",
+    "Teams: nagrania i transkrypty spotkań, tylko do odczytu. Transkrypty nie są dodawane ręcznie — system sam je udostępnia po spotkaniu. W symulacji to przykładowe spotkania z bazy transkryptów; w wersji docelowej AWB pobierze je z Teams przez API. Do ekstrakcji propozycji transkrypt wczytujesz jako źródło (Źródła → „Z Teams (symulacja)”).",
 };
 
 function useToast() {

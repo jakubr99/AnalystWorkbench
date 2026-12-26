@@ -120,6 +120,17 @@ RELATION_LABEL_PL = {
 }
 
 
+# Typ w bierniku — do opisów w historii („Utworzono storkę A-07”), żeby nie mieszać języków („story”, „rule”).
+TYPE_ACCUSATIVE_PL = {
+    "story": "storkę",
+    "rule": "regułę",
+    "term": "pojęcie",
+    "data_object": "obiekt danych",
+    "component": "komponent",
+    "nfr": "wymaganie niefunkcjonalne",
+    "question": "pytanie",
+    "decision": "decyzję",
+}
 STATUS_LABEL_PL = {
     "draft": "szkic",
     "in_analysis": "w analizie",
@@ -381,3 +392,19 @@ DUE_STATE_LABEL_PL = {
     "done_late": "gotowa po terminie",
     "none": "bez terminu",
 }
+
+
+def plural_pl(n: int, one: str, few: str, many: str) -> str:
+    """Polska odmiana po liczbie: 1 propozycja, 2–4 propozycje, 5 propozycji (12–14 → „many”)."""
+    if n == 1:
+        return one
+    return few if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14 else many
+
+
+def count_pl(n: int, one: str, few: str, many: str) -> str:
+    """Liczba z odmienionym słowem: „1 propozycja”, „3 propozycje”, „5 propozycji”."""
+    return f"{n} {plural_pl(n, one, few, many)}"
+
+
+PROPOSALS_NOM = ("propozycja", "propozycje", "propozycji")
+PROPOSALS_ACC = ("propozycję", "propozycje", "propozycji")

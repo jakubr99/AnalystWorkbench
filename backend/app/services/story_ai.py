@@ -44,7 +44,7 @@ from app.models import (
     StoryTemplate,
     User,
 )
-from app.models.enums import AI_OPERATION_KIND_LABEL_PL, STORY_AI_KINDS
+from app.models.enums import AI_OPERATION_KIND_LABEL_PL, PROPOSALS_NOM, STORY_AI_KINDS, count_pl, plural_pl
 from app.services import ai_usage, audit
 from app.services import story_ai_extra as followup
 from app.services.content import sanitize_html
@@ -828,7 +828,9 @@ def run(session: Session, op: AiOperation) -> AiOperation:
     what = f"storki {artifact.key}" if artifact else "nowej storki"
     detail = f", ocena {op.result_summary['score']}/100" if "score" in op.result_summary else ""
     if op.kind == AiOperationKind.story_test_scenarios:
-        detail = f", {op.result_summary.get('scenario_count', 0)} scenariuszy testowych (raport, bez zmiany storki)"
+        n = op.result_summary.get("scenario_count", 0)
+        word = plural_pl(n, "scenariusz testowy", "scenariusze testowe", "scenariuszy testowych")
+        detail = f", {n} {word} (raport, bez zmiany storki)"
     elif op.kind == AiOperationKind.story_rule_update:
         detail = ", werdykt: " + ("bez wpływu" if op.result_summary.get("verdict") == "no_impact" else "do zmiany")
     elif op.kind == AiOperationKind.story_questions:
@@ -841,7 +843,8 @@ def run(session: Session, op: AiOperation) -> AiOperation:
         action="ai_operation.finished",
         entity_type="ai_operation",
         entity_id=op.id,
-        summary=f"Asystent AI ({AI_OPERATION_KIND_LABEL_PL[op.kind.value]}) dla {what}: {len(saved)} propozycji"
+        summary=f"Asystent AI ({AI_OPERATION_KIND_LABEL_PL[op.kind.value]}) dla {what}: "
+        + count_pl(len(saved), *PROPOSALS_NOM)
         + detail
         + (f", {len(outcome.dropped)} odrzucone przez walidację" if outcome.dropped else "")
         + f" (model {op.model}, zapytań: {op.requests})",

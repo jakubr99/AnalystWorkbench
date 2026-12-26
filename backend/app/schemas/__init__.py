@@ -345,6 +345,11 @@ class ArtifactUpdate(BaseModel):
     owner_id: uuid.UUID | None = None
     category: str | None = Field(default=None, max_length=80)
     change_note: str | None = Field(default=None, max_length=500)
+    base_version: int | None = Field(
+        default=None,
+        ge=1,
+        description="Wersja, od której zaczęto edycję (ADR-37). Gdy ktoś zapisał nowszą, zmiana treści → 409.",
+    )
     ai_proposal_ids: list[uuid.UUID] | None = Field(
         default=None, max_length=100, description="Przyjęte w edytorze propozycje asystenta AI (pochodzenie, ADR-25)"
     )
@@ -1089,6 +1094,17 @@ class ProposalTarget(BaseModel):
     changed_since: bool
 
 
+class ProposalTwin(BaseModel):
+    """Podobna propozycja w skrzynce (przegląd 0.19.1, nr 16): ta sama storka z transkryptu i z Jiry."""
+
+    id: uuid.UUID
+    ref: str
+    title: str
+    origin_label: str  # np. „AI: Spotkanie 3” albo „Jira HIPO-12”
+    status: ProposalStatus
+    artifact_key: str | None = None  # już zaakceptowana — powstały element
+
+
 class ProposalOut(ORM):
     id: uuid.UUID
     # Pochodzenie (ADR-30): propozycja AI (z operacją) albo z integracji (bez operacji, z elementem systemu).
@@ -1117,6 +1133,7 @@ class ProposalOut(ORM):
     decision_note: str | None
     result_artifact_id: uuid.UUID | None
     result_artifact_key: str | None = None
+    twins: list[ProposalTwin] = Field(default_factory=list)
     created_at: datetime
 
 
@@ -1153,13 +1170,29 @@ class ProposalRejectIn(BaseModel):
 
 
 class ProposalDecision(BaseModel):
+    """Decyzja dla jednej karty — z wyborami z karty (krok, storka dla pytania), jak przy akceptacji pojedynczej."""
+
     id: uuid.UUID
     action: Literal["accept", "reject"]
     reason: str | None = Field(default=None, max_length=500)
+    step_id: uuid.UUID | None = None
+    story_id: uuid.UUID | None = None
 
 
 class ProposalDecisionsIn(BaseModel):
     items: list[ProposalDecision] = Field(min_length=1, max_length=200)
+
+
+class ProposalDecisionFailure(BaseModel):
+    id: uuid.UUID
+    message: str
+
+
+class ProposalDecisionsOut(BaseModel):
+    """Wynik decyzji zbiorczych: poprawne zapisane, a błędne opisane przy swojej karcie (przegląd 0.19.1, nr 4)."""
+
+    done: list[ProposalOut]
+    failed: list[ProposalDecisionFailure]
 
 
 class ProvenanceVersionOut(BaseModel):
@@ -1369,7 +1402,8 @@ class AiRouteOut(BaseModel):
     tier: AiTier
     tier_label: str
     model: str | None
-    used: int
+    kind_used: int = 0  # zapytania tego rodzaju operacji dziś
+    used: int  # licznik modelu — wspólny dla rodzajów operacji na tym samym modelu
     limit: int | None
     blocked: bool
 

@@ -55,12 +55,33 @@ type Props = {
   references?: ArtifactSummary[];
 };
 
-type RefMenu = { query: string; from: number; to: number; index: number };
+type RefMenu = {
+  query: string;
+  from: number;
+  to: number;
+  index: number;
+  place?: { left: number; top?: number | "auto"; bottom?: number };
+};
 const REF_TRIGGER = /#([\p{L}\d._-]{0,30})$/u;
+/** Kolejność: klucz zaczyna się od wpisanego tekstu, klucz go zawiera, potem tytuł — „#R-0” to R-01, nie NFR-01. */
 const refMatches = (refs: ArtifactSummary[], q: string) => {
   const needle = q.toLowerCase();
-  return refs.filter((r) => !needle || r.key.toLowerCase().includes(needle) || r.title.toLowerCase().includes(needle)).slice(0, 8);
+  const rank = (r: ArtifactSummary) => {
+    const key = r.key.toLowerCase();
+    if (!needle || key.startsWith(needle)) return 0;
+    if (key.includes(needle)) return 1;
+    return r.title.toLowerCase().includes(needle) ? 2 : -1;
+  };
+  return refs
+    .map((r, i) => ({ r, i, k: rank(r) }))
+    .filter((x) => x.k >= 0)
+    .sort((a, b) => a.k - b.k || a.r.key.localeCompare(b.r.key, "pl", { numeric: true }) || a.i - b.i)
+    .slice(0, 8)
+    .map((x) => x.r);
 };
+
+const MENU_HEIGHT = 290; // maks. wysokość listy (styles.css) z zapasem
+const STICKY_BAR = 80; // przyklejony pasek „Zapisz” na dole kreatora
 
 /** Edytor treści: formatowanie, nagłówki, listy, tabele, kolory, grafiki (wklejanie, przeciąganie, wybór pliku). */
 export function RichEditor({ value, onChange, workspaceId, label, placeholder, references }: Props) {
@@ -79,7 +100,22 @@ export function RichEditor({ value, onChange, workspaceId, label, placeholder, r
     const m = REF_TRIGGER.exec(before);
     if (!m) return setMenu(null);
     const prev = menuRef.current;
-    setMenu({ query: m[1], from: $from.pos - m[0].length, to: $from.pos, index: prev && prev.query === m[1] ? prev.index : 0 });
+    // Lista przy kursorze: pod nim, a gdy brak miejsca (np. nad paskiem zapisu) — nad nim.
+    let place: RefMenu["place"];
+    const box = wrapRef.current?.getBoundingClientRect();
+    try {
+      const c = e.view.coordsAtPos($from.pos);
+      if (box) {
+        const left = Math.max(0, Math.min(c.left - box.left, box.width - 320));
+        place =
+          window.innerHeight - c.bottom - STICKY_BAR < MENU_HEIGHT && c.top > MENU_HEIGHT
+            ? { left, top: "auto", bottom: box.bottom - c.top + 4 }
+            : { left, top: c.bottom - box.top + 4 };
+      }
+    } catch {
+      place = undefined;
+    }
+    setMenu({ query: m[1], from: $from.pos - m[0].length, to: $from.pos, index: prev && prev.query === m[1] ? prev.index : 0, place });
   };
   const pickRef = (r: ArtifactSummary) => {
     const editor = editorRef.current;
@@ -98,6 +134,7 @@ export function RichEditor({ value, onChange, workspaceId, label, placeholder, r
     setMenu(null);
   };
   const [uploading, setUploading] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const editorRef = useRef<Editor | null>(null);
 
@@ -189,7 +226,7 @@ export function RichEditor({ value, onChange, workspaceId, label, placeholder, r
   const inTable = editor.isActive("table");
 
   return (
-    <div className="rich-editor" style={{ position: "relative" }}>
+    <div className="rich-editor" style={{ position: "relative" }} ref={wrapRef}>
       <div className="rich-toolbar" role="toolbar" aria-label={`Formatowanie: ${label}`}>
         {btn("b", "Pogrubienie", editor.isActive("bold"), () => editor.chain().focus().toggleBold().run(), <b>B</b>)}
         {btn("i", "Kursywa", editor.isActive("italic"), () => editor.chain().focus().toggleItalic().run(), <i>I</i>)}
@@ -235,7 +272,7 @@ export function RichEditor({ value, onChange, workspaceId, label, placeholder, r
       </div>
       <EditorContent editor={editor} />
       {menu && (
-        <div className="ref-menu" role="listbox" aria-label="Odwołanie do artefaktu">
+        <div className="ref-menu" role="listbox" aria-label="Odwołanie do artefaktu" style={menu.place ? { ...menu.place, right: "auto" } : undefined}>
           {refMatches(references ?? [], menu.query).map((r, i) => (
             <button
               key={r.id}
