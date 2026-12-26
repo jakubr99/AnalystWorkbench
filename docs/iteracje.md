@@ -488,7 +488,7 @@ Zrzuty: `docs/zrzuty/trwale-usuwanie/`. Test e2e: `trwale-usuwanie.spec.ts`, bac
 Uwaga Jakuba z przeglądu: „W przewodniku błąd już na samym starcie (w poradniku 15-minutowym Gracjan wskazany jako analityk)” oraz prośba, żeby przewodnik zawierał instrukcję dla osoby klikającej i całą szczegółową dokumentację. Przyczyna błędu: instrukcja opierała się na danych startowych, a na demo zespół HIPO ma inny skład.
 
 1. Stopka → **Przewodnik**. Spis treści ma część I (instrukcja) i część II (dokumentacja).
-2. **Część I:** dwanaście ćwiczeń z krokami i oczekiwanym efektem. Krótka ścieżka (1–3, ok. 15 minut) idzie na HIPO z prawdziwym Gemini i Jirą, zgodnie z decyzją Jakuba z 2026-12-22: 2 zapytania do Gemini i jeden zapis do Jiry z ostrzeżeniem. Pozostałe ćwiczenia, poza przeglądem HIPO i administracją, są w KRED do swobodnego klikania. Osoby w instrukcji mają tę samą rolę na demo i w danych startowych.
+2. **Część I:** dwanaście ćwiczeń z krokami i oczekiwanym efektem, wszystkie na prawdziwym projekcie HIPO (decyzja Jakuba 2026-12-26: „przejście po symulacji nie daje nawet widoku rzeczywistego działania aplikacji”). Krótka ścieżka (1–3, ok. 15 minut) to 2 zapytania do Gemini i jeden zapis do Jiry. Całość to 5–6 zapytań, jeden zapis do Jiry (ćwiczenie 3) i jeden do Confluence (ćwiczenie 9), oba z ostrzeżeniem. KRED jest tylko wspomniany jako miejsce do swobodnego klikania.
 3. **Część II:** 22 ekrany z obrazami, statusy i przejścia, powiązania, tabela uprawnień, skille i droga zapytania AI, integracje, API, konfiguracja, 35 ADR.
 4. Przy okazji: symulacja „Dostosuj do zmiany (AI)” czyta kwotę „60 000 zł” jako jedną wartość i podmienia ją w kryterium (wcześniej dopisywała „60, 000”). Dotyczy tylko projektów w symulacji.
 
