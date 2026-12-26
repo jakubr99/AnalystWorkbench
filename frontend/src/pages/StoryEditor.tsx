@@ -353,6 +353,8 @@ function StoryForm(props: {
     if (c.field === "body") setEditorKey((k) => k + 1);
     return true;
   };
+  // Licznik, bo „Przyjmij wszystkie” przyjmuje propozycje jedna po drugiej.
+  const [applying, setApplying] = useState(0);
   const askQuestion = useCreateQuestion(a?.id ?? "");
 
   // Wersja, od której zaczęto edycję (ADR-37): szkic przywrócony z przeglądarki pamięta swoją wersję.
@@ -597,7 +599,7 @@ function StoryForm(props: {
             </div>
           )}
           <div className="story-actions">
-            <button className="btn pri" disabled={saving || !fields.title.trim() || (!a && (keyTaken || !keyValid))}>
+            <button className="btn pri" disabled={saving || applying > 0 || !fields.title.trim() || (!a && (keyTaken || !keyValid))}>
               Zapisz
             </button>
             <button type="button" className="btn" onClick={cancel}>
@@ -655,6 +657,7 @@ function StoryForm(props: {
             acceptance_criteria: criteria,
           }}
           apply={applyProposal}
+          onApplying={(active) => setApplying((n) => n + (active ? 1 : -1))}
           needsUpdate={!!a?.review_required}
           autoAction={a?.review_required && aiParams.get("ai") === "rule_update" ? "rule_update" : null}
           onAskQuestion={a ? async (text) => void (await askQuestion.mutateAsync({ text, addressees: ["Biznes/Produkt"], priority: "sredni" })) : undefined}
