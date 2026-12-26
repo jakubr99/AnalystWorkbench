@@ -41,7 +41,7 @@
 
 ## 5. Jira i komunikat o zmianie (2 minuty)
 
-- **Co kliknąć:** H-01 → **Przekaż do Jiry**. Zadanie idzie przez kolejkę wysyłki z ponawianiem; w **Integracje** widać kolejkę i powiązania. **Uwaga: na HIPO to zapis do prawdziwej Jiry** — zrób go raz. Jeśli H-01 ma już zgłoszenie, przycisk nazywa się **Wyślij zmiany do Jiry** i aktualizuje istniejące.
+- **Co kliknąć:** H-01 → **Zatwierdź** → **Potwierdź: zatwierdzona** (po zmianie treści storka wróciła do weryfikacji, ADR-36) → **Przekaż do Jiry**. Zadanie idzie przez kolejkę wysyłki z ponawianiem; w **Integracje** widać kolejkę i powiązania. **Uwaga: na HIPO to zapis do prawdziwej Jiry** — zrób go raz. Jeśli H-01 ma już zgłoszenie, przycisk nazywa się **Wyślij zmiany do Jiry** i aktualizuje istniejące.
 - **Biblioteka → R-H01 → Wpływ zmiany → Komunikat o zmianie**: temat, co było i co jest, lista storek do przejrzenia i adresaci. **Kopiuj komunikat**.
 - **Co powiedzieć:** „Komunikat liczy skrypt z wersji i grafu. AWB nie wysyła go sam — analityk wkleja go do swojego kanału.”
 
@@ -53,7 +53,7 @@
 
 ## Zamknięcie (1 minuta)
 
-- **Co powiedzieć:** „18 iteracji, każda od bazy do ekranu z testami. 35 decyzji architektonicznych. Poza zakresem: tryb MCP, spójność całego procesu przez AI, eksport, SSO — to backlog po oddaniu.”
+- **Co powiedzieć:** „18 iteracji, każda od bazy do ekranu z testami. 37 decyzji architektonicznych. Poza zakresem: tryb MCP, spójność całego procesu przez AI, eksport, SSO — to backlog po oddaniu.”
 
 ## Gdy coś pójdzie nie tak
 

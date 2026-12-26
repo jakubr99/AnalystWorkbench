@@ -113,13 +113,15 @@ function AddSource({ projectId }: { projectId: string }) {
   const demo = ai.data?.demo_materials ?? false;
   const integrations = useIntegrations(projectId);
   const confluence = !!integrations.data && integrations.data.mode !== "off";
+  // Napis zależny od trybu projektu (ADR-34): w projekcie z prawdziwym Confluence bez „(symulacja)”.
+  const confluenceLabel = integrations.data?.mode === "live" ? "Z Confluence" : "Z Confluence (symulacja)";
   const [mode, setMode] = useState<Mode>("file");
   const current = (!demo && mode === "examples") || (!confluence && mode === "confluence") ? "file" : mode;
   const tabs: [Mode, string][] = [
     ["file", "Plik"],
     ["text", "Wklej tekst"],
     ...(demo ? ([["examples", "Z Teams (symulacja)"]] as [Mode, string][]) : []),
-    ...(confluence ? ([["confluence", "Z Confluence (symulacja)"]] as [Mode, string][]) : []),
+    ...(confluence ? ([["confluence", confluenceLabel]] as [Mode, string][]) : []),
   ];
   return (
     <section className="panel add-source" aria-label="Dodaj źródło">
@@ -229,7 +231,7 @@ function TextForm({ projectId }: { projectId: string }) {
     >
       <label>
         Tytuł (opcjonalnie)
-        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="np. Notatka z rozmowy z Compliance" />
+        <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="np. Notatka z rozmowy z Compliance (domyślnie: rodzaj i data)" />
       </label>
       <label>
         Tekst
@@ -261,8 +263,9 @@ function Examples({ projectId }: { projectId: string }) {
   return (
     <>
       <p className="small muted" style={{ marginTop: 0 }}>
-        Sześć fikcyjnych spotkań projektu „Kredyt gotówkowy online” (warsztaty, przegląd ryzyka, komitet). Dobre do
-        wypróbowania ekstrakcji bez własnych materiałów.
+        {examples.data.length} {pluralPl(examples.data.length, "fikcyjne spotkanie", "fikcyjne spotkania", "fikcyjnych spotkań")} z
+        przykładowych projektów (kredyt gotówkowy i hipoteczny: warsztaty, przegląd ryzyka, komitet). Dobre do wypróbowania ekstrakcji bez
+        własnych materiałów.
       </p>
       {load.isError && <p className="error">{load.error.message}</p>}
       <ul className="example-list">

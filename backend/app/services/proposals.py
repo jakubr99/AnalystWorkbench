@@ -19,6 +19,7 @@ from app.models import (
     AiOperation,
     Artifact,
     ArtifactType,
+    ArtifactVersion,
     Origin,
     ProcessStep,
     Proposal,
@@ -230,6 +231,18 @@ def _resolve_story(session: Session, proposal: Proposal, story_id: uuid.UUID | N
     return story
 
 
+def _version(session: Session, artifact: Artifact, number: int | None) -> ArtifactVersion:
+    """Wersja artefaktu o danym numerze (wersja, z której powstała propozycja); brak — bieżąca."""
+    found = (
+        session.scalar(
+            select(ArtifactVersion).where(ArtifactVersion.artifact_id == artifact.id, ArtifactVersion.version == number)
+        )
+        if number
+        else None
+    )
+    return found or artifacts_svc.current_version(session, artifact)
+
+
 def _content(payload: dict[str, Any], override: dict[str, Any] | None) -> dict[str, Any]:
     merged = dict(payload)
     if override:
@@ -256,7 +269,10 @@ def accept(
     story_id: uuid.UUID | None = None,
     key: str | None = None,
 ) -> Proposal:
-    """Akceptacja (z poprawką, gdy podano `payload`). Zwraca propozycję z `result_artifact_id` albo `superseded`."""
+    """Akceptacja (z poprawką, gdy podano `payload`). Zwraca propozycję z `result_artifact_id`.
+
+    Nieaktualną aktualizację AI przenosi na bieżącą wersję (ADR-37).
+    """
     if proposal.origin == ProposalOrigin.integration:
         from app.services import integration_proposals
 
@@ -301,28 +317,35 @@ def accept(
             raise HTTPException(
                 status.HTTP_409_CONFLICT, "Aktualizowany artefakt już nie istnieje — odrzuć propozycję."
             )
-        if target.current_version != proposal.target_version:
-            _decided(proposal, actor, ProposalStatus.superseded, "cel zmienił się po powstaniu propozycji")
-            _record(
-                session,
-                proposal,
-                actor,
-                "proposal.superseded",
-                f"Propozycja aktualizacji {target.key} jest nieaktualna — {target.key} zmienił się po jej powstaniu",
-            )
-            return proposal
         cur = artifacts_svc.current_version(session, target)
+        rebased = target.current_version != proposal.target_version
+        # Cel zmienił się po ekstrakcji (np. przyjęto inną propozycję do tej samej storki): przenosimy na aktualną
+        # wersję tylko to, co ta propozycja zmienia względem wersji, z której powstała (przegląd 0.19.1, nr 15).
+        base = _version(session, target, proposal.target_version) if rebased else cur
+        base_criteria = [str(c) for c in (base.attributes or {}).get("acceptance_criteria") or []]
+        cur_criteria = [str(c) for c in (cur.attributes or {}).get("acceptance_criteria") or []]
         changes: dict[str, Any] = {"change_note": note}
-        if content.get("title"):
-            changes["title"] = str(content["title"]).strip()[:500]
+        title = str(content.get("title") or "").strip()[:500]
+        if title and (not rebased or title != base.title):
+            changes["title"] = title
         if content.get("body"):
-            changes["body"] = text_to_html(content["body"])
-        criteria = [c for c in content.get("acceptance_criteria") or [] if str(c).strip()]
+            body = text_to_html(content["body"])
+            if not rebased or html_to_text(body) != html_to_text(base.body):
+                changes["body"] = body
+        criteria = [str(c) for c in content.get("acceptance_criteria") or [] if str(c).strip()]
         # pusta lista też jest zmianą, gdy rozmowa wprost usunęła kryteria (ADR-24)
         if criteria or (proposal.payload or {}).get("criteria_removed"):
+            if rebased:
+                removed = {c for c in base_criteria if c not in criteria}
+                added = [c for c in criteria if c not in base_criteria]
+                criteria = [c for c in cur_criteria if c not in removed] + [c for c in added if c not in cur_criteria]
             changes["attributes"] = {**(cur.attributes or {}), "acceptance_criteria": criteria}
         if step_id and target.type == ArtifactType.story and step_id != target.step_id and edited:
             changes["step_id"] = step_id
+        if rebased:
+            changes["change_note"] = (
+                f"{note} — przeniesiono z wersji {proposal.target_version} na wersję {target.current_version}"
+            )[:500]
         artifacts_svc.update_artifact(session, target, changes, actor=actor, origin=Origin.ai, proposal_id=proposal.id)
         proposal.result_artifact_id = target.id
         result_label = f"{target.key} (wersja {target.current_version})"

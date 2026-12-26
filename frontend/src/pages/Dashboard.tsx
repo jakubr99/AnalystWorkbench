@@ -130,7 +130,7 @@ export function Dashboard() {
               label: "Zbliża się termin",
               value: d.due_soon.length,
               tone: d.due_soon.length ? "warn" : "",
-              note: d.due_soon.some((i) => i.risk) ? `${d.due_soon.filter((i) => i.risk).length} z ryzykiem` : `w ciągu ${d.settings.due_soon_days} dni rob.`,
+              note: d.due_soon.some((i) => i.risk) ? `${d.due_soon.filter((i) => i.risk).length} z ryzykiem` : `w ciągu ${d.settings.due_soon_days} ${d.settings.due_soon_days === 1 ? "dnia rob." : "dni rob."}`,
             },
             ...(d.scope !== "mine"
               ? [
@@ -141,7 +141,7 @@ export function Dashboard() {
                     tone: d.next_sprint?.percent != null && d.next_sprint.percent < 50 ? "warn" : "brand",
                     note: d.next_sprint
                       ? `${d.next_sprint.ready} z ${d.next_sprint.total} gotowych` +
-                        (d.next_sprint.workdays_to_due != null ? ` · termin za ${d.next_sprint.workdays_to_due} dni rob.` : "")
+                        (d.next_sprint.workdays_to_due != null ? ` · termin za ${d.next_sprint.workdays_to_due} ${d.next_sprint.workdays_to_due === 1 ? "dzień rob." : "dni rob."}` : "")
                       : "brak planowanego sprintu",
                   },
                   {
@@ -150,7 +150,7 @@ export function Dashboard() {
                     value: d.deadlines_kept.length
                       ? `${d.deadlines_kept.reduce((n, x) => n + x.on_time, 0)} z ${d.deadlines_kept.reduce((n, x) => n + x.total, 0)}`
                       : "—",
-                    note: d.deadlines_kept.length ? `ostatnie ${d.deadlines_kept.length} zakończone sprinty` : "brak zakończonych sprintów",
+                    note: d.deadlines_kept.length ? d.deadlines_kept.length === 1 ? "ostatni zakończony sprint" : `ostatnie ${d.deadlines_kept.length} ${pluralPl(d.deadlines_kept.length, "zakończony sprint", "zakończone sprinty", "zakończonych sprintów")}` : "brak zakończonych sprintów",
                   },
                 ]
               : []),
@@ -159,7 +159,7 @@ export function Dashboard() {
               label: "Pytania blokujące terminy",
               value: d.blocking_questions.items.length,
               tone: d.blocking_questions.items.length ? "warn" : "",
-              note: d.blocking_questions.oldest_days != null ? `najstarsze: ${d.blocking_questions.oldest_days} dni` : undefined,
+              note: d.blocking_questions.oldest_days != null ? `najstarsze: ${d.blocking_questions.oldest_days} ${d.blocking_questions.oldest_days === 1 ? "dzień" : "dni"}` : undefined,
             },
           ])}
           {open === "sprints" && (
@@ -261,7 +261,7 @@ export function Dashboard() {
                   label: "Czeka na weryfikację",
                   value: d.waiting_review.items.length,
                   tone: d.waiting_review.items.some((i) => (i.waiting_days ?? 0) > 5) ? "warn" : "",
-                  note: d.waiting_review.median_days_30 != null ? `mediana z 30 dni: ${d.waiting_review.median_days_30} dni` : "brak decyzji w 30 dniach",
+                  note: d.waiting_review.median_days_30 != null ? `mediana z 30 dni: ${d.waiting_review.median_days_30} ${d.waiting_review.median_days_30 === 1 ? "dzień" : "dni"}` : "brak decyzji w 30 dniach",
                 },
                 {
                   id: "moved",
@@ -380,7 +380,7 @@ function QuestionList({ d }: { d: DashboardData }) {
             </td>
             <td>{q.text}</td>
             <td className="small">{q.addressees.join(", ") || "—"}</td>
-            <td className="small">{q.age_days} dni</td>
+            <td className="small">{q.age_days} {q.age_days === 1 ? "dzień" : "dni"}</td>
           </tr>
         ))}
       </tbody>

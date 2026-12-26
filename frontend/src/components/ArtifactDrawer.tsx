@@ -158,7 +158,10 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
   // komunikat z kreatora storki („Zapisano wersję 3.”) — po powrocie na tablicę z otwartym panelem
   const savedToast = (location.state as { toast?: string } | null)?.toast;
   useEffect(() => {
-    if (savedToast) setToast(savedToast);
+    if (!savedToast) return;
+    setToast(savedToast);
+    // Komunikat pokazujemy raz — bez tego wracał po odświeżeniu strony (stan historii przeglądarki zostaje).
+    navigate(location.pathname + location.search, { replace: true, state: null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedToast]);
 
@@ -856,7 +859,7 @@ function Versions({ id }: { id: string }) {
             {open === v.version && (
               <div className="small" style={{ marginTop: 8 }}>
                 <b>{v.title}</b>
-                {v.body && <p className="body-text">{v.body}</p>}
+                {v.body && <RichContent value={v.body} />}
                 {ac.length > 0 && (
                   <ol>
                     {ac.map((c, i) => (
@@ -984,6 +987,7 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
   const [ownerId, setOwnerId] = useState(a.owner_id ?? "");
   const [category, setCategory] = useState(a.category ?? "");
   const [note, setNote] = useState("");
+  const [baseVersion] = useState(a.current_version); // wersja, od której zaczęto edycję (ADR-37)
   const update = useUpdateArtifact(a.id);
   const isStory = a.type === "story";
   const dirty =
@@ -1009,6 +1013,7 @@ function EditForm({ a, members, steps, projectId, onCancel, onSaved }: {
         else delete attributes.acceptance_criteria;
         update.mutate(
           {
+            base_version: baseVersion,
             title: title.trim(),
             body: body || null,
             attributes,

@@ -277,12 +277,13 @@ def update_artifact_endpoint(artifact_id: uuid.UUID, body: ArtifactUpdate, sessi
     changes = body.model_dump(exclude_unset=True)
     plan_changes = {k: changes.pop(k) for k in ("sprint_id", "due_date") if k in changes}
     ai_ids = changes.pop("ai_proposal_ids", None) or []
+    base_version = changes.pop("base_version", None)
     operation_id = None
     if ai_ids:
         # Wersja z pomocą AI (ADR-25): opis zmiany z liczbą przyjętych propozycji i odnośnik do operacji.
         note, operation_id = story_ai.assisted_note(session, artifact.project_id, ai_ids, artifact.id)
         changes["change_note"] = f"{changes['change_note']} — {note}" if changes.get("change_note") else note
-    result = svc.update_artifact(session, artifact, changes, actor=user)
+    result = svc.update_artifact(session, artifact, changes, actor=user, base_version=base_version)
     planning.set_planning(session, artifact, plan_changes, actor=user)
     if operation_id and result.new_version:
         story_ai.mark_saved(session, artifact, operation_id, ai_ids)

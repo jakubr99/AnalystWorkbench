@@ -14,7 +14,7 @@ import {
   usePublish,
   useSaveIntegrationSettings,
 } from "../api/hooks";
-import { LIBRARY_TYPES, SYSTEM_LABEL } from "../lib/labels";
+import { LIBRARY_TYPES, pluralPl, SYSTEM_LABEL } from "../lib/labels";
 import { JobState } from "./Integrations";
 
 /**
@@ -75,10 +75,10 @@ export function InboxBar({ projectId, editable, onDone }: { projectId: string; e
               onSuccess: (r) => {
                 const skipped = r.linked + r.pending + r.rejected;
                 const text =
-                  `Pobrano z Jiry ${r.created} propozycji storek` +
+                  `Pobrano z Jiry ${r.created} ${pluralPl(r.created, "propozycję", "propozycje", "propozycji")} storek` +
                   (r.without_step ? ` (bez dopasowanego kroku: ${r.without_step} — wybierzesz go przy akceptacji)` : "") +
                   (skipped ? `; pominięto ${skipped} (powiązane z AWB albo już w skrzynce)` : "") +
-                  (r.withdrawn ? `; wycofano ${r.withdrawn} propozycji ze zgłoszeń usuniętych w Jirze` : "") +
+                  (r.withdrawn ? `; wycofano ${r.withdrawn} ${pluralPl(r.withdrawn, "propozycję", "propozycje", "propozycji")} ze zgłoszeń usuniętych w Jirze` : "") +
                   "." +
                   (r.truncated ? " W Jirze jest więcej zgłoszeń — pobrano najnowsze; kolejne pobierzesz po decyzji o tych." : "");
                 setResult({ text, system: "jira" });
@@ -106,11 +106,11 @@ export function InboxBar({ projectId, editable, onDone }: { projectId: string; e
             setError(null);
             check.mutate(undefined, {
               onSuccess: (r) => {
-                const gone = r.withdrawn ? ` Wycofano ${r.withdrawn} propozycji ze zgłoszeń usuniętych w Jirze.` : "";
+                const gone = r.withdrawn ? ` Wycofano ${r.withdrawn} ${pluralPl(r.withdrawn, "propozycję", "propozycje", "propozycji")} ze zgłoszeń usuniętych w Jirze.` : "";
                 const text = r.unavailable.length
                   ? `Nie wszystkie systemy odpowiedziały: ${r.unavailable.join(" ")}`
                   : r.created
-                    ? `Sprawdzono ${r.checked} powiązań: ${r.created} propozycji aktualizacji${r.conflicts ? `, w tym konflikty: ${r.conflicts}` : ""}${r.missing ? `, usunięte w systemie: ${r.missing}` : ""}.${gone}`
+                    ? `Sprawdzono ${r.checked} ${pluralPl(r.checked, "powiązanie", "powiązania", "powiązań")}: ${r.created} ${pluralPl(r.created, "propozycja", "propozycje", "propozycji")} aktualizacji${r.conflicts ? `, w tym konflikty: ${r.conflicts}` : ""}${r.missing ? `, usunięte w systemie: ${r.missing}` : ""}.${gone}`
                     : `Sprawdzono ${r.checked} powiązań — brak nowych zmian w systemach${r.pending ? ` (czekające propozycje: ${r.pending})` : ""}.${gone}`;
                 setResult({ text });
                 onDone(text);
@@ -187,7 +187,7 @@ export function IntegrationSettingsPanel({ projectId, onDone }: { projectId: str
         <span className="small muted">
           {" "}
           — tryb: {modeSummary(settings.data)} · projekt w Jirze: {settings.data.jira_project_key} ·{" "}
-          {settings.data.step_mapping?.length ?? 0} etykiet w słowniku kroków · publikacja: {settings.data.confluence_space}
+          {settings.data.step_mapping?.length ?? 0} {pluralPl(settings.data.step_mapping?.length ?? 0, "etykieta", "etykiety", "etykiet")} w słowniku kroków · publikacja: {settings.data.confluence_space}
           {settings.data.confluence_parent_title ? ` / ${settings.data.confluence_parent_title}` : ""}
         </span>
       </summary>

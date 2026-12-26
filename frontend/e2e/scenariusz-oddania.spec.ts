@@ -86,11 +86,17 @@ test("scenariusz demo: warsztat HIPO → propozycje → Dostosuj do zmiany → J
   await shot(page, "05-dostosuj-do-zmiany");
   await page.getByRole("button", { name: "Zapisz", exact: true }).click();
   await expect(page).not.toHaveURL(/edycja/);
+  await drawer(page).getByRole("button", { name: "Potwierdzam aktualność" }).click();
+  await expect(drawer(page).getByRole("button", { name: "Potwierdzam aktualność" })).toHaveCount(0);
 
   // 5. Przekazanie H-01 do Jiry (kolejka wysyłki, symulacja)
   await page.goto(h.base);
   await settle(page);
   await page.locator(".item[data-key='H-01']").first().click();
+  // ADR-36: zmiana treści zatwierdzonej storki cofnęła ją do weryfikacji — zatwierdzenie trzeba powtórzyć
+  await expect(page.getByLabel("Przepływ statusu")).toContainText("do weryfikacji");
+  await drawer(page).getByRole("button", { name: "Zatwierdź" }).click();
+  await drawer(page).getByRole("button", { name: "Potwierdź: zatwierdzona" }).click();
   await drawer(page).getByRole("button", { name: "Przekaż do Jiry" }).click();
   await expect(page.getByText("Zlecono przekazanie H-01 do Jiry")).toBeVisible();
   await shot(page, "06-przekazanie-do-jiry");

@@ -61,7 +61,7 @@ test("lider: pulpit — po terminie, zbliża się termin, obłożenie, zależno�
   await expect(page.getByRole("dialog", { name: "Szczegóły artefaktu" })).toContainText("Sprint 6");
 });
 
-test("lider: sprinty projektu — kolejne sprinty, zmiana celu, zamknięcie przed końcem", async ({ page }) => {
+test("lider: sprinty projektu — kolejne sprinty, zmiana celu, planowany sprint bez zamknięcia", async ({ page }) => {
   await loginAs(page, LEAD);
   await page.goto("/");
   await settle(page);
@@ -87,16 +87,10 @@ test("lider: sprinty projektu — kolejne sprinty, zmiana celu, zamknięcie prze
   await s10.getByRole("button", { name: "Zapisz" }).click();
   await expect(s10).toContainText("Cel: Umowa i wypłata");
 
-  // Zamknięcie pustego sprintu przed datą końca — ostrzeżenie w oknie potwierdzenia, potem stan „zamknięty”.
+  // Sprint, który się nie zaczął, nie ma „Zamknij sprint” (przegląd 0.19.1) — zamyka się sprint trwający albo zakończony.
   const s11 = list.locator('[data-sprint-row="11"]');
-  await s11.getByRole("button", { name: "Zamknij sprint" }).click();
-  await expect(s11.getByRole("region", { name: "Zamknięcie: Sprint 11" })).toContainText("Wszystkie storki sprintu są gotowe");
-  await s11.getByRole("button", { name: "Zatwierdź zamknięcie" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Zamknij sprint" }).click();
-  await expect(s11).toContainText("zamknięty");
-  await s11.getByRole("button", { name: "Otwórz ponownie" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Otwórz ponownie" }).click();
   await expect(s11).toContainText("planowany");
+  await expect(s11.getByRole("button", { name: "Zamknij sprint" })).toHaveCount(0);
 });
 
 test("lider: zamknięte Sprinty 4–5 z przeniesieniem niegotowych storek widać w historii", async ({ page }) => {

@@ -149,11 +149,13 @@ def checklist(title: str, body: str | None, criteria: list[str], template: Story
             problem = f"brak sekcji „{name}”" if content is None else f"sekcja „{name}” jest pusta lub za krótka"
             items.append(CheckItem("section", f"Sekcja „{name}”", filled, problem))
     placeholders = sorted(set(PLACEHOLDER.findall(" ".join([title, text_, *crit]))))
-    if template:
-        items.append(
-            CheckItem("placeholders", "Uzupełnione pola szablonu", not placeholders,
-                      "nieuzupełnione pola szablonu: " + ", ".join(placeholders))
-        )  # fmt: skip
+    # Pola w klamrach sprawdzamy zawsze — także bez szablonu (np. storka z odpowiedzi na pytanie ma „{rola}”).
+    items.append(
+        CheckItem("placeholders", "Uzupełnione pola w klamrach" if template is None else "Uzupełnione pola szablonu",
+                  not placeholders,
+                  ("nieuzupełnione pola w klamrach: " if template is None else "nieuzupełnione pola szablonu: ")
+                  + ", ".join(placeholders))
+    )  # fmt: skip
     if template and template.min_body_words:
         count = len(_words(PLACEHOLDER.sub("", text_)))
         items.append(

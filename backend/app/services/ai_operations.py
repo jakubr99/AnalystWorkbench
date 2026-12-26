@@ -26,7 +26,7 @@ from app.ai.validate import check, parse_output
 from app.config import get_settings
 from app.db import utcnow
 from app.models import AiOperation, AiOperationKind, AiOperationStatus, Origin, Project, Source, User
-from app.models.enums import PROJECT_AI_KINDS, STORY_AI_KINDS
+from app.models.enums import PROJECT_AI_KINDS, PROPOSALS_NOM, STORY_AI_KINDS, count_pl
 from app.services import ai_usage, audit
 from app.services.proposals import decision_log_out, save_proposals
 from app.services.sources import masked_fragments, masker_for
@@ -59,7 +59,7 @@ def prepare_extraction(session: Session, source: Source) -> tuple[Prepared, obje
         skill_version=skill.version,
         tier=routing.tier_for(AiOperationKind.extract_from_source),
         system=skill.system_prompt(),
-        user=user_message(ctx, fragments_block(source, rows)),
+        user=user_message(ctx, fragments_block(source, rows, masker)),
         output_schema=skill.schema,
         max_tokens=settings.ai_max_output_tokens,
         meta={"content_sha256": source.content_sha256, "fragments": {seq: text for seq, _, _, text in rows}},
@@ -367,7 +367,7 @@ def run_operation(session: Session, op: AiOperation) -> AiOperation:
         action="ai_operation.finished",
         entity_type="ai_operation",
         entity_id=op.id,
-        summary=f"Ekstrakcja ze źródła „{source.title}”: {len(saved)} propozycji"
+        summary=f"Ekstrakcja ze źródła „{source.title}”: {count_pl(len(saved), *PROPOSALS_NOM)}"
         + (f", {len(result.dropped)} odrzucone przez walidację" if result.dropped else "")
         + f" (model {op.model}, {tokens:,} tokenów)".replace(",", " "),
         data={"project_id": str(op.project_id), "source_id": str(source.id), "by_kind": by_kind},

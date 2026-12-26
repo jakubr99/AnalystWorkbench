@@ -74,7 +74,8 @@ export function AiUsage() {
                   <th>Rodzaj operacji</th>
                   <th>Poziom</th>
                   <th>Model</th>
-                  <th>Dziś</th>
+                  <th title="Zapytania tego rodzaju operacji od początku doby limitu">Dziś</th>
+                  <th title="Licznik modelu jest wspólny dla wszystkich rodzajów operacji, które z niego korzystają">Model dziś</th>
                 </tr>
               </thead>
               <tbody>
@@ -83,6 +84,7 @@ export function AiUsage() {
                     <td>{r.kind_label}</td>
                     <td>{r.tier_label}</td>
                     <td>{r.model ?? "—"}</td>
+                    <td className="num">{r.kind_used}</td>
                     <td>
                       {r.used}
                       {r.limit != null && ` z ${r.limit}`} {r.blocked && <span className="chip danger">limit wyczerpany</span>}
@@ -98,7 +100,7 @@ export function AiUsage() {
             <div className="segmented" role="group" aria-label="Okres">
               {PERIODS.map((p) => (
                 <button key={p} type="button" aria-pressed={p === days} onClick={() => setDays(p)}>
-                  {p === 0 ? "od początku" : `${p} dni`}
+                  {p === 0 ? "od początku" : `${p} ${p === 1 ? "dzień" : "dni"}`}
                 </button>
               ))}
             </div>

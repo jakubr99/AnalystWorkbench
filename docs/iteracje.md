@@ -148,6 +148,8 @@ Uwagi autora i decyzje z przeglądów. Status: **nowa** → **zaplanowana (itera
 | 143 | 2026-12-22 | Plan iteracji 18 „Szlif i oddanie”: komunikat o zmianie (sam skrypt), transkrypt warsztatu HIPO z nagraniem, scenariusz demo jako e2e, dokument do oddania, scenariusz demo i konspekt prezentacji, lista kontrolna przed oddaniem; spójność procesu po oddaniu | prośba Jakuba 2026-12-21 23:23 (plan i kod na rano) | zrobione (0.19.0, PR 75 i 77); Z18 przyjęte przez Jakuba 2026-12-22, Z18-3 zmienione (HIPO na prawdziwych systemach) |
 | 144 | 2026-12-22 | „Czy symulacja nie powinna obejmować również wywołań AI?” — jeden przełącznik na projekt: projekt w symulacji ma też AI w symulacji, znacznik „Tryb symulacji” w nagłówku, żeby osoba klikająca wiedziała, że nie wywołuje prawdziwych systemów | Jakub 2026-12-22 (karta decyzji: „Tak, jeden przełącznik na projekt”; znacznik — prośba 20:11) | zrobione (0.19.1, ADR-34) |
 | 145 | 2026-12-22 | „Słabo nam się szacują zużyte tokeny”: Google pokazuje dużo więcej niż „Zużycie AI”. Przyczyny: próby z błędem 503 bez tokenów, operacje przerwane restartem z zerem zapytań, próby na modelu zapasowym liczone na główny | przegląd po 0.19.1 | poprawka (próby per model, szacunek tokenów nieudanych prób) |
+| 146 | 2026-12-26 | Przeklikanie 0.19.1 (raport z 23.12): 19 błędów i drobne — m.in. tytuł źródła z PESEL bez maskowania, równoległa edycja kasuje zmiany, pytanie bez storki nie do przyjęcia z karty, zbiorcza akceptacja gubi krok, zatwierdzona storka po zmianie treści zostaje zatwierdzona, wejście na Render bez użytkownika, Historia szuka tylko we wczytanych wpisach | Jakub 2026-12-26: „Wszystkie naprawy błędów wdrażamy”; punkt 5: „Cofać do weryfikacji” | w toku (PR 1: błędy, ADR-36, ADR-37) |
+| 147 | 2026-12-26 | Przeklikanie 0.19.1: 11 usprawnień wygody (powód „Do aktualizacji”, wynik AI pod przyciskiem, „Cofnij” powiązania, zwijany pasek symulacji, „Moje storki” i wyszukiwarka, filtr „Pytanie” i zwijane karty, `#R-01` proponuje powiązanie, porównanie i przywracanie wersji, opis terminu, święta w terminach, Historia z bieżącego projektu) | Jakub 2026-12-26: „wszystkie [usprawnienia] również — zgodnie z Twoimi sugestiami” | w toku (Historia z projektu w PR 1, reszta w PR 2) |
 
 ## Iteracja 9 — jak sprawdzić
 
@@ -491,3 +493,32 @@ Uwaga Jakuba z przeglądu: „W przewodniku błąd już na samym starcie (w pora
 4. Przy okazji: symulacja „Dostosuj do zmiany (AI)” czyta kwotę „60 000 zł” jako jedną wartość i podmienia ją w kryterium (wcześniej dopisywała „60, 000”). Dotyczy tylko projektów w symulacji.
 
 Zrzuty: `docs/zrzuty/przewodnik/`. Testy e2e: `przewodnik.spec.ts`, `zzz-przewodnik-instrukcja.spec.ts` (przechodzi ćwiczenia).
+
+## Poprawki z przeklikania 0.19.1, PR 1 — błędy (2026-12-26, ADR-36, ADR-37) — jak sprawdzić
+
+Raport: „Przeklikanie aplikacji: błędy i usprawnienia” (23.12), zrzuty błędów w plikach projektu. Wpisy backlogu 146 i 147.
+
+1. **Źródła → Wklej tekst** z numerem PESEL w pierwszym wierszu, bez tytułu: tytuł to „Notatka DD.MM.RRRR”. „Jak widzi model” i prompt maskują też tytuł.
+2. **Równoległa edycja:** otwórz tę samą storkę w kreatorze w dwóch kartach, zapisz w pierwszej, potem w drugiej — druga dostaje komunikat o nowszej wersji, szkic zostaje, przycisk „Nadpisz nowszą wersję” pyta o potwierdzenie (ADR-37).
+3. **Propozycje:** pytanie bez storki ma na karcie listę „Storka, do której dodać pytanie”; bez wyboru „Akceptuj” jest nieaktywne.
+4. **Akceptacja zbiorcza:** wybierz krok na karcie, zaznacz ją i kliknij „Akceptuj zaznaczone” — storka trafia do wybranego kroku. Gdy jedna karta ma błąd, pozostałe się zapisują, a błędna zostaje zaznaczona z opisem.
+5. **Zatwierdzona storka** (KRED, A-02): zmień kryteria i zapisz — status „do weryfikacji”, w historii wpis z powodem (ADR-36). Storka przekazana do realizacji zostaje w swoim statusie.
+6. **Okno prywatne na Renderze:** zamiast „Konto jest nieaktywne” ekran „Wybierz użytkownika” z opisem ról.
+7. **Zapis bez sieci:** błąd przy przycisku „Zapisz”, po polsku, z informacją, że szkic jest zachowany.
+8. **Biblioteka w oknie 768 px:** nazwy widoczne, kolumna „Zakres” ukryta; aktywna zakładka menu przewija się do widoku.
+9. Po akceptacji karty z końca skrzynki komunikat na dole ekranu z linkiem „otwórz”.
+10. `#R-0` w treści storki: pierwszy jest R-01; lista otwiera się nad kursorem, gdy pod nim nie ma miejsca.
+11. Kontrybutor nie widzi „+ Dodaj pytanie” na stronie Pytania.
+12. **Historia → C-02:** wpisy znajdują się w całym dzienniku (szuka serwer); osoba, daty i nowy przełącznik „Tylko ten projekt” też działają po stronie serwera.
+13. Poprzednia wersja storki pokazuje sformatowaną treść, nie znaczniki HTML.
+14. Storka z odpowiedzi na pytanie („Jako {rola} chcę {cel}”) bez szablonu: „Gotowość” wskazuje nieuzupełnione pola w klamrach.
+15. Dwie propozycje zmiany tej samej storki: po przyjęciu pierwszej druga przenosi swoje zmiany na nową wersję (zamiast „nieaktualna”).
+16. Ta sama storka z transkryptu i z Jiry: karta ostrzega „Podobna propozycja czeka”.
+17. Kreator: „Wróć bez zapisywania” pyta jak wyjście przez menu; szkic nowej storki jest osobny dla kroku i osoby.
+18. Link do Pytań cudzego projektu: komunikat „Nie masz dostępu do tego projektu”, bez nazwy własnego projektu w nagłówku.
+19. HIPO (prawdziwy Confluence): zakładka „Z Confluence” bez „(symulacja)”.
+
+Drobne: kolumny w Użytkownikach, „Dziś” w Zużyciu AI liczy rodzaj operacji (osobna kolumna licznika modelu), „projekt” zamiast „nowa storka” przy operacjach bez storki, brak „Zamknij sprint” dla sprintu, który się nie zaczął (serwer też odmawia), komunikat po odświeżeniu nie wraca, tytuły kart Integracje i kreatora, odmiana liczebników, „Utworzono storkę/regułę” w historii, teksty o dostępie per projekt i liczbie spotkań.
+
+Testy backendu: `test_przeklikanie_0_19.py`, `test_iteration8.py` (zbiorcze decyzje, przeniesienie zmiany). E2E: `przeklikanie-0-19.spec.ts`, zrzuty: `docs/zrzuty/przeklikanie-0-19/`.
+

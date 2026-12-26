@@ -102,7 +102,7 @@ export const EXERCISES: Exercise[] = [
       "Kliknij **Edytuj** i w panelu „Pomoc AI” wybierz **Scenariusze testowe (AI)**. To drugie zapytanie. Raport nie zmienia storki; wyjdź przez **Anuluj**.",
       "Otwórz **Biblioteka** → **R-H01** → **Wpływ zmiany** i kliknij **Komunikat o zmianie**. To gotowy tekst dla zespołu; liczy go skrypt i nikomu go nie wysyła.",
     ],
-    result: "H-01 ma nową wersję z dopiskiem „zmiana z pomocą AI” i znika z listy „Do aktualizacji”.",
+    result: "H-01 ma nową wersję z dopiskiem „zmiana z pomocą AI” i znika z listy „Do aktualizacji”. Zmieniła się treść zatwierdzonej storki, więc wróciła do statusu „do weryfikacji” (ADR-36): zatwierdzenie trzeba powtórzyć.",
     tip: "Model może też uznać, że zmiana nie dotyczy storki. To poprawny wynik: wróć do storki i kliknij **Potwierdzam aktualność**. Limit się skończył? Popraw kryterium ręcznie (**Edytuj** → **Zapisz**) i idź dalej.",
   },
   {
@@ -116,7 +116,7 @@ export const EXERCISES: Exercise[] = [
     warning: "Krok 2 zapisuje do prawdziwej Jiry projektu HIPO. Zrób go raz i nie klikaj go na innych storkach. Jeśli nie chcesz nic tam zapisywać, pomiń go i zacznij od kroku 4.",
     goal: "Zatwierdzona storka trafia do Jiry przez kolejkę, która sama ponawia próby, gdy system nie odpowiada.",
     steps: [
-      "W zakładce **Proces** otwórz **H-01**. Storka jest zatwierdzona, więc można ją przekazać do realizacji.",
+      "W zakładce **Proces** otwórz **H-01**. Po zmianie z ćwiczenia 2 storka jest „do weryfikacji”: kliknij **Zatwierdź** i **Potwierdź: zatwierdzona**. Dopiero zatwierdzoną można przekazać do realizacji.",
       "Kliknij **Przekaż do Jiry**. Jeśli storka ma już zgłoszenie, zamiast tego może być widoczne **Wyślij zmiany do Jiry**: zaktualizuje istniejące, zamiast tworzyć nowe.",
       "Po kilku sekundach w panelu widać numer zgłoszenia i stan „zsynchronizowane”.",
       "Otwórz **Integracje**. Są tam **Kolejka wysyłki** i lista elementów połączonych z Jirą i Confluence.",

@@ -5560,6 +5560,78 @@
             }
           },
           {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "name": "actor_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Actor Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tekst w opisie wpisu, np. klucz C-02",
+              "title": "Q"
+            },
+            "description": "Tekst w opisie wpisu, np. klucz C-02"
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Tylko wpisy projektu i elementów wspólnych",
+              "title": "Project Id"
+            },
+            "description": "Tylko wpisy projektu i elementów wspólnych"
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -9516,7 +9588,7 @@
         "tags": [
           "Propozycje"
         ],
-        "summary": "Decyzje zbiorcze (jedna transakcja)",
+        "summary": "Decyzje zbiorcze: każda karta osobno, błędne nie blokują pozostałych",
         "operationId": "decide_many_api_v1_projects__project_id__proposals_decisions_post",
         "parameters": [
           {
@@ -9578,11 +9650,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ProposalOut"
-                  },
-                  "title": "Response Decide Many Api V1 Projects  Project Id  Proposals Decisions Post"
+                  "$ref": "#/components/schemas/ProposalDecisionsOut"
                 }
               }
             }
@@ -13359,6 +13427,11 @@
             ],
             "title": "Model"
           },
+          "kind_used": {
+            "type": "integer",
+            "title": "Kind Used",
+            "default": 0
+          },
           "used": {
             "type": "integer",
             "title": "Used"
@@ -14616,6 +14689,19 @@
               }
             ],
             "title": "Change Note"
+          },
+          "base_version": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Version",
+            "description": "Wersja, od której zaczęto edycję (ADR-37). Gdy ktoś zapisał nowszą, zmiana treści → 409."
           },
           "ai_proposal_ids": {
             "anyOf": [
@@ -19026,6 +19112,30 @@
               }
             ],
             "title": "Reason"
+          },
+          "step_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Id"
+          },
+          "story_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Story Id"
           }
         },
         "type": "object",
@@ -19033,7 +19143,27 @@
           "id",
           "action"
         ],
-        "title": "ProposalDecision"
+        "title": "ProposalDecision",
+        "description": "Decyzja dla jednej karty — z wyborami z karty (krok, storka dla pytania), jak przy akceptacji pojedynczej."
+      },
+      "ProposalDecisionFailure": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "message"
+        ],
+        "title": "ProposalDecisionFailure"
       },
       "ProposalDecisionsIn": {
         "properties": {
@@ -19052,6 +19182,31 @@
           "items"
         ],
         "title": "ProposalDecisionsIn"
+      },
+      "ProposalDecisionsOut": {
+        "properties": {
+          "done": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalOut"
+            },
+            "type": "array",
+            "title": "Done"
+          },
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalDecisionFailure"
+            },
+            "type": "array",
+            "title": "Failed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "done",
+          "failed"
+        ],
+        "title": "ProposalDecisionsOut",
+        "description": "Wynik decyzji zbiorczych: poprawne zapisane, a błędne opisane przy swojej karcie (przegląd 0.19.1, nr 4)."
       },
       "ProposalKind": {
         "type": "string",
@@ -19315,6 +19470,13 @@
             ],
             "title": "Result Artifact Key"
           },
+          "twins": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalTwin"
+            },
+            "type": "array",
+            "title": "Twins"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -19532,6 +19694,51 @@
         ],
         "title": "ProposalTarget",
         "description": "Bieżąca treść aktualizowanego artefaktu — do widoku różnic."
+      },
+      "ProposalTwin": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "origin_label": {
+            "type": "string",
+            "title": "Origin Label"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProposalStatus"
+          },
+          "artifact_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artifact Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ref",
+          "title",
+          "origin_label",
+          "status"
+        ],
+        "title": "ProposalTwin",
+        "description": "Podobna propozycja w skrzynce (przegląd 0.19.1, nr 16): ta sama storka z transkryptu i z Jiry."
       },
       "ProvenanceVersionOut": {
         "properties": {

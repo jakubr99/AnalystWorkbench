@@ -34,7 +34,7 @@ from app.models import (
     Source,
     User,
 )
-from app.models.enums import AI_OPERATION_KIND_LABEL_PL, AI_PROVIDER_SLOT_LABEL_PL, AI_TIER_LABEL_PL
+from app.models.enums import AI_OPERATION_KIND_LABEL_PL, AI_PROVIDER_SLOT_LABEL_PL, AI_TIER_LABEL_PL, STORY_AI_KINDS
 
 TIMEZONE = ZoneInfo("Europe/Warsaw")
 ACTIVE = (AiOperationStatus.queued, AiOperationStatus.running)
@@ -119,6 +119,15 @@ def _counter(used: int, limit: int | None) -> dict[str, Any]:
     }
 
 
+def _subject(op: AiOperation, sources: dict, keys: dict) -> str:
+    """Czego dotyczyła operacja: źródło, element (storka lub biblioteka), nowa storka w kreatorze albo projekt."""
+    if op.source_id:
+        return sources.get(op.source_id, "usunięte źródło")
+    if op.artifact_id:
+        return keys.get(op.artifact_id, "usunięty element")
+    return "nowa storka" if op.kind in STORY_AI_KINDS else "projekt"
+
+
 def usage_today(session: Session, project: Project | None = None) -> dict[str, Any]:
     """Licznik nad przyciskami AI: wszystkie zapytania głównego dostawcy, podział na modele, trasy rodzajów operacji
     i stan zapasowego dostawcy. Z projektem — trasy według trybu projektu (ADR-34: projekt w symulacji ma AI
@@ -128,14 +137,16 @@ def usage_today(session: Session, project: Project | None = None) -> dict[str, A
     start = day_start()
     ops = session.execute(
         select(AiOperation.model, AiOperation.provider_slot, AiOperation.status, AiOperation.requests,
-               AiOperation.provider, AiOperation.model_calls).where(AiOperation.created_at >= start)
+               AiOperation.provider, AiOperation.model_calls, AiOperation.kind).where(AiOperation.created_at >= start)
     ).all()  # fmt: skip
     primary_used = 0
     per_model: dict[tuple[str, str], int] = {}
-    for model, slot, st, requests, provider, model_calls in ops:
+    per_kind: dict[str, int] = {}  # zapytania danego rodzaju operacji — model ma wspólny licznik wielu rodzajów
+    for model, slot, st, requests, provider, model_calls, kind in ops:
         if (provider == "simulated") != (settings.ai_provider == "simulated"):
             continue  # ADR-34: licznik projektu w symulacji liczy symulację, prawdziwego dostawcy — jego zapytania
         n = _requests(st, requests, provider)
+        per_kind[kind.value] = per_kind.get(kind.value, 0) + n
         if slot == AiProviderSlot.primary:
             primary_used += n
         for call in _per_model(model, n, None if st in ACTIVE else model_calls):
@@ -176,6 +187,7 @@ def usage_today(session: Session, project: Project | None = None) -> dict[str, A
                 "tier": tier,
                 "tier_label": AI_TIER_LABEL_PL[tier],
                 "model": model,
+                "kind_used": per_kind.get(kind.value, 0),
                 "used": own["used"],
                 "limit": own["limit"],
                 "blocked": total["blocked"] or own["blocked"],
@@ -427,9 +439,7 @@ def project_usage(session: Session, project: Project, days: int, *, show_subject
             "model": op.model,
             "tier": op.tier.value if op.tier else None,
             "provider_slot": op.provider_slot.value,
-            "subject": (sources.get(op.source_id) if op.source_id else keys.get(op.artifact_id, "nowa storka"))
-            if show_subjects
-            else None,
+            "subject": _subject(op, sources, keys) if show_subjects else None,
             "requested_by": users.get(op.requested_by),
             "requests": op.requests or 0,
             "tokens": (op.input_tokens or 0) + (op.cache_read_tokens or 0) + (op.output_tokens or 0),

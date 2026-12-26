@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAudit, useMembers } from "../api/hooks";
 import { HistoryList } from "../components/HistoryList";
@@ -8,7 +8,8 @@ import { ORIGIN_LABEL } from "../lib/labels";
 
 /** Historia zmian przestrzeni roboczej — dziennik tylko do dopisywania, zwarty i stronicowany. */
 export function History() {
-  const { workspaceId } = useParams();
+  const { workspaceId, projectId } = useParams();
+  const [onlyProject, setOnlyProject] = useState(true);
   const [filter, setFilter] = useState("all");
   const [limit, setLimit] = useState(PAGE * 2);
   const [person, setPerson] = useState("");
@@ -17,20 +18,31 @@ export function History() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const actions = HISTORY_FILTERS.find(([k]) => k === filter)![2];
-  const audit = useAudit(workspaceId, actions, limit, origin || undefined);
-  const members = useMembers(workspaceId);
-
-  // Filtry osoby, klucza i daty działają na wczytanych wpisach; „Pokaż starsze” wczytuje kolejne.
-  const people = [...new Map((audit.data ?? []).filter((e) => e.actor_id).map((e) => [e.actor_id, e.actor_name ?? "—"])).entries()];
-  const q = query.trim().toLowerCase();
-  const day = (e: { occurred_at: string }) => {
-    const d = new Date(e.occurred_at);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const members = useMembers(workspaceId, projectId);
+  // Tekst wysyłamy z opóźnieniem, a wszystkie filtry liczy serwer — w całym dzienniku, nie we wczytanej stronie.
+  const [q, setQ] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setQ(query.trim()), 300);
+    return () => clearTimeout(t);
+  }, [query]);
+  useEffect(() => setLimit(PAGE * 2), [person, origin, q, from, to, onlyProject]);
+  const startOf = (d: string) => new Date(`${d}T00:00:00`).toISOString();
+  const nextDay = (d: string) => {
+    const x = new Date(`${d}T00:00:00`);
+    x.setDate(x.getDate() + 1);
+    return x.toISOString();
   };
-  const events = audit.data?.filter(
-    (e) => (!person || e.actor_id === person) && (!q || e.summary.toLowerCase().includes(q)) && (!from || day(e) >= from) && (!to || day(e) <= to),
-  );
-  const narrowed = !!(person || origin || q || from || to);
+  const audit = useAudit(workspaceId, actions, limit, {
+    origin: origin || undefined,
+    actorId: person || undefined,
+    q: q || undefined,
+    since: from ? startOf(from) : undefined,
+    until: to ? nextDay(to) : undefined,
+    projectId: projectId && onlyProject ? projectId : undefined,
+  });
+  const people = (members.data ?? []).map((m) => [m.user.id, m.user.display_name] as const);
+  const events = audit.data;
+  const narrowed = !!(person || origin || query.trim() || from || to);
 
   return (
     <>
@@ -74,6 +86,11 @@ export function History() {
           Do dnia
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </label>
+        {projectId && (
+          <label className="field" style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-end" }}>
+            <input type="checkbox" checked={onlyProject} onChange={(e) => setOnlyProject(e.target.checked)} /> Tylko ten projekt
+          </label>
+        )}
         {narrowed && (
           <button
             className="btn link small"

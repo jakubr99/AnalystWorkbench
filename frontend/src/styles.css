@@ -86,10 +86,13 @@ select:hover, input:hover, textarea:hover { border-color: var(--brand); }
 .panel > h2:first-child, .inbox-bar > h2:first-child, .settings-panel > h2:first-child { margin-top: 0; }
 textarea { width: 100%; resize: vertical; }
 /* Cień na krawędzi przewijanego paska zakładek — widać, że jest tam coś więcej (tło „local” znika po dojściu do końca). */
+/* Zasłona cienia ma kolor tła pod paskiem: nagłówek i panele — surface, Integracje (pasek wprost na stronie) — bg. */
+nav.tabs, .subtabs { --tabs-bg: var(--surface); }
+.subtabs.on-page { --tabs-bg: var(--bg); }
 nav.tabs, .subtabs {
   background:
-    linear-gradient(to right, var(--surface) 30%, transparent) left center / 36px 100% no-repeat local,
-    linear-gradient(to left, var(--surface) 30%, transparent) right center / 36px 100% no-repeat local,
+    linear-gradient(to right, var(--tabs-bg) 30%, transparent) left center / 36px 100% no-repeat local,
+    linear-gradient(to left, var(--tabs-bg) 30%, transparent) right center / 36px 100% no-repeat local,
     radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.28), transparent) left center / 12px 100% no-repeat scroll,
     radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.28), transparent) right center / 12px 100% no-repeat scroll;
 }
@@ -233,6 +236,11 @@ a.kpi:hover, button.kpi:hover { border-color: var(--brand); }
 .lib-row .key { font-weight: 800; font-size: 13px; color: var(--tc); }
 .lib-row .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .lib-row .num { font-variant-numeric: tabular-nums; }
+/* Węższe okno (np. pół ekranu): nazwa ma minimalną szerokość, kolumna „Zakres” znika (przegląd 0.19.1, nr 8). */
+@media (max-width: 1100px) {
+  .lib-row { grid-template-columns: 7.5rem minmax(10rem, 1fr) 9rem 7rem 26px; gap: 10px; }
+  .lib-row > :nth-child(4) { display: none; }
+}
 .hint { font-size: 13px; color: var(--mut); }
 
 /* historia (oś czasu) */
@@ -408,6 +416,8 @@ footer.foot b { color: var(--ink); }
   .user-btn .user-name, .user-btn .caret { display: none; }
   .user-btn { padding: 3px; }
   .ctx select { max-width: 100%; }
+  /* tabele (pulpit, zużycie AI, przewodnik) przewijają się w swoim polu zamiast poszerzać stronę */
+  table { display: block; max-width: 100%; overflow-x: auto; }
 }
 
 /* ---------- iteracja 4: wielowybór, powiązanie ze storkami, kandydaci do biblioteki, mapa ---------- */
@@ -465,7 +475,9 @@ footer.foot b { color: var(--ink); }
 .role-help { margin: 0 0 14px; padding-left: 18px; }
 .team-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 11rem 5.5rem; gap: 10px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--rule); }
 .team-row.head { font-size: 12px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .04em; border-top: 0; }
-.users-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1.4fr) auto; }
+.users-row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1.4fr) 18rem; }
+.users-row .small { overflow-wrap: anywhere; }
+@media (max-width: 900px) { .users-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .users-row.head > :nth-child(n + 3) { display: none; } .users-row > :nth-child(3) { grid-column: 1 / -1; } .users-row > :last-child { grid-column: 1 / -1; justify-content: flex-start !important; } }
 .users-row.inactive { opacity: .6; }
 .team-add, .admin-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
 .team-add .field { flex: 1 1 200px; }
@@ -709,7 +721,7 @@ mark.diff-del, .diff-del { background: light-dark(#fecaca, #7f1d1d); color: inhe
 }
 
 /* szablony storek */
-.template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; align-items: start; }
+.template-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 12px; align-items: start; }
 .template-card, .template-form { padding: 12px 16px; margin: 0; }
 .template-form { margin-bottom: 14px; }
 .template-card h2, .template-form h2 { font-size: 17px; margin: 0; }
@@ -767,7 +779,8 @@ mark.diff-del, .diff-del { background: light-dark(#fecaca, #7f1d1d); color: inhe
 @media (max-width: 1100px) {
   .assist-col { position: static; max-height: none; overflow: visible; }
 }
-.model-chip { display: inline-flex; gap: 4px; align-items: center; margin-right: 6px; }
+.model-chip { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-right: 6px; max-width: 100%; }
+.model-chip .chip { white-space: normal; overflow-wrap: anywhere; }
 
 /* Wybór pliku (uwaga 5 z przeglądu 0.12.0): własny przycisk i nazwa pliku zamiast systemowego pola. */
 .file-pick { display: grid; gap: 4px; font-weight: 600; font-size: 13px; color: var(--mut); }
@@ -896,3 +909,8 @@ button.kpi { text-align: left; cursor: pointer; font: inherit; width: 100%; }
 .guide-module li { margin-bottom: 4px; }
 .guide-module { scroll-margin-top: 200px; }
 @media (max-width: 800px) { .guide-nav { max-height: none; } }
+.toast .toast-link { color: inherit; text-decoration: underline; font-weight: 600; }
+.choose-user { max-width: 860px; }
+.choose-user .role-legend { margin: 8px 0 16px; padding-left: 18px; display: grid; gap: 4px; }
+.choose-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.choose-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; height: auto; white-space: normal; }

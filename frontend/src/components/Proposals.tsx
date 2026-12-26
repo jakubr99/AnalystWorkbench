@@ -81,6 +81,9 @@ type ExternalRef = {
   assignee?: string | null;
 };
 type Step = { id: string; label: string };
+/** Wybory z karty (krok, storka dla pytania) — trzyma je lista, żeby akceptacja zbiorcza ich nie gubiła. */
+export type CardChoice = { step_id?: string; story_id?: string };
+type StoryOption = { id: string; key: string; title: string };
 
 const payloadOf = (p: Proposal) => p.payload as Payload;
 const refOf = (p: Proposal) => (p.origin === "integration" ? ((p.external_ref ?? null) as ExternalRef | null) : null);
@@ -241,21 +244,31 @@ function UpdateChanges({ p }: { p: Proposal }) {
 type CardProps = {
   p: Proposal;
   steps: Step[];
+  stories: StoryOption[];
   editable: boolean;
   selected: boolean;
   onToggle: () => void;
-  onDone: (msg: string) => void;
+  onDone: (msg: string, artifactId?: string | null) => void;
   showSource: boolean;
+  choice: CardChoice;
+  onChoice: (patch: CardChoice) => void;
+  bulkError?: string;
 };
 
-export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, showSource }: CardProps) {
+/** Pytanie, którego AI nie przypisało do storki (brak `story_ref`) — trzeba ją wskazać na karcie. */
+const needsStoryChoice = (p: Proposal, choice: CardChoice) => p.kind === "new_question" && !p.story_ref && !choice.story_id;
+
+export function ProposalCard({ p, steps, stories, editable, selected, onToggle, onDone, showSource, choice, onChoice, bulkError }: CardProps) {
   const { workspaceId, projectId } = useParams();
   const open = useOpenArtifact();
   const accept = useAcceptProposal();
   const reject = useRejectProposal();
   const keepAwb = useKeepAwb();
   const missingDecision = useMissingDecision();
-  const [stepId, setStepId] = useState(p.step_id ?? "");
+  const stepId = choice.step_id ?? p.step_id ?? "";
+  const setStepId = (v: string) => onChoice({ step_id: v });
+  const storyId = choice.story_id ?? "";
+  const needsStory = needsStoryChoice(p, choice);
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState(REJECT_REASONS[0]);
   const [other, setOther] = useState("");
@@ -279,7 +292,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
     setError(null);
     keepAwb
       .mutateAsync(p.id)
-      .then(() => onDone(`Zostawiono wersję AWB — wysyłka do ${SYSTEM_GENITIVE[sys]} w kolejce (symulacja).`))
+      .then(() => onDone(`Zostawiono wersję AWB — wysyłka do ${SYSTEM_GENITIVE[sys]} w kolejce.`))
       .catch((e: Error) => setError(e.message));
   };
 
@@ -315,12 +328,13 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
     setError(null);
     // mutateAsync: karta znika z listy po odświeżeniu, a wynik ma trafić do komunikatu listy (onDone).
     accept
-      .mutateAsync({ id: p.id, step_id: isStory && stepId ? stepId : null, ...body })
+      .mutateAsync({ id: p.id, step_id: isStory && stepId ? stepId : null, story_id: storyId || null, ...body })
       .then((r) =>
         onDone(
           r.status === "superseded"
-            ? `Propozycja „${title}” jest nieaktualna — ${r.target?.key ?? "element"} zmienił się od chwili ekstrakcji. Nic nie zapisano.`
+            ? `Propozycja „${title}” jest nieaktualna — ${r.target?.key ?? "element"} zmienił się w międzyczasie. Nic nie zapisano.`
             : `Zaakceptowano: ${r.result_artifact_key ?? title}.`,
+          r.status === "superseded" ? null : r.result_artifact_id,
         ),
       )
       .catch((e: Error) => setError(e.message));
@@ -338,7 +352,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
       <header className="proposal-head">
         {editable && pending && !pl.missing && <input type="checkbox" aria-label={`Zaznacz propozycję ${p.ref}`} checked={selected} onChange={onToggle} />}
         {ext ? (
-          <span className="chip sim" data-origin={ext.system} title={`Propozycja z ${SYSTEM_GENITIVE[ext.system]} (symulacja) — bez udziału AI`}>
+          <span className="chip sim" data-origin={ext.system} title={`Propozycja z ${SYSTEM_GENITIVE[ext.system]} — bez udziału AI`}>
             {SYSTEM_LABEL[ext.system]}
           </span>
         ) : (
@@ -389,6 +403,18 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
         </div>
       )}
 
+      {pending && (p.twins?.length ?? 0) > 0 && (
+        <div className="notice" role="note" aria-label="Podobna propozycja">
+          {(p.twins ?? []).map((t) => (
+            <div key={t.id}>
+              {t.status === "pending" ? "Podobna propozycja czeka" : "Podobną propozycję już przyjęto"} ({t.origin_label}): „{t.title}”
+              {t.artifact_key && <> → {t.artifact_key}</>}.
+            </div>
+          ))}
+          Możliwy duplikat — przyjmij jedną, a drugą odrzuć z powodem „duplikat”.
+        </div>
+      )}
+
       {p.kind === "update_artifact" && p.target ? (
         <>
           <p className="small" style={{ margin: "4px 0" }}>
@@ -402,8 +428,8 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
           </p>
           {!ext && p.target.changed_since && pending && (
             <div className="notice" role="note">
-              {p.target.key} zmienił się po ekstrakcji (teraz wersja {p.target.version}). Akceptacja niczego nie nadpisze — propozycja
-              zostanie oznaczona jako nieaktualna.
+              {p.target.key} zmienił się po ekstrakcji (teraz wersja {p.target.version}). Akceptacja przeniesie na aktualną wersję tylko to,
+              co zmienia ta propozycja — zmiany wprowadzone w międzyczasie zostają. Różnice poniżej są liczone względem aktualnej wersji.
             </div>
           )}
           {ext ? (
@@ -525,7 +551,22 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
         </label>
       )}
 
-      {error && <p className="error">{error}</p>}
+      {pending && editable && p.kind === "new_question" && (
+        <label className="field small" style={{ maxWidth: 420 }}>
+          Storka, do której dodać pytanie
+          <select value={storyId} onChange={(e) => onChoice({ story_id: e.target.value })} aria-label={`Storka dla pytania ${p.ref}`}>
+            <option value="">{p.story_ref ? `storka ${p.story_ref} (z propozycji)` : "— wybierz storkę —"}</option>
+            {stories.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.key} · {s.title}
+              </option>
+            ))}
+          </select>
+          {needsStory && <span className="small muted">AI nie przypisało pytania do storki — wybierz ją przed akceptacją.</span>}
+        </label>
+      )}
+
+      {(error ?? bulkError) && <p className="error">{error ?? bulkError}</p>}
 
       {pending && editable && !rejecting && pl.missing && (
         <div className="row proposal-actions" role="group" aria-label="Decyzja dla usuniętego zgłoszenia">
@@ -541,7 +582,7 @@ export function ProposalCard({ p, steps, editable, selected, onToggle, onDone, s
       )}
       {pending && editable && !rejecting && !pl.missing && (
         <div className="row proposal-actions">
-          <button className="btn sm pri" disabled={accept.isPending || needsStep} onClick={() => doAccept()}>
+          <button className="btn sm pri" disabled={accept.isPending || needsStep || needsStory} onClick={() => doAccept()}>
             {ext && p.kind === "update_artifact" ? `Przyjmij wersję z ${SYSTEM_GENITIVE[sys]}` : "Akceptuj"}
           </button>
           {ext && p.kind === "update_artifact" && (
@@ -784,7 +825,19 @@ export function ProposalList({
   const decide = useDecideProposals(projectId);
   const [picked, setPicked] = useState<string[]>([]);
   const [reason, setReason] = useState(REJECT_REASONS[0]);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessageState] = useState<{ text: string; artifactId?: string | null } | null>(null);
+  const setMessage = (text: string | null, artifactId?: string | null) => setMessageState(text ? { text, artifactId } : null);
+  const openArtifact = useOpenArtifact();
+  useEffect(() => {
+    if (!message) return;
+    const t = setTimeout(() => setMessageState(null), 8000);
+    return () => clearTimeout(t);
+  }, [message]);
+  const [choices, setChoices] = useState<Record<string, CardChoice>>({});
+  const [failures, setFailures] = useState<Record<string, string>>({});
+  const hasQuestions = (list.data ?? []).some((p) => p.kind === "new_question" && p.status === "pending");
+  const storyList = useArtifacts(hasQuestions ? projectId : undefined, { type: ["story"] });
+  const stories = useMemo<StoryOption[]>(() => (storyList.data ?? []).map((a) => ({ id: a.id, key: a.key, title: a.title })), [storyList.data]);
   const steps = useMemo<Step[]>(
     () =>
       (processes.data ?? []).flatMap((proc) =>
@@ -801,16 +854,32 @@ export function ProposalList({
     const items = pending
       .filter((p) => chosen.includes(p.id))
       .sort((a, b) => ORDER[a.kind] - ORDER[b.kind])
-      .map((p) => ({ id: p.id, action, reason: action === "reject" ? reason : null }));
+      .map((p) => {
+        // Wybory z karty (krok, storka) idą razem z decyzją — jak przy akceptacji pojedynczej (przegląd 0.19.1, nr 4).
+        const c = choices[p.id] ?? {};
+        const step = c.step_id ?? p.step_id ?? "";
+        return {
+          id: p.id,
+          action,
+          reason: action === "reject" ? reason : null,
+          step_id: action === "accept" && p.kind === "new_artifact" && p.artifact_type === "story" && step ? step : null,
+          story_id: action === "accept" && c.story_id ? c.story_id : null,
+        };
+      });
     setMessage(null);
+    setFailures({});
     decide.mutate(items, {
-      onSuccess: (done) => {
-        setPicked([]);
+      onSuccess: ({ done, failed }) => {
+        setPicked(failed.map((f) => f.id));
+        setFailures(Object.fromEntries(failed.map((f) => [f.id, f.message])));
         const superseded = done.filter((d) => d.status === "superseded").length;
         const n = done.length - superseded;
         setMessage(
           `${action === "accept" ? "Zaakceptowano" : "Odrzucono"}: ${n} ${pluralPl(n, "propozycję", "propozycje", "propozycji")}` +
-            (superseded ? `; ${superseded} nieaktualne (element zmienił się po ekstrakcji).` : "."),
+            (superseded ? `; ${superseded} nieaktualne (element zmienił się w międzyczasie)` : "") +
+            (failed.length
+              ? `. ${failed.length} ${pluralPl(failed.length, "propozycja czeka", "propozycje czekają", "propozycji czeka")} na poprawkę — błąd jest opisany na karcie i zostaje zaznaczona.`
+              : "."),
         );
       },
     });
@@ -818,8 +887,14 @@ export function ProposalList({
   return (
     <>
       {message && (
-        <div className="notice g" role="status">
-          {message}
+        // Na dole ekranu, nie na górze listy — po akceptacji karty z końca długiej skrzynki komunikat był niewidoczny.
+        <div className="toast" role="status">
+          {message.text}{" "}
+          {message.artifactId && (
+            <button className="btn link toast-link" onClick={() => openArtifact(message.artifactId!)}>
+              otwórz
+            </button>
+          )}
         </div>
       )}
       {editable && pending.length > 0 && (
@@ -858,11 +933,15 @@ export function ProposalList({
           key={p.id}
           p={p}
           steps={steps}
+          stories={stories}
           editable={editable}
           selected={chosen.includes(p.id)}
           onToggle={() => toggle(p.id)}
           onDone={setMessage}
           showSource={showSource}
+          choice={choices[p.id] ?? {}}
+          onChoice={(patch) => setChoices((all) => ({ ...all, [p.id]: { ...all[p.id], ...patch } }))}
+          bulkError={failures[p.id]}
         />
       ))}
     </>

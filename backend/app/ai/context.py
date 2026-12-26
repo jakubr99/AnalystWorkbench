@@ -121,8 +121,11 @@ def build_context(session: Session, source: Source) -> ExtractionContext:
     return ctx
 
 
-def fragments_block(source: Source, masked: list[tuple[int, str | None, int | None, str]]) -> str:
-    """Zamaskowane fragmenty jako blok danych: `F-001 [00:00:04] [OSOBA-1]: tekst`."""
+def fragments_block(source: Source, masked: list[tuple[int, str | None, int | None, str]], masker=None) -> str:
+    """Zamaskowane fragmenty jako blok danych: `F-001 [00:00:04] [OSOBA-1]: tekst`.
+
+    Tytuł źródła też jest maskowany (tym samym maskownikiem co treść): bywa pierwszym wierszem wklejonego tekstu.
+    """
     rows = []
     for seq, speaker, start_ms, text in masked:
         head = FRAGMENT_ID.format(seq)
@@ -131,7 +134,8 @@ def fragments_block(source: Source, masked: list[tuple[int, str | None, int | No
         if speaker:
             head += f" {speaker}"
         rows.append(f"{head}: {text}")
-    meta = f"Źródło: {source.kind.value}, „{source.title}”"
+    title = masker.mask(source.title) if masker is not None else source.title
+    meta = f"Źródło: {source.kind.value}, „{title}”"
     return f"{meta}\n<zrodlo>\n" + "\n".join(rows) + "\n</zrodlo>"
 
 
