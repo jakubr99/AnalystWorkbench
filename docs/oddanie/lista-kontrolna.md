@@ -20,13 +20,13 @@ Zbiera otwarte wpisy backlogu, które wymagają Twojego działania (82, 90, 96, 
 
 - [ ] Próba demo na HIPO dzień przed oddaniem (ok. 5 zapytań Gemini, budżet w `scenariusz-demo.md`), w dniu demo tylko pokaz.
 
-- [ ] **Uwaga 90:** jedna akcja każdego rodzaju na prawdziwym Gemini, na HIPO (na KRED AI jest symulowane) (ekstrakcja, ocena, kryteria, szkic, pytania, obszary, scenariusze, dostosowanie, kroki, treść reguły). Zanotuj w `docs/iteracje.md`, co nie zadziałało.
+- [x] **Uwaga 90:** jedna akcja każdego rodzaju na prawdziwym Gemini (2026-12-26, Claude): 5 na Renderze w próbie ćwiczeń, 5 na lokalnej kopii HIPO, żeby nie zmieniać HIPO na Renderze. Wszystkie działają — `docs/pomiary/akcje-ai-gemini-2026-12-26.md`. Na Renderze zostaw `AWB_AI_TIMEOUT_S=300` (pierwsza ocena storki trwała 108 s).
 - [ ] **Uwaga 90:** sprawdź faktyczny dzienny limit klucza w AI Studio i porównaj z `AWB_AI_DAILY_REQUEST_LIMITS`.
-- [ ] **Uwaga 96:** porównanie modeli: `cd backend && uv run python -m app.ai.compare <model1> <model2> --md ../docs/pomiary/porownanie-modeli.md` (z kluczem w zmiennej środowiska, nie w pliku). Wynik dopisz do przewodnika (rozdział 7, „Ryzyka”) — mogę to zrobić po Twoim uruchomieniu.
+- [x] **Uwaga 96:** porównanie gemini-3.8-flash i gemini-3.5-flash-lite (2026-12-26, Claude): `docs/pomiary/porownanie-modeli.md`. Routing bez zmian — ekstrakcja na dużym modelu (88% wobec 75%). Wniosek dopisany do przewodnika.
 
 ## D. Jakość ekstrakcji (uwaga 82)
 
-- [ ] Ustal progi akceptacji oceny na zestawie testowym, np. trafne decyzje ≥ 80%, wymyślone wymagania = 0, duplikaty ≤ 1. Dziś ocena tylko pokazuje wynik. Rekomendacja: zapisać progi jako kryterium w dokumentacji (bez blokady w kodzie przed oddaniem).
+- [ ] Zatwierdź progi akceptacji oceny na zestawie 07–09 (propozycja: średnia trafność ≥ 85%, każdy transkrypt ≥ 80%, trafne decyzje ≥ 85%, wymyślone wymagania ≤ 1 i przejrzane ręcznie) — `docs/pomiary/akcje-ai-gemini-2026-12-26.md`, sekcja 3. Kryterium w dokumentacji, bez blokady w kodzie.
 
 ## E. Materiały
 
@@ -36,5 +36,5 @@ Zbiera otwarte wpisy backlogu, które wymagają Twojego działania (82, 90, 96, 
 - [x] Usuń ręcznie zgłoszenie HIPO-19 w Jirze i stronę „Pytania do biznesu — Kredyt hipoteczny” w Confluence (ślady próby; usunięte przez Jakuba 2026-12-26).
 - [x] Dane testowe w HIPO wyczyszczone (2026-12-26): pojęcie T-01 zarchiwizowane, „testowy szablon” wycofany, testowy dopisek usunięty z HIPO-8 w Jirze.
 - [ ] Tuż przed oddaniem sprawdź, czy propozycja zmiany R-H01 nadal czeka w skrzynce. Jeśli ktoś ją przyjął, prowadzący pójdzie drogą z podpowiedzi (ręczna zmiana progu).
-- [ ] Slajdy wg `prezentacja.md` (opcjonalnie: poproś o wersję PowerPoint jako osobne zadanie).
+- Slajdów nie robimy (2026-12-26): materiałem dla prowadzącego jest przewodnik w aplikacji (`/przewodnik`). `prezentacja.md` zostaje jako konspekt, jeśli będziesz omawiać projekt na żywo.
 - [ ] Link do repozytorium (publiczne) i do demo z hasłem przygotowany dla prowadzącego.

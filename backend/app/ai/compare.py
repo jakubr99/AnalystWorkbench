@@ -253,7 +253,7 @@ def to_markdown(report: dict) -> str:
         "# Porównanie modeli na zestawie referencyjnym",
         "",
         f"> Wygenerowano: {report['date']} skryptem `python -m app.ai.compare` (ADR-26). "
-        "Wynik symulacji pokazuje tylko, że skrypt działa — nie mówi nic o jakości modeli.",
+        "Wiersz „symulacja” (jeśli jest) pokazuje tylko, że skrypt działa — nie mówi nic o jakości modeli.",
         "",
         "## Podsumowanie",
         "",
