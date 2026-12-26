@@ -345,8 +345,7 @@ def update_artifact(
         )
         if propagate:
             flagged = propagate_change(session, artifact, actor=actor)
-        if artifact.type == ArtifactType.story and artifact.status == ArtifactStatus.approved:
-            _return_to_review(session, artifact, actor=actor, origin=origin)
+        workflow.on_content_changed(session, artifact, actor=actor, origin=origin)
     if meta_diff:
         audit.record(
             session,
@@ -360,33 +359,6 @@ def update_artifact(
             data={"changes": meta_diff},
         )
     return UpdateResult(artifact=artifact, new_version=bool(content), flagged=flagged)
-
-
-def _return_to_review(session: Session, artifact: Artifact, *, actor: User | None, origin: Origin) -> None:
-    """ADR-36: zatwierdzona storka ze zmienioną treścią wraca do weryfikacji — zatwierdzenie dotyczyło innej treści.
-
-    Storka przekazana do realizacji zostaje w swoim statusie (zmiana idzie do Jiry przez kolejkę integracji).
-    """
-    before = STATUS_LABEL_PL[artifact.status.value]
-    artifact.status = ArtifactStatus.in_review
-    after = STATUS_LABEL_PL[artifact.status.value]
-    audit.record(
-        session,
-        workspace_id=artifact.workspace_id,
-        actor=actor,
-        actor_type=origin,
-        action="artifact.status_changed",
-        entity_type="artifact",
-        entity_id=artifact.id,
-        summary=f"Zmieniono status {artifact.key}: {before} → {after} — zmieniono treść zatwierdzonej storki "
-        f"(wersja {artifact.current_version}), zatwierdzenie trzeba powtórzyć",
-        data={
-            "changes": [{"field": "status", "label": "status", "before": before, "after": after}],
-            "from": ArtifactStatus.approved.value,
-            "to": ArtifactStatus.in_review.value,
-            "reason": "content_changed",
-        },
-    )
 
 
 def propagate_change(session: Session, changed: Artifact, *, actor: User | None) -> list[Artifact]:

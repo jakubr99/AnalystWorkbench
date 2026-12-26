@@ -121,7 +121,7 @@ Routery `sources` (tag „Źródła”), `ai`, `proposals` (tag „Propozycje”
 
 - **Operacja długa = 202 + odpytywanie:** `POST /sources/{id}/extract` zwraca **202** z `AiOperationOut` (`queued`); klient odpytuje `GET /ai-operations/{id}` (front co 2 s) do `succeeded` / `failed`. Błąd operacji jest w polu `error`, po polsku. Body: `confirm_estimate` — świadome potwierdzenie kosztu.
 - **Kody:** duplikat źródła (ten sam sha256 w projekcie), ekstrakcja już trwa, źródło wycofane, brak potwierdzenia kosztu powyżej `AWB_AI_CONFIRM_ABOVE_TOKENS` przy prawdziwym dostawcy → **409**; źródło ponad `AWB_AI_MAX_INPUT_TOKENS` i błędne dane propozycji (brak kroku, brak storki dla pytania) → **422**; dostawca AI nieskonfigurowany (np. brak klucza) → **503**; pytanie do proponowanej storki przed jej akceptacją i propozycja z już podjętą decyzją → **409**.
-- **`superseded` to 200, nie błąd:** akceptacja aktualizacji, której cel zmienił się po ekstrakcji, zwraca 200 z propozycją w statusie `superseded` — nic nie zostaje nadpisane (front pokazuje komunikat „nieaktualna”).
+- **Nieaktualna propozycja:** akceptacja aktualizacji AI, której cel zmienił się po ekstrakcji, przenosi zmiany na bieżącą wersję (ADR-37, notatka „przeniesiono z wersji X na wersję Y”). Propozycja z integracji w takiej sytuacji zwraca 200 ze statusem `superseded` — nic nie zostaje nadpisane (front pokazuje komunikat „nieaktualna”).
 
 | Ścieżka | Rola | Zakres |
 |---|---|---|

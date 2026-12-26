@@ -2,6 +2,17 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane — poprawki z przeklikania 0.19.1 (2026-12-26, ADR-36, ADR-37)
+
+Bez migracji bazy. Szczegóły i „Jak sprawdzić”: `docs/iteracje.md`.
+
+- **Zatwierdzona storka po zmianie treści wraca do weryfikacji** (ADR-36); przekazana do realizacji zostaje w statusie.
+- **Równoległa edycja:** zapis od nieaktualnej wersji → 409 i „Nadpisz nowszą wersję” (ADR-37); nieaktualne propozycje AI są przenoszone na bieżącą wersję.
+- **Skrzynka:** pytania z wyborem storki, decyzje zbiorcze z wyborami z kart i błędem tylko na jednej karcie, informacja o podobnych propozycjach z innych źródeł.
+- **Bezpieczeństwo:** tytuł źródła maskowany przed modelem, domyślny tytuł wklejonego tekstu bez treści.
+- **Historia:** wyszukiwanie, osoba, zakres dat i „Tylko ten projekt” po stronie serwera.
+- **Inne:** ekran wyboru użytkownika i „brak dostępu do projektu”, blokada zamknięcia sprintu przed startem, „Model dziś” w zużyciu AI, liczba mnoga w komunikatach, układ na telefonie i w węższym oknie.
+
 ## Niewydane — uwagi z przeglądu HIPO (2026-12-23)
 
 Bez migracji bazy i bez nowego ADR.
