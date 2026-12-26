@@ -4,6 +4,45 @@ import { useOpenArtifact } from "../lib/navigation";
 import { Avatar, TypePill } from "./Avatar";
 import { StatusChip } from "./Status";
 
+/** Klucz zgłoszenia w Jirze obok klucza storki (ADR-39); w symulacji bez odnośnika, bo adres się nie otwiera. */
+function JiraKey({ a }: { a: Artifact }) {
+  if (!a.jira) return null;
+  const { key, url, simulated } = a.jira;
+  if (!url || simulated)
+    return (
+      <span className="jira-key" title={simulated ? "Zgłoszenie w Jirze (symulacja)" : "Zgłoszenie w Jirze"}>
+        {key}
+      </span>
+    );
+  return (
+    <a
+      className="jira-key"
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Otwórz zgłoszenie w Jirze (nowa karta)"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {key} ↗
+    </a>
+  );
+}
+
+/**
+ * Klucz storki i zgłoszenia. Cały wiersz otwiera panel kliknięciem, a z klawiatury robi to przycisk z kluczem —
+ * odnośnik do Jiry nie może leżeć wewnątrz przycisku.
+ */
+function Keys({ a }: { a: Artifact }) {
+  return (
+    <span className="keys">
+      <button type="button" className="key item-open" aria-label={`${a.key} ${a.title}`}>
+        {a.key}
+      </button>
+      <JiraKey a={a} />
+    </span>
+  );
+}
+
 /** Wiersz listy artefaktów (tablica procesu, sprinty, „Do aktualizacji”). */
 export function ItemRow({ a, members, extra, showType = false }: { a: Artifact; members?: Member[]; extra?: React.ReactNode; showType?: boolean }) {
   const open = useOpenArtifact();
@@ -11,12 +50,12 @@ export function ItemRow({ a, members, extra, showType = false }: { a: Artifact; 
   const due = dueBadge(a);
   const ac = acceptanceCriteria(attrs).length;
   return (
-    <button
+    <div
       className={`item t-${a.type}${a.review_required ? " review" : ""}${a.status === "cancelled" ? " draft" : ""}`}
       data-key={a.key}
       onClick={() => open(a.id)}
     >
-      <span className="key">{a.key}</span>
+      <Keys a={a} />
       <span className="title">{a.title}</span>
       <span className="meta">
         {extra}
@@ -38,7 +77,7 @@ export function ItemRow({ a, members, extra, showType = false }: { a: Artifact; 
         <span>v{a.current_version}</span>
         <Avatar members={members} userId={a.owner_id} />
       </span>
-    </button>
+    </div>
   );
 }
 
@@ -46,8 +85,8 @@ export function ItemRow({ a, members, extra, showType = false }: { a: Artifact; 
 export function ArtifactCard({ a, members }: { a: Artifact; members?: Member[] }) {
   const open = useOpenArtifact();
   return (
-    <button className={`card t-${a.type}${a.review_required ? " review" : ""}`} data-key={a.key} onClick={() => open(a.id)}>
-      <span className="key">{a.key}</span>
+    <div className={`card t-${a.type}${a.review_required ? " review" : ""}`} data-key={a.key} onClick={() => open(a.id)}>
+      <Keys a={a} />
       <span className="t">{a.title}</span>
       <span className="meta">
         <Avatar members={members} userId={a.owner_id} />
@@ -55,6 +94,6 @@ export function ArtifactCard({ a, members }: { a: Artifact; members?: Member[] }
         {a.type === "story" && <StatusChip status={a.status} />}
         {a.review_required && <span className="chip warn">do aktualizacji</span>}
       </span>
-    </button>
+    </div>
   );
 }

@@ -117,7 +117,8 @@ export const MODULES: Module[] = [
     text: "Główny ekran projektu: storki ułożone według kroków procesu.",
     points: [
       "Trzy widoki: Kroki procesu, Sprinty i Linia procesu.",
-      "Kafle prowadzą do storek bez kroku, otwartych pytań, elementów do aktualizacji i biblioteki. Chipy filtrują po statusie, „Moje storki” i wyszukiwarka (klucz albo tytuł) zawężają tablicę.",
+      "Kafle prowadzą do storek bez kroku, otwartych pytań, elementów do aktualizacji i biblioteki. Chipy filtrują po statusie, „Moje storki” i wyszukiwarka (klucz storki, klucz z Jiry albo tytuł) zawężają tablicę.",
+      "Storka połączona z Jirą zachowuje swój klucz, a obok widać klucz zgłoszenia (np. H-01 · HIPO-19) z odnośnikiem do Jiry (ADR-39).",
       "Karta storki pokazuje klucz, status, właściciela, liczbę kryteriów (AC), wersję, sprint, termin i otwarte pytania.",
       "„+ Dodaj user story” otwiera kreator, także z ustawionym od razu krokiem.",
       "„Edytuj kroki” widzi administrator i lider tego procesu. Kroku z przypiętymi storkami nie da się usunąć.",
@@ -412,6 +413,7 @@ export const ADRS: [string, string, string][] = [
   ["36", "Zmiana treści zatwierdzonej storki cofa ją do weryfikacji", "Przyjęta 2026-12-26 (decyzja Jakuba w raporcie z przeklikania 0.19.1). Nowa wersja zatwierdzonej storki — także z propozycji AI albo z integracji — przenosi ją do statusu „do weryfikacji” z wpisem w historii; metadane (krok, właściciel, sprint) statusu nie zmieniają. Storka przekazana do realizacji zostaje w swoim statusie, a zmiana trafia do Jiry przez kolejkę."],
   ["37", "Zapis treści od wersji, od której zaczęto edycję", "Przyjęta 2026-12-26 (raport z przeklikania 0.19.1). Edycja wysyła numer wersji, od której się zaczęła; gdy ktoś zapisał w międzyczasie nowszą, serwer odmawia (409), a kreator zostawia szkic i proponuje świadome „Nadpisz nowszą wersję”. Nic nie ginie po cichu."],
   ["38", "Dni robocze z kalendarzem polskich świąt", "Przyjęta 2026-12-26 (usprawnienie z przeklikania 0.19.1, zmienia konsekwencję ADR-27). Termin gotowości storki i stany „zbliża się / po terminie” pomijają weekendy i polskie święta ustawowe (także ruchome i Wigilię od 2025). Kalendarz liczy skrypt; ustawienie AWB_WORKDAY_CALENDAR=none wraca do samych weekendów."],
+  ["39", "Klucz storki się nie zmienia, klucz z Jiry widać obok", "Przyjęta 2026-12-26 (decyzja Jakuba). Storka wysłana do Jiry zachowuje swój klucz (H-01), a na tablicy widać obok klucz zgłoszenia (HIPO-19) z odnośnikiem; wyszukiwarka znajduje ją po obu. Podmianę klucza odrzucono: stare wzmianki przestałyby pasować."],
 ];
 
 export const ITERATIONS: [string, string, string][] = [

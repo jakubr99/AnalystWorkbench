@@ -53,7 +53,7 @@ export function Board() {
   const matches = (a: Artifact) =>
     (!statusFilter || a.status === statusFilter) &&
     (!mine || (a.type === "story" && a.owner_id === myId)) &&
-    (!q || a.key.toLowerCase().includes(q) || a.title.toLowerCase().includes(q));
+    (!q || [a.key, a.jira?.key, a.title].some((v) => v?.toLowerCase().includes(q)));
 
   if (processes.isPending || artifacts.isPending) return <p className="muted">Ładowanie…</p>;
   if (processes.isError) return <p className="error">{processes.error.message}</p>;
@@ -161,7 +161,7 @@ export function Board() {
           type="search"
           className="board-search"
           aria-label="Szukaj na tablicy"
-          placeholder="Szukaj: klucz albo tytuł"
+          placeholder="Szukaj: klucz (też z Jiry) albo tytuł"
           value={search}
           onChange={(e) => setParam("szukaj", e.target.value || null)}
         />

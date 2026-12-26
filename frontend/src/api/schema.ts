@@ -2808,6 +2808,7 @@ export interface components {
             source_system: string | null;
             /** External Id */
             external_id: string | null;
+            jira?: components["schemas"]["JiraRef"] | null;
             /** Category */
             category: string | null;
             /**
@@ -4091,6 +4092,21 @@ export interface components {
              * @default 0
              */
             withdrawn: number;
+        };
+        /**
+         * JiraRef
+         * @description Zgłoszenie w Jirze powiązane ze storką, która ma własny klucz (ADR-39).
+         */
+        JiraRef: {
+            /** Key */
+            key: string;
+            /** Url */
+            url: string | null;
+            /**
+             * Simulated
+             * @description Powiązanie z symulacji — adresu nie da się otworzyć
+             */
+            simulated: boolean;
         };
         /** LibraryDraftIn */
         LibraryDraftIn: {
