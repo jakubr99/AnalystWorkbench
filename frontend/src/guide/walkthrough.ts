@@ -30,7 +30,7 @@ Tomasz Wrona: Tego jeszcze nie wiemy, trzeba zapytać Biznes.`;
 export const START: string[] = [
   "Otwórz aplikację w drugiej karcie i zostaw tu instrukcję. Przewodnik jest zawsze pod linkiem w stopce.",
   "Gdy przeglądarka poprosi o logowanie, wpisz dowolną nazwę użytkownika i hasło demo, które dostajesz osobno. Pierwsze wejście może potrwać około minuty, bo darmowy serwer usypia bez ruchu.",
-  "Osobę zmieniasz w prawym górnym rogu: **Menu użytkownika** → lista „Przełącz użytkownika (tryb deweloperski)”. To zastępuje logowanie i pozwala zobaczyć system oczami każdej roli.",
+  "Na ekranie „Wybierz użytkownika” kliknij **Mateusz Nowak**. Później osobę zmieniasz w prawym górnym rogu: **Menu użytkownika** → lista „Przełącz użytkownika (tryb deweloperski)”. To zastępuje logowanie i pozwala zobaczyć system oczami każdej roli.",
   "Projekt zmieniasz na liście w nagłówku. Lista pokazuje tylko projekty, do których wybrana osoba ma dostęp.",
 ];
 
@@ -47,7 +47,7 @@ export const PROJECTS: [string, string, string][] = [
 
 /** Budżet zapytań — limity z planu darmowego Gemini ustawione na demo (stan na 2026-12-26). Suma pól `cost` ćwiczeń. */
 export const AI_BUDGET: string[] = [
-  "Krótka ścieżka zużywa **2 zapytania do Gemini**, a wszystkie ćwiczenia razem **5–6**: 1 do modelu średniego (limit 20 dziennie), 1–2 do dużego (limit 20) i 3 do małego (limit 500). Gdy model jest przeciążony, aplikacja ponawia próbę i licznik może wzrosnąć o kilka.",
+  "Krótka ścieżka zużywa **2 zapytania do Gemini**, a wszystkie ćwiczenia razem **5–6**: 1 do modelu średniego (limit 20 dziennie), 1–2 do dużego (limit 20) i 3 do małego (limit 500). W próbie na prawdziwych systemach 26 grudnia 2026 całość zużyła 6. Gdy model jest przeciążony albo zwróci błędny wynik, aplikacja ponawia próbę i licznik może wzrosnąć o kilka.",
   "Ile zostało, pokazuje **Zużycie AI** oraz znacznik „AI dziś” w panelu „Pomoc AI”. Limit odnawia się o 9:00.",
   "**Gdy limit się skończy**, akcja AI jest wyłączona z podaną godziną powrotu, a reszta aplikacji działa. Popraw storkę ręcznie i idź dalej albo wróć po odnowieniu limitu.",
 ];
@@ -84,15 +84,15 @@ export const EXERCISES: Exercise[] = [
     cost: "0 zapytań do Gemini (wynik jest już zapisany)",
     goal: "Z zapisu spotkania prawdziwy model zrobił propozycje z cytatami. Nic nie trafia do wymagań bez decyzji człowieka.",
     steps: [
-      "Przełącz osobę na **Mateusz Nowak**. W zakładce **Proces** zobaczysz siedem kroków wniosku o kredyt hipoteczny i ich storki.",
+      "Pracuj jako **Mateusz Nowak**. W zakładce **Proces** zobaczysz siedem kroków wniosku o kredyt hipoteczny i ich storki.",
       "Otwórz **Źródła i propozycje** i wybierz źródło **Warsztat HIPO: nieruchomość, wycena i LTV**. To rozmowa podzielona na wypowiedzi.",
       "Kliknij **Jak widzi model**. Nazwiska są zastąpione znacznikami, na przykład [OSOBA-1], zanim tekst trafi do AI.",
-      "Rozwiń **Przebieg ustaleń**. Pokazuje, jak decyzja o progu LTV zmieniała się w trakcie rozmowy.",
-      "Wejdź w **Źródła i propozycje** → **Propozycje** i znajdź zmianę reguły **R-H01** (maksymalny wskaźnik LTV). Karta ma cytat, status ustalenia i pewność odczytu.",
+      "Rozwiń **Przebieg ustaleń**. Każda sprawa ma status (potwierdzone, otwarte, odrzucone), autora i cytat, na przykład próg LTV potwierdzony decyzją komitetu ryzyka.",
+      "Niżej, w **Propozycje z tego źródła**, znajdź kartę „możliwa aktualizacja” reguły **R-H01** (maksymalny wskaźnik LTV). Karta pokazuje różnicę, cytat, status ustalenia i pewność odczytu.",
       "Kliknij przy niej **Akceptuj**.",
     ],
     result: "Reguła R-H01 ma nową wersję z progami 80% i 90%, a storka H-01, która z niej korzysta, trafiła do „Do aktualizacji”.",
-    tip: "Propozycji R-H01 już nie ma? Ktoś zdecydował o niej wcześniej. Otwórz **Biblioteka** → **R-H01** → **Edytuj**, zmień próg (w tytule albo w treści) na inny i kliknij **Zapisz**. Skutek jest ten sam.",
+    tip: "Propozycji R-H01 już nie ma? Ktoś zdecydował o niej wcześniej. Otwórz **Biblioteka** → **R-H01** → **Edytuj**, zmień próg (w tytule albo w treści) na inny, na przykład 80% na 75%, i kliknij **Zapisz**. Skutek jest ten sam.",
   },
   {
     id: "cw-skutki",
@@ -105,13 +105,13 @@ export const EXERCISES: Exercise[] = [
     goal: "Najważniejszy pomysł projektu: zmiana reguły sama wskazuje storki do sprawdzenia, a AI pomaga je poprawić.",
     steps: [
       "Otwórz **Do aktualizacji** i kliknij **H-01**. W żółtym banerze użyj **pokaż zmianę**, żeby zobaczyć, co było i co jest.",
-      "Kliknij **Dostosuj do zmiany (AI)** i poczekaj, zwykle do minuty. To pierwsze zapytanie.",
+      "Kliknij **Dostosuj do zmiany (AI)** i poczekaj około minuty. To pierwsze zapytanie. Gdy zamkniesz kreator przed zapisem, kliknij jeszcze raz: wynik wróci z pamięci, bez nowego zapytania.",
       "Kreator pokazuje werdykt i propozycje „było → jest”. Przy każdej kliknij **Przyjmij**, popraw ją albo odrzuć, a potem kliknij **Zapisz**.",
       "Baner nadal czeka na człowieka. Kliknij **Potwierdzam aktualność**.",
       "Kliknij **Edytuj** i w panelu „Pomoc AI” wybierz **Scenariusze testowe (AI)**. To drugie zapytanie. Raport nie zmienia storki; wyjdź przez **Anuluj**.",
       "Otwórz **Biblioteka** → **R-H01** → **Wpływ zmiany** i kliknij **Komunikat o zmianie**. To gotowy tekst dla zespołu; liczy go skrypt i nikomu go nie wysyła.",
     ],
-    result: "H-01 ma nową wersję z dopiskiem „zmiana z pomocą AI” i znika z listy „Do aktualizacji”. Zmieniła się treść zatwierdzonej storki, więc wróciła do statusu „do weryfikacji” (ADR-36): zatwierdzenie trzeba powtórzyć.",
+    result: "H-01 ma nową wersję z dopiskiem „zmiana z pomocą AI” i znika z listy „Do aktualizacji”. Zmieniła się treść zatwierdzonej storki, więc wróciła do statusu „do weryfikacji” (ADR-36): zatwierdzenie trzeba powtórzyć. Storka przekazana już do Jiry zostaje w swoim statusie.",
     tip: "Model może też uznać, że zmiana nie dotyczy storki. To poprawny wynik: wróć do storki i kliknij **Potwierdzam aktualność**. Limit się skończył? Popraw kryterium ręcznie (**Edytuj** → **Zapisz**) i idź dalej.",
   },
   {
@@ -125,7 +125,7 @@ export const EXERCISES: Exercise[] = [
     warning: "Krok 2 zapisuje do prawdziwej Jiry projektu HIPO. Zrób go raz i nie klikaj go na innych storkach. Jeśli nie chcesz nic tam zapisywać, pomiń go i zacznij od kroku 4.",
     goal: "Zatwierdzona storka trafia do Jiry przez kolejkę, która sama ponawia próby, gdy system nie odpowiada.",
     steps: [
-      "W zakładce **Proces** otwórz **H-01**. Po zmianie z ćwiczenia 2 storka jest „do weryfikacji”: kliknij **Zatwierdź** i **Potwierdź: zatwierdzona**. Dopiero zatwierdzoną można przekazać do realizacji.",
+      "W zakładce **Proces** otwórz **H-01**. Po zmianie z ćwiczenia 2 storka jest „do weryfikacji”: kliknij **Zatwierdź** i **Potwierdź: zatwierdzona**. Dopiero zatwierdzoną można przekazać do realizacji. Jeśli ktoś przekazał ją wcześniej i ma status „przekazana do realizacji”, pomiń ten krok.",
       "Kliknij **Przekaż do Jiry**. Jeśli storka ma już zgłoszenie, zamiast tego może być widoczne **Wyślij zmiany do Jiry**: zaktualizuje istniejące, zamiast tworzyć nowe.",
       "Po kilku sekundach w panelu widać numer zgłoszenia i stan „zsynchronizowane”.",
       "Otwórz **Integracje**. Są tam **Kolejka wysyłki** i lista elementów połączonych z Jirą i Confluence.",
@@ -165,15 +165,16 @@ export const EXERCISES: Exercise[] = [
     steps: [
       "W zakładce **Proces** kliknij **+ Dodaj user story**. Otworzy się kreator.",
       "W panelu „Pomoc AI” kliknij **Zredaguj ze szkicu**, wklej tekst poniżej i kliknij **Zredaguj storkę**. To jedyne zapytanie w tym ćwiczeniu.",
-      "Pojawią się propozycje: tytuł, treść i kryteria akceptacji. Przy każdej kliknij **Przyjmij** (możesz też poprawić albo odrzucić). Zmienia się tylko szkic po lewej, w bazie nie ma jeszcze nic.",
+      "Pojawią się propozycje: tytuł, treść i kryteria akceptacji. Przeczytaj każdą i kliknij **Przyjmij**. Gdy coś nie pasuje, na przykład tytuł odbiega od szkicu, użyj **Popraw** → **Przyjmij poprawione**. Zmienia się tylko szkic po lewej, w bazie nie ma jeszcze nic.",
       "Zajrzyj do listy „Gotowość”: skrypt na bieżąco pokazuje, czego brakuje, żeby storkę oddać do weryfikacji.",
       "Kliknij **Zapisz**. Storka dostaje klucz i otwiera się jej panel.",
       "Kliknij **Do analizy**, a potem **Potwierdź: w analizie**. Każda zmiana statusu ma takie potwierdzenie z miejscem na komentarz.",
       "W ten sam sposób: **Przekaż do weryfikacji**, potem **Zatwierdź**.",
+      "Posprzątaj, żeby w projekcie nie zbierały się takie same storki: **Do analizy**, a potem **Więcej** → **Anuluj storkę**.",
     ],
     sample: SKETCH,
-    result: "Storka jest zatwierdzona i gotowa do Jiry. Nie przekazuj jej: wysyłkę pokazuje ćwiczenie 3. W zakładce **Historia zmian** widać każdy krok.",
-    tip: "Jeśli „Przekaż do weryfikacji” jest niedostępne, pod statusem jest powód, na przykład brak kryterium albo pole „{do uzupełnienia}”, o którym szkic milczał. Kliknij **Edytuj**, uzupełnij i zapisz. Chcesz po sobie posprzątać? Kliknij **Do analizy**, a potem **Więcej** → **Anuluj storkę**.",
+    result: "Storka przeszła całą drogę do zatwierdzenia, a po sprzątaniu jest anulowana. Nie przekazuj jej do Jiry: wysyłkę pokazuje ćwiczenie 3. W zakładce **Historia zmian** widać każdy krok.",
+    tip: "Jeśli „Przekaż do weryfikacji” jest niedostępne, pod statusem jest powód, na przykład brak kryterium albo pole „{do uzupełnienia}”, o którym szkic milczał. Kliknij **Edytuj**, uzupełnij i zapisz.",
   },
   {
     id: "cw-zmiana",
@@ -185,9 +186,9 @@ export const EXERCISES: Exercise[] = [
     goal: "To samo co w ćwiczeniu 2, ale jedna zmiana dotyka kilku storek naraz, a decyzję podejmuje sam człowiek.",
     steps: [
       "Otwórz **Biblioteka** i kliknij pojęcie **T-LTV** (wskaźnik LTV).",
-      "Kliknij **Edytuj**, dopisz do treści jedno zdanie, na przykład „Wartość nieruchomości pochodzi z operatu.”, i kliknij **Zapisz**.",
+      "Kliknij **Edytuj**, dopisz do treści jedno zdanie, na przykład „Wartość nieruchomości pochodzi z operatu.” (jeśli ktoś już je dopisał, zmień je albo usuń), i kliknij **Zapisz**.",
       "Zamknij panel i otwórz **Do aktualizacji**. Są tam wszystkie storki, które korzystają z tego pojęcia, między innymi **H-01** i **H-04**.",
-      "Kliknij **H-04** i w żółtym banerze użyj **pokaż zmianę**. Nowe zdanie nic w tej storce nie zmienia, więc kliknij **Potwierdzam aktualność**.",
+      "Kliknij **H-04** i w żółtym banerze użyj **pokaż zmianę**. Zmiana nic w tej storce nie zmienia, więc kliknij **Potwierdzam aktualność**.",
       "Zrób to samo z **H-01**.",
     ],
     result: "Obie storki zniknęły z listy, a w ich historii jest ślad, kto i kiedy potwierdził aktualność.",
@@ -203,15 +204,15 @@ export const EXERCISES: Exercise[] = [
     goal: "Sam uruchomisz ekstrakcję na prawdziwym modelu i zobaczysz drogę od rozmowy do propozycji.",
     steps: [
       "Otwórz **Źródła i propozycje** i wybierz **Wklej tekst**.",
-      "Wklej tekst poniżej i kliknij **Dodaj źródło**. Zobaczysz rozmowę podzieloną na wypowiedzi.",
+      "Wklej tekst poniżej, dopisz na końcu jedną własną wypowiedź, na przykład „Marta Zielińska: Status ma być widoczny także w aplikacji mobilnej.”, i kliknij **Dodaj źródło**. Zobaczysz rozmowę podzieloną na wypowiedzi.",
       "Kliknij **Jak widzi model**. Nazwiska są zastąpione znacznikami, na przykład [OSOBA-1], zanim tekst trafi do AI.",
-      "Kliknij **Wyodrębnij propozycje**. Prawdziwy model pracuje od kilkunastu sekund do kilku minut; możesz w tym czasie przejść dalej.",
-      "Wejdź w **Źródła i propozycje** → **Propozycje**. Każda karta ma cytat, status ustalenia i pewność odczytu.",
-      "Przy propozycjach ze swojej rozmowy zdecyduj: **Akceptuj**, **Popraw i akceptuj** albo **Odrzuć** z powodem.",
+      "Kliknij **Wyodrębnij propozycje**. Prawdziwy model pracuje zwykle około minuty, a przy przeciążeniu do kilku minut. Możesz w tym czasie przejść do ćwiczenia 8, wynik pojawi się sam.",
+      "Otwórz swoje źródło („Transkrypt” z dzisiejszą datą). Pod **Propozycje z tego źródła** każda karta ma cytat, status ustalenia i pewność odczytu.",
+      "Przy każdej zdecyduj, najpierw przy storkach, potem przy pytaniach do nich: **Akceptuj**, **Popraw i akceptuj** albo **Odrzuć** z powodem.",
     ],
     sample: MEETING_NOTE,
-    result: "Zaakceptowana propozycja jest storką albo pytaniem do biznesu z cytatem z rozmowy. Odrzucona zostaje w historii z powodem.",
-    tip: "Aplikacja nie przyjmie drugi raz tego samego tekstu. Jeśli ktoś już go wkleił, otwórz jego źródło z listy (0 zapytań) albo dopisz własne zdanie.",
+    result: "Zaakceptowana propozycja jest storką albo pytaniem do biznesu z cytatem z rozmowy. Jeśli podobna storka już jest, model może zaproponować jej aktualizację zamiast nowej. Odrzucona zostaje w historii z powodem.",
+    tip: "Aplikacja nie przyjmie drugi raz tego samego tekstu, dlatego dopisujesz własną wypowiedź. Nie chcesz zużywać zapytania? Otwórz z listy źródło, które ktoś wkleił wcześniej.",
   },
   {
     id: "cw-pytania",
@@ -243,7 +244,7 @@ export const EXERCISES: Exercise[] = [
     steps: [
       "Otwórz **Integracje** i kliknij **Sprawdź zmiany**. Aplikacja porównuje storki z prawdziwą Jirą; niczego tam nie zmienia.",
       "Kliknij **Pobierz nowe zgłoszenia**. Zgłoszenia, których nie ma w AWB, trafią do skrzynki. Jeśli wszystkie są już powiązane, zobaczysz, ile pominięto.",
-      "Otwórz **Źródła i propozycje** → **Propozycje**. Zmiany z Jiry czekają tam obok propozycji AI. Obejrzyj je, nie musisz decydować.",
+      "Otwórz **Źródła i propozycje** → **Propozycje**. Zmiany z Jiry czekają tam obok propozycji AI (filtr pochodzenia: **Jira**). Pusta lista jest poprawna: od ostatniego sprawdzenia nikt nic nie zmienił.",
       "Wróć do **Integracje**, wybierz kartę **Confluence** i kliknij **Opublikuj w Confluence…**.",
       "Sprawdź wybór i kliknij **Opublikuj**.",
       "Zobacz **Kolejka wysyłki**: zadanie przechodzi z „w kolejce” na „wysłane”.",
@@ -277,7 +278,7 @@ export const EXERCISES: Exercise[] = [
     cost: "0 zapytań do Gemini",
     goal: "Lider widzi terminy, obciążenie i blokady bez prowadzenia osobnego arkusza.",
     steps: [
-      "Otwórz **Pulpit** i kliknij kafel, na przykład „Zbliża się termin”. Rozwija się lista storek z powodem.",
+      "Otwórz **Pulpit** i kliknij kafel z liczbą większą od zera, na przykład „Po terminie”. Rozwija się lista storek z powodem.",
       "Otwórz **Zespół** → **Skład i role**. Lider dodaje osoby i zmienia role.",
       "Przejdź do **Sprinty**. Każdy ma daty, termin gotowości storek i stan policzony przez skrypt.",
       "Przejdź do **Szablony storek**. Szablon określa, co storka musi mieć, zanim trafi do weryfikacji.",

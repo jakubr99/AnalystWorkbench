@@ -494,7 +494,7 @@ function ChangeCard(props: {
     <li className={`ai-change ${decided ? `decided ${p.status}` : ""}`} data-testid="ai-change">
       <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
         <b>{CHANGE_LABEL(c)}</b>
-        {c.kind_label && <span className="chip">{c.kind_label.replace("_", " ")}</span>}
+        {c.kind_label && <span className="chip">{c.kind_label.replace("z_reguly", "z reguły").replace("_", " ")}</span>}
         {c.finding_status && (
           <span className={`chip ${FINDING_STATUS_TONE[c.finding_status]}`} title={FINDING_STATUS_HINT[c.finding_status]}>
             {FINDING_STATUS_LABEL[c.finding_status]}

@@ -63,9 +63,6 @@ test("krótka ścieżka 1–3 (HIPO): warsztat → R-H01 → H-01 → Jira", asy
   await btn(page, "Jak widzi model").click();
   await expect(main).toContainText(/\[OSOBA-\d+\]/);
   await page.getByText(/^Przebieg ustaleń/).first().click();
-  await nav(page, "Źródła i propozycje").click();
-  await main.getByRole("link", { name: /^Propozycje/ }).click();
-  await expect(main.getByRole("article").first()).toBeVisible(); // w skrzynce HIPO zawsze coś czeka (zgłoszenia z Jiry)
   const change = page.getByRole("article", { name: /Maksymalny wskaźnik LTV/ });
   const rules = await read("artifacts?limit=200");
   const rule = (Array.isArray(rules) ? rules : rules.items).find((x: { key: string }) => x.key === "R-H01");
@@ -156,7 +153,7 @@ test("instrukcja 5: od notatki do zatwierdzonej storki", async ({ page }) => {
   await setStatus(page, "Do analizy", "w analizie");
   await setStatus(page, "Przekaż do weryfikacji", "do weryfikacji");
   await setStatus(page, "Zatwierdź", "zatwierdzona");
-  // Podpowiedź: posprzątanie po sobie
+  // Ostatni krok: posprzątanie po sobie
   await setStatus(page, "Do analizy", "w analizie");
   await page.getByText("Więcej ▾").click();
   await setStatus(page, "Anuluj storkę", "anulowana");
@@ -188,15 +185,13 @@ test("instrukcja 7: własna ekstrakcja z rozmowy", async ({ page }) => {
   await startAs(page, "Mateusz Nowak");
   await nav(page, "Źródła i propozycje").click();
   await page.getByRole("tab", { name: "Wklej tekst" }).click();
-  await page.getByLabel("Tekst", { exact: true }).fill(MEETING_NOTE);
+  await page.getByLabel("Tekst", { exact: true }).fill(`${MEETING_NOTE}\nMarta Zielińska: Status ma być widoczny także w aplikacji mobilnej (${Date.now()}).`);
   await btn(page, "Dodaj źródło").click();
   await expect(page).toHaveURL(/\/zrodla\/[0-9a-f-]+/);
   await btn(page, "Jak widzi model").click();
   await expect(page.getByRole("main")).toContainText(/\[OSOBA-\d+\]/);
   await btn(page, "Wyodrębnij propozycje").click();
   await expect(page.locator(".op-result")).toContainText("zakończona", { timeout: 30_000 });
-  await nav(page, "Źródła i propozycje").click();
-  await page.getByRole("main").getByRole("link", { name: /^Propozycje/ }).click();
   const card = page.getByRole("article").filter({ hasText: "Klient powinien widzieć status wniosku" }).first();
   for (const name of ["Akceptuj", "Popraw i akceptuj", "Odrzuć"]) await expect(btn(page, name).first()).toBeVisible();
   await expect(card.locator("blockquote").first()).toBeVisible();
@@ -210,11 +205,12 @@ test("instrukcja 8: pytania do biznesu", async ({ page }) => {
   await page.locator(".item[data-key='H-02']").first().click();
   await page.getByRole("tab", { name: /Pytania do biznesu/ }).click();
   await btn(page, "+ Dodaj pytanie").click();
+  const mark = `(instrukcja ${Date.now()})`;
   const form = page.getByRole("form", { name: "Nowe pytanie do biznesu" });
-  await form.getByLabel("Pytanie", { exact: true }).fill("Czy współkredytobiorca może mieć konto w innym banku? (instrukcja)");
+  await form.getByLabel("Pytanie", { exact: true }).fill(`Czy współkredytobiorca może mieć konto w innym banku? ${mark}`);
   await form.getByText("Prawny", { exact: true }).click();
   await btn(page, "Dodaj pytanie").click();
-  const q = page.getByRole("article", { name: /^Pytanie \d+/ }).filter({ hasText: "(instrukcja)" });
+  const q = page.getByRole("article", { name: /^Pytanie \d+/ }).filter({ hasText: mark });
   await q.getByRole("button", { name: /dopisz odpowiedź/ }).click();
   await q.getByLabel(/Treść wpisu/).fill("Tak, potwierdza tożsamość w swoim banku.");
   await q.locator("button.pri").click();
@@ -264,7 +260,7 @@ test("instrukcja 10: biblioteka i mapa", async ({ page }) => {
 test("instrukcja 11: ekrany lidera", async ({ page }) => {
   await startAs(page, "Mateusz Nowak");
   await nav(page, "Pulpit").click();
-  await expect(page.getByRole("main")).toContainText("Zbliża się termin");
+  await page.getByRole("main").getByRole("button", { name: /Po terminie/ }).first().click();
   await nav(page, "Zespół").click();
   await page.getByRole("main").getByText(/^Sprinty/).first().click();
   await expect(btn(page, "Dodaj sprint")).toBeVisible();

@@ -6,6 +6,8 @@
 
 > Na Renderze HIPO jest Twoim projektem (założonym ręcznie). Jeśli brakuje w nim danych, najpierw zasil go według `docs/demo/hipo-dane-demo.md` (część 2, kolejność D7).
 
+> **Stan po próbie z 26 grudnia 2026:** zmiana R-H01 jest już przyjęta (progi 80% i 90%), a H-01 jest w Jirze jako HIPO-19. W kroku 3 zmień więc R-H01 ręcznie w Bibliotece (np. 80% na 75%). H-01 zostanie w statusie „przekazana do realizacji”, więc w kroku 5 pomiń „Zatwierdź” i użyj **Wyślij zmiany do Jiry**.
+
 ## 0. Otwarcie (1 minuta)
 
 - **Co kliknąć:** stopka → **Przewodnik**, „Streszczenie”.
@@ -23,7 +25,7 @@
 
 - **Co kliknąć:** **Źródła i propozycje → Dodaj źródło → Plik** → `examples/kredyt-hipoteczny/transkrypty/10-warsztat-hipo-wycena-ltv.vtt` → **Wczytaj**. Widać 19 fragmentów z mówcami i czasem. (Teams jest zawsze symulacją, więc na HIPO transkrypt wgrywamy jako plik.)
 - Pokaż **„Jak widzi model”**: imiona i nazwiska są zamaskowane, zanim tekst trafi do modelu.
-- **Wyodrębnij propozycje** → prawdziwy model zwraca propozycje (liczba może się różnić od testu, który ma 5; ekstrakcja trwa do kilku minut). Rozwiń „Przebieg ustaleń”: decyzja o progu LTV zmieniała się w trakcie rozmowy.
+- **Wyodrębnij propozycje** → prawdziwy model zwraca propozycje (liczba może się różnić od testu, który ma 5; ekstrakcja trwa do kilku minut). Rozwiń „Przebieg ustaleń”: każda sprawa ma status (potwierdzone, otwarte, odrzucone), autora i cytat.
 - **Co powiedzieć:** „Ekstrakcja to skill z repozytorium (`ba-transcript-extract`). Skrypt sprawdza wynik: cytat musi naprawdę być w transkrypcie, a odwołania do istniejących elementów muszą istnieć.”
 
 ## 3. Decyzje w skrzynce (2 minuty)

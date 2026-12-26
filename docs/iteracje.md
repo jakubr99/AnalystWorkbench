@@ -494,6 +494,13 @@ Uwaga Jakuba z przeglądu: „W przewodniku błąd już na samym starcie (w pora
 
 Zrzuty: `docs/zrzuty/przewodnik/`. Testy e2e: `przewodnik.spec.ts`, `zzz-przewodnik-instrukcja.spec.ts` (przechodzi ćwiczenia).
 
+**Próba na prawdziwych systemach (2026-12-26, Render, Claude na prośbę Jakuba).** Wszystkie 12 ćwiczeń przeszło na prawdziwym Gemini, Jirze i Confluence.
+
+- Zużycie: 6 zapytań — 1 do modelu średniego (dostosowanie H-01, 53 s), 1 do dużego (ekstrakcja, 39 s), 4 do małego (scenariusze 2, bo aplikacja ponowiła próbę; szkic 1; treść reguły 1).
+- Jakość: dostosowanie, scenariusze i ekstrakcja wierne źródłu. Szkic dostał nietrafiony tytuł („Przeglądanie…” zamiast „Przypomnienie…”), więc ćwiczenie 5 każe czytać propozycje i pokazuje „Popraw”.
+- Poprawione w opisie: ekran wyboru osoby na starcie, „Przebieg ustaleń”, szukanie propozycji na stronie źródła zamiast wśród 25 kart, brak zmian z Jiry jako poprawny wynik, kafel „Po terminie”, własna wypowiedź w ćwiczeniu 7 (ten sam tekst jest odrzucany), sprzątanie storki w ćwiczeniu 5, H-01 już przekazana.
+- Zostało w HIPO: R-H01 i T-LTV w wersji 2, H-01 w wersji 2 jako HIPO-19, H-09 anulowana, H-10 (szkic z pytaniem), zamknięte pytanie w H-02, źródło „Transkrypt 26.12.2026”, strona rejestru pytań w Confluence.
+
 ## Poprawki z przeklikania 0.19.1, PR 1 — błędy (2026-12-26, ADR-36, ADR-37) — jak sprawdzić
 
 Raport: „Przeklikanie aplikacji: błędy i usprawnienia” (23.12), zrzuty błędów w plikach projektu. Wpisy backlogu 146 i 147.
