@@ -987,6 +987,13 @@ Przykładowe wyniki na danych procesu kredytowego: `examples/kredyt-gotowkowy/wy
 - **Alternatywy:** biblioteka `holidays` (odrzucona — nowa zależność dla kilkunastu dat); kalendarz w bazie edytowany przez administratora (odrzucony na teraz — dni wolne banku to backlog po oddaniu); zostawić bez świąt (odrzucone — błędne terminy w okresie świąt).
 - **Konsekwencje:** ➕ terminy w grudniu i w okolicach Wielkanocy są prawdziwe; aplikacja zostaje uniwersalna (kalendarz to ustawienie); ➖ dni wolne specyficzne dla banku i zmiany ustawy wymagają zmiany kodu; lista dni to dane kalendarza do potwierdzenia przy zmianie przepisów, nie ich interpretacja.
 
+### ADR-39: Klucz storki się nie zmienia; klucz z Jiry widać obok
+- **Status:** Przyjęta 2026-12-26 (decyzja Jakuba). Numer 39 sprawdzony na `main` (ostatni: ADR-38) i w otwartych PR.
+- **Kontekst:** storka utworzona w AWB zachowuje po wysłaniu do Jiry swój klucz (np. H-01), a w Jirze ma inny (np. HIPO-19). Storki pobrane z Jiry mają od razu klucz jirowy. Na tablicy były obie numeracje, a numeru zgłoszenia storki H-01 nie było widać.
+- **Decyzja:** (1) klucz storki w AWB **nie zmienia się**; (2) na tablicy (kroki, sprinty, linia procesu) i liście „Do aktualizacji” obok klucza storki widać klucz powiązanego zgłoszenia z odnośnikiem do Jiry (w symulacji sam tekst, bo adres się nie otwiera); (3) wyszukiwarka tablicy i parametr `q` listy elementów znajdują storkę także po kluczu z Jiry; (4) gdy klucz storki już jest kluczem z Jiry, nie pokazujemy go drugi raz; (5) klucz z Jiry nie jest polem storki — pochodzi z powiązania (`external_links`), więc znika po odłączeniu i nie tworzy wersji.
+- **Alternatywy:** podmiana klucza storki na klucz z Jiry (odrzucona — stare wzmianki w treściach, historii i dokumentach przestałyby pasować, zwolniony numer mogłaby dostać inna storka, a klucz zmieniałby się przy każdym ponownym wysłaniu).
+- **Konsekwencje:** ➕ widać, co jest w Jirze, bez zmian w danych i bez migracji; ➖ na tablicy zostają dwie numeracje.
+
 ---
 
 ## 9. Ryzyka i ograniczenia

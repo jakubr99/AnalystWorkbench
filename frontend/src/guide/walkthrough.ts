@@ -127,7 +127,7 @@ export const EXERCISES: Exercise[] = [
     steps: [
       "W zakładce **Proces** otwórz **H-01**. Po zmianie z ćwiczenia 2 storka jest „do weryfikacji”: kliknij **Zatwierdź** i **Potwierdź: zatwierdzona**. Dopiero zatwierdzoną można przekazać do realizacji. Jeśli ktoś przekazał ją wcześniej i ma status „przekazana do realizacji”, pomiń ten krok.",
       "Kliknij **Przekaż do Jiry**. Jeśli storka ma już zgłoszenie, zamiast tego może być widoczne **Wyślij zmiany do Jiry**: zaktualizuje istniejące, zamiast tworzyć nowe.",
-      "Po kilku sekundach w panelu widać numer zgłoszenia i stan „zsynchronizowane”.",
+      "Po kilku sekundach w panelu widać numer zgłoszenia i stan „zsynchronizowane”. Na tablicy obok klucza H-01 pojawia się ten sam numer z odnośnikiem do Jiry; klucz storki się nie zmienia.",
       "Otwórz **Integracje**. Są tam **Kolejka wysyłki** i lista elementów połączonych z Jirą i Confluence.",
       "Otwórz **Zużycie AI**. Widać, które modele pracowały i ile zapytań zostało na dziś.",
       "Otwórz **Historia**. Każdy krok tej ścieżki jest zapisany z rozróżnieniem człowiek / AI.",

@@ -2,6 +2,10 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
+## Niewydane
+
+- **Klucz z Jiry przy storkach (ADR-39):** obok klucza storki widać klucz zgłoszenia z odnośnikiem do Jiry; wyszukiwarka na tablicy znajduje storkę po obu kluczach.
+
 ## 0.19.2 — poprawki po przeglądzie 0.19.1 i nowy przewodnik (2026-12-26, ADR-35, ADR-36, ADR-37, ADR-38)
 
 Poprawki między iteracjami, bez numeru iteracji: PR 81–87. Dwie migracje: `b4d1e7a2c9f6` (`ai_operations.model_calls`, PR 81) i `c3f8a1d6e4b7` (dziennik bez klucza obcego do przestrzeni, tabela `deleted_objects`, PR 82); żadna nie usuwa danych. Szczegóły i „Jak sprawdzić”: `docs/iteracje.md`.

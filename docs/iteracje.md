@@ -546,3 +546,13 @@ Testy backendu: `test_przeklikanie_0_19.py`, `test_iteration8.py` (zbiorcze decy
 11. Historia domyślnie z bieżącego projektu — zrobione w PR 1 („Tylko ten projekt”).
 
 Testy backendu: `test_usprawnienia_0_19.py`, `test_iteration12.py` (święta). E2E: `usprawnienia-0-19.spec.ts`, zrzuty: `docs/zrzuty/usprawnienia-0-19/`.
+
+## Klucz z Jiry przy storkach (2026-12-26, ADR-39) — jak sprawdzić
+
+Uwaga Jakuba: w Jirze klucz HIPO-, w AWB H- i numeru z Jiry nie widać.
+
+1. Na tablicy HIPO po przekazaniu storki do Jiry obok „H-01” widać klucz zgłoszenia z odnośnikiem (bez przekazania nic się nie zmienia).
+2. W wyszukiwarce na tablicy wpisz klucz z Jiry — zostaje ta storka.
+3. Storki pobrane z Jiry (klucz HIPO-…) mają klucz tylko raz.
+
+Testy: `test_klucz_z_jiry.py`, `zz-klucz-z-jiry.spec.ts`; zrzuty: `docs/zrzuty/klucz-z-jiry/`.

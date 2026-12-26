@@ -14444,6 +14444,16 @@
             ],
             "title": "External Id"
           },
+          "jira": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JiraRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "category": {
             "anyOf": [
               {
@@ -17848,6 +17858,38 @@
           "issue_types"
         ],
         "title": "JiraFetchOut"
+      },
+      "JiraRef": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "simulated": {
+            "type": "boolean",
+            "title": "Simulated",
+            "description": "Powiązanie z symulacji — adresu nie da się otworzyć"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "url",
+          "simulated"
+        ],
+        "title": "JiraRef",
+        "description": "Zgłoszenie w Jirze powiązane ze storką, która ma własny klucz (ADR-39)."
       },
       "LibraryDraftIn": {
         "properties": {

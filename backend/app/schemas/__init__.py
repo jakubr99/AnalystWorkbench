@@ -389,6 +389,14 @@ class ArtifactSummary(ORM):
     project_key: str | None = Field(default=None, description="Klucz projektu elementu niedostępnego (`restricted`)")
 
 
+class JiraRef(BaseModel):
+    """Zgłoszenie w Jirze powiązane ze storką, która ma własny klucz (ADR-39)."""
+
+    key: str
+    url: str | None
+    simulated: bool = Field(description="Powiązanie z symulacji — adresu nie da się otworzyć")
+
+
 class ArtifactOut(ArtifactSummary):
     workspace_id: uuid.UUID
     project_id: uuid.UUID | None
@@ -396,6 +404,7 @@ class ArtifactOut(ArtifactSummary):
     step_id: uuid.UUID | None
     source_system: str | None
     external_id: str | None
+    jira: JiraRef | None = None
     category: str | None
     created_at: datetime
     updated_at: datetime

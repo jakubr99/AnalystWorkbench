@@ -18,6 +18,7 @@ from app.api.deps import (
     require_role,
 )
 from app.config import get_settings
+from app.integrations.registry import is_simulated
 from app.models import (
     DEPENDENCY_RELATIONS,
     OPEN_QUESTION_STATUSES,
@@ -27,6 +28,8 @@ from app.models import (
     ArtifactType,
     ArtifactVersion,
     AuditEvent,
+    ExternalLink,
+    IntegrationSystem,
     Project,
     Relation,
     Role,
@@ -45,6 +48,7 @@ from app.schemas import (
     ExtractRuleIn,
     ImpactItem,
     ImpactOut,
+    JiraRef,
     NextKeyOut,
     NoteCreate,
     NoteOut,
@@ -61,6 +65,7 @@ from app.schemas import (
 from app.services import artifacts as svc
 from app.services import audit, change_notice, planning, review_reasons, story_ai
 from app.services.access import Visibility, audit_visible_clause, mask_flagged
+from app.services.integrations import SUBJECT_ARTIFACT
 
 router = APIRouter(tags=["Artefakty i relacje"])
 
@@ -87,6 +92,30 @@ def _open_questions(session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
     return dict(rows)
 
 
+def _jira_refs(session, ids: list[uuid.UUID]) -> dict[uuid.UUID, JiraRef]:
+    """Zgłoszenia Jiry przy storkach (ADR-39). Pomija te, których klucz już jest kluczem z Jiry (HIPO-12)."""
+    if not ids:
+        return {}
+    rows = session.execute(
+        select(ExternalLink, Artifact.key)
+        .join(Artifact, Artifact.id == ExternalLink.artifact_id)
+        .where(
+            ExternalLink.artifact_id.in_(ids),
+            ExternalLink.system == IntegrationSystem.jira,
+            ExternalLink.subject_type == SUBJECT_ARTIFACT,
+        )
+    ).all()
+    return {
+        link.artifact_id: JiraRef(
+            key=link.external_id,
+            url=link.external_url,
+            simulated=is_simulated(session.get(Project, link.project_id), link.system),
+        )
+        for link, key in rows
+        if link.external_id.casefold() != key.casefold()
+    }
+
+
 def _planning_fields(p: planning.Planning | None) -> dict:
     if p is None:
         return {}
@@ -111,6 +140,7 @@ def _out(
     used_by: dict[uuid.UUID, int] | None = None,
     questions: dict[uuid.UUID, int] | None = None,
     plan: dict[uuid.UUID, planning.Planning] | None = None,
+    jira: dict[uuid.UUID, JiraRef] | None = None,
 ) -> ArtifactOut:
     v = svc.current_version(session, artifact)
     if used_by is None:
@@ -119,12 +149,15 @@ def _out(
         questions = _open_questions(session, [artifact.id])
     if plan is None:
         plan = planning.planning_for(session, [artifact])
+    if jira is None:
+        jira = _jira_refs(session, [artifact.id])
     return ArtifactOut.model_validate(artifact).model_copy(
         update={
             "body": v.body,
             "attributes": v.attributes,
             "used_by_count": used_by.get(artifact.id, 0),
             "open_questions": questions.get(artifact.id, 0),
+            "jira": jira.get(artifact.id),
             **_planning_fields(plan.get(artifact.id)),
         }
     )
@@ -246,7 +279,12 @@ def list_project_artifacts(
         stmt = stmt.where(Artifact.status.in_(status_))
     if q:
         like = f"%{q}%"
-        stmt = stmt.where(or_(Artifact.key.ilike(like), Artifact.title.ilike(like)))
+        by_jira_key = select(ExternalLink.artifact_id).where(
+            ExternalLink.system == IntegrationSystem.jira,
+            ExternalLink.external_id.ilike(like),
+            ExternalLink.artifact_id.is_not(None),
+        )
+        stmt = stmt.where(or_(Artifact.key.ilike(like), Artifact.title.ilike(like), Artifact.id.in_(by_jira_key)))
     if sprint_id:
         stmt = stmt.where(Artifact.sprint_id == sprint_id)
     stmt = stmt.order_by(Artifact.key)
@@ -261,8 +299,8 @@ def list_project_artifacts(
         rows = session.scalars(stmt.limit(page.limit).offset(page.offset)).all()
         plan = planning.planning_for(session, list(rows))
     ids = [a.id for a in rows]
-    used_by, questions = _used_by(session, ids), _open_questions(session, ids)
-    return [_out(session, a, used_by, questions, plan) for a in rows]
+    used_by, questions, jira = _used_by(session, ids), _open_questions(session, ids), _jira_refs(session, ids)
+    return [_out(session, a, used_by, questions, plan, jira) for a in rows]
 
 
 @router.get("/projects/{project_id}/categories", response_model=list[str], summary="Kategorie w bibliotece projektu")
