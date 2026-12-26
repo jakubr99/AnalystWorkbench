@@ -26,7 +26,7 @@ Zbiera otwarte wpisy backlogu, które wymagają Twojego działania (82, 90, 96, 
 
 ## D. Jakość ekstrakcji (uwaga 82)
 
-- [ ] Zatwierdź progi akceptacji oceny na zestawie 07–09 (propozycja: średnia trafność ≥ 85%, każdy transkrypt ≥ 80%, trafne decyzje ≥ 85%, wymyślone wymagania ≤ 1 i przejrzane ręcznie) — `docs/pomiary/akcje-ai-gemini-2026-12-26.md`, sekcja 3. Kryterium w dokumentacji, bez blokady w kodzie.
+- [x] Progi akceptacji oceny na zestawie 07–09 przyjęte 2026-12-26: średnia trafność ≥ 85%, każdy transkrypt ≥ 80%, trafne decyzje ≥ 85%, wymyślone wymagania ≤ 1 i przejrzane ręcznie — `docs/pomiary/akcje-ai-gemini-2026-12-26.md`, sekcja 3. Kryterium w dokumentacji, bez blokady w kodzie.
 
 ## E. Materiały
 

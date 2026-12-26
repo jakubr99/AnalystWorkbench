@@ -47,7 +47,9 @@ Wnioski:
 - Słabe miejsce obu modeli: ograniczenie z transkryptu 08 („autoryzacja w aplikacji poza MVP”) nie zostało zapisane (0/1).
 - Jeden przebieg to próbka — modele odpowiadają niepowtarzalnie. Skrypt nie zapisuje surowego wyniku, więc treści wymyślonego wymagania z 07 nie da się tu przytoczyć bez ponownego zapytania.
 
-## 3. Propozycja progów oceny ekstrakcji (uwaga 82) — do zatwierdzenia przez Jakuba
+## 3. Progi oceny ekstrakcji (uwaga 82) — przyjęte
+
+**Status:** przyjęte przez Jakuba 2026-12-26 („Zgadzam się”), w wersji poniżej.
 
 Progi to **kryterium w dokumentacji**, bez blokady w kodzie przed oddaniem. Stosujemy je przy zmianie modelu dużego poziomu albo skilla `ba-transcript-extract`: uruchom `app.ai.compare` na zestawie 07–09 i przyjmij zmianę tylko wtedy, gdy spełnia wszystkie progi.
 
