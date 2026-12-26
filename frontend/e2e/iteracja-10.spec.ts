@@ -103,7 +103,7 @@ test("nowa storka ze szkicu: „Jak widzi model” bez zapytania, szablon z pola
       "Zmiana kwoty na ekranie oferty\n- Wnioskodawca chce zmienić kwotę na ekranie oferty\n" +
         "- nowa kwota nie może przekroczyć limitu z R-01\n- pytania: jan.kowalski@bank.example.com",
     );
-  await panel.getByRole("button", { name: "Jak widzi model" }).last().click();
+  await panel.locator(".ai-sketch").getByRole("button", { name: "Jak widzi model" }).click();
   await expect(panel.getByTestId("ai-preview")).toContainText("[EMAIL-1]");
   await expect(panel.getByTestId("ai-preview")).not.toContainText("jan.kowalski");
   await expect(panel).toContainText("Zamaskowano: EMAIL × 1");

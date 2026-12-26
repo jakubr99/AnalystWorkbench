@@ -39,6 +39,21 @@ export function Board() {
     else next.delete("status");
     setParams(next, { replace: true });
   };
+  // „Moje storki” i wyszukiwarka (usprawnienie z przeklikania 0.19.1) — w adresie, jak filtr statusu.
+  const mine = params.get("moje") === "1";
+  const search = params.get("szukaj") ?? "";
+  const setParam = (key: string, value: string | null) => {
+    const next = new URLSearchParams(params);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setParams(next, { replace: true });
+  };
+  const q = search.trim().toLowerCase();
+  const myId = me.data?.user.id;
+  const matches = (a: Artifact) =>
+    (!statusFilter || a.status === statusFilter) &&
+    (!mine || (a.type === "story" && a.owner_id === myId)) &&
+    (!q || a.key.toLowerCase().includes(q) || a.title.toLowerCase().includes(q));
 
   if (processes.isPending || artifacts.isPending) return <p className="muted">Ładowanie…</p>;
   if (processes.isError) return <p className="error">{processes.error.message}</p>;
@@ -49,11 +64,11 @@ export function Board() {
   const stepIds = new Set(process.steps.map((s) => s.id));
   const allInProcess = all.filter((a) => a.step_id && stepIds.has(a.step_id) && a.status !== "archived");
   const allStories = allInProcess.filter((a) => a.type === "story");
-  const inProcess = statusFilter ? allInProcess.filter((a) => a.status === statusFilter) : allInProcess;
+  const inProcess = allInProcess.filter(matches);
   const stories = inProcess.filter((a) => a.type === "story");
   // Storki projektu bez kroku (opcja „— bez kroku —” w formularzu) — pokazujemy je, żeby nie ginęły z widoku.
   const unassignedAll = all.filter((a) => a.type === "story" && !a.step_id && a.status !== "archived");
-  const unassigned = statusFilter ? unassignedAll.filter((a) => a.status === statusFilter) : unassignedAll;
+  const unassigned = unassignedAll.filter(matches);
   const canEditSteps = !!me.data && (me.data.user.is_admin || process.lead?.id === me.data.user.id);
   const openQuestions = allStories.reduce((n, a) => n + a.open_questions, 0);
   const review = all.filter((a) => a.review_required);
@@ -136,6 +151,26 @@ export function Board() {
             </button>
           );
         })}
+      </div>
+
+      <div className="filters" role="group" aria-label="Moje storki i wyszukiwanie">
+        <button className={`f${mine ? " on" : ""}`} aria-pressed={mine} onClick={() => setParam("moje", mine ? null : "1")}>
+          Moje storki<span className="n">{allStories.filter((a) => a.owner_id === myId).length}</span>
+        </button>
+        <input
+          type="search"
+          className="board-search"
+          aria-label="Szukaj na tablicy"
+          placeholder="Szukaj: klucz albo tytuł"
+          value={search}
+          onChange={(e) => setParam("szukaj", e.target.value || null)}
+        />
+        {(mine || q || statusFilter) && (
+          <span className="small muted">
+            Widać {stories.length + unassigned.length} z {allStories.length + unassignedAll.length}{" "}
+            {pluralPl(allStories.length + unassignedAll.length, "storki", "storek", "storek")}
+          </span>
+        )}
       </div>
 
       <div className="toolbar">

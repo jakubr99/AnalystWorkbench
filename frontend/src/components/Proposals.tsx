@@ -253,12 +253,15 @@ type CardProps = {
   choice: CardChoice;
   onChoice: (patch: CardChoice) => void;
   bulkError?: string;
+  /** Widok zwinięty (usprawnienie z przeklikania 0.19.1): tylko nagłówek karty; `onToggleCollapsed` rozwija ją. */
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
 };
 
 /** Pytanie, którego AI nie przypisało do storki (brak `story_ref`) — trzeba ją wskazać na karcie. */
 const needsStoryChoice = (p: Proposal, choice: CardChoice) => p.kind === "new_question" && !p.story_ref && !choice.story_id;
 
-export function ProposalCard({ p, steps, stories, editable, selected, onToggle, onDone, showSource, choice, onChoice, bulkError }: CardProps) {
+export function ProposalCard({ p, steps, stories, editable, selected, onToggle, onDone, showSource, choice, onChoice, bulkError, collapsed, onToggleCollapsed }: CardProps) {
   const { workspaceId, projectId } = useParams();
   const open = useOpenArtifact();
   const accept = useAcceptProposal();
@@ -368,7 +371,16 @@ export function ProposalCard({ p, steps, stories, editable, selected, onToggle, 
         <FindingChip status={pl.finding_status} />
         {confidenceLabel(p.confidence)}
         {!pending && <span className={`chip ${PROPOSAL_STATUS_TONE[p.status]}`}>{PROPOSAL_STATUS_LABEL[p.status]}</span>}
+        {onToggleCollapsed && (
+          <button className="btn sm ghost card-toggle" aria-expanded={!collapsed} onClick={onToggleCollapsed}>
+            {collapsed ? "rozwiń" : "zwiń"}
+          </button>
+        )}
       </header>
+      {collapsed ? (
+        bulkError && <p className="error small">{bulkError}</p>
+      ) : (
+      <>
 
       {ext && (
         <p className="small muted ext-ref" style={{ margin: "2px 0 6px" }}>
@@ -647,6 +659,8 @@ export function ProposalCard({ p, steps, stories, editable, selected, onToggle, 
           onSave={(body) => doAccept(body)}
         />
       )}
+      </>
+      )}
     </article>
   );
 }
@@ -835,6 +849,9 @@ export function ProposalList({
   }, [message]);
   const [choices, setChoices] = useState<Record<string, CardChoice>>({});
   const [failures, setFailures] = useState<Record<string, string>>({});
+  // Zwinięte karty: cała lista mieści się na paru ekranach; pojedynczą kartę można rozwinąć.
+  const [compact, setCompact] = useState(false);
+  const [expanded, setExpanded] = useState<string[]>([]);
   const hasQuestions = (list.data ?? []).some((p) => p.kind === "new_question" && p.status === "pending");
   const storyList = useArtifacts(hasQuestions ? projectId : undefined, { type: ["story"] });
   const stories = useMemo<StoryOption[]>(() => (storyList.data ?? []).map((a) => ({ id: a.id, key: a.key, title: a.title })), [storyList.data]);
@@ -899,6 +916,9 @@ export function ProposalList({
       )}
       {editable && pending.length > 0 && (
         <div className="filters">
+          <button className="btn sm" aria-pressed={compact} onClick={() => { setCompact(!compact); setExpanded([]); }}>
+            {compact ? "Rozwiń karty" : "Zwiń karty"}
+          </button>
           <button className="btn sm" onClick={() => setPicked(chosen.length === pending.length ? [] : pending.map((p) => p.id))}>
             {chosen.length === pending.length ? "Odznacz wszystkie" : "Zaznacz wszystkie"}
           </button>
@@ -942,6 +962,10 @@ export function ProposalList({
           choice={choices[p.id] ?? {}}
           onChoice={(patch) => setChoices((all) => ({ ...all, [p.id]: { ...all[p.id], ...patch } }))}
           bulkError={failures[p.id]}
+          collapsed={compact && !expanded.includes(p.id) && !failures[p.id]}
+          onToggleCollapsed={
+            compact ? () => setExpanded((e) => (e.includes(p.id) ? e.filter((x) => x !== p.id) : [...e, p.id])) : undefined
+          }
         />
       ))}
     </>

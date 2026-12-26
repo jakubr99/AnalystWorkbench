@@ -2,7 +2,7 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
-## Niewydane — poprawki z przeklikania 0.19.1 (2026-12-26, ADR-36, ADR-37)
+## Niewydane — poprawki z przeklikania 0.19.1 (2026-12-26, ADR-36, ADR-37, ADR-38)
 
 Bez migracji bazy. Szczegóły i „Jak sprawdzić”: `docs/iteracje.md`.
 
@@ -11,6 +11,7 @@ Bez migracji bazy. Szczegóły i „Jak sprawdzić”: `docs/iteracje.md`.
 - **Skrzynka:** pytania z wyborem storki, decyzje zbiorcze z wyborami z kart i błędem tylko na jednej karcie, informacja o podobnych propozycjach z innych źródeł.
 - **Bezpieczeństwo:** tytuł źródła maskowany przed modelem, domyślny tytuł wklejonego tekstu bez treści.
 - **Historia:** wyszukiwanie, osoba, zakres dat i „Tylko ten projekt” po stronie serwera.
+- **Usprawnienia:** „Do aktualizacji” mówi, co się zmieniło (`GET /projects/{id}/review-reasons`); wynik AI pod klikniętym przyciskiem; „Cofnij” po usunięciu powiązania; „Moje storki” i wyszukiwarka na tablicy procesu; filtr „Pytanie” (`kind`) i zwijane karty w skrzynce; „#R-01” w treści od razu proponuje powiązanie; porównanie wersji z bieżącą i „Przywróć tę wersję”; pasek „Tryb symulacji” w jednym wierszu; termin „gotowa za 2 dni”; terminy z polskimi świętami (ADR-38, `AWB_WORKDAY_CALENDAR`).
 - **Inne:** ekran wyboru użytkownika i „brak dostępu do projektu”, blokada zamknięcia sprintu przed startem, „Model dziś” w zużyciu AI, liczba mnoga w komunikatach, układ na telefonie i w węższym oknie.
 
 ## Niewydane — uwagi z przeglądu HIPO (2026-12-23)

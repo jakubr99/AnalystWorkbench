@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import type { Proposal, Schemas } from "../api/client";
 import {
   useAcceptProposal,
@@ -196,7 +196,8 @@ export function StoryAiPanel(props: {
       )}
       <div className="ai-actions">
         {actions.map((a) => (
-          <div key={a.action} className="ai-action">
+          <Fragment key={a.action}>
+          <div className="ai-action">
             <button
               type="button"
               className={`btn sm${a.action === "rule_update" ? " pri" : ""}`}
@@ -224,9 +225,7 @@ export function StoryAiPanel(props: {
               </button>
             )}
           </div>
-        ))}
-      </div>
-      {sketchOpen && (
+          {a.action === "draft" && sketchOpen && (
         <div className="ai-sketch form">
           <label>
             Szkic storki (notatka w punktach, wklejony mail)
@@ -249,27 +248,38 @@ export function StoryAiPanel(props: {
           </div>
         </div>
       )}
-      {(run.error || preview.error) && <p className="error small">{(run.error ?? preview.error)?.message}</p>}
-      {shown && (
-        <div className="ai-preview">
-          <div className="row" style={{ justifyContent: "space-between" }}>
-            <b className="small">Tak model zobaczy „{actions.find((a) => a.action === shown.action)?.label}” — bez zapytania</b>
-            <button type="button" className="btn link small" onClick={() => setShown(null)}>
-              Zamknij
-            </button>
-          </div>
-          <p className="small muted" style={{ margin: "4px 0" }}>
-            Zamaskowano:{" "}
-            {Object.keys(shown.replacements).length
-              ? Object.entries(shown.replacements).map(([k, n]) => `${k} × ${n}`).join(", ")
-              : "nic (brak danych osobowych)"}
-          </p>
-          <pre data-testid="ai-preview">{shown.text}</pre>
-        </div>
+          {/* Wynik i podgląd tuż pod klikniętym przyciskiem (usprawnienie z przeklikania 0.19.1), nie pod całą listą. */}
+          {run.isPending && run.variables?.action === a.action && (
+            <p className="small muted ai-working" role="status">
+              Pracuję nad „{a.label}”…
+            </p>
+          )}
+            {shown?.action === a.action && (
+              <div className="ai-preview">
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  <b className="small">Tak model zobaczy „{actions.find((a) => a.action === shown.action)?.label}” — bez zapytania</b>
+                  <button type="button" className="btn link small" onClick={() => setShown(null)}>
+                    Zamknij
+                  </button>
+                </div>
+                <p className="small muted" style={{ margin: "4px 0" }}>
+                  Zamaskowano:{" "}
+                  {Object.keys(shown.replacements).length
+                    ? Object.entries(shown.replacements).map(([k, n]) => `${k} × ${n}`).join(", ")
+                    : "nic (brak danych osobowych)"}
+                </p>
+                <pre data-testid="ai-preview">{shown.text}</pre>
+              </div>
       )}
-      {results.map((r) => (
-        <AiResult key={r.id} id={r.id} action={r.action} cached={r.cached} apply={props.apply} onAskQuestion={props.onAskQuestion} onRerun={() => start(r.action, true)} blocked={blocked} />
-      ))}
+          {results
+            .filter((r) => r.action === a.action)
+            .map((r) => (
+              <AiResult key={r.id} id={r.id} action={r.action} cached={r.cached} apply={props.apply} onAskQuestion={props.onAskQuestion} onRerun={() => start(r.action, true)} blocked={blocked} />
+            ))}
+          </Fragment>
+        ))}
+      </div>
+      {(run.error || preview.error) && <p className="error small">{(run.error ?? preview.error)?.message}</p>}
     </section>
   );
 }

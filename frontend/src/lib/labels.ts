@@ -347,7 +347,7 @@ export const dateRange = (from?: string | null, to?: string | null) => {
 
 const dniRobocze = (n: number) => pluralPl(n, "dzień roboczy", "dni robocze", "dni roboczych");
 
-/** Znaczek terminu storki: szary „do 7 sty”, pomarańczowy „za 2 dni”, czerwony „3 dni po terminie”. */
+/** Znaczek terminu gotowości storki: szary „gotowa do 7 sty”, pomarańczowy „gotowa za 2 dni”, czerwony „3 dni robocze po terminie”. */
 export function dueBadge(a: { due?: string | null; due_state: Schemas["ArtifactOut"]["due_state"]; due_days?: number | null }) {
   if (!a.due || a.due_state === "none") return null;
   if (a.due_state === "overdue") {
@@ -356,11 +356,11 @@ export function dueBadge(a: { due?: string | null; due_state: Schemas["ArtifactO
   }
   if (a.due_state === "due_soon") {
     const n = a.due_days ?? 0;
-    return { tone: "warn", text: n ? `za ${n} ${n === 1 ? "dzień" : "dni"}` : "termin dziś", title: `Termin gotowości: ${shortDate(a.due)}` };
+    return { tone: "warn", text: n ? `gotowa za ${n} ${n === 1 ? "dzień" : "dni"}` : "gotowa dziś", title: `Termin gotowości: ${shortDate(a.due)}` };
   }
   if (a.due_state === "done_late") return { tone: "", text: "gotowa po terminie", title: `Termin gotowości: ${shortDate(a.due)}` };
   if (a.due_state === "done_on_time") return null;
-  return { tone: "", text: `do ${shortDate(a.due)}`, title: "Termin gotowości (storka ma być zatwierdzona)" };
+  return { tone: "", text: `gotowa do ${shortDate(a.due)}`, title: "Termin gotowości (storka ma być zatwierdzona)" };
 }
 
 /** Klucze elementów „do aktualizacji”; elementy projektów bez dostępu (ADR-32) jako ich liczba. */

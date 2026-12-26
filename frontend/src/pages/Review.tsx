@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { useArtifacts, useMe, useMembers, useReviewMany } from "../api/hooks";
+import { useArtifacts, useMe, useMembers, useReviewMany, useReviewReasons } from "../api/hooks";
 import { ItemRow } from "../components/ItemRow";
-import { canEdit, pluralPl } from "../lib/labels";
+import { canEdit, pluralPl, TYPE_LABEL } from "../lib/labels";
 import { useMyRole } from "../lib/context";
 
 /** Artefakty, które mogły się zdezaktualizować, bo zmieniło się coś, od czego zależą. */
@@ -13,6 +13,7 @@ export function Review() {
   const me = useMe();
   const editable = canEdit(useMyRole(workspaceId));
   const review = useReviewMany();
+  const reasons = useReviewReasons(projectId);
   const [mine, setMine] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState("");
@@ -94,7 +95,18 @@ export function Review() {
                     onChange={() => toggle(a.id)}
                   />
                 )}
-                <ItemRow a={a} members={members.data} showType />
+                <div className="pick-main">
+                  <ItemRow a={a} members={members.data} showType />
+                  {/* Co się zmieniło — bez otwierania storki (usprawnienie z przeklikania 0.19.1). */}
+                  {(reasons.data ?? [])
+                    .filter((r) => r.artifact_id === a.id)
+                    .map((r, i) => (
+                      <p className="review-reason small" key={i}>
+                        {r.target_key ? <b>{r.target_key}</b> : <>{TYPE_LABEL[r.target_type]} w projekcie {r.target_project_key} (bez dostępu)</>}
+                        {r.change ? <>: {r.change}</> : <> zmieniony (wersja {r.from_version} → {r.to_version})</>}
+                      </p>
+                    ))}
+                </div>
               </div>
             ))}
           </section>

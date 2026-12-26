@@ -2913,6 +2913,85 @@
         }
       }
     },
+    "/api/v1/projects/{project_id}/review-reasons": {
+      "get": {
+        "tags": [
+          "Artefakty i relacje"
+        ],
+        "summary": "Powody „Do aktualizacji”: co zmieniło się w elementach, od których zależą storki",
+        "operationId": "list_review_reasons_api_v1_projects__project_id__review_reasons_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewReasonOut"
+                  },
+                  "title": "Response List Review Reasons Api V1 Projects  Project Id  Review Reasons Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{project_id}/categories": {
       "get": {
         "tags": [
@@ -9068,6 +9147,22 @@
                 }
               ],
               "title": "Type"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ProposalKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
             }
           },
           {
@@ -20622,6 +20717,87 @@
         },
         "type": "object",
         "title": "ReviewIn"
+      },
+      "ReviewReasonOut": {
+        "properties": {
+          "artifact_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Artifact Id"
+          },
+          "target_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Id",
+            "description": "Puste dla elementu projektu bez dostępu (ADR-32)"
+          },
+          "target_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Key"
+          },
+          "target_type": {
+            "$ref": "#/components/schemas/ArtifactType"
+          },
+          "target_project_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Project Key",
+            "description": "Klucz projektu, gdy element jest poza dostępem"
+          },
+          "from_version": {
+            "type": "integer",
+            "title": "From Version"
+          },
+          "to_version": {
+            "type": "integer",
+            "title": "To Version"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change",
+            "description": "Pierwsza różnica „było → jest”, np. „60 → 72 miesiące”"
+          }
+        },
+        "type": "object",
+        "required": [
+          "artifact_id",
+          "target_id",
+          "target_key",
+          "target_type",
+          "target_project_key",
+          "from_version",
+          "to_version",
+          "change"
+        ],
+        "title": "ReviewReasonOut",
+        "description": "Powód „Do aktualizacji”: element, od którego zależy storka, i co w nim zmieniono (przeklikanie 0.19.1)."
       },
       "Role": {
         "type": "string",

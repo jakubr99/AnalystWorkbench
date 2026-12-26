@@ -116,7 +116,7 @@ test("analityk: moje terminy i znaczki terminów na tablicy", async ({ page }) =
   await loginAs(page, ANALYST_B);
   await page.goto("/");
   await settle(page);
-  await expect(page.locator('.item[data-key="B-02"] .chip.due')).toHaveText("za 2 dni");
+  await expect(page.locator('.item[data-key="B-02"] .chip.due')).toHaveText("gotowa za 2 dni");
   await page.getByRole("button", { name: "Sprinty" }).click();
   await expect(page.locator('[data-sprint="6"]')).toContainText("trwa");
   await shot(page, "07-tablica-sprinty-z-terminami");

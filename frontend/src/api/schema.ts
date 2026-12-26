@@ -425,6 +425,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/review-reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Powody „Do aktualizacji”: co zmieniło się w elementach, od których zależą storki */
+        get: operations["list_review_reasons_api_v1_projects__project_id__review_reasons_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/categories": {
         parameters: {
             query?: never;
@@ -5111,6 +5128,39 @@ export interface components {
             note?: string | null;
         };
         /**
+         * ReviewReasonOut
+         * @description Powód „Do aktualizacji”: element, od którego zależy storka, i co w nim zmieniono (przeklikanie 0.19.1).
+         */
+        ReviewReasonOut: {
+            /**
+             * Artifact Id
+             * Format: uuid
+             */
+            artifact_id: string;
+            /**
+             * Target Id
+             * @description Puste dla elementu projektu bez dostępu (ADR-32)
+             */
+            target_id: string | null;
+            /** Target Key */
+            target_key: string | null;
+            target_type: components["schemas"]["ArtifactType"];
+            /**
+             * Target Project Key
+             * @description Klucz projektu, gdy element jest poza dostępem
+             */
+            target_project_key: string | null;
+            /** From Version */
+            from_version: number;
+            /** To Version */
+            to_version: number;
+            /**
+             * Change
+             * @description Pierwsza różnica „było → jest”, np. „60 → 72 miesiące”
+             */
+            change: string | null;
+        };
+        /**
          * Role
          * @description Rola użytkownika w przestrzeni roboczej. Kolejność = rosnące uprawnienia.
          * @enum {string}
@@ -7308,6 +7358,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ArtifactOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_review_reasons_api_v1_projects__project_id__review_reasons_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewReasonOut"][];
                 };
             };
             /** @description Validation Error */
@@ -9895,6 +9979,7 @@ export interface operations {
                 source_id?: string | null;
                 operation_id?: string | null;
                 type?: components["schemas"]["ArtifactType"] | null;
+                kind?: components["schemas"]["ProposalKind"] | null;
                 origin?: components["schemas"]["ProposalOrigin"] | null;
                 system?: string | null;
             };

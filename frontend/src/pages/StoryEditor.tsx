@@ -14,6 +14,7 @@ import {
   useNextKey,
   useProcesses,
   useQuestions,
+  useRelations,
   useStoryCheck,
   useStoryTemplates,
   useUpdateArtifact,
@@ -31,6 +32,15 @@ import { useOpenArtifact } from "../lib/navigation";
 
 type RelationType = Schemas["RelationType"];
 type PendingLink = { id: string; key: string; title: string; type: RelationType };
+/** Odwołanie „#KLUCZ” wstawione w treści → proponowane powiązanie (jak LINK_FOR_TYPE w backend/app/services/artifacts.py). */
+const LINK_FOR_TYPE: Partial<Record<Schemas["ArtifactType"], RelationType>> = {
+  rule: "applies",
+  term: "uses_term",
+  component: "touches",
+  nfr: "constrained_by",
+  data_object: "consumes",
+  story: "depends_on",
+};
 type Fields = {
   key: string;
   title: string;
@@ -134,6 +144,7 @@ function StoryForm(props: {
   const role = useMyRole(workspaceId, projectId);
   const members = useMembers(workspaceId, projectId);
   const all = useArtifacts(projectId);
+  const relations = useRelations(a?.id);
   const templates = useStoryTemplates(workspaceId);
   const create = useCreateArtifact(projectId);
   const update = useUpdateArtifact(a?.id ?? "");
@@ -416,6 +427,13 @@ function StoryForm(props: {
   const saveError = create.error ?? update.error ?? relate.error;
 
   const refs: ArtifactSummary[] = (all.data ?? []).filter((x) => x.id !== a?.id && x.status !== "archived");
+  // „#R-01” z podpowiedzi od razu proponuje powiązanie (usprawnienie z przeklikania 0.19.1) — do zapisu, z „✕”.
+  const onReference = (r: ArtifactSummary) => {
+    const type = LINK_FOR_TYPE[r.type];
+    if (!type || fields.links.some((l) => l.id === r.id)) return;
+    if ((relations.data ?? []).some((x) => x.source_id === r.id || x.target_id === r.id)) return;
+    set({ links: [...fields.links, { id: r.id, key: r.key, title: r.title, type }] });
+  };
   const linkNow = (s: Schemas["LinkSuggestionOut"]) => {
     if (!s.relation_type) return;
     if (a) relate.mutate({ source_id: a.id, target_id: s.artifact.id, type: s.relation_type });
@@ -552,6 +570,7 @@ function StoryForm(props: {
               label="Treść"
               placeholder="Jako … chcę …, aby …"
               references={refs}
+              onReference={onReference}
             />
           </div>
           <label>
