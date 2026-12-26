@@ -6,7 +6,7 @@
 
 > Na Renderze HIPO jest Twoim projektem (założonym ręcznie). Jeśli brakuje w nim danych, najpierw zasil go według `docs/demo/hipo-dane-demo.md` (część 2, kolejność D7).
 
-> **Stan po próbie z 26 grudnia 2026:** zmiana R-H01 jest już przyjęta (progi 80% i 90%), a H-01 jest w Jirze jako HIPO-19. W kroku 3 zmień więc R-H01 ręcznie w Bibliotece (np. 80% na 75%). H-01 zostanie w statusie „przekazana do realizacji”, więc w kroku 5 pomiń „Zatwierdź” i użyj **Wyślij zmiany do Jiry**.
+> **Stan HIPO:** po próbie z 26 grudnia 2026 dane startowe są przywrócone. Propozycja zmiany R-H01 czeka w skrzynce, a H-01 jest zatwierdzona i nieprzekazana. Jeśli ktoś przejdzie przed Tobą ćwiczenia z przewodnika, zmień R-H01 ręcznie w Bibliotece (np. 80% na 75%). Jeśli H-01 jest już przekazana, w kroku 5 użyj **Wyślij zmiany do Jiry**.
 
 ## 0. Otwarcie (1 minuta)
 

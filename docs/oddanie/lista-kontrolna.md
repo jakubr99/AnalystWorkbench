@@ -32,7 +32,8 @@ Zbiera otwarte wpisy backlogu, które wymagają Twojego działania (82, 90, 96, 
 
 - [ ] Przewodnik w aplikacji (`/przewodnik`): przejdź sam krótką ścieżkę z części I (ćwiczenia 1–3, ok. 15 minut, na HIPO; 2 zapytania do Gemini i jeden zapis do prawdziwej Jiry; wszystkie 12 ćwiczeń: 5–6 zapytań, jeden zapis do Jiry i jeden do Confluence) i przejrzyj część II.
 - [ ] W projekcie HIPO na demo Mateusz Nowak jest liderem zespołu i działa konto „Administrator systemu” — na tych osobach opiera się instrukcja.
-- [x] Próba wszystkich 12 ćwiczeń na prawdziwych systemach (2026-12-26, przez Claude): 6 zapytań do Gemini, zgłoszenie HIPO-19 w Jirze, strona „Pytania do biznesu — Kredyt hipoteczny” w Confluence. Wynik w `docs/iteracje.md`.
-- [ ] Po próbie propozycja R-H01 z ćwiczenia 1 jest już przyjęta, więc prowadzący pójdzie drogą z podpowiedzi (ręczna zmiana progu). Zdecyduj, czy przywrócić stan sprzed próby.
+- [x] Próba wszystkich 12 ćwiczeń na prawdziwych systemach (2026-12-26, przez Claude): 6 zapytań do Gemini, po jednym zapisie do Jiry i Confluence. Efekty próby cofnięte tego samego dnia. Wynik w `docs/iteracje.md`.
+- [ ] Usuń ręcznie zgłoszenie HIPO-19 w Jirze i stronę „Pytania do biznesu — Kredyt hipoteczny” w Confluence (ślady próby; konektor nie ma prawa usuwania).
+- [ ] Tuż przed oddaniem sprawdź, czy propozycja zmiany R-H01 nadal czeka w skrzynce. Jeśli ktoś ją przyjął, prowadzący pójdzie drogą z podpowiedzi (ręczna zmiana progu).
 - [ ] Slajdy wg `prezentacja.md` (opcjonalnie: poproś o wersję PowerPoint jako osobne zadanie).
 - [ ] Link do repozytorium (publiczne) i do demo z hasłem przygotowany dla prowadzącego.
