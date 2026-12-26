@@ -269,7 +269,10 @@ def accept(
     story_id: uuid.UUID | None = None,
     key: str | None = None,
 ) -> Proposal:
-    """Akceptacja (z poprawką, gdy podano `payload`). Zwraca propozycję z `result_artifact_id`; nieaktualną aktualizację AI przenosi na bieżącą wersję (ADR-37)."""
+    """Akceptacja (z poprawką, gdy podano `payload`). Zwraca propozycję z `result_artifact_id`.
+
+    Nieaktualną aktualizację AI przenosi na bieżącą wersję (ADR-37).
+    """
     if proposal.origin == ProposalOrigin.integration:
         from app.services import integration_proposals
 
