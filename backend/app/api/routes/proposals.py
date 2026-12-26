@@ -177,6 +177,7 @@ def list_proposals(
     source_id: uuid.UUID | None = None,
     operation_id: uuid.UUID | None = None,
     type: ArtifactType | None = None,
+    kind: ProposalKind | None = None,
     origin: ProposalOrigin | None = None,
     system: str | None = None,
 ):
@@ -192,6 +193,8 @@ def list_proposals(
         q = q.where(Proposal.operation_id == operation_id)
     if type:
         q = q.where(Proposal.artifact_type == type)
+    if kind:  # np. tylko pytania do biznesu (usprawnienie z przeklikania 0.19.1)
+        q = q.where(Proposal.kind == kind)
     # Filtr „pochodzenie” (I-9): AI / Jira / Confluence.
     if origin:
         q = q.where(Proposal.origin == origin)

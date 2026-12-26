@@ -52,13 +52,14 @@ from app.schemas import (
     RelationDetailOut,
     RelationOut,
     ReviewIn,
+    ReviewReasonOut,
     ScopeChange,
     ScopeOption,
     SprintRef,
     VersionOut,
 )
 from app.services import artifacts as svc
-from app.services import audit, change_notice, planning, story_ai
+from app.services import audit, change_notice, planning, review_reasons, story_ai
 from app.services.access import Visibility, audit_visible_clause, mask_flagged
 
 router = APIRouter(tags=["Artefakty i relacje"])
@@ -195,6 +196,19 @@ def create_workspace_artifact(workspace_id: uuid.UUID, body: ArtifactCreate, ses
     if body.step_id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Artefakt przestrzeni nie może mieć kroku procesu.")
     return _create(session, user, workspace_id, None, body)
+
+
+@router.get(
+    "/projects/{project_id}/review-reasons",
+    response_model=list[ReviewReasonOut],
+    summary="Powody „Do aktualizacji”: co zmieniło się w elementach, od których zależą storki",
+)
+def list_review_reasons(project_id: uuid.UUID, session: SessionDep, user: UserDep):
+    project = load_project(session, user, project_id, Role.viewer)
+    flagged = list(
+        session.scalars(select(Artifact).where(Artifact.project_id == project.id, Artifact.review_required.is_(True)))
+    )
+    return review_reasons.reasons(session, user, flagged)
 
 
 @router.get("/projects/{project_id}/artifacts", response_model=list[ArtifactOut])

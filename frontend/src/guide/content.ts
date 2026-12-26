@@ -117,7 +117,7 @@ export const MODULES: Module[] = [
     text: "Główny ekran projektu: storki ułożone według kroków procesu.",
     points: [
       "Trzy widoki: Kroki procesu, Sprinty i Linia procesu.",
-      "Kafle prowadzą do storek bez kroku, otwartych pytań, elementów do aktualizacji i biblioteki. Chipy filtrują po statusie.",
+      "Kafle prowadzą do storek bez kroku, otwartych pytań, elementów do aktualizacji i biblioteki. Chipy filtrują po statusie, „Moje storki” i wyszukiwarka (klucz albo tytuł) zawężają tablicę.",
       "Karta storki pokazuje klucz, status, właściciela, liczbę kryteriów (AC), wersję, sprint, termin i otwarte pytania.",
       "„+ Dodaj user story” otwiera kreator, także z ustawionym od razu krokiem.",
       "„Edytuj kroki” widzi administrator i lider tego procesu. Kroku z przypiętymi storkami nie da się usunąć.",
@@ -128,8 +128,8 @@ export const MODULES: Module[] = [
     text: "Szczegóły elementu wysuwają się z prawej strony, bez opuszczania ekranu.",
     points: [
       "Góra: status z dostępnymi przejściami, krok, sprint, termin, właściciel i powiązanie z Jirą. Gdy przejście jest zablokowane, widać powód.",
-      "Powiązania: lista i mapa, dodawanie i usuwanie relacji.",
-      "Pytania do biznesu, Historia zmian („było → jest”) i Wpływ zmiany (co zależy od tego elementu).",
+      "Powiązania: lista i mapa, dodawanie i usuwanie relacji; usunięcie można od razu cofnąć („Cofnij”).",
+      "Pytania do biznesu, Historia zmian („było → jest”; w Wersjach porównanie z bieżącą i „Przywróć tę wersję”) i Wpływ zmiany (co zależy od tego elementu).",
       "Notatki zespołu nie zmieniają wersji. „Kopiuj link” daje adres otwierający ten element.",
       "Punkt kryteriów można wydzielić jako regułę w bibliotece.",
     ],
@@ -249,7 +249,7 @@ export const MODULES: Module[] = [
       "Rodzaje: nowy element, zmiana istniejącego i pytanie do biznesu.",
       "Każda propozycja AI ma cytat ze źródła, status ustalenia i osobno pewność odczytu.",
       "Decyzje: Akceptuj, Popraw i akceptuj, Odrzuć z powodem. Można decydować o kilku naraz — krok i storka wybrane na kartach idą razem z decyzją, a karta z błędem zostaje zaznaczona z opisem, bez blokowania pozostałych.",
-      "Pytanie, którego AI nie przypisało do storki, ma na karcie listę storek do wyboru.",
+      "Pytanie, którego AI nie przypisało do storki, ma na karcie listę storek do wyboru. Filtr „Typ → Pytanie” pokazuje same pytania, a „Zwiń karty” zostawia nagłówki.",
       "Zmiana storki pokazuje tylko różnice. Jeśli element zmienił się w międzyczasie (np. przyjęto inną propozycję), akceptacja przenosi na aktualną wersję tylko zmiany tej propozycji.",
       "Ta sama storka z dwóch źródeł (np. transkrypt i Jira) ma ostrzeżenie „Podobna propozycja czeka”.",
       "Zaproponuj kroki przypisuje krok procesu zgłoszeniom z Jiry.",
@@ -411,6 +411,7 @@ export const ADRS: [string, string, string][] = [
   ["35", "Trwałe usuwanie przestrzeni, projektów i procesów", "Przyjęta 2026-12-23 (decyzja Jakuba; zmienia ADR-17 i ADR-18). Administrator może trwale usunąć strukturę razem z treścią po przepisaniu nazwy. Wycofanie zostaje odwracalną opcją. Elementy wspólne przestrzeni, zespoły, konta oraz zgłoszenia w Jirze i strony w Confluence zostają, a w dzienniku zostaje ślad usunięcia."],
   ["36", "Zmiana treści zatwierdzonej storki cofa ją do weryfikacji", "Przyjęta 2026-12-26 (decyzja Jakuba w raporcie z przeklikania 0.19.1). Nowa wersja zatwierdzonej storki — także z propozycji AI albo z integracji — przenosi ją do statusu „do weryfikacji” z wpisem w historii; metadane (krok, właściciel, sprint) statusu nie zmieniają. Storka przekazana do realizacji zostaje w swoim statusie, a zmiana trafia do Jiry przez kolejkę."],
   ["37", "Zapis treści od wersji, od której zaczęto edycję", "Przyjęta 2026-12-26 (raport z przeklikania 0.19.1). Edycja wysyła numer wersji, od której się zaczęła; gdy ktoś zapisał w międzyczasie nowszą, serwer odmawia (409), a kreator zostawia szkic i proponuje świadome „Nadpisz nowszą wersję”. Nic nie ginie po cichu."],
+  ["38", "Dni robocze z kalendarzem polskich świąt", "Przyjęta 2026-12-26 (usprawnienie z przeklikania 0.19.1, zmienia konsekwencję ADR-27). Termin gotowości storki i stany „zbliża się / po terminie” pomijają weekendy i polskie święta ustawowe (także ruchome i Wigilię od 2025). Kalendarz liczy skrypt; ustawienie AWB_WORKDAY_CALENDAR=none wraca do samych weekendów."],
 ];
 
 export const ITERATIONS: [string, string, string][] = [
@@ -438,7 +439,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["18", "Szlif i oddanie (0.19.0)", "Scenariusz demo na projekcie HIPO od transkryptu warsztatu do Jiry (nagranie symulacji, e2e i zrzuty), „Komunikat o zmianie” w analizie wpływu, „Pobierz .md” przy scenariuszach testowych, numeracja storek projektu (H-xx), przewodnik jako streszczenie i pełny opis systemu z obrazami z aktualnej aplikacji, dokumenty do oddania."],
   ["18+", "Jeden przełącznik symulacji na projekt (0.19.1)", "Projekt w symulacji ma też AI w symulacji i pasek „Tryb symulacji” w nagłówku; HIPO działa na prawdziwym Gemini, Jirze i Confluence, KRED w całości na symulacji (ADR-34)."],
   ["18+", "Uwagi z przeglądu, trwałe usuwanie i nowy przewodnik", "Podpowiedź klucza storki według projektu, uporządkowana tablica i formularze, trwałe usuwanie struktury przez administratora (ADR-35), przewodnik podzielony na instrukcję krok po kroku i pełną dokumentację."],
-  ["18+", "Poprawki z przeklikania aplikacji", "Raport z 23.12 przyjęty w całości: tytuł źródła maskowany przed wysłaniem do modelu, ostrzeżenie przy równoległej edycji (ADR-37), zatwierdzona storka po zmianie treści wraca do weryfikacji (ADR-36), wybór storki dla pytania i kroku przy akceptacji zbiorczej, ekran wyboru użytkownika, Historia szukająca w całym dzienniku i tylko w bieżącym projekcie, poprawki widoków i odmiany."],
+  ["18+", "Poprawki z przeklikania aplikacji", "Raport z 23.12 przyjęty w całości: tytuł źródła maskowany przed wysłaniem do modelu, ostrzeżenie przy równoległej edycji (ADR-37), zatwierdzona storka po zmianie treści wraca do weryfikacji (ADR-36), wybór storki dla pytania i kroku przy akceptacji zbiorczej, ekran wyboru użytkownika, Historia szukająca w całym dzienniku i tylko w bieżącym projekcie, poprawki widoków i odmiany. Usprawnienia: „Do aktualizacji” mówi, co się zmieniło (np. „R-03: 60 → 72”), wynik AI pod klikniętym przyciskiem, „Cofnij” po usunięciu powiązania, „Moje storki” i wyszukiwarka na tablicy, filtr „Pytanie” i zwijane karty w skrzynce, „#R-01” proponuje powiązanie, porównanie i przywracanie wersji, terminy z polskimi świętami (ADR-38)."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {

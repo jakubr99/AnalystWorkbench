@@ -107,8 +107,9 @@ test("edycja w kreatorze: „#” wstawia odwołanie, szkic przetrwa odświeżen
   await expect(body(page).getByRole("link", { name: "R-03" })).toBeVisible();
   await expect(panel).toContainText("Treść odwołuje się do R-03");
   await shot(page, "04-odwolanie-hash");
-  await panel.getByRole("button", { name: "Powiąż: stosuje regułę R-03" }).click();
-  await expect(panel).not.toContainText("Treść odwołuje się do R-03");
+  // Odwołanie wybrane z podpowiedzi „#” od razu proponuje powiązanie (usprawnienie z przeklikania 0.19.1).
+  await expect(panel.getByText("powiążemy po zapisaniu")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nie wiąż z R-03" })).toBeVisible();
 
   // szkic w przeglądarce: odświeżenie nie gubi pracy
   await expect(page.getByText(/Szkic zapisany w przeglądarce/)).toBeVisible();

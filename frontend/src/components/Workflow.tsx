@@ -43,7 +43,7 @@ export function WorkflowBar({ a, onChanged }: { a: Artifact; onChanged: (msg: st
         </span>
         <div className="wf-actions">
         {main.map((o) => (
-          <button key={o.status} className={`btn sm${o.status === "approved" || o.status === "in_review" ? " pri" : ""}`} onClick={() => pick(o)}>
+          <button key={o.status} className={`btn sm${o.status === "approved" || o.status === "in_review" ? " pri" : ""}`} disabled={change.isPending} onClick={() => pick(o)}>
             {ACTION[o.status] ?? o.label}
           </button>
         ))}
@@ -78,11 +78,13 @@ export function WorkflowBar({ a, onChanged }: { a: Artifact; onChanged: (msg: st
           className="row"
           onSubmit={(e) => {
             e.preventDefault();
+            const submitted = target;
             change
-              .mutateAsync({ status: target.status, comment: comment.trim() || null })
+              .mutateAsync({ status: submitted.status, comment: comment.trim() || null })
               .then(() => {
-                onChanged(`${a.key}: status „${target.label}”.`);
-                setTarget(null);
+                onChanged(`${a.key}: status „${submitted.label}”.`);
+                // Zamykamy tylko formularz tej zmiany: gdy w międzyczasie wybrano kolejne przejście, jego formularz zostaje.
+                setTarget((t) => (t?.status === submitted.status ? null : t));
               }, () => undefined);
           }}
         >

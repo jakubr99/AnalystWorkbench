@@ -403,3 +403,12 @@ def test_administrator_spoza_przestrzeni(owner, client, project, make_artifact):
     res = admin.post(f"/sprints/{s1['id']}/close", 200, json={"default_action": "move"}).json()
     assert res["moved_count"] == 1 and res["moved"] == []
     admin.get(f"/projects/{project['id']}/dashboard", 404)
+
+
+def test_dni_robocze_bez_polskich_swiat_adr38():
+    """ADR-38: termin gotowości pomija polskie święta ustawowe (także ruchome i Wigilię od 2025)."""
+    assert pl.add_workdays(date(2026, 12, 23), 1) == date(2026, 12, 28)  # 24–26.12 wolne, potem weekend
+    assert pl.add_workdays(date(2027, 3, 30), -1) == date(2027, 3, 26)  # poniedziałek wielkanocny 29.03
+    assert not pl.is_workday(date(2027, 5, 27))  # Boże Ciało
+    assert pl.is_workday(date(2024, 12, 24))  # Wigilia przed 2025 r. była dniem roboczym
+    assert pl.workdays_between(date(2027, 1, 5), date(2027, 1, 7)) == 1  # 6.01 — Trzech Króli

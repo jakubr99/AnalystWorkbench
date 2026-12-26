@@ -53,7 +53,7 @@
 
 ## Zamknięcie (1 minuta)
 
-- **Co powiedzieć:** „18 iteracji, każda od bazy do ekranu z testami. 37 decyzji architektonicznych. Poza zakresem: tryb MCP, spójność całego procesu przez AI, eksport, SSO — to backlog po oddaniu.”
+- **Co powiedzieć:** „18 iteracji, każda od bazy do ekranu z testami. 38 decyzji architektonicznych. Poza zakresem: tryb MCP, spójność całego procesu przez AI, eksport, SSO — to backlog po oddaniu.”
 
 ## Gdy coś pójdzie nie tak
 

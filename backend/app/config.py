@@ -25,6 +25,8 @@ class Settings(BaseSettings):
 
     # Aktualność: na jaką głębokość propagować flagę „do przeglądu” po zmianie artefaktu.
     freshness_propagation_depth: int = 1
+    # Kalendarz dni roboczych dla terminów gotowości (ADR-38): „pl” — bez polskich świąt ustawowych, „none” — pon–pt.
+    workday_calendar: Literal["pl", "none"] = "pl"
     impact_max_depth: int = 5
 
     api_page_size_max: int = 200

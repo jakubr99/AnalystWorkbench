@@ -30,7 +30,8 @@ export function Proposals() {
   const editable = canEdit(role);
   const sources = useSources(projectId);
   const [status, setStatus] = useState<"pending" | "all">("pending");
-  const [type, setType] = useState<Schemas["ArtifactType"] | "">("");
+  // „question” = pytania do biznesu (propozycje bez typu artefaktu; filtr po rodzaju propozycji).
+  const [type, setType] = useState<Schemas["ArtifactType"] | "question" | "">("");
   const [sourceId, setSourceId] = useState("");
   const [params, setParams] = useSearchParams();
   const origin = ORIGINS.some((o) => o.value === params.get("pochodzenie")) ? (params.get("pochodzenie") ?? "") : "";
@@ -87,7 +88,7 @@ export function Proposals() {
           aria-label="Typ"
           value={type}
           onChange={(e) =>
-            setType(e.target.value as Schemas["ArtifactType"] | "")
+            setType(e.target.value as Schemas["ArtifactType"] | "question" | "")
           }
         >
           <option value="">wszystkie typy</option>
@@ -96,6 +97,7 @@ export function Proposals() {
               {TYPE_LABEL[t]}
             </option>
           ))}
+          <option value="question">Pytanie</option>
         </select>
         <select
           aria-label="Pochodzenie"
@@ -129,7 +131,7 @@ export function Proposals() {
             ...(status === "all"
               ? { all_statuses: true }
               : { status: "pending" }),
-            ...(type ? { type } : {}),
+            ...(type === "question" ? { kind: "new_question" as const } : type ? { type } : {}),
             ...(sourceId ? { source_id: sourceId } : {}),
             ...(origin === "ai"
               ? { origin: "ai" as const }

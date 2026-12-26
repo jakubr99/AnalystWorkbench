@@ -1,7 +1,8 @@
 """Planowanie (iteracja 12, ADR-27): sprinty projektu, termin gotowości storki, przeniesienia i zamknięcie sprintu.
 
 Termin gotowości nie jest zapisywany — liczy go ten moduł przy odczycie: termin ręczny (`artifacts.due_date`) ma
-pierwszeństwo (Z12-8), inaczej start sprintu minus bufor gotowości w dniach roboczych (pon–pt, bez świąt — Z12-4).
+pierwszeństwo (Z12-8), inaczej start sprintu minus bufor gotowości w dniach roboczych: pon–pt bez świąt ustawowych
+z kalendarza `AWB_WORKDAY_CALENDAR` (ADR-38; wcześniej Z12-4 pomijało święta).
 Stany sprintu „planowany” / „trwa” / „do zamknięcia” / „przeterminowany” wynikają z dat i storek; zapisane jest tylko
 zamknięcie zatwierdzone przez lidera (Z12-2).
 """
@@ -9,12 +10,14 @@ zamknięcie zatwierdzone przez lidera (Z12-2).
 import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
+from functools import cache
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db import utcnow
 from app.models import Artifact, ArtifactStatus, ArtifactType, AuditEvent, Project, Sprint, User
 from app.services import audit
@@ -40,8 +43,37 @@ def today() -> date:
 # ---------------------------------------------------------------- dni robocze
 
 
+def _easter(year: int) -> date:
+    """Wielkanoc (kalendarz gregoriański, algorytm Meeusa/Jonesa/Butchera)."""
+    a, b, c = year % 19, year // 100, year % 100
+    d, e = divmod(b, 4)
+    g = (8 * b + 13) // 25
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    m = (32 + 2 * e + 2 * i - h - k) % 7
+    n = (a + 11 * h + 22 * m) // 451
+    month, day = divmod(h + m - 7 * n + 114, 31)
+    return date(year, month, day + 1)
+
+
+@cache
+def holidays(year: int, calendar: str = "pl") -> frozenset[date]:
+    """Dni wolne od pracy z kalendarza (ADR-38). `pl` — święta ustawowe w Polsce, `none` — tylko weekendy.
+
+    Lista dni to dane kalendarza, nie interpretacja przepisów; zmiana ustawy = zmiana tej funkcji.
+    """
+    if calendar != "pl":
+        return frozenset()
+    fixed = [(1, 1), (1, 6), (5, 1), (5, 3), (8, 15), (11, 1), (11, 11), (12, 25), (12, 26)]
+    if year >= 2025:
+        fixed.append((12, 24))  # Wigilia — dzień wolny od 2025 r.
+    easter = _easter(year)
+    movable = [easter, easter + timedelta(days=1), easter + timedelta(days=49), easter + timedelta(days=60)]
+    return frozenset([date(year, m, d) for m, d in fixed] + movable)
+
+
 def is_workday(d: date) -> bool:
-    return d.weekday() < 5
+    return d.weekday() < 5 and d not in holidays(d.year, get_settings().workday_calendar)
 
 
 def add_workdays(d: date, n: int) -> date:

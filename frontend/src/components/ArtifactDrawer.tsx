@@ -47,7 +47,7 @@ import { ArtifactIntegrations } from "./Integrations";
 import { LazyGraph } from "./LazyGraph";
 import { Provenance } from "./Proposals";
 import { QuestionsPanel } from "./Questions";
-import { ChangePreview } from "./ChangePreview";
+import { ChangePreview, DiffText } from "./ChangePreview";
 import { RichContent, RichEditor } from "./RichText";
 import { WorkflowBar } from "./Workflow";
 import { useOpenArtifact } from "../lib/navigation";
@@ -336,7 +336,7 @@ function DrawerContent({ id, close }: { id: string; close: () => void }) {
             ]}
           />
           {histView === "changes" && <History id={a.id} members={members.data} />}
-          {histView === "versions" && <Versions id={a.id} />}
+          {histView === "versions" && <Versions a={a} editable={editable} />}
           {histView === "notes" && <Notes id={a.id} members={members.data} canNote={canNote} />}
         </>
       )}
@@ -594,7 +594,15 @@ function ScopeControl({ a, onDone }: { a: Artifact; onDone: (msg: string) => voi
 function Relations({ a, relations, editable, projectId }: { a: Artifact; relations?: Relation[]; editable: boolean; projectId?: string }) {
   const open = useOpenArtifact();
   const remove = useDeleteRelation();
+  const restore = useCreateRelation();
   const [adding, setAdding] = useState(false);
+  // Ostatnio usunięte powiązanie — „Cofnij” zakłada je ponownie (usprawnienie z przeklikania 0.19.1); wraca jako aktualne
+  // (wersja celu z chwili cofnięcia), nawet jeśli przed usunięciem było oznaczone „zmieniony od powiązania”.
+  const [undo, setUndo] = useState<{ body: Schemas["RelationCreate"]; key: string } | null>(null);
+  const removeRel = (r: Relation, other: Schemas["ArtifactSummary"]) =>
+    remove.mutate(r.id, {
+      onSuccess: () => setUndo({ body: { type: r.type, source_id: r.source_id, target_id: r.target_id }, key: other.key }),
+    });
   if (!relations) return <p className="muted">Ładowanie…</p>;
   const outgoing = relations.filter((r) => r.source_id === a.id);
   const incoming = relations.filter((r) => r.target_id === a.id);
@@ -621,7 +629,7 @@ function Relations({ a, relations, editable, projectId }: { a: Artifact; relatio
       {other.review_required && <span className="chip warn">do aktualizacji</span>}
       <span className="spacer" />
       {editable && (
-        <button className="btn sm ghost danger" aria-label={`Usuń powiązanie z ${other.key}`} title="Usuń powiązanie" onClick={() => remove.mutate(r.id)}>
+        <button className="btn sm ghost danger" aria-label={`Usuń powiązanie z ${other.key}`} title="Usuń powiązanie" onClick={() => removeRel(r, other)}>
           ✕
         </button>
       )}
@@ -653,6 +661,19 @@ function Relations({ a, relations, editable, projectId }: { a: Artifact; relatio
         </>
       )}
       {remove.isError && <p className="error">{remove.error.message}</p>}
+      {undo && (
+        <p className="notice g" role="status" style={{ marginTop: 12 }}>
+          Usunięto powiązanie z {undo.key}.{" "}
+          <button
+            className="btn sm"
+            disabled={restore.isPending}
+            onClick={() => restore.mutate(undo.body, { onSuccess: () => setUndo(null) })}
+          >
+            Cofnij
+          </button>
+          {restore.isError && <span className="error small"> {restore.error.message}</span>}
+        </p>
+      )}
       {editable &&
         (adding && projectId ? (
           <AddRelation a={a} relations={relations} projectId={projectId} onDone={() => setAdding(false)} />
@@ -831,16 +852,49 @@ function changedFields(v: Version, prev?: Version): string[] {
   return out;
 }
 
-function Versions({ id }: { id: string }) {
-  const versions = useVersions(id);
+function Versions({ a, editable }: { a: Artifact; editable: boolean }) {
+  const versions = useVersions(a.id);
+  const update = useUpdateArtifact(a.id);
   const [open, setOpen] = useState<number | null>(null);
+  const [compare, setCompare] = useState<number | null>(null);
+  const [restored, setRestored] = useState<string | null>(null);
+  // „Przywróć tę wersję” (usprawnienie z przeklikania 0.19.1): treść starej wersji zapisana jako nowa wersja.
+  const restore = async (v: Version) => {
+    const ok = await confirmDialog({
+      title: `Przywrócić wersję ${v.version} ${a.key}?`,
+      message:
+        `Tytuł, treść i kryteria z wersji ${v.version} zostaną zapisane jako nowa wersja ${a.current_version + 1}. ` +
+        "Historia zostaje bez zmian; storki zależne trafią do „Do aktualizacji”" +
+        (a.type === "story" && a.status === "approved" ? ", a zatwierdzona storka wróci do weryfikacji (ADR-36)." : "."),
+      confirmLabel: `Przywróć wersję ${v.version}`,
+    });
+    if (!ok) return;
+    setRestored(null);
+    update
+      .mutateAsync({
+        title: v.title,
+        body: v.body,
+        attributes: v.attributes as Schemas["ArtifactUpdate"]["attributes"],
+        change_note: `Przywrócono treść wersji ${v.version}`,
+        base_version: a.current_version,
+      })
+      .then(() => setRestored(`Przywrócono treść wersji ${v.version} jako wersję ${a.current_version + 1}.`))
+      .catch(() => undefined);
+  };
   if (versions.isPending) return <p className="muted">Ładowanie…</p>;
   if (versions.isError) return <p className="error">{versions.error.message}</p>;
   const list = versions.data;
   return (
     <>
       <p className="muted small">Migawki treści: nowa wersja powstaje przy zmianie tytułu, treści lub atrybutów (np. kryteriów). Sprint i termin to pola planowania — bez nowej wersji.</p>
+      {restored && (
+        <p className="notice g" role="status">
+          {restored}
+        </p>
+      )}
+      {update.isError && <p className="error">{update.error.message}</p>}
       {[...list].reverse().map((v) => {
+        const current = list.find((x) => x.version === a.current_version);
         const prev = list.find((x) => x.version === v.version - 1);
         const ac = acceptanceCriteria(v.attributes as Record<string, unknown>);
         return (
@@ -854,7 +908,20 @@ function Versions({ id }: { id: string }) {
               <button className="btn link small" onClick={() => setOpen(open === v.version ? null : v.version)}>
                 {open === v.version ? "zwiń" : "pokaż treść"}
               </button>
+              {v.version !== a.current_version && current && (
+                <button className="btn link small" onClick={() => setCompare(compare === v.version ? null : v.version)}>
+                  {compare === v.version ? "ukryj porównanie" : "porównaj z bieżącą"}
+                </button>
+              )}
+              {editable && v.version !== a.current_version && (
+                <button className="btn sm" disabled={update.isPending} onClick={() => restore(v)}>
+                  Przywróć tę wersję
+                </button>
+              )}
             </div>
+            {compare === v.version && current && (
+              <DiffText before={v} after={current} label={`Różnica: wersja ${v.version} → bieżąca ${current.version}`} />
+            )}
             {v.change_note && <p style={{ margin: "6px 0 0" }}>„{v.change_note}”</p>}
             {open === v.version && (
               <div className="small" style={{ marginTop: 8 }}>

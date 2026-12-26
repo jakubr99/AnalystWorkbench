@@ -522,3 +522,19 @@ Drobne: kolumny w Użytkownikach, „Dziś” w Zużyciu AI liczy rodzaj operacj
 
 Testy backendu: `test_przeklikanie_0_19.py`, `test_iteration8.py` (zbiorcze decyzje, przeniesienie zmiany). E2E: `przeklikanie-0-19.spec.ts`, zrzuty: `docs/zrzuty/przeklikanie-0-19/`.
 
+
+## Poprawki z przeklikania 0.19.1, PR 2 — usprawnienia wygody (2026-12-26, ADR-38) — jak sprawdzić
+
+1. **Do aktualizacji:** pod każdą storką wiersz z powodem, np. „R-03: 60 → 72 miesięcy.” — bez otwierania storki.
+2. **Kreator → Pomoc AI:** wynik pojawia się tuż pod klikniętym przyciskiem (a w trakcie „Pracuję nad …”); szkic do „Zredaguj ze szkicu” też otwiera się pod swoim przyciskiem.
+3. **Powiązania:** po ✕ komunikat „Usunięto powiązanie z …” z przyciskiem „Cofnij”.
+4. **Pasek „Tryb symulacji”** zajmuje jeden wiersz; szczegóły po kliknięciu.
+5. **Tablica procesu:** „Moje storki” i pole „Szukaj: klucz albo tytuł” (zapamiętane w adresie, jak filtr statusu).
+6. **Skrzynka:** w filtrze „Typ” pozycja „Pytanie”; przycisk „Zwiń karty” zostawia same nagłówki, pojedynczą kartę rozwija „rozwiń”.
+7. **„#R-01” w treści storki:** wybranie odwołania z podpowiedzi od razu dopisuje „Po zapisaniu powiążemy: stosuje regułę R-01” (z ✕).
+8. **Historia zmian → Wersje:** „porównaj z bieżącą” (różnica słów) i „Przywróć tę wersję” (z potwierdzeniem; zapisuje nową wersję, zatwierdzona storka wraca do weryfikacji).
+9. **Termin storki:** „gotowa za 2 dni”, „gotowa do 7 sty”.
+10. **Terminy z polskimi świętami (ADR-38):** dni robocze pomijają święta ustawowe (np. 24–26.12, poniedziałek wielkanocny, Boże Ciało); `AWB_WORKDAY_CALENDAR=none` wraca do samych weekendów.
+11. Historia domyślnie z bieżącego projektu — zrobione w PR 1 („Tylko ten projekt”).
+
+Testy backendu: `test_usprawnienia_0_19.py`, `test_iteration12.py` (święta). E2E: `usprawnienia-0-19.spec.ts`, zrzuty: `docs/zrzuty/usprawnienia-0-19/`.

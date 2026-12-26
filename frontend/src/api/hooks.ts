@@ -172,6 +172,14 @@ export const useNotes = (id?: string) =>
     queryFn: () => unwrap(api.GET("/api/v1/artifacts/{artifact_id}/notes", { params: { path: { artifact_id: id! } } })),
   });
 
+/** Powody „Do aktualizacji” (co zmieniło się w elementach, od których zależą storki); klucz pod „artifacts” — odświeża się razem z nimi. */
+export const useReviewReasons = (projectId?: string) =>
+  useQuery({
+    queryKey: ["artifacts", projectId, "review-reasons"],
+    enabled: on(projectId),
+    queryFn: () => unwrap(api.GET("/api/v1/projects/{project_id}/review-reasons", { params: { path: { project_id: projectId! } } })),
+  });
+
 export const useArtifacts = (projectId?: string, query: ArtifactQuery = {}) =>
   useQuery({
     queryKey: ["artifacts", projectId, query],

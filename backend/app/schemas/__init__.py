@@ -1806,3 +1806,16 @@ class AiActionOut(BaseModel):
     operation: AiOperationOut
     action: Literal["steps", "library"]
     cached: bool = False
+
+
+class ReviewReasonOut(BaseModel):
+    """Powód „Do aktualizacji”: element, od którego zależy storka, i co w nim zmieniono (przeklikanie 0.19.1)."""
+
+    artifact_id: uuid.UUID
+    target_id: uuid.UUID | None = Field(description="Puste dla elementu projektu bez dostępu (ADR-32)")
+    target_key: str | None
+    target_type: ArtifactType
+    target_project_key: str | None = Field(description="Klucz projektu, gdy element jest poza dostępem")
+    from_version: int
+    to_version: int
+    change: str | None = Field(description="Pierwsza różnica „było → jest”, np. „60 → 72 miesiące”")

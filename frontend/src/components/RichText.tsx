@@ -53,6 +53,8 @@ type Props = {
   placeholder?: string;
   /** Artefakty do odwołań: wpisanie „#” podpowiada je i wstawia odnośnik (iteracja 9). */
   references?: ArtifactSummary[];
+  /** Wybrano odwołanie z podpowiedzi „#” — edytor storki proponuje wtedy powiązanie. */
+  onReference?: (r: ArtifactSummary) => void;
 };
 
 type RefMenu = {
@@ -84,13 +86,15 @@ const MENU_HEIGHT = 290; // maks. wysokość listy (styles.css) z zapasem
 const STICKY_BAR = 80; // przyklejony pasek „Zapisz” na dole kreatora
 
 /** Edytor treści: formatowanie, nagłówki, listy, tabele, kolory, grafiki (wklejanie, przeciąganie, wybór pliku). */
-export function RichEditor({ value, onChange, workspaceId, label, placeholder, references }: Props) {
+export function RichEditor({ value, onChange, workspaceId, label, placeholder, references, onReference }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState<RefMenu | null>(null);
   const menuRef = useRef<RefMenu | null>(null);
   menuRef.current = menu;
   const refsRef = useRef<ArtifactSummary[]>(references ?? []);
   refsRef.current = references ?? [];
+  const onReferenceRef = useRef(onReference);
+  onReferenceRef.current = onReference;
 
   /** Czy przed kursorem jest „#fraza” — wtedy pokazujemy listę artefaktów do wstawienia. */
   const updateMenu = (e: Editor) => {
@@ -132,6 +136,7 @@ export function RichEditor({ value, onChange, workspaceId, label, placeholder, r
       .unsetMark("link")
       .run();
     setMenu(null);
+    onReferenceRef.current?.(r);
   };
   const [uploading, setUploading] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
