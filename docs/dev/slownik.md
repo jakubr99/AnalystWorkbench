@@ -85,6 +85,7 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Tryb integracji projektu | `integration_settings.mode` (`simulation` / `atlassian`), `registry.project_mode`, `effective_mode`, `PUT …/integrations/mode` | „Tryb integracji: symulacja / Atlassian Cloud (witryna)”, przyciski „Przełącz na Atlassian Cloud” / „Wróć do symulacji” (administrator, Ustawienia → projekt → „Integracje: Atlassian Cloud”) |
 | Atlassian Cloud | `integrations/atlassian/`, `JiraCloudAdapter`, `ConfluenceCloudAdapter`, `AWB_ATLASSIAN_*` | znacznik „Jira Cloud” / „Confluence Cloud” zamiast „symulacja” |
 | Klucz projektu w Jirze | `integration_settings.jira_project_key`, `services/integrations.jira_key` | pole w ustawieniach integracji projektu (domyślnie klucz projektu AWB) |
+| Klucz z Jiry przy storce (ADR-39) | `ArtifactOut.jira` (`JiraRef`), z `external_links` | drugi klucz obok klucza storki, np. „H-01 HIPO-19” |
 | Sprawdź połączenie | `check_connection`, `POST …/integrations/check-connection`, `ConnectionCheckOut` | przycisk i lista kontrolna ze znacznikami ✓ / ✗ / ! (administrator, lider zespołu) |
 
 ## Integracje przez skrzynkę i kolejkę wysyłki (iteracja 14, ADR-30)

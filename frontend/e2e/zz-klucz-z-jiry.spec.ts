@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 
 /**
  * Klucz zgłoszenia z Jiry przy storce (ADR-39). Scenariusz tworzy własną storkę i przekazuje ją do (symulowanej) Jiry;
- * numeru zgłoszenia nie zakłada. Na końcu odłącza powiązanie, żeby nie zmieniać stanu innym plikom.
+ * numeru zgłoszenia nie zakłada. Storka KLJ-01 zostaje w KRED, dlatego plik ma przedrostek „zz-” (biegnie pod koniec);
+ * powiązanie z Jirą na końcu odłącza.
  */
 
 const SHOTS = process.env.AWB_SCREENSHOTS?.endsWith("klucz-z-jiry") ? process.env.AWB_SCREENSHOTS : undefined;
