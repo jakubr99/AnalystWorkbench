@@ -596,7 +596,8 @@ function Relations({ a, relations, editable, projectId }: { a: Artifact; relatio
   const remove = useDeleteRelation();
   const restore = useCreateRelation();
   const [adding, setAdding] = useState(false);
-  // Ostatnio usunięte powiązanie — „Cofnij” zakłada je ponownie (usprawnienie z przeklikania 0.19.1).
+  // Ostatnio usunięte powiązanie — „Cofnij” zakłada je ponownie (usprawnienie z przeklikania 0.19.1); wraca jako aktualne
+  // (wersja celu z chwili cofnięcia), nawet jeśli przed usunięciem było oznaczone „zmieniony od powiązania”.
   const [undo, setUndo] = useState<{ body: Schemas["RelationCreate"]; key: string } | null>(null);
   const removeRel = (r: Relation, other: Schemas["ArtifactSummary"]) =>
     remove.mutate(r.id, {

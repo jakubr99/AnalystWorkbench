@@ -117,7 +117,7 @@ export const MODULES: Module[] = [
     text: "Główny ekran projektu: storki ułożone według kroków procesu.",
     points: [
       "Trzy widoki: Kroki procesu, Sprinty i Linia procesu.",
-      "Kafle prowadzą do storek bez kroku, otwartych pytań, elementów do aktualizacji i biblioteki. Chipy filtrują po statusie.",
+      "Kafle prowadzą do storek bez kroku, otwartych pytań, elementów do aktualizacji i biblioteki. Chipy filtrują po statusie, „Moje storki” i wyszukiwarka (klucz albo tytuł) zawężają tablicę.",
       "Karta storki pokazuje klucz, status, właściciela, liczbę kryteriów (AC), wersję, sprint, termin i otwarte pytania.",
       "„+ Dodaj user story” otwiera kreator, także z ustawionym od razu krokiem.",
       "„Edytuj kroki” widzi administrator i lider tego procesu. Kroku z przypiętymi storkami nie da się usunąć.",
@@ -128,8 +128,8 @@ export const MODULES: Module[] = [
     text: "Szczegóły elementu wysuwają się z prawej strony, bez opuszczania ekranu.",
     points: [
       "Góra: status z dostępnymi przejściami, krok, sprint, termin, właściciel i powiązanie z Jirą. Gdy przejście jest zablokowane, widać powód.",
-      "Powiązania: lista i mapa, dodawanie i usuwanie relacji.",
-      "Pytania do biznesu, Historia zmian („było → jest”) i Wpływ zmiany (co zależy od tego elementu).",
+      "Powiązania: lista i mapa, dodawanie i usuwanie relacji; usunięcie można od razu cofnąć („Cofnij”).",
+      "Pytania do biznesu, Historia zmian („było → jest”; w Wersjach porównanie z bieżącą i „Przywróć tę wersję”) i Wpływ zmiany (co zależy od tego elementu).",
       "Notatki zespołu nie zmieniają wersji. „Kopiuj link” daje adres otwierający ten element.",
       "Punkt kryteriów można wydzielić jako regułę w bibliotece.",
     ],
@@ -249,7 +249,7 @@ export const MODULES: Module[] = [
       "Rodzaje: nowy element, zmiana istniejącego i pytanie do biznesu.",
       "Każda propozycja AI ma cytat ze źródła, status ustalenia i osobno pewność odczytu.",
       "Decyzje: Akceptuj, Popraw i akceptuj, Odrzuć z powodem. Można decydować o kilku naraz — krok i storka wybrane na kartach idą razem z decyzją, a karta z błędem zostaje zaznaczona z opisem, bez blokowania pozostałych.",
-      "Pytanie, którego AI nie przypisało do storki, ma na karcie listę storek do wyboru.",
+      "Pytanie, którego AI nie przypisało do storki, ma na karcie listę storek do wyboru. Filtr „Typ → Pytanie” pokazuje same pytania, a „Zwiń karty” zostawia nagłówki.",
       "Zmiana storki pokazuje tylko różnice. Jeśli element zmienił się w międzyczasie (np. przyjęto inną propozycję), akceptacja przenosi na aktualną wersję tylko zmiany tej propozycji.",
       "Ta sama storka z dwóch źródeł (np. transkrypt i Jira) ma ostrzeżenie „Podobna propozycja czeka”.",
       "Zaproponuj kroki przypisuje krok procesu zgłoszeniom z Jiry.",

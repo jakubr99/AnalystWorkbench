@@ -32,7 +32,7 @@ import { useOpenArtifact } from "../lib/navigation";
 
 type RelationType = Schemas["RelationType"];
 type PendingLink = { id: string; key: string; title: string; type: RelationType };
-/** Odwołanie „#KLUCZ” wstawione w treści → proponowane powiązanie (jak LINK_FOR_TYPE w backend/app/services/artifacts.py). */
+/** Odwołanie „#KLUCZ” wstawione w treści → proponowane powiązanie: typy jak LINK_FOR_TYPE w backend/app/services/artifacts.py, a odwołanie do innej storki — „zależy od”. */
 const LINK_FOR_TYPE: Partial<Record<Schemas["ArtifactType"], RelationType>> = {
   rule: "applies",
   term: "uses_term",
