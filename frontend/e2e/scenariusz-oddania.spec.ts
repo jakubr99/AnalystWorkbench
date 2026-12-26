@@ -13,7 +13,7 @@ const shot = async (page: Page, name: string, fullPage = false) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage });
 };
 
-const GRACJAN = "gracjan.dubowski@bank.example.com";
+const MATEUSZ = "mateusz.nowak@bank.example.com"; // lider HIPO — ta sama rola w danych startowych i na wersji demonstracyjnej
 
 async function loginAs(page: Page, email: string) {
   await page.addInitScript((e) => {
@@ -25,7 +25,7 @@ async function loginAs(page: Page, email: string) {
 }
 
 async function hipo(page: Page) {
-  const headers = { "X-User-Email": GRACJAN };
+  const headers = { "X-User-Email": MATEUSZ };
   const me = await (await page.request.get("/api/v1/me", { headers })).json();
   const ws = me.workspaces[0].id as string;
   const projects = await (await page.request.get(`/api/v1/workspaces/${ws}/projects`, { headers })).json();
@@ -39,7 +39,7 @@ const drawer = (page: Page) => page.getByRole("dialog", { name: "Szczegóły art
 test("scenariusz demo: warsztat HIPO → propozycje → Dostosuj do zmiany → Jira → komunikat o zmianie", async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1600, height: 1000 });
-  await loginAs(page, GRACJAN);
+  await loginAs(page, MATEUSZ);
   const h = await hipo(page);
 
   // 1. Źródło: nagranie warsztatu z Teams (symulacja)
@@ -84,7 +84,7 @@ test("scenariusz demo: warsztat HIPO → propozycje → Dostosuj do zmiany → J
   await expect(change).toContainText("80%");
   await change.getByRole("button", { name: "Przyjmij" }).click();
   await shot(page, "05-dostosuj-do-zmiany");
-  await page.getByRole("button", { name: "Zapisz" }).click();
+  await page.getByRole("button", { name: "Zapisz", exact: true }).click();
   await expect(page).not.toHaveURL(/edycja/);
 
   // 5. Przekazanie H-01 do Jiry (kolejka wysyłki, symulacja)
@@ -107,7 +107,7 @@ test("scenariusz demo: warsztat HIPO → propozycje → Dostosuj do zmiany → J
 });
 
 /**
- * Obrazy przewodnika (`frontend/src/guide/img/*.jpg`) — generowane z aktualnej aplikacji na danych HIPO po scenariuszu
+ * Obrazy przewodnika (`frontend/src/guide/img/*.jpg`) — generowane z aktualnej aplikacji na danych HIPO (podpowiedzi i ocena AI: KRED) po scenariuszu
  * powyżej (iteracja 18). Uruchamiane tylko na żądanie: `AWB_GUIDE_IMG=1 npx playwright test e2e/scenariusz-oddania.spec.ts`.
  * Każdy obraz pokazuje to, co opisuje moduł o tym samym id w `src/guide/content.ts`.
  */
@@ -116,7 +116,6 @@ const GUIDE_IMG = process.env.AWB_GUIDE_IMG ? new URL("../src/guide/img/", impor
 test("obrazy przewodnika z aktualnej aplikacji (HIPO)", async ({ browser }) => {
   test.skip(!GUIDE_IMG, "tylko na żądanie (AWB_GUIDE_IMG=1)");
   test.setTimeout(240_000);
-  const MATEUSZ = "mateusz.nowak@bank.example.com";
   const open = async (email: string) => {
     const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, locale: "pl-PL" });
     await ctx.addInitScript((e) => localStorage.setItem("awb.userEmail", e), email);
@@ -125,7 +124,7 @@ test("obrazy przewodnika z aktualnej aplikacji (HIPO)", async ({ browser }) => {
   const save = async (target: Page | ReturnType<Page["locator"]>, name: string) => {
     await (target as Page).screenshot({ path: `${GUIDE_IMG}${name}.jpg`, type: "jpeg", quality: 78 });
   };
-  const g = await open(GRACJAN);
+  const g = await open(MATEUSZ);
   const h = await hipo(g);
   const headers = { "X-User-Email": MATEUSZ };
   const arts = await (await g.request.get(`/api/v1/projects/${h.base.split("/p/")[1]}/artifacts?limit=200`, { headers })).json();
@@ -161,18 +160,18 @@ test("obrazy przewodnika z aktualnej aplikacji (HIPO)", async ({ browser }) => {
   await settle(g);
   await save(g, "tablica");
 
+  // Panel storki z powiązaniami
+  await g.locator(".item[data-key='H-01']").first().click();
+  await expect(drawer(g)).toContainText(/Jira · HIPO-\d+/);
+  await settle(g);
+  await save(g, "panel");
+
   // Kreator storki, podpowiedzi i pomoc AI (H-04)
   await g.goto(`${h.base}/storka/${byKey("H-04").id}/edycja`);
   await settle(g);
   await save(g, "kreator");
-  await g.getByRole("complementary", { name: "Podpowiedzi" }).first().screenshot({ path: `${GUIDE_IMG}podpowiedzi.jpg`, type: "jpeg", quality: 78 });
   const ai = g.getByRole("region", { name: "Pomoc AI" });
   const idle = () => expect(ai).not.toContainText("Model pracuje", { timeout: 30_000 });
-  await ai.getByRole("button", { name: "Oceń storkę (AI)" }).click();
-  await expect(ai.getByTestId("ai-result-quality")).toBeVisible({ timeout: 20_000 });
-  await idle();
-  await ai.getByTestId("ai-result-quality").scrollIntoViewIfNeeded();
-  await save(g, "pomoc-ai");
   await ai.getByRole("button", { name: "Zaproponuj pytania (AI)" }).click();
   await expect(ai.getByTestId("ai-result-questions")).toBeVisible({ timeout: 20_000 });
   await idle();
@@ -196,6 +195,8 @@ test("obrazy przewodnika z aktualnej aplikacji (HIPO)", async ({ browser }) => {
   await g.getByRole("link", { name: /HIPO: nieruchomość, wycena i LTV/ }).first().click();
   await expect(g.locator(".fragments li").first()).toBeVisible();
   await settle(g);
+  await g.getByText(/^Przebieg ustaleń/).click();
+  await expect(g.getByRole("main")).not.toContainText("Ładowanie");
   await save(g, "zrodla");
   await g.goto(`${h.base}/propozycje`);
   await settle(g);
@@ -228,6 +229,9 @@ test("obrazy przewodnika z aktualnej aplikacji (HIPO)", async ({ browser }) => {
   await m.goto(`${h.base}/mapa`);
   await settle(m);
   await m.waitForTimeout(800);
+  await m.getByRole("button", { name: "Dopasuj widok" }).evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await m.mouse.wheel(0, -160);
+  await m.waitForTimeout(400);
   await save(m, "mapa");
   await m.goto(`${h.base}/pulpit`);
   await settle(m);
@@ -235,12 +239,36 @@ test("obrazy przewodnika z aktualnej aplikacji (HIPO)", async ({ browser }) => {
   await m.goto(`${h.base}/zespol`);
   await settle(m);
   await save(m, "zespol");
+  await m.goto(`${h.base}/zespol?widok=sprinty`);
+  await settle(m);
+  await save(m, "sprinty");
   await m.goto(`${h.base}/zespol?widok=szablony`);
   await settle(m);
   await save(m, "szablony");
   await m.goto(`${h.base}/zuzycie-ai`);
   await settle(m);
   await save(m, "zuzycie-ai");
+
+  // Podpowiedzi i ocena AI na storce z uwagami (KRED, A-01): słowa niejednoznaczne, różne wartości, propozycje poprawek
+  const k = await open("lider@bank.example.com");
+  await k.goto("/");
+  await settle(k);
+  await k.locator(".item[data-key='A-01']").first().click();
+  await drawer(k).getByRole("button", { name: "Edytuj", exact: true }).click();
+  await settle(k);
+  const hints = k.getByRole("heading", { name: "Gotowość" });
+  await hints.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await k.mouse.wheel(0, -190);
+  await k.waitForTimeout(400);
+  await save(k, "podpowiedzi");
+  const kai = k.getByRole("region", { name: "Pomoc AI" });
+  await kai.getByRole("button", { name: "Oceń storkę (AI)" }).click();
+  await expect(kai.getByTestId("ai-result-quality")).toBeVisible({ timeout: 20_000 });
+  await expect(kai).not.toContainText("Model pracuje", { timeout: 30_000 });
+  await kai.getByTestId("ai-result-quality").evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await k.mouse.wheel(0, -190);
+  await k.waitForTimeout(400);
+  await save(k, "pomoc-ai");
 
   // Administrator: struktura i konta
   const a = await open("admin@bank.example.com");

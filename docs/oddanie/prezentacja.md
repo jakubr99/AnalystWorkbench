@@ -12,7 +12,7 @@ Slajdy możesz złożyć sam w dowolnym narzędziu. Zrzuty są w repozytorium; �
 | 6 | AI w pracy analityka | Ocena storki, kryteria, pytania, obszary Compliance, scenariusze testowe, podpowiedź kroków, treść reguły z kandydata | `frontend/src/guide/img/operacje-ai.jpg` |
 | 7 | Integracje i komunikat | Jira i Confluence przez skrzynkę i kolejkę wysyłki (na demo prawdziwy Atlassian Cloud; symulacja w projekcie KRED, jeden przełącznik na projekt — ADR-34) · komunikat o zmianie dla zespołu | `docs/zrzuty/oddanie/06-przekazanie-do-jiry.png`, `07-komunikat-o-zmianie.png` |
 | 8 | Kontrola AI i bezpieczeństwo | Maskowanie danych osobowych · bramka skryptowa, pamięć wyników, dzienne limity · routing modeli · panel „Zużycie AI” · wymienny dostawca | `frontend/src/guide/img/zuzycie-ai.jpg` |
-| 9 | Architektura i jakość | Jeden obraz Docker (FastAPI + React), PostgreSQL 16 · 34 ADR · ~300 testów backendu, ~110 scenariuszy e2e, CI · 18 iteracji z PR i zrzutami · agenci pomocniczy | Przewodnik, rozdział 5 (`docs/zrzuty/przewodnik/02-architektura.png`) |
+| 9 | Architektura i jakość | Jeden obraz Docker (FastAPI + React), PostgreSQL 16 · 35 ADR · ~330 testów backendu, ~120 scenariuszy e2e, CI · 18 iteracji z PR i zrzutami · agenci pomocniczy | Przewodnik, rozdział 8 (`docs/zrzuty/przewodnik/07-architektura.png`) |
 | 10 | Wnioski i dalej | Co zadziałało (praca iteracyjna, skille, „najpierw skrypt”) · ograniczenia (darmowy model z dziennym limitem, Teams tylko w symulacji) · po oddaniu: MCP, spójność procesu, SSO | — |
 
 **Demo na żywo** wstaw po slajdzie 3 albo zamiast slajdów 4–7 — przebieg w `scenariusz-demo.md`.

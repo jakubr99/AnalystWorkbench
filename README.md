@@ -6,9 +6,9 @@ Uniwersalne narzędzie analityka biznesowo-systemowego oparte na **żywym modelu
 
 ## Dla prowadzącego — od czego zacząć
 
-1. **Przewodnik w aplikacji** (`/przewodnik`, link w stopce): rozdział „0. Streszczenie” i „Jak sprawdzić w 15 minut”, potem pełny opis systemu z obrazami z aktualnej wersji.
+1. **Przewodnik w aplikacji** (`/przewodnik`, link w stopce): część I prowadzi przez aplikację krok po kroku (krótka ścieżka ok. 15 minut), część II to pełna dokumentacja z obrazami z aktualnej wersji.
 2. **Scenariusz demo** na projekcie HIPO: `docs/oddanie/scenariusz-demo.md` (zrzuty: `docs/zrzuty/oddanie/`).
-3. **Dokument główny** (wizja, moduły M0–M10, architektura, 34 ADR, ryzyka, plan i stan): `docs/analyst-workbench.md`.
+3. **Dokument główny** (wizja, moduły M0–M10, architektura, 35 ADR, ryzyka, plan i stan): `docs/analyst-workbench.md`.
 4. **Przebieg 18 iteracji** i backlog uwag: `docs/iteracje.md`, `CHANGELOG.md`.
 
 ## Zawartość

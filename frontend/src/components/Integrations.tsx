@@ -357,7 +357,7 @@ export function ArtifactIntegrations({ a, editable, onDone }: { a: Artifact; edi
               onClick={() => {
                 setError(null);
                 push.mutate(false, {
-                  onSuccess: () => onDone(`Zlecono przekazanie ${a.key} do Jiry — w kolejce wysyłki (symulacja).`),
+                  onSuccess: () => onDone(`Zlecono przekazanie ${a.key} do Jiry — w kolejce wysyłki${overview.data?.mode === "live" ? "" : " (symulacja)"}.`),
                   onError: (e) => setError(e.message),
                 });
               }}
