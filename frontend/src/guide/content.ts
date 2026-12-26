@@ -248,8 +248,10 @@ export const MODULES: Module[] = [
     points: [
       "Rodzaje: nowy element, zmiana istniejącego i pytanie do biznesu.",
       "Każda propozycja AI ma cytat ze źródła, status ustalenia i osobno pewność odczytu.",
-      "Decyzje: Akceptuj, Popraw i akceptuj, Odrzuć z powodem. Można decydować o kilku naraz.",
-      "Zmiana storki pokazuje tylko różnice. Jeśli element zmienił się w międzyczasie, propozycja staje się nieaktualna i niczego nie nadpisuje.",
+      "Decyzje: Akceptuj, Popraw i akceptuj, Odrzuć z powodem. Można decydować o kilku naraz — krok i storka wybrane na kartach idą razem z decyzją, a karta z błędem zostaje zaznaczona z opisem, bez blokowania pozostałych.",
+      "Pytanie, którego AI nie przypisało do storki, ma na karcie listę storek do wyboru.",
+      "Zmiana storki pokazuje tylko różnice. Jeśli element zmienił się w międzyczasie (np. przyjęto inną propozycję), akceptacja przenosi na aktualną wersję tylko zmiany tej propozycji.",
+      "Ta sama storka z dwóch źródeł (np. transkrypt i Jira) ma ostrzeżenie „Podobna propozycja czeka”.",
       "Zaproponuj kroki przypisuje krok procesu zgłoszeniom z Jiry.",
     ],
   },
@@ -313,7 +315,7 @@ export const MODULES: Module[] = [
     id: "historia", name: "Historia", where: "Historia", state: "bez AI", img: "historia",
     text: "Pełny dziennik: kto, co i kiedy zmienił, z rozróżnieniem człowieka, AI, importu i systemu.",
     points: [
-      "Filtry osoby, rodzaju zmiany, dat i tekstu. „rozwiń” pokazuje wartości przed zmianą i po niej.",
+      "Filtry osoby, rodzaju zmiany, dat i tekstu przeszukują cały dziennik, nie tylko wczytaną stronę. „Tylko ten projekt” (domyślnie włączone) chowa wpisy innych projektów przestrzeni. „rozwiń” pokazuje wartości przed zmianą i po niej.",
       "Wpisów nie można zmienić ani usunąć. Pilnuje tego sama baza danych.",
     ],
   },
@@ -407,6 +409,8 @@ export const ADRS: [string, string, string][] = [
   ["33", "Operacje AI w przepływie pracy analityka", "Przyjęta w iteracji 17 (założenia Z17-1…Z17-11, Jakub 2026-12-21; uzupełnia ADR-25 i ADR-26). Wynik AI trafia zawsze do istniejącego miejsca decyzji: „Dostosuj do zmiany” — propozycje do szkicu storki, pytania — skrzynka i zakładka „Pytania”, podpowiedź kroku — karta propozycji z Jiry, treść reguły — formularz nowego elementu. Najpierw skrypt (bramki, dopasowanie kroków), model tylko dla reszty, jednym zapytaniem; wynik modelu sprawdza skrypt (np. odrzuca pytania przesądzające przepisy). Scenariusze testowe są raportem, nie wersją storki. Jakość skilli mierzy skrypt bez modelu na przykładach."],
   ["34", "Jeden przełącznik symulacji na projekt", "Przyjęta 2026-12-22 (poprawka 0.19.1, decyzja Jakuba; zmienia ADR-19 i ADR-31). Projekt, którego integracje działają w symulacji, ma też AI w symulacji: KRED w całości symulowany (bez zużycia limitu Gemini), HIPO na prawdziwych systemach — Gemini, Jira i Confluence. Nagłówek projektu w symulacji pokazuje pasek „Tryb symulacji”, a lista projektów dopisek „(symulacja)”, żeby osoba klikająca wiedziała, że nie wywołuje prawdziwych systemów ani modelu."],
   ["35", "Trwałe usuwanie przestrzeni, projektów i procesów", "Przyjęta 2026-12-23 (decyzja Jakuba; zmienia ADR-17 i ADR-18). Administrator może trwale usunąć strukturę razem z treścią po przepisaniu nazwy. Wycofanie zostaje odwracalną opcją. Elementy wspólne przestrzeni, zespoły, konta oraz zgłoszenia w Jirze i strony w Confluence zostają, a w dzienniku zostaje ślad usunięcia."],
+  ["36", "Zmiana treści zatwierdzonej storki cofa ją do weryfikacji", "Przyjęta 2026-12-26 (decyzja Jakuba w raporcie z przeklikania 0.19.1). Nowa wersja zatwierdzonej storki — także z propozycji AI albo z integracji — przenosi ją do statusu „do weryfikacji” z wpisem w historii; metadane (krok, właściciel, sprint) statusu nie zmieniają. Storka przekazana do realizacji zostaje w swoim statusie, a zmiana trafia do Jiry przez kolejkę."],
+  ["37", "Zapis treści od wersji, od której zaczęto edycję", "Przyjęta 2026-12-26 (raport z przeklikania 0.19.1). Edycja wysyła numer wersji, od której się zaczęła; gdy ktoś zapisał w międzyczasie nowszą, serwer odmawia (409), a kreator zostawia szkic i proponuje świadome „Nadpisz nowszą wersję”. Nic nie ginie po cichu."],
 ];
 
 export const ITERATIONS: [string, string, string][] = [
@@ -434,6 +438,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["18", "Szlif i oddanie (0.19.0)", "Scenariusz demo na projekcie HIPO od transkryptu warsztatu do Jiry (nagranie symulacji, e2e i zrzuty), „Komunikat o zmianie” w analizie wpływu, „Pobierz .md” przy scenariuszach testowych, numeracja storek projektu (H-xx), przewodnik jako streszczenie i pełny opis systemu z obrazami z aktualnej aplikacji, dokumenty do oddania."],
   ["18+", "Jeden przełącznik symulacji na projekt (0.19.1)", "Projekt w symulacji ma też AI w symulacji i pasek „Tryb symulacji” w nagłówku; HIPO działa na prawdziwym Gemini, Jirze i Confluence, KRED w całości na symulacji (ADR-34)."],
   ["18+", "Uwagi z przeglądu, trwałe usuwanie i nowy przewodnik", "Podpowiedź klucza storki według projektu, uporządkowana tablica i formularze, trwałe usuwanie struktury przez administratora (ADR-35), przewodnik podzielony na instrukcję krok po kroku i pełną dokumentację."],
+  ["18+", "Poprawki z przeklikania aplikacji", "Raport z 23.12 przyjęty w całości: tytuł źródła maskowany przed wysłaniem do modelu, ostrzeżenie przy równoległej edycji (ADR-37), zatwierdzona storka po zmianie treści wraca do weryfikacji (ADR-36), wybór storki dla pytania i kroku przy akceptacji zbiorczej, ekran wyboru użytkownika, Historia szukająca w całym dzienniku i tylko w bieżącym projekcie, poprawki widoków i odmiany."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {

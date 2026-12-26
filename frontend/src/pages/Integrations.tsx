@@ -91,7 +91,7 @@ export function Integrations() {
       <IntegrationSettingsPanel projectId={projectId!} onDone={show} />
 
       <h2>Systemy</h2>
-      <div className="subtabs" role="tablist" aria-label="Systemy zewnętrzne">
+      <div className="subtabs on-page" role="tablist" aria-label="Systemy zewnętrzne">
         {SYSTEMS.map((s) => {
           const st = overview.data.systems.find((x) => x.system === s);
           return (

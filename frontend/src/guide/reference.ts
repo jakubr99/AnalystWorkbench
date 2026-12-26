@@ -23,11 +23,13 @@ export const FLOW_RULES: string[] = [
   "Definition of Ready: wszystkie pytania do biznesu są zamknięte lub nieaktualne, a storka nie czeka na potwierdzenie aktualności.",
   "Element biblioteki ma prostszy przepływ: szkic → obowiązuje → wycofany, z możliwością przywrócenia.",
   "Zmiana statusu nie tworzy nowej wersji treści, ale zostawia wpis w historii razem z komentarzem.",
+  "Zmiana treści zatwierdzonej storki (nowa wersja) cofa ją do weryfikacji — zatwierdzenie dotyczyło poprzedniej treści (ADR-36). Storka przekazana do realizacji zostaje w swoim statusie.",
+  "Zapis treści sprawdza wersję, od której zaczęto edycję: gdy ktoś zapisał w międzyczasie nowszą, zapis jest wstrzymany z ostrzeżeniem (ADR-37).",
 ];
 
 export const OTHER_STATES: [string, string][] = [
   ["Pytanie do biznesu", "otwarte → zadane → odpowiedziane → zamknięte; nieaktualne. Pierwsze trzy blokują zatwierdzenie storki."],
-  ["Propozycja", "do decyzji → zaakceptowana, zaakceptowana z poprawką albo odrzucona. Nieaktualna, gdy element zmienił się po powstaniu propozycji."],
+  ["Propozycja", "do decyzji → zaakceptowana, zaakceptowana z poprawką albo odrzucona. Gdy element zmienił się po powstaniu propozycji AI, akceptacja przenosi na nową wersję tylko to, co zmienia propozycja; „nieaktualna” zostaje dla zmian z systemów."],
   ["Status ustalenia", "potwierdzone, propozycja, założenie, otwarte, odrzucone. Mówi, jak pewna była sprawa w rozmowie."],
   ["Synchronizacja z systemem", "zsynchronizowane, zmiany w AWB, zmiany w systemie, konflikt, system niedostępny, usunięte w systemie."],
   ["Wysyłka", "w kolejce → wysłane; ponawianie po błędzie; „błąd — ponów ręcznie” po pięciu próbach."],

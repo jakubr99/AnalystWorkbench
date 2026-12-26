@@ -33,7 +33,7 @@ test("Pobierz z Jiry → skrzynka propozycji → storka z krokiem i powiązaniem
   await page.goto(`${k.base}/integracje`);
   // Ustawienia integracji projektu: lider widzi podsumowanie (słownik etykiet), zmienia je administrator.
   const settings = page.getByRole("group", { name: "Ustawienia integracji projektu" });
-  await expect(settings.locator("summary")).toContainText("etykiet w słowniku kroków");
+  await expect(settings.locator("summary")).toContainText(/etykiet[ay]? w słowniku kroków/);
   await settings.locator("summary").click();
   await expect(settings).toContainText("zmienia administrator systemu");
   await expect(settings.getByRole("button", { name: "Zapisz ustawienia" })).toHaveCount(0);
@@ -42,7 +42,7 @@ test("Pobierz z Jiry → skrzynka propozycji → storka z krokiem i powiązaniem
 
   const inbox = page.getByRole("region", { name: "Z systemów do skrzynki propozycji" });
   await inbox.getByRole("button", { name: "Pobierz nowe zgłoszenia" }).click();
-  await expect(inbox.getByRole("note", { name: "Wynik" })).toContainText(/Pobrano z Jiry \d+ propozycji storek/);
+  await expect(inbox.getByRole("note", { name: "Wynik" })).toContainText(/Pobrano z Jiry \d+ propozycj[ęei] storek/);
   await inbox.getByRole("link", { name: "Otwórz skrzynkę propozycji" }).click();
   await expect(page).toHaveURL(/propozycje\?pochodzenie=jira/);
 

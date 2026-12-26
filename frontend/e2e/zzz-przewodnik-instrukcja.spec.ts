@@ -112,6 +112,11 @@ test("krótka ścieżka 1–3 (HIPO): warsztat → R-H01 → H-01 → Jira", asy
   await page.goto(page.url().split("?")[0]);
   await nav(page, "Proces").click();
   await page.locator(".item[data-key='H-01']").first().click();
+  // ADR-36: zmiana treści z ćwiczenia 2 cofnęła zatwierdzoną storkę do weryfikacji
+  // (po scenariuszu demo w tym samym przebiegu H-01 bywa już zatwierdzona albo przekazana)
+  const flow = page.getByLabel("Przepływ statusu");
+  await expect(flow).toContainText(/do weryfikacji|zatwierdzona|przekazana do realizacji/);
+  if ((await flow.textContent())?.includes("do weryfikacji")) await setStatus(page, "Zatwierdź", "zatwierdzona");
   await btn(page, "Przekaż do Jiry").or(btn(page, "Wyślij zmiany do Jiry")).click();
   await expect(drawer).toContainText(/Jira · HIPO-\d+/, { timeout: 20_000 });
   await expect(drawer).toContainText("zsynchronizowane", { timeout: 20_000 });
