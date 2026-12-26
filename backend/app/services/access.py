@@ -13,6 +13,7 @@ from app.models import (
     AiOperation,
     Artifact,
     AuditEvent,
+    DeletedObject,
     Process,
     ProcessStep,
     Project,
@@ -98,13 +99,24 @@ def hidden_project_ids(session: Session, user: User, workspace_id: uuid.UUID) ->
     return every - accessible_project_ids(session, user, workspace_id)
 
 
+def _hidden_deleted(session: Session, user: User, workspace_id: uuid.UUID):
+    """Identyfikatory usuniętych obiektów z projektów, do których osoba nie należy (ADR-35). Projektu usuniętego
+    w całości nie widzi już nikt — ślad usunięcia ogląda administrator w panelu Struktura."""
+    return select(cast(DeletedObject.object_id, String)).where(
+        DeletedObject.workspace_id == workspace_id,
+        DeletedObject.project_id.not_in(accessible_project_ids(session, user, workspace_id)),
+    )
+
+
 def audit_visible_clause(session: Session, user: User, workspace_id: uuid.UUID):
     """Warunek SQL ukrywający w historii wpisy o projektach, do których osoba nie należy (ADR-32); None — bez filtra.
 
     Dziennik audytu nie ma kolumny projektu, więc projekt wynika z encji wpisu (artefakt, proces, krok, źródło,
-    propozycja, sprint, operacja AI, powiązanie — po elemencie, który zależy) albo z `data.project_id`."""
+    propozycja, sprint, operacja AI, powiązanie — po elemencie, który zależy) albo z `data.project_id`; dla obiektów
+    trwale usuniętych — z `deleted_objects` (ADR-35)."""
     hidden = hidden_project_ids(session, user, workspace_id)
-    if not hidden:
+    deleted = _hidden_deleted(session, user, workspace_id)
+    if not hidden and session.scalar(deleted.limit(1)) is None:
         return None
 
     def by(entity_type: str, stmt):
@@ -132,6 +144,8 @@ def audit_visible_clause(session: Session, user: User, workspace_id: uuid.UUID):
         by("proposal", select(Proposal.id).where(Proposal.project_id.in_(hidden))),
         by("sprint", select(Sprint.id).where(Sprint.project_id.in_(hidden))),
         by("ai_operation", select(AiOperation.id).where(AiOperation.project_id.in_(hidden))),
+        AuditEvent.entity_id.in_(deleted),
+        *[AuditEvent.data[k].astext.in_(deleted) for k in ("project_id", "source_id", "target_id")],
     ]
     # coalesce: brak klucza `project_id` albo pusty `entity_id` daje w SQL NULL, a NOT NULL odrzuciłby wpis.
     return not_(or_(*[func.coalesce(c, false()) for c in conditions]))
@@ -141,9 +155,10 @@ def mask_flagged(session: Session, user: User, workspace_id: uuid.UUID, items: l
     """Wpis „do aktualizacji” po zmianie elementu wspólnego wymienia storki wielu projektów — klucze z projektów bez
     dostępu zastępujemy ich liczbą (ADR-32). `items` — wpisy `AuditOut`."""
     hidden = hidden_project_ids(session, user, workspace_id)
-    if not hidden:
+    hidden_ids = set(session.scalars(_hidden_deleted(session, user, workspace_id)))
+    if not hidden and not hidden_ids:
         return items
-    hidden_ids = {str(i) for i in session.scalars(select(Artifact.id).where(Artifact.project_id.in_(hidden)))}
+    hidden_ids |= {str(i) for i in session.scalars(select(Artifact.id).where(Artifact.project_id.in_(hidden)))}
     out = []
     for item in items:
         ids = item.data.get("flagged_ids") or [] if item.action == "freshness.flagged" else []

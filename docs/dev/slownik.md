@@ -19,6 +19,7 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Wycofana przestrzeń | `Workspace.archived`, `PATCH /workspaces/{id}` | „Wycofaj przestrzeń”, „pokaż wycofane”, „Przywróć” |
 | Zespół (ADR-18) | `Team`, `TeamMember`, `Project.team_id`, `/teams`; dostęp do przestrzeni — pochodne `Membership` | zespół, Administracja → Zespoły; ekran Zespół w przestrzeni (trasa `zespol`) |
 | Wycofany projekt / proces | `Project.archived`, `Process.archived` | „Wycofaj projekt/proces”, „Przywróć”, „pokaż wycofane” |
+| Trwałe usunięcie (ADR-35) | `services/deletion.py`, `DELETE /workspaces`, `/projects`, `/processes/{id}`, `DeletedObject` | „Usuń przestrzeń/projekt/proces”, „Usuń trwale”, „Trwale usunięte” |
 | Dziennik audytu / historia | `AuditEvent`, `services/audit.py` | Historia |
 
 ## Model wymagań
