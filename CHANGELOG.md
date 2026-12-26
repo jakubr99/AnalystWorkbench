@@ -2,9 +2,27 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
-## Niewydane — poprawki z przeklikania 0.19.1 (2026-12-26, ADR-36, ADR-37, ADR-38)
+## 0.19.2 — poprawki po przeglądzie 0.19.1 i nowy przewodnik (2026-12-26, ADR-35, ADR-36, ADR-37, ADR-38)
 
-Bez migracji bazy. Szczegóły i „Jak sprawdzić”: `docs/iteracje.md`.
+Poprawki między iteracjami, bez numeru iteracji: PR 81–87. Dwie migracje: `b4d1e7a2c9f6` (`ai_operations.model_calls`, PR 81) i `c3f8a1d6e4b7` (dziennik bez klucza obcego do przestrzeni, tabela `deleted_objects`, PR 82); żadna nie usuwa danych. Szczegóły i „Jak sprawdzić”: `docs/iteracje.md`.
+
+### Zużycie AI (PR 81)
+
+- **Liczone wszystkie próby:** `model_calls` zapisuje próby w podziale na modele; dzienny limit i panel „Zużycie AI” liczą z tego, więc próba na modelu zapasowym trafia do jego limitu. Próba liczy się przed wysłaniem (przekroczony czas też, brak połączenia nie).
+- **Nieudane próby** (np. 503): szacunek tokenów wejścia pokazywany osobno, poza sumą i kosztem; tokeny z odpowiedzi odrzuconej są zapisywane; operacja przerwana restartem ma co najmniej 1 zapytanie.
+
+### Trwałe usuwanie struktury (PR 82, ADR-35)
+
+- **Administrator może trwale usunąć przestrzeń, projekt i proces** (zmienia „wycofywanie bez usuwania” z ADR-18). Okno potwierdzenia pokazuje, co zniknie, i wymaga przepisania nazwy (sprawdza ją też serwer). Projekt znika z treścią, a elementy wspólne przestrzeni zostają; proces z krokami i przypiętymi storkami, a biblioteka, źródła i sprinty zostają. Zespoły, konta, zgłoszenia w Jirze i strony w Confluence zostają zawsze.
+- Blokada, gdy trwa operacja AI albo wysyłka; wpis w historii i lista „Trwale usunięte” w Strukturze; dane startowe nie odtwarzają usuniętych projektów.
+
+### Przewodnik (PR 84, PR 87)
+
+- **Część I — instrukcja:** 12 ćwiczeń z krokami i oczekiwanym efektem, wszystkie na projekcie HIPO (prawdziwe Gemini, Jira i Confluence); przy każdym czas i liczba zapytań do Gemini (krótka ścieżka 2, całość 5–6), ostrzeżenia przed zapisami do Jiry i Confluence, podpowiedzi, gdy ktoś przeszedł ćwiczenie wcześniej. KRED tylko do swobodnego klikania.
+- **Część II — dokumentacja:** ekrany, statusy i przejścia, powiązania, uprawnienia, AI, integracje, architektura, model danych, API, konfiguracja i ADR; obrazy z aktualnej aplikacji.
+- **Poprawki przy okazji:** „Zapisz” w kreatorze storki czeka, aż przyjęta propozycja AI trafi do szkicu (uwaga 148); symulacja „Dostosuj do zmiany (AI)” czyta „60 000 zł” jako jedną kwotę; komunikat po „Przekaż do Jiry” dopisuje „(symulacja)” tylko w symulacji; etykieta „z reguły” z polską literą.
+
+### Poprawki z przeklikania 0.19.1 (PR 85, PR 86, ADR-36, ADR-37, ADR-38)
 
 - **Zatwierdzona storka po zmianie treści wraca do weryfikacji** (ADR-36); przekazana do realizacji zostaje w statusie.
 - **Równoległa edycja:** zapis od nieaktualnej wersji → 409 i „Nadpisz nowszą wersję” (ADR-37); nieaktualne propozycje AI są przenoszone na bieżącą wersję.
@@ -14,9 +32,8 @@ Bez migracji bazy. Szczegóły i „Jak sprawdzić”: `docs/iteracje.md`.
 - **Usprawnienia:** „Do aktualizacji” mówi, co się zmieniło (`GET /projects/{id}/review-reasons`); wynik AI pod klikniętym przyciskiem; „Cofnij” po usunięciu powiązania; „Moje storki” i wyszukiwarka na tablicy procesu; filtr „Pytanie” (`kind`) i zwijane karty w skrzynce; „#R-01” w treści od razu proponuje powiązanie; porównanie wersji z bieżącą i „Przywróć tę wersję”; pasek „Tryb symulacji” w jednym wierszu; termin „gotowa za 2 dni”; terminy z polskimi świętami (ADR-38, `AWB_WORKDAY_CALENDAR`).
 - **Inne:** ekran wyboru użytkownika i „brak dostępu do projektu”, blokada zamknięcia sprintu przed startem, „Model dziś” w zużyciu AI, liczba mnoga w komunikatach, układ na telefonie i w węższym oknie.
 
-## Niewydane — uwagi z przeglądu HIPO (2026-12-23)
+### Uwagi z przeglądu HIPO (PR 83, 2026-12-23)
 
-Bez migracji bazy i bez nowego ADR.
 
 - **Klucz nowej storki:** przedrostek storek projektu i najbliższy wolny numer (HIPO: `H-…`). Klucze przejęte z Jiry (`HIPO-12`) nie zmieniają przedrostka; projekt bez storek zaczyna od swojego klucza. Projekt numerujący inicjałami (KRED: `A-…`) daje inicjał właściciela, a osobie bez własnej serii — jak dotąd inicjał używany w przestrzeni albo `S-`. Gdy w projekcie są tylko storki z Jiry, numer może się pokryć z przyszłym zgłoszeniem — przy imporcie dostanie ono inny klucz. Podpowiedź daje serwer (`GET /projects/{id}/artifacts/next-key`) — ta sama zasada co przy propozycjach.
 - **Tablica procesu:** status filtrują tylko chipy; zniknęły kafle „Storki w procesie”, „Do weryfikacji” i „Zatwierdzone”. Wybrany chip jest czytelny w ciemnym motywie.
