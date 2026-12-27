@@ -827,30 +827,37 @@ export function usePublish(projectId: string) {
   });
 }
 
-/**
- * Kolejka wysyłki projektu. Dopóki coś czeka „w kolejce”, odpytujemy co 2 s; gdy zadanie się zakończy (wysłane albo
- * nieudana próba), odświeżamy powiązania, artefakty i historię — wątek roboczy zmienił je poza tym oknem.
- */
-export function useOutbox(projectId?: string) {
-  const refresh = useRefresh();
-  const query = useQuery({
+/** Kolejka wysyłki projektu. Dopóki coś czeka „w kolejce”, odpytujemy co 2 s, a między próbami ponowienia co 10 s. */
+export const useOutbox = (projectId?: string) =>
+  useQuery({
     queryKey: ["integration-outbox", projectId],
     enabled: on(projectId),
     queryFn: () =>
       unwrap(api.GET("/api/v1/projects/{project_id}/integrations/outbox", { params: { path: { project_id: projectId! } } })),
-    refetchInterval: (q) => (q.state.data?.some((j) => j.status === "queued") ? 2000 : false),
+    refetchInterval: (q) => {
+      const jobs = q.state.data;
+      if (jobs?.some((j) => j.status === "queued")) return 2000;
+      return jobs?.some((j) => j.status === "retrying") ? 10_000 : false;
+    },
   });
-  // Pełne odświeżenie tylko, gdy zmienił się stan zadania już widocznego (wysłane → nowe powiązanie, status storki),
-  // nie przy pierwszym wczytaniu kolejki.
-  const signature = query.data ? query.data.map((j) => `${j.id}:${j.status}:${j.attempts}`).join("|") : null;
-  const last = useRef<string | null>(null);
+
+/**
+ * Wątek roboczy wysyła zadania poza oknem przeglądarki: gdy stan zadania się zmieni (wysłane → nowe powiązanie, status
+ * storki), odświeżamy powiązania, artefakty i historię. Wywoływane raz, w układzie strony — działa także po zamknięciu
+ * panelu storki, z którego zlecono wysyłkę.
+ */
+export function useOutboxWatcher(projectId?: string) {
+  const refresh = useRefresh();
+  const { data } = useOutbox(projectId);
+  // Pełne odświeżenie tylko przy zmianie względem już wczytanej kolejki tego projektu, nie przy pierwszym wczytaniu.
+  const signature = data ? data.map((j) => `${j.id}:${j.status}:${j.attempts}`).join("|") : null;
+  const last = useRef<{ projectId?: string; signature: string } | null>(null);
   useEffect(() => {
     if (signature === null) return;
-    if (last.current !== null && last.current !== signature) void refresh();
-    last.current = signature;
+    if (last.current && last.current.projectId === projectId && last.current.signature !== signature) void refresh();
+    last.current = { projectId, signature };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [signature]);
-  return query;
+  }, [projectId, signature]);
 }
 
 export function useRetryJob() {
