@@ -561,4 +561,8 @@ Testy: `test_klucz_z_jiry.py`, `zz-klucz-z-jiry.spec.ts`; zrzuty: `docs/zrzuty/k
 
 1. **Przekazanie do Jiry nie odświeżało widoku** (klucz HIPO-20 widać było dopiero po przeładowaniu). Kolejkę wysyłki śledził tylko panel storki i ekran Integracje; po zamknięciu panelu nikt jej nie odpytywał. Teraz pilnuje jej układ strony, także między próbami ponowienia. Sprawdzenie: przekaż zatwierdzoną storkę do Jiry, od razu zamknij panel — po kilku sekundach klucz z Jiry pojawi się na tablicy sam.
 
-Test: `zz-klucz-z-jiry.spec.ts` (drugi scenariusz; bez poprawki nie przechodzi).
+2. **Liczniki na tablicy się nie zgadzały** („Wszystkie statusy 22”, a po wyborze statusu „z 24 storek”). Chipy pomijały storki bez kroku, choć filtry działają i na nie. Teraz je liczą.
+
+Jakub potwierdził 2026-12-27, że reszta przeglądu działa. Wersja 0.19.3 (PR 89–93).
+
+Testy: `zz-klucz-z-jiry.spec.ts` (odświeżanie i licznik).
