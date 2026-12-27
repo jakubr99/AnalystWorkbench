@@ -12,7 +12,7 @@ przeglądarka ──► FastAPI (backend/app) ──► PostgreSQL 16 (+pgvector
 ```
 
 - **Jeden obraz Docker** (ADR-10): etap 1 buduje front (`npm run build`), etap 2 to backend z `frontend_dist`. Przy starcie kontenera: `alembic upgrade head`, potem `uvicorn`.
-- **Demo:** Render buduje obraz z `main` po każdym merge (`render.yaml`, ADR-11); baza w Neon. Hasło demo (`AWB_DEMO_PASSWORD`) to middleware HTTP Basic w `main.py`.
+- **Demo:** Render buduje obraz z `main` po każdym merge (`render.yaml`, ADR-11); baza w Neon. Hasło demo (`AWB_DEMO_PASSWORD`) to middleware HTTP Basic w `main.py`; `AWB_GUEST_PASSWORD` to drugie hasło, tylko dla loginu `guest`, z tym samym dostępem.
 - **Uwierzytelnianie:** tryb `dev` — użytkownik z nagłówka `X-User-Email` (front ustawia go z `localStorage["awb.userEmail"]`). Nieznany e-mail tworzy użytkownika; e-mail z `AWB_ADMIN_EMAILS` dostaje flagę administratora. OIDC zaplanowane.
 
 ## Backend (`backend/app/`)

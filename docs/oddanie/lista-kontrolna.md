@@ -11,7 +11,8 @@ Zbiera otwarte wpisy backlogu, które wymagają Twojego działania (82, 90, 96, 
 ## B. Render (demo)
 
 - [ ] Usługa wstała po scaleniu, stopka pokazuje `v0.19.2`.
-- [ ] `AWB_DEMO_PASSWORD` ustawione; hasło przekazane prowadzącemu osobno (nie w repozytorium).
+- [ ] `AWB_DEMO_PASSWORD` i `AWB_GUEST_PASSWORD` ustawione; prowadzący dostaje osobno (nie przez repozytorium) login `guest` i hasło gościa.
+- [ ] Po ocenie: `AWB_GUEST_PASSWORD` zmienione lub usunięte.
 - [ ] **Uwaga 97 — routing modeli** (wymagane — demo HIPO idzie na prawdziwym Gemini): `AWB_AI_MODEL_LARGE`, `AWB_AI_MODEL_MEDIUM`, `AWB_AI_MODEL_SMALL`, `AWB_AI_DAILY_REQUEST_LIMITS`, `AWB_AI_DAILY_REQUEST_LIMIT`, `AWB_AI_EXTRA_PRICES` — wartości w `docs/iteracje.md`, wiersz 97. Nazwy modeli sprawdź w Google AI Studio (zmieniają się).
 - [ ] Prawdziwe systemy (decyzja Z18-3, ADR-34): `AWB_AI_PROVIDER=openai` z kluczem Gemini i `AWB_INTEGRATIONS_MODE=live` z danymi Atlassian. HIPO przełączony na Atlassian Cloud — w nagłówku **nie ma** paska „Tryb symulacji”; KRED zostaje w symulacji — pasek **jest**.
 - [ ] Projekt HIPO zasilony (`docs/demo/hipo-dane-demo.md`, kolejność D7) i przejście `scenariusz-demo.md` od początku do końca.

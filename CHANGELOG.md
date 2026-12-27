@@ -5,6 +5,7 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 ## Niewydane
 
 - **Klucz z Jiry przy storkach (ADR-39):** obok klucza storki widać klucz zgłoszenia z odnośnikiem do Jiry; wyszukiwarka na tablicy znajduje storkę po obu kluczach.
+- **Hasło dla gościa:** nowa zmienna `AWB_GUEST_PASSWORD` — osobne hasło dla loginu `guest` (np. dla prowadzącego), które można zmienić bez ruszania hasła demo.
 
 ## 0.19.2 — poprawki po przeglądzie 0.19.1 i nowy przewodnik (2026-12-26, ADR-35, ADR-36, ADR-37, ADR-38)
 

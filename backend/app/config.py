@@ -196,6 +196,9 @@ class Settings(BaseSettings):
     # Hasło do publicznej wersji demonstracyjnej (HTTP Basic, dowolna nazwa użytkownika).
     # Chroni demo, dopóki logowanie jest deweloperskie. Puste = brak blokady.
     demo_password: str | None = None
+    # Drugie, osobne hasło demo dla loginu „guest” (np. dla prowadzącego) — można je zmienić lub usunąć bez ruszania
+    # `demo_password`. Daje ten sam dostęp do aplikacji. Puste = brak konta gościa.
+    guest_password: str | None = None
     # Identyfikator wdrożonego kodu (commit) — Render ustawia RENDER_GIT_COMMIT automatycznie.
     build_commit: str | None = Field(
         default=None, validation_alias=AliasChoices("AWB_BUILD_COMMIT", "RENDER_GIT_COMMIT")

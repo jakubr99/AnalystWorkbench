@@ -159,22 +159,28 @@ def create_app() -> FastAPI:
         app.include_router(module.router, prefix=API_PREFIX)
 
     _mount_frontend(app, Path(settings.frontend_dist))
-    if settings.demo_password:
-        _add_demo_guard(app, settings.demo_password)
+    if settings.demo_password or settings.guest_password:
+        _add_demo_guard(app, settings.demo_password, settings.guest_password)
     return app
 
 
-def _add_demo_guard(app: FastAPI, password: str) -> None:
-    """Hasło do wersji demonstracyjnej (HTTP Basic) na wszystko poza /health (sprawdzanym przez hosting)."""
+def _add_demo_guard(app: FastAPI, password: str | None, guest_password: str | None) -> None:
+    """Hasło do wersji demonstracyjnej (HTTP Basic) na wszystko poza /health (sprawdzanym przez hosting).
+
+    Hasło demo działa z dowolną nazwą użytkownika, hasło gościa tylko z loginem „guest”.
+    """
+
+    def matches(given: str, expected: str | None) -> bool:
+        return bool(expected) and secrets.compare_digest(given.encode(), expected.encode())
 
     def authorized(header: str | None) -> bool:
         if not header or not header.startswith("Basic "):
             return False
         try:
-            _, _, given = base64.b64decode(header[6:]).decode("utf-8").partition(":")
+            login, _, given = base64.b64decode(header[6:]).decode("utf-8").partition(":")
         except (binascii.Error, UnicodeDecodeError):
             return False
-        return secrets.compare_digest(given.encode(), password.encode())
+        return matches(given, password) or (login.strip().lower() == "guest" and matches(given, guest_password))
 
     @app.middleware("http")
     async def demo_guard(request: Request, call_next):
