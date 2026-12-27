@@ -268,6 +268,7 @@ test("instrukcja 11: ekrany lidera", async ({ page }) => {
   await expect(btn(page, "+ Nowy szablon")).toBeVisible();
   await nav(page, "Zużycie AI").click();
   await expect(page.getByRole("heading", { name: "Zużycie AI" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "AI Coach" })).toBeVisible();
   await nav(page, "Historia").click();
   await page.getByLabel("Kto zmienił").selectOption({ label: "tylko AI" });
 });

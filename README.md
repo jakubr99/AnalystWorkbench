@@ -26,7 +26,7 @@ analyst-workbench/
 │   ├── plan/, przeglady/, pomiary/   ← plany iteracji, przeglądy, pomiary modeli
 │   ├── demo/                         ← dane do Jiry i Confluence (projekty demo, HIPO)
 │   └── zrzuty/                       ← zrzuty ekranu każdej iteracji (z testów e2e)
-├── skills/                           ← 9 skilli operacji AI (SKILL.md, schema.json, pakiety wiedzy); działają w aplikacji i w Claude Code
+├── skills/                           ← 10 skilli operacji AI (SKILL.md, schema.json, pakiety wiedzy); działają w aplikacji i w Claude Code
 │   ├── ba-transcript-extract/        ← propozycje storek, reguł i pytań z transkryptu
 │   ├── ba-story-assist/              ← kryteria akceptacji i redakcja storki ze szkicu
 │   ├── ba-story-quality/             ← ocena jakości storki
@@ -35,6 +35,7 @@ analyst-workbench/
 │   ├── ba-test-scenarios/            ← scenariusze testowe z kryteriów akceptacji
 │   ├── ba-step-suggest/              ← krok procesu dla zgłoszeń z Jiry
 │   ├── ba-library-draft/             ← treść reguły z kandydata do biblioteki
+│   ├── ba-ai-coach/                  ← podsumowanie porad AI Coacha (panel „Zużycie AI”)
 │   └── ba-consistency-check/         ← spójność między analitykami (przykład poza aplikacją)
 ├── prototype/index.html              ← pierwotny klikalny prototyp (jeden plik HTML)
 ├── CLAUDE.md, .claude/               ← instrukcje i agenci pomocniczy dla Claude Code

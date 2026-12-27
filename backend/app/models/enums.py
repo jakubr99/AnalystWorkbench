@@ -262,6 +262,8 @@ class AiOperationKind(StrEnum):
     story_test_scenarios = "story_test_scenarios"  # scenariusze testowe z kryteriów (ba-test-scenarios)
     step_suggest = "step_suggest"  # krok procesu dla propozycji z integracji bez kroku (ba-step-suggest)
     library_draft = "library_draft"  # treść elementu biblioteki z kandydata (ba-library-draft)
+    # AI Coach (ADR-40): podsumowanie porad liczonych skryptem z panelu „Zużycie AI” (ba-ai-coach), na żądanie.
+    coach_summary = "coach_summary"
 
 
 AI_OPERATION_KIND_LABEL_PL = {
@@ -274,6 +276,7 @@ AI_OPERATION_KIND_LABEL_PL = {
     "story_test_scenarios": "scenariusze testowe",
     "step_suggest": "podpowiedź kroku procesu",
     "library_draft": "treść elementu biblioteki",
+    "coach_summary": "podsumowanie AI Coacha",
 }
 # Operacje na jednej storce — potok asystenta (services/story_ai.py, ADR-25 i ADR-33).
 STORY_AI_KINDS = (
@@ -285,7 +288,7 @@ STORY_AI_KINDS = (
     AiOperationKind.story_test_scenarios,
 )
 # Operacje na projekcie bez storki (services/ai_actions.py, ADR-33).
-PROJECT_AI_KINDS = (AiOperationKind.step_suggest, AiOperationKind.library_draft)
+PROJECT_AI_KINDS = (AiOperationKind.step_suggest, AiOperationKind.library_draft, AiOperationKind.coach_summary)
 
 
 class AiOperationStatus(StrEnum):

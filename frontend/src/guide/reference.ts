@@ -90,6 +90,7 @@ export const SKILLS: [string, string, string, string][] = [
   ["ba-test-scenarios", "Scenariusze testowe (AI)", "Kryteria → scenariusze Zakładając / Gdy / Wtedy", "mały"],
   ["ba-step-suggest", "Zaproponuj kroki", "Krok procesu dla zgłoszeń z Jiry, których nie dopasował skrypt", "mały"],
   ["ba-library-draft", "Zaproponuj treść (AI)", "Treść reguły z powtórzonego kryterium", "mały"],
+  ["ba-ai-coach", "Podsumuj z AI (AI Coach)", "Porady skryptu o korzystaniu z AI → krótkie podsumowanie i 3 kroki dla lidera", "mały"],
   ["ba-consistency-check", "— (poza aplikacją)", "Spójność storek kilku analityków; działa w Claude Code, wynik w examples/", "—"],
 ];
 

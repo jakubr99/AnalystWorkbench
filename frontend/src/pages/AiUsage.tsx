@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import type { Schemas } from "../api/client";
-import { useProjectAiUsage } from "../api/hooks";
+import { useAiCoach, useAiCoachSummary, useProjectAiUsage } from "../api/hooks";
 import { AI_OPERATION_STATUS_LABEL, AI_PROVIDER_SLOT_LABEL, AI_TIER_LABEL, formatDate, formatTokens } from "../lib/labels";
 
 type Acceptance = Schemas["AiAcceptanceOut"];
@@ -152,6 +152,8 @@ export function AiUsage() {
             </p>
           )}
 
+          {projectId && <AiCoach projectId={projectId} days={days} />}
+
           <section className="panel" aria-label="Akceptacja propozycji">
             <h2 style={{ marginTop: 0 }}>Czy propozycje AI się przydają</h2>
             <div className="kpis">
@@ -297,5 +299,79 @@ function AcceptanceKpi({ title, a, testId }: { title: string; a: Acceptance; tes
         przyjęte {a.accepted + a.edited} (bez poprawki {a.accepted}, {pct(a.unchanged_rate)}) · odrzucone {a.rejected} · czeka {a.pending}
       </span>
     </div>
+  );
+}
+
+const TIP_CHIP: Record<string, { cls: string; label: string }> = {
+  warn: { cls: "warn", label: "do poprawy" },
+  info: { cls: "", label: "warto wiedzieć" },
+  ok: { cls: "ok", label: "działa dobrze" },
+};
+
+/**
+ * AI Coach (ADR-40, M10 w wersji pośredniej): porady liczy skrypt z dziennika operacji AI projektu, bez modelu.
+ * „Podsumuj z AI” wysyła jedno zapytanie do mniejszego modelu — tylko porady i liczby, bez treści storek i źródeł.
+ */
+function AiCoach({ projectId, days }: { projectId: string; days: number }) {
+  const coach = useAiCoach(projectId, days);
+  const summarize = useAiCoachSummary(projectId);
+  const c = coach.data;
+  if (!c) return null;
+  const op = c.summary_operation;
+  const running = op?.status === "queued" || op?.status === "running";
+  const result = op?.status === "succeeded" ? (op.result_summary as { coach?: { summary: string; actions: { text: string; based_on: string }[] } })?.coach : undefined;
+  const hasOps = !(c.tips.length === 1 && c.tips[0].code === "C00");
+  return (
+    <section className="panel" aria-label="AI Coach" data-testid="ai-coach">
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+        <h2 style={{ margin: 0 }}>AI Coach</h2>
+        {hasOps && (
+          <button
+            type="button"
+            className="btn sm pri"
+            disabled={running || summarize.isPending}
+            onClick={() => summarize.mutate({ days, force: !!op && c.summary_current, provider_slot: "primary" })}
+            title="Jedno zapytanie do mniejszego modelu. Model dostaje tylko porady i liczby z tej sekcji — bez treści storek i źródeł."
+          >
+            {running ? "Podsumowuję…" : op && c.summary_current ? "Podsumuj ponownie (AI)" : "Podsumuj z AI"}
+          </button>
+        )}
+      </div>
+      <p className="small muted">
+        Porady liczy skrypt z operacji AI projektu w wybranym okresie (akceptacja propozycji, powtórzenia, błędy, limit dnia) — bez modelu i bez
+        zużycia limitu.
+      </p>
+      {summarize.isError && <p className="error">{summarize.error.message}</p>}
+      {op?.status === "failed" && <p className="error">Podsumowanie nie powiodło się: {op.error}</p>}
+      {result && (
+        <div className="ai-result" data-testid="ai-coach-summary">
+          <p style={{ marginTop: 0 }}>
+            <strong>Podsumowanie AI</strong>{" "}
+            <span className="small muted">
+              ({op?.model}, {op && formatDate(op.finished_at ?? op.created_at)}
+              {!c.summary_current && " — porady zmieniły się od tego podsumowania"})
+            </span>
+          </p>
+          <p>{result.summary}</p>
+          {result.actions.length > 0 && (
+            <ol style={{ marginBottom: 0 }}>
+              {result.actions.map((a) => (
+                <li key={a.text}>
+                  {a.text} <span className="small muted">({a.based_on})</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
+      <ul className="coach-tips" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+        {c.tips.map((t) => (
+          <li key={t.code + (t.kind ?? "")} style={{ padding: "8px 0", borderTop: "1px solid var(--rule)" }} data-testid={`coach-tip-${t.code}`}>
+            <span className={`chip ${TIP_CHIP[t.severity].cls}`}>{TIP_CHIP[t.severity].label}</span> <strong>{t.title}</strong>
+            <div className="small">{t.detail}</div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

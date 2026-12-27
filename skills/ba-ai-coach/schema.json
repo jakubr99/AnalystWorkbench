@@ -1,0 +1,18 @@
+{
+  "$comment": "Wynik skilla ba-ai-coach (ADR-40). Czyta go backend/app/services/ai_coach.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary", "actions"],
+  "properties": {
+    "summary": {"type": "string"},
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "based_on"],
+        "properties": {"text": {"type": "string"}, "based_on": {"type": "string"}}
+      }
+    }
+  }
+}

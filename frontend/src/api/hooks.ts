@@ -1360,6 +1360,40 @@ export const useProjectAiUsage = (projectId: string | undefined, days: number) =
       unwrap(api.GET("/api/v1/projects/{project_id}/ai-usage", { params: { path: { project_id: projectId! }, query: { days } } })),
   });
 
+/** AI Coach (ADR-40): porady skryptu i ostatnie podsumowanie; odpytywany co sekundę, gdy podsumowanie trwa. */
+export const useAiCoach = (projectId: string | undefined, days: number) => {
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: ["ai-coach", projectId, days],
+    enabled: on(projectId),
+    queryFn: async () => {
+      const data = await unwrap(
+        api.GET("/api/v1/projects/{project_id}/ai-coach", { params: { path: { project_id: projectId! }, query: { days } } }),
+      );
+      const st = data.summary_operation?.status;
+      if (st === "succeeded" || st === "failed") void qc.invalidateQueries({ queryKey: ["ai-usage", projectId] });
+      return data;
+    },
+    refetchInterval: (q) => {
+      const st = q.state.data?.summary_operation?.status;
+      return st === "queued" || st === "running" ? 1000 : false;
+    },
+  });
+};
+
+/** „Podsumuj z AI” — jedno zapytanie do mniejszego modelu; te same porady → wynik z pamięci. */
+export function useAiCoachSummary(projectId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["AiCoachSummaryIn"]) =>
+      unwrap(api.POST("/api/v1/projects/{project_id}/ai-coach/summary", { params: { path: { project_id: projectId } }, body })),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["ai-coach", projectId] });
+      void qc.invalidateQueries({ queryKey: ["ai-usage-today"] });
+    },
+  });
+}
+
 /** Akcja asystenta: wynik z pamięci od razu albo operacja w kolejce (status 202). */
 export function useStoryAssist(projectId: string) {
   const qc = useQueryClient();

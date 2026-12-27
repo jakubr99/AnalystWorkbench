@@ -55,7 +55,7 @@ export const SUMMARY = {
     ["≈330", "testów backendu na prawdziwym PostgreSQL"],
     ["≈120", "scenariuszy testowych w przeglądarce"],
   ] as [string, string][],
-  outOfScope: "Poza zakresem oddania: tryb MCP, kontrola spójności całego procesu przez AI, eksport i diagramy, AI Coach, logowanie firmowe (SSO) i wdrożenie u klienta.",
+  outOfScope: "Poza zakresem oddania: tryb MCP, kontrola spójności całego procesu przez AI, eksport i diagramy, pełny AI Coach (biblioteka promptów, raport tygodniowy), logowanie firmowe (SSO) i wdrożenie u klienta.",
 };
 
 export const PROBLEMS: [string, string, string][] = [
@@ -108,7 +108,7 @@ export const MODULE_STATE: [string, string, string, string][] = [
   ["M7", "Diagramy i eksport", "poza zakresem", "Mermaid, Markdown i CSV są w prototypie; w aplikacji jest mapa powiązań i raport scenariuszy testowych do pobrania (.md), eksport — po oddaniu."],
   ["M8", "Historia", "działa", "Oś zdarzeń z filtrem człowiek/AI, wersje i historia zmian storki."],
   ["M9", "Dashboard zużycia AI", "działa", "Tokeny, koszt, akceptacja propozycji, limity i routing modeli."],
-  ["M10", "AI Coach", "poza zakresem", "Backlog „po oddaniu”."],
+  ["M10", "AI Coach", "działa częściowo", "Porady liczone skryptem w panelu „Zużycie AI” i „Podsumuj z AI” na żądanie — jedno zapytanie do mniejszego modelu (ADR-40). Prompt lint, biblioteka promptów i raport tygodniowy — po oddaniu."],
 ];
 
 export const MODULES: Module[] = [
@@ -310,6 +310,7 @@ export const MODULES: Module[] = [
       "Koszt faktyczny oraz szacunek dla darmowego planu, gdyby był płatny.",
       "Odsetek przyjętych propozycji, osobno ze źródeł i z kreatora.",
       "Nieudane próby są liczone osobno. Administrator widzi liczby bez tytułów storek.",
+      "AI Coach: porady liczone skryptem z operacji AI projektu (często odrzucane propozycje, ta sama operacja wiele razy, błędy, limit dnia, pełna skrzynka) — bez modelu. „Podsumuj z AI” wysyła jedno zapytanie do mniejszego modelu: 2–4 zdania i najwyżej 3 kroki, każdy z kodem porady. Te same porady → wynik z pamięci.",
     ],
   },
   {
@@ -414,6 +415,7 @@ export const ADRS: [string, string, string][] = [
   ["36", "Zmiana treści zatwierdzonej storki cofa ją do weryfikacji", "Przyjęta 2026-12-26 (decyzja Jakuba w raporcie z przeklikania 0.19.1). Nowa wersja zatwierdzonej storki — także z propozycji AI albo z integracji — przenosi ją do statusu „do weryfikacji” z wpisem w historii; metadane (krok, właściciel, sprint) statusu nie zmieniają. Storka przekazana do realizacji zostaje w swoim statusie, a zmiana trafia do Jiry przez kolejkę."],
   ["37", "Zapis treści od wersji, od której zaczęto edycję", "Przyjęta 2026-12-26 (raport z przeklikania 0.19.1). Edycja wysyła numer wersji, od której się zaczęła; gdy ktoś zapisał w międzyczasie nowszą, serwer odmawia (409), a kreator zostawia szkic i proponuje świadome „Nadpisz nowszą wersję”. Nic nie ginie po cichu."],
   ["38", "Dni robocze z kalendarzem polskich świąt", "Przyjęta 2026-12-26 (usprawnienie z przeklikania 0.19.1, zmienia konsekwencję ADR-27). Termin gotowości storki i stany „zbliża się / po terminie” pomijają weekendy i polskie święta ustawowe (także ruchome i Wigilię od 2025). Kalendarz liczy skrypt; ustawienie AWB_WORKDAY_CALENDAR=none wraca do samych weekendów."],
+  ["40", "AI Coach w wersji pośredniej", "Przyjęta 2026-12-27 (decyzja Jakuba; zmienia status M10 z „po oddaniu”). Porady w panelu „Zużycie AI” liczy skrypt z dziennika operacji AI (reguły C01–C09), bez modelu i limitu. „Podsumuj z AI” to jedno zapytanie do mniejszego modelu, który dostaje tylko porady i liczby, bez treści storek; skrypt odrzuca kroki bez oparcia w poradzie. Biblioteka promptów i raport tygodniowy — po oddaniu."],
   ["39", "Klucz storki się nie zmienia, klucz z Jiry widać obok", "Przyjęta 2026-12-26 (decyzja Jakuba). Storka wysłana do Jiry zachowuje swój klucz (H-01), a na tablicy widać obok klucz zgłoszenia (HIPO-19) z odnośnikiem; wyszukiwarka znajduje ją po obu. Podmianę klucza odrzucono: stare wzmianki przestałyby pasować."],
 ];
 
@@ -443,6 +445,7 @@ export const ITERATIONS: [string, string, string][] = [
   ["18+", "Jeden przełącznik symulacji na projekt (0.19.1)", "Projekt w symulacji ma też AI w symulacji i pasek „Tryb symulacji” w nagłówku; HIPO działa na prawdziwym Gemini, Jirze i Confluence, KRED w całości na symulacji (ADR-34)."],
   ["18+", "Uwagi z przeglądu, trwałe usuwanie i nowy przewodnik (0.19.2)", "Podpowiedź klucza storki według projektu, uporządkowana tablica i formularze, trwałe usuwanie struktury przez administratora (ADR-35), przewodnik podzielony na instrukcję krok po kroku i pełną dokumentację."],
   ["18+", "Poprawki z przeklikania aplikacji (0.19.2)", "Raport z 23.12 przyjęty w całości: tytuł źródła maskowany przed wysłaniem do modelu, ostrzeżenie przy równoległej edycji (ADR-37), zatwierdzona storka po zmianie treści wraca do weryfikacji (ADR-36), wybór storki dla pytania i kroku przy akceptacji zbiorczej, ekran wyboru użytkownika, Historia szukająca w całym dzienniku i tylko w bieżącym projekcie, poprawki widoków i odmiany. Usprawnienia: „Do aktualizacji” mówi, co się zmieniło (np. „R-03: 60 → 72”), wynik AI pod klikniętym przyciskiem, „Cofnij” po usunięciu powiązania, „Moje storki” i wyszukiwarka na tablicy, filtr „Pytanie” i zwijane karty w skrzynce, „#R-01” proponuje powiązanie, porównanie i przywracanie wersji, terminy z polskimi świętami (ADR-38)."],
+  ["18+", "Przed oddaniem (niewydane)", "Klucz z Jiry obok klucza storki (ADR-39), odświeżanie po wysyłce do Jiry, hasło dla gościa, AI Coach w panelu „Zużycie AI”: porady skryptu i „Podsumuj z AI” na mniejszym modelu (ADR-40)."],
 ];
 
 export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, string][]; risks: string[] } = {
@@ -469,7 +472,7 @@ export const MODEL_CHOICE: { chosen: string; why: string[]; rejected: [string, s
 
 export const PLAN: [string, string][] = [
   ["przed oddaniem", "Doszlifowanie obecnego zakresu po przeglądzie, bez nowych modułów."],
-  ["po oddaniu", "Tryb MCP, kontrola spójności całego procesu przez AI (M4), eksport i diagramy (M7), AI Coach (M10), logowanie SSO, prawdziwe Teams. Pełna lista w docs/iteracje.md."],
+  ["po oddaniu", "Tryb MCP, kontrola spójności całego procesu przez AI (M4), eksport i diagramy (M7), reszta AI Coacha (M10: prompt lint, biblioteka promptów, raport tygodniowy), logowanie SSO, prawdziwe Teams. Pełna lista w docs/iteracje.md."],
 ];
 
 export const GLOSSARY: [string, string][] = [
@@ -486,7 +489,8 @@ export const GLOSSARY: [string, string][] = [
   ["Status ustalenia", "Czy sprawa jest potwierdzona, jest propozycją, założeniem, pytaniem otwartym czy została odrzucona — osobno od pewności odczytu modelu. W kreatorze kryterium bez źródła to zawsze założenie."],
   ["Poziom modelu", "Mały, średni lub duży — przypisany rodzajowi operacji; konkretny model dla poziomu wskazuje konfiguracja (ADR-26)."],
   ["Zapasowy dostawca", "Drugi dostawca AI używany po wyczerpaniu limitu, wyłącznie po zgodzie analityka; dane trafiają do innej firmy."],
-  ["Zużycie AI", "Panel lidera zespołu: zapytania per model, koszt, akceptacja propozycji; liczy go skrypt."],
+  ["Zużycie AI", "Panel lidera zespołu: zapytania per model, koszt, akceptacja propozycji i porady AI Coacha; liczy go skrypt."],
+  ["AI Coach", "Sekcja panelu „Zużycie AI”: porady skryptu o korzystaniu z AI w projekcie i podsumowanie z AI na żądanie (ADR-40)."],
   ["Pamięć wyników", "Zapisany wynik akcji AI dla tej samej treści: ponowne kliknięcie nie wysyła zapytania."],
   ["Dzienny limit zapytań", "Liczony w aplikacji limit zapytań do dostawcy AI od 9:00 czasu polskiego; po wyczerpaniu akcje AI są wyłączone."],
   ["Przebieg ustaleń", "Chronologia stanowisk w danej sprawie, z cytatami; pokazuje decyzje zmienione w trakcie spotkania."],

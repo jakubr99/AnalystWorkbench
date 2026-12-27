@@ -175,6 +175,7 @@ Te same rzeczy nazywamy tak samo w rozmowie, kodzie i interfejsie. Definicje biz
 | Scenariusze testowe | `story_test_scenarios`, akcja `scenarios`, `result_summary.markdown` | „Scenariusze testowe (AI)”, „Kopiuj raport” |
 | Podpowiedź kroku | `step_suggest`, `payload.step_suggestion` (`by` skrypt / AI), `services/ai_actions.py` | „Zaproponuj kroki”, „Podpowiedź: S7 …”, „Użyj podpowiedzi” |
 | Treść elementu biblioteki z kandydata | `library_draft`, `POST /projects/{id}/library-draft` | „Zaproponuj treść (AI)”, „Utwórz regułę z tej treści” |
+| AI Coach (ADR-40) — porady i podsumowanie | `services/ai_coach.py`, `coach_summary`, `GET /projects/{id}/ai-coach`, `POST …/ai-coach/summary` | sekcja „AI Coach” w „Zużycie AI”, „Podsumuj z AI”, etykiety „do poprawy”, „warto wiedzieć”, „działa dobrze” |
 | Ocena skilli | `app/ai/evaluate_skills.py`, zestawy `examples/kredyt-gotowkowy/ocena-skilli/` | — (narzędzie dla autora skilli) |
 
 ## Pojęcia planowane (jeszcze nie w kodzie)

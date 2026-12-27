@@ -1813,8 +1813,35 @@ class LibraryDraftIn(BaseModel):
 
 class AiActionOut(BaseModel):
     operation: AiOperationOut
-    action: Literal["steps", "library"]
+    action: Literal["steps", "library", "coach"]
     cached: bool = False
+
+
+class AiCoachTipOut(BaseModel):
+    """Porada AI Coacha liczona skryptem (ADR-40)."""
+
+    code: str  # C00…C09 — stały kod reguły
+    severity: Literal["warn", "info", "ok"]  # do poprawy / warto wiedzieć / działa dobrze
+    title: str
+    detail: str
+    kind: AiOperationKind | None = None
+
+
+class AiCoachOut(BaseModel):
+    """AI Coach w panelu „Zużycie AI”: porady skryptu i ostatnie podsumowanie z AI (jeśli było)."""
+
+    project_id: uuid.UUID
+    days: int
+    since: datetime
+    tips: list[AiCoachTipOut]
+    summary_operation: AiOperationOut | None = None
+    summary_current: bool = Field(description="Podsumowanie powstało z tych samych porad, które widać teraz")
+
+
+class AiCoachSummaryIn(BaseModel):
+    days: int = Field(default=30, ge=0, le=3650)
+    force: bool = False
+    provider_slot: AiProviderSlot = AiProviderSlot.primary
 
 
 class ReviewReasonOut(BaseModel):

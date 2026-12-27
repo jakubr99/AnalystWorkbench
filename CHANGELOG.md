@@ -4,6 +4,7 @@ Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **
 
 ## Niewydane
 
+- **AI Coach (ADR-40, M10 w wersji pośredniej):** w panelu „Zużycie AI” porady liczone skryptem z operacji AI projektu (akceptacja propozycji, powtórzenia, błędy, limit dnia, skrzynka) i przycisk „Podsumuj z AI” — jedno zapytanie do mniejszego modelu, z pamięcią wyniku. Migracja `d5e2b8c4a1f3` (nowa wartość `ai_operation_kind`: `coach_summary`), nowy skill `ba-ai-coach`.
 - **Odświeżanie po wysyłce do Jiry i Confluence:** powiązanie i klucz zgłoszenia pojawiają się bez przeładowania strony, także po zamknięciu panelu storki zaraz po przekazaniu i przy ponowieniu wysyłki.
 - **Klucz z Jiry przy storkach (ADR-39):** obok klucza storki widać klucz zgłoszenia z odnośnikiem do Jiry; wyszukiwarka na tablicy znajduje storkę po obu kluczach.
 - **Hasło dla gościa:** nowa zmienna `AWB_GUEST_PASSWORD` — osobne hasło dla loginu `guest` (np. dla prowadzącego), które można zmienić bez ruszania hasła demo.

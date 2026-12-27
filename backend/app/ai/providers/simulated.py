@@ -36,7 +36,7 @@ _ADDRESSEES = (
 )
 MAX_STORIES, MAX_QUESTIONS, MAX_TERMS = 6, 5, 3
 STORY_SKILLS = ("ba-story-quality", "ba-story-assist", "ba-story-update", "ba-gap-discovery", "ba-test-scenarios")
-PROJECT_SKILLS = ("ba-step-suggest", "ba-library-draft")
+PROJECT_SKILLS = ("ba-step-suggest", "ba-library-draft", "ba-ai-coach")
 
 
 @lru_cache

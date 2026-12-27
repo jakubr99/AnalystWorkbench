@@ -1,18 +1,20 @@
 """Operacje AI na projekcie (iteracja 17, ADR-33): podpowiedź kroku dla propozycji z integracji, treść elementu
-biblioteki z kandydata. Wynik trafia do istniejących miejsc decyzji — skrzynki propozycji i formularza."""
+biblioteki z kandydata. Wynik trafia do istniejących miejsc decyzji — skrzynki propozycji i formularza.
+AI Coach (ADR-40): porady skryptu w panelu „Zużycie AI” i podsumowanie z AI na żądanie (lider, administrator)."""
 
 import uuid
 
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 
-from app.api.deps import SessionDep, UserDep, load_project, require_role
+from app.ai.provider import AiError
+from app.api.deps import SessionDep, UserDep, load_project, load_project_for_lead, require_role
 from app.api.routes.graph import _visible_candidates
 from app.api.routes.proposals import proposals_out
 from app.api.routes.sources import operation_out
 from app.models import AiOperation, Role
 from app.models.enums import PROJECT_AI_KINDS
-from app.schemas import AiActionOut, LibraryDraftIn, StepSuggestIn, StepSuggestOut
-from app.services import ai_actions
+from app.schemas import AiActionOut, AiCoachOut, AiCoachSummaryIn, LibraryDraftIn, StepSuggestIn, StepSuggestOut
+from app.services import ai_actions, ai_coach
 
 router = APIRouter(tags=["Operacje AI na projekcie"])
 
@@ -63,6 +65,62 @@ def library_draft(project_id: uuid.UUID, body: LibraryDraftIn, session: SessionD
         candidate,
         body.artifact_type,
         actor=user,
+        force=body.force,
+        provider_slot=body.provider_slot.value,
+    )
+    if op.status in ai_actions.ACTIVE:
+        response.status_code = status.HTTP_202_ACCEPTED
+    return action_out(session, op, cached)
+
+
+COACH_FORBIDDEN = "AI Coacha widzi lider zespołu projektu albo administrator."
+
+
+@router.get(
+    "/projects/{project_id}/ai-coach",
+    response_model=AiCoachOut,
+    summary="AI Coach: porady liczone skryptem z operacji AI projektu i ostatnie podsumowanie z AI",
+)
+def coach(
+    project_id: uuid.UUID,
+    session: SessionDep,
+    user: UserDep,
+    days: int = Query(default=30, ge=0, le=3650, description="Okres w dniach; 0 — od początku projektu"),
+):
+    project, member = load_project_for_lead(session, user, project_id, COACH_FORBIDDEN)
+    data = ai_coach.tips(session, project, days, show_subjects=member)
+    op = ai_coach.latest_summary(session, project)
+    current = False
+    if op is not None and data["numbers"]["operations"]:
+        try:
+            current = ai_actions.prepare_coach(project, ai_coach.summary_input(data, days)).input_hash == op.input_hash
+        except AiError:
+            current = False
+    return AiCoachOut(
+        project_id=project.id,
+        days=days,
+        since=data["since"],
+        tips=data["tips"],
+        summary_operation=operation_out(session, op) if op is not None else None,
+        summary_current=current,
+    )
+
+
+@router.post(
+    "/projects/{project_id}/ai-coach/summary",
+    response_model=AiActionOut,
+    summary="Podsumuj porady AI Coacha z AI — jedno zapytanie do mniejszego modelu, wynik tylko do odczytu",
+)
+def coach_summary(
+    project_id: uuid.UUID, body: AiCoachSummaryIn, session: SessionDep, user: UserDep, response: Response
+):
+    project, member = load_project_for_lead(session, user, project_id, COACH_FORBIDDEN)
+    op, cached = ai_coach.request_summary(
+        session,
+        project,
+        body.days,
+        actor=user,
+        show_subjects=member,
         force=body.force,
         provider_slot=body.provider_slot.value,
     )

@@ -282,7 +282,7 @@ export const EXERCISES: Exercise[] = [
       "Otwórz **Zespół** → **Skład i role**. Lider dodaje osoby i zmienia role.",
       "Przejdź do **Sprinty**. Każdy ma daty, termin gotowości storek i stan policzony przez skrypt.",
       "Przejdź do **Szablony storek**. Szablon określa, co storka musi mieć, zanim trafi do weryfikacji.",
-      "Otwórz **Zużycie AI**: są tam Twoje zapytania z poprzednich ćwiczeń, z podziałem na modele.",
+      "Otwórz **Zużycie AI**: są tam Twoje zapytania z poprzednich ćwiczeń, z podziałem na modele. Niżej sekcja **AI Coach** podpowiada, co zespół może robić lepiej (liczy to skrypt). Przycisk **Podsumuj z AI** jest opcjonalny: to jedno zapytanie do mniejszego modelu.",
       "Otwórz **Historia** i użyj filtra „tylko AI”.",
     ],
     result: "Terminy, obciążenie, zużycie AI i pełny ślad zmian są w aplikacji, policzone z tych samych danych.",

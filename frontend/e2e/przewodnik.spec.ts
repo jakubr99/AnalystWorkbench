@@ -42,10 +42,10 @@ test("przewodnik: link w stopce, instrukcja i pełna dokumentacja", async ({ pag
   // Część II: każdy ekran ma opis i obraz, tabele są kompletne.
   await expect(page.locator("[data-module]")).toHaveCount(22);
   await expect(page.locator("[data-module] img")).toHaveCount(22);
-  await expect(page.locator("#adr tbody tr")).toHaveCount(39);
-  await expect(page.getByTestId("guide-skills").locator("tbody tr")).toHaveCount(9);
+  await expect(page.locator("#adr tbody tr")).toHaveCount(40);
+  await expect(page.getByTestId("guide-skills").locator("tbody tr")).toHaveCount(10);
   await expect(page.getByTestId("guide-module-state").locator("tbody tr")).toHaveCount(11);
-  await expect(page.getByTestId("guide-module-state").locator("tr", { hasText: "M10 AI Coach" })).toContainText("poza zakresem");
+  await expect(page.getByTestId("guide-module-state").locator("tr", { hasText: "M10 AI Coach" })).toContainText("działa częściowo");
   await expect(page.locator("#ai").getByRole("heading", { name: "Dlaczego ten model na demo" })).toBeAttached();
 
   await nav.getByRole("link", { name: "11. Decyzje (ADR)" }).click();

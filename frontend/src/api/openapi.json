@@ -11206,6 +11206,180 @@
         }
       }
     },
+    "/api/v1/projects/{project_id}/ai-coach": {
+      "get": {
+        "tags": [
+          "Operacje AI na projekcie"
+        ],
+        "summary": "AI Coach: porady liczone skryptem z operacji AI projektu i ostatnie podsumowanie z AI",
+        "operationId": "coach_api_v1_projects__project_id__ai_coach_get",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3650,
+              "minimum": 0,
+              "description": "Okres w dniach; 0 — od początku projektu",
+              "default": 30,
+              "title": "Days"
+            },
+            "description": "Okres w dniach; 0 — od początku projektu"
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiCoachOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/projects/{project_id}/ai-coach/summary": {
+      "post": {
+        "tags": [
+          "Operacje AI na projekcie"
+        ],
+        "summary": "Podsumuj porady AI Coacha z AI — jedno zapytanie do mniejszego modelu, wynik tylko do odczytu",
+        "operationId": "coach_summary_api_v1_projects__project_id__ai_coach_summary_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "x-user-email",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Email"
+            }
+          },
+          {
+            "name": "x-user-name",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-User-Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AiCoachSummaryIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiActionOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/ai-actions/{operation_id}": {
       "get": {
         "tags": [
@@ -13124,7 +13298,8 @@
             "type": "string",
             "enum": [
               "steps",
-              "library"
+              "library",
+              "coach"
             ],
             "title": "Action"
           },
@@ -13140,6 +13315,122 @@
           "action"
         ],
         "title": "AiActionOut"
+      },
+      "AiCoachOut": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Project Id"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "tips": {
+            "items": {
+              "$ref": "#/components/schemas/AiCoachTipOut"
+            },
+            "type": "array",
+            "title": "Tips"
+          },
+          "summary_operation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiOperationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summary_current": {
+            "type": "boolean",
+            "title": "Summary Current",
+            "description": "Podsumowanie powstało z tych samych porad, które widać teraz"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id",
+          "days",
+          "since",
+          "tips",
+          "summary_current"
+        ],
+        "title": "AiCoachOut",
+        "description": "AI Coach w panelu „Zużycie AI”: porady skryptu i ostatnie podsumowanie z AI (jeśli było)."
+      },
+      "AiCoachSummaryIn": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": 0.0,
+            "title": "Days",
+            "default": 30
+          },
+          "force": {
+            "type": "boolean",
+            "title": "Force",
+            "default": false
+          },
+          "provider_slot": {
+            "$ref": "#/components/schemas/AiProviderSlot",
+            "default": "primary"
+          }
+        },
+        "type": "object",
+        "title": "AiCoachSummaryIn"
+      },
+      "AiCoachTipOut": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "warn",
+              "info",
+              "ok"
+            ],
+            "title": "Severity"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AiOperationKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "title",
+          "detail"
+        ],
+        "title": "AiCoachTipOut",
+        "description": "Porada AI Coacha liczona skryptem (ADR-40)."
       },
       "AiModelUsageOut": {
         "properties": {
@@ -13204,7 +13495,8 @@
           "story_questions",
           "story_test_scenarios",
           "step_suggest",
-          "library_draft"
+          "library_draft",
+          "coach_summary"
         ],
         "title": "AiOperationKind"
       },

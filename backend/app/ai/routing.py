@@ -27,6 +27,7 @@ DEFAULT_TIER_OF: dict[str, Tier] = {
     AiOperationKind.story_test_scenarios.value: "small",
     AiOperationKind.step_suggest.value: "small",
     AiOperationKind.library_draft.value: "small",
+    AiOperationKind.coach_summary.value: "small",  # ADR-40: redakcja porad policzonych skryptem
 }
 
 _HOST_LABELS = (

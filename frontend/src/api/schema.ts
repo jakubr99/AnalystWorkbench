@@ -1948,6 +1948,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/ai-coach": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** AI Coach: porady liczone skryptem z operacji AI projektu i ostatnie podsumowanie z AI */
+        get: operations["coach_api_v1_projects__project_id__ai_coach_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/ai-coach/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Podsumuj porady AI Coacha z AI — jedno zapytanie do mniejszego modelu, wynik tylko do odczytu */
+        post: operations["coach_summary_api_v1_projects__project_id__ai_coach_summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ai-actions/{operation_id}": {
         parameters: {
             query?: never;
@@ -2382,12 +2416,71 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "steps" | "library";
+            action: "steps" | "library" | "coach";
             /**
              * Cached
              * @default false
              */
             cached: boolean;
+        };
+        /**
+         * AiCoachOut
+         * @description AI Coach w panelu „Zużycie AI”: porady skryptu i ostatnie podsumowanie z AI (jeśli było).
+         */
+        AiCoachOut: {
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Days */
+            days: number;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Tips */
+            tips: components["schemas"]["AiCoachTipOut"][];
+            summary_operation?: components["schemas"]["AiOperationOut"] | null;
+            /**
+             * Summary Current
+             * @description Podsumowanie powstało z tych samych porad, które widać teraz
+             */
+            summary_current: boolean;
+        };
+        /** AiCoachSummaryIn */
+        AiCoachSummaryIn: {
+            /**
+             * Days
+             * @default 30
+             */
+            days: number;
+            /**
+             * Force
+             * @default false
+             */
+            force: boolean;
+            /** @default primary */
+            provider_slot: components["schemas"]["AiProviderSlot"];
+        };
+        /**
+         * AiCoachTipOut
+         * @description Porada AI Coacha liczona skryptem (ADR-40).
+         */
+        AiCoachTipOut: {
+            /** Code */
+            code: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "warn" | "info" | "ok";
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            kind?: components["schemas"]["AiOperationKind"] | null;
         };
         /**
          * AiModelUsageOut
@@ -2410,7 +2503,7 @@ export interface components {
          * AiOperationKind
          * @enum {string}
          */
-        AiOperationKind: "extract_from_source" | "story_quality" | "story_criteria" | "story_draft" | "story_rule_update" | "story_questions" | "story_test_scenarios" | "step_suggest" | "library_draft";
+        AiOperationKind: "extract_from_source" | "story_quality" | "story_criteria" | "story_draft" | "story_rule_update" | "story_questions" | "story_test_scenarios" | "step_suggest" | "library_draft" | "coach_summary";
         /** AiOperationOut */
         AiOperationOut: {
             /**
@@ -10845,6 +10938,81 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LibraryDraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiActionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    coach_api_v1_projects__project_id__ai_coach_get: {
+        parameters: {
+            query?: {
+                /** @description Okres w dniach; 0 — od początku projektu */
+                days?: number;
+            };
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiCoachOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    coach_summary_api_v1_projects__project_id__ai_coach_summary_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-user-email"?: string | null;
+                "x-user-name"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiCoachSummaryIn"];
             };
         };
         responses: {

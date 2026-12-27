@@ -44,7 +44,7 @@ from app.models import (
     ProposalStatus,
     User,
 )
-from app.models.enums import AI_OPERATION_KIND_LABEL_PL
+from app.models.enums import AI_OPERATION_KIND_LABEL_PL, count_pl
 from app.services import ai_usage, audit
 from app.services.content import sanitize_html
 from app.services.graph import ReuseCandidate, _analyze
@@ -52,8 +52,16 @@ from app.services.masking import Masker
 
 log = logging.getLogger(__name__)
 
-SKILL_OF = {AiOperationKind.step_suggest: "ba-step-suggest", AiOperationKind.library_draft: "ba-library-draft"}
-ACTION_OF = {AiOperationKind.step_suggest: "steps", AiOperationKind.library_draft: "library"}
+SKILL_OF = {
+    AiOperationKind.step_suggest: "ba-step-suggest",
+    AiOperationKind.library_draft: "ba-library-draft",
+    AiOperationKind.coach_summary: "ba-ai-coach",  # ADR-40, porady liczy services/ai_coach.py
+}
+ACTION_OF = {
+    AiOperationKind.step_suggest: "steps",
+    AiOperationKind.library_draft: "library",
+    AiOperationKind.coach_summary: "coach",
+}
 ACTIVE = (AiOperationStatus.queued, AiOperationStatus.running)
 MAX_OUTPUT_TOKENS = 2000
 MAX_ITEMS = 30  # zgłoszeń w jednym zapytaniu
@@ -273,6 +281,16 @@ def prepare_library(session: Session, project: Project, data: dict) -> Prepared:
     )
 
 
+def prepare_coach(project: Project, raw: dict) -> Prepared:
+    """AI Coach (ADR-40): wejście to porady i liczby skryptu — bez treści storek i źródeł, więc bez maskowania."""
+    from app.services import ai_coach
+
+    meta = {"mode": "coach_summary", "tips": raw["tips"], "numbers": raw["numbers"]}
+    request = _request(AiOperationKind.coach_summary, ai_coach.prompt(project, raw), meta)
+    digest = _digest(AiOperationKind.coach_summary, request, raw)
+    return Prepared(AiOperationKind.coach_summary, request, Masker(people=[]), digest, [])
+
+
 # ---------------------------------------------------------------- zlecenie (żądanie HTTP)
 
 
@@ -462,6 +480,12 @@ class LibraryOut(BaseModel):
     rationale: str = ""
 
 
+def _coach_out():
+    from app.services.ai_coach import CoachOut
+
+    return CoachOut
+
+
 OUTPUT = {AiOperationKind.step_suggest: StepsOut, AiOperationKind.library_draft: LibraryOut}
 
 
@@ -469,7 +493,8 @@ def _parse(kind: AiOperationKind, content: dict | None):
     if content is None:
         return None, "odpowiedź nie jest poprawnym JSON"
     try:
-        return OUTPUT[kind].model_validate(content), None
+        model = _coach_out() if kind == AiOperationKind.coach_summary else OUTPUT[kind]
+        return model.model_validate(content), None
     except ValidationError as exc:
         return None, "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()[:5])
 
@@ -556,6 +581,8 @@ def run(session: Session, op: AiOperation) -> AiOperation:
             if not waiting:
                 raise AiError("Propozycje bez kroku mają już decyzję — nie ma czego podpowiadać.")
             prepared = prepare_steps(session, project, waiting)
+        elif op.kind == AiOperationKind.coach_summary:
+            prepared = prepare_coach(project, data)
         else:
             prepared = prepare_library(session, project, data)
         if op.tier:
@@ -590,6 +617,12 @@ def run(session: Session, op: AiOperation) -> AiOperation:
                            "without_step": sum(1 for a in kept if not a["step_id"]), "dropped_items": dropped,
                            "dropped": len(dropped), "warnings": []}  # fmt: skip
                 detail = f"{applied} podpowiedzi kroku"
+            elif op.kind == AiOperationKind.coach_summary:
+                from app.services.ai_coach import validate as validate_coach
+
+                coach, dropped, warnings = validate_coach(res, data)
+                summary = {"coach": coach, "warnings": warnings, "dropped_items": dropped, "dropped": len(dropped)}
+                detail = f"podsumowanie porad ({count_pl(len(coach['actions']), 'krok', 'kroki', 'kroków')})"
             else:
                 draft, warnings = validate_library(res, data)
                 draft = prepared.masker.unmask(draft)

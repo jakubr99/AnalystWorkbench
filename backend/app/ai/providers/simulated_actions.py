@@ -2,6 +2,7 @@
 
 - `step_suggest`: krok z największą liczbą wspólnych słów (nazwa kroku i storki kroku); bez dopasowania — `null`.
 - `library_draft`: tytuł i treść z najdłuższego fragmentu, parametry z liczb, różne wartości jako konflikt.
+- `coach_summary`: podsumowanie z tytułów porad skryptu, kroki z porad „do poprawy” (najwyżej 3).
 Wynik ma schemat odpowiedzi modelu i przechodzi przez tę samą walidację skryptem.
 """
 
@@ -19,6 +20,8 @@ def _stems(text: str) -> set[str]:
 def simulate(meta: dict) -> dict:
     if meta.get("mode") == "step_suggest":
         return _steps(meta)
+    if meta.get("mode") == "coach_summary":
+        return _coach(meta)
     return _library(meta)
 
 
@@ -80,3 +83,19 @@ def _library(meta: dict) -> dict:
         "conflicts": conflicts,
         "rationale": f"Tryb symulacji: warunek powtarza się w storkach {keys}.",
     }
+
+
+def _coach(meta: dict) -> dict:
+    tips = meta.get("tips", [])
+    warn = [t for t in tips if t["severity"] == "warn"]
+    good = [t for t in tips if t["severity"] == "ok"]
+    n = meta.get("numbers", {}).get("operations", 0)
+    parts = [f"Tryb symulacji: podsumowanie {n} operacji AI z porad skryptu."]
+    parts.append(f"Najważniejsze do poprawy: {warn[0]['title'].lower()}." if warn else "Nie ma porad do poprawy.")
+    if good:
+        parts.append(f"Dobrze działa: {good[0]['title'].lower()}.")
+    actions = [
+        {"text": f"Zajmij się poradą {t['code']}: {t['title'][0].lower()}{t['title'][1:]}.", "based_on": t["code"]}
+        for t in (warn or tips)[:3]
+    ]
+    return {"summary": " ".join(parts), "actions": actions}

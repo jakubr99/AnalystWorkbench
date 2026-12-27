@@ -195,6 +195,7 @@ export const AI_OPERATION_KIND_LABEL: Record<Schemas["AiOperationKind"], string>
   story_test_scenarios: "scenariusze testowe",
   step_suggest: "podpowiedź kroku procesu",
   library_draft: "treść elementu biblioteki",
+  coach_summary: "podsumowanie AI Coacha",
 };
 
 /** Poziom modelu (ADR-26): rodzaj operacji → poziom → model z konfiguracji. */
