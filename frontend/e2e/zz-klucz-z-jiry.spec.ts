@@ -87,3 +87,23 @@ test("Klucz z Jiry pojawia się na tablicy bez odświeżania, także po zamknię
   const link = links.find((l: { external_id: string }) => l.external_id === jira);
   await page.request.delete(`/api/v1/integrations/links/${link.id}`, { headers });
 });
+
+test("Licznik „Wszystkie statusy” obejmuje storki bez kroku", async ({ page }) => {
+  const email = "analityk.a@bank.example.com";
+  await page.addInitScript((e) => localStorage.setItem("awb.userEmail", e), email);
+  const headers = { "X-User-Email": email };
+  const get = async (url: string) => (await page.request.get(`/api/v1${url}`, { headers })).json();
+  const ws = (await get("/me")).workspaces[0].id;
+  const project = (await get(`/workspaces/${ws}/projects`)).find((p: { key: string }) => p.key === "KRED").id;
+  const process = (await get(`/projects/${project}/processes`))[0];
+  await page.request.post(`/api/v1/projects/${project}/artifacts`, {
+    headers,
+    data: { type: "story", key: "KLJ-03", title: "Storka bez kroku" },
+  });
+
+  await page.goto(`/w/${ws}/p/${project}/proc/${process.id}`);
+  await expect(page.locator("#bez-kroku .item[data-key='KLJ-03']")).toBeVisible();
+  const all = Number(await page.getByRole("button", { name: /^Wszystkie statusy/ }).locator(".n").textContent());
+  await page.getByRole("searchbox", { name: "Szukaj na tablicy" }).fill("KLJ-03");
+  await expect(page.getByText(`Widać 1 z ${all} storek`)).toBeVisible();
+});

@@ -69,6 +69,8 @@ export function Board() {
   // Storki projektu bez kroku (opcja „— bez kroku —” w formularzu) — pokazujemy je, żeby nie ginęły z widoku.
   const unassignedAll = all.filter((a) => a.type === "story" && !a.step_id && a.status !== "archived");
   const unassigned = unassignedAll.filter(matches);
+  // Liczniki chipów obejmują też storki bez kroku — filtry działają i na nie.
+  const counted = [...allStories, ...unassignedAll];
   const canEditSteps = !!me.data && (me.data.user.is_admin || process.lead?.id === me.data.user.id);
   const openQuestions = allStories.reduce((n, a) => n + a.open_questions, 0);
   const review = all.filter((a) => a.review_required);
@@ -137,10 +139,10 @@ export function Board() {
 
       <div className="filters" role="group" aria-label="Filtr statusu">
         <button className={`f${!statusFilter ? " on" : ""}`} aria-pressed={!statusFilter} onClick={() => setStatusFilter(null)}>
-          Wszystkie statusy<span className="n">{allStories.length}</span>
+          Wszystkie statusy<span className="n">{counted.length}</span>
         </button>
         {STORY_STATUSES.map((s) => {
-          const n = allStories.filter((a) => a.status === s).length;
+          const n = counted.filter((a) => a.status === s).length;
           if (!n) return null;
           return (
             <button key={s} className={`f${statusFilter === s ? " on" : ""}`} aria-pressed={statusFilter === s} onClick={() => setStatusFilter(statusFilter === s ? null : s)}>
@@ -155,7 +157,7 @@ export function Board() {
 
       <div className="filters" role="group" aria-label="Moje storki i wyszukiwanie">
         <button className={`f${mine ? " on" : ""}`} aria-pressed={mine} onClick={() => setParam("moje", mine ? null : "1")}>
-          Moje storki<span className="n">{allStories.filter((a) => a.owner_id === myId).length}</span>
+          Moje storki<span className="n">{counted.filter((a) => a.owner_id === myId).length}</span>
         </button>
         <input
           type="search"
@@ -167,8 +169,7 @@ export function Board() {
         />
         {(mine || q || statusFilter) && (
           <span className="small muted">
-            Widać {stories.length + unassigned.length} z {allStories.length + unassignedAll.length}{" "}
-            {pluralPl(allStories.length + unassignedAll.length, "storki", "storek", "storek")}
+            Widać {stories.length + unassigned.length} z {counted.length} {pluralPl(counted.length, "storki", "storek", "storek")}
           </span>
         )}
       </div>

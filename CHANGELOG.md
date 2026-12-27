@@ -2,8 +2,13 @@
 
 Wersjonowanie: `MAJOR.MINOR.PATCH` — **MINOR** rośnie z każdą iteracją, **PATCH** przy poprawkach między iteracjami, **1.0.0** oznacza pierwszą wersję produkcyjną. Wersja jest widoczna w stopce aplikacji. Szczegóły iteracji i backlog uwag: `docs/iteracje.md`.
 
-## Niewydane
+## 0.19.3 — uwagi z testów przed oddaniem (2026-12-27, ADR-39)
 
+Poprawki między iteracjami, bez numeru iteracji: PR 89–93. Bez migracji. Szczegóły i „Jak sprawdzić”: `docs/iteracje.md`.
+
+- **Licznik storek na tablicy:** „Wszystkie statusy”, liczby przy statusach i „Moje storki” obejmują też storki bez kroku — zgadzają się z „Widać X z Y”.
+- **Podpowiedzi „#” w edytorze:** pojawiają się także, gdy lista artefaktów wczyta się już po wpisaniu znaku.
+- **Pomiary AI i progi ekstrakcji:** dziesięć akcji sprawdzonych na prawdziwym Gemini, porównanie modeli i progi akceptacji oceny (`docs/pomiary/`).
 - **Odświeżanie po wysyłce do Jiry i Confluence:** powiązanie i klucz zgłoszenia pojawiają się bez przeładowania strony, także po zamknięciu panelu storki zaraz po przekazaniu i przy ponowieniu wysyłki.
 - **Klucz z Jiry przy storkach (ADR-39):** obok klucza storki widać klucz zgłoszenia z odnośnikiem do Jiry; wyszukiwarka na tablicy znajduje storkę po obu kluczach.
 - **Hasło dla gościa:** nowa zmienna `AWB_GUEST_PASSWORD` — osobne hasło dla loginu `guest` (np. dla prowadzącego), które można zmienić bez ruszania hasła demo.
