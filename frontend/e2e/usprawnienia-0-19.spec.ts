@@ -135,6 +135,8 @@ test("kreator: „#R-01” proponuje powiązanie, wynik AI pod klikniętym przyc
   await editor.click();
   await page.keyboard.press("End");
   await page.keyboard.type(" Limit z #R-0");
+  // Lista odwołań pojawia się dopiero po wczytaniu artefaktów — Enter przed nią wstawia tylko nową linię.
+  await expect(page.getByRole("option", { name: /R-01/ })).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Nie wiąż z R-01" })).toBeVisible();
   await expect(page.getByText("Po zapisaniu powiążemy:")).toContainText("stosuje regułę R-01");
