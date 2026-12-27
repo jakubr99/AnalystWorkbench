@@ -9,6 +9,7 @@ import {
   useAuthInfo,
   useDevUsers,
   useMe,
+  useOutboxWatcher,
   useProcesses,
   useProjectQuestions,
   useProjects,
@@ -325,6 +326,7 @@ export function Layout() {
   const review = useArtifacts(projectId, { review_required: true });
   const questions = useProjectQuestions(projectId);
   const proposalCount = useProposalCount(projectId);
+  useOutboxWatcher(projectId);
   const pendingProposals = proposalCount.data ?? 0;
   const openQuestions = questions.data?.filter((q) => OPEN_QUESTION.includes(q.status)).length ?? 0;
   const role = useMyRole(workspaceId);

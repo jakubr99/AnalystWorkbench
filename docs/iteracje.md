@@ -556,3 +556,9 @@ Uwaga Jakuba: w Jirze klucz HIPO-, w AWB H- i numeru z Jiry nie widać.
 3. Storki pobrane z Jiry (klucz HIPO-…) mają klucz tylko raz.
 
 Testy: `test_klucz_z_jiry.py`, `zz-klucz-z-jiry.spec.ts`; zrzuty: `docs/zrzuty/klucz-z-jiry/`.
+
+## Uwagi z testów przed oddaniem (2026-12-27) — jak sprawdzić
+
+1. **Przekazanie do Jiry nie odświeżało widoku** (klucz HIPO-20 widać było dopiero po przeładowaniu). Kolejkę wysyłki śledził tylko panel storki i ekran Integracje; po zamknięciu panelu nikt jej nie odpytywał. Teraz pilnuje jej układ strony, także między próbami ponowienia. Sprawdzenie: przekaż zatwierdzoną storkę do Jiry, od razu zamknij panel — po kilku sekundach klucz z Jiry pojawi się na tablicy sam.
+
+Test: `zz-klucz-z-jiry.spec.ts` (drugi scenariusz; bez poprawki nie przechodzi).

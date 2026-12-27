@@ -11,7 +11,7 @@ import TextStyle from "@tiptap/extension-text-style";
 import Underline from "@tiptap/extension-underline";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ArtifactSummary } from "../api/client";
 import { uploadImage } from "../api/hooks";
 
@@ -221,6 +221,11 @@ export function RichEditor({ value, onChange, workspaceId, label, placeholder, r
     onBlur: () => setTimeout(() => setMenu(null), 150),
   });
   editorRef.current = editor;
+  // Lista artefaktów bywa wczytana dopiero po wpisaniu „#…” — wtedy pokazujemy podpowiedzi bez czekania na kolejny znak.
+  useEffect(() => {
+    if (editor?.isFocused && references?.length) updateMenu(editor);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [references?.length]);
   if (!editor) return null;
 
   const btn = (name: string, title: string, active: boolean, run: () => void, text: React.ReactNode) => (

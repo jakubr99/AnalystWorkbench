@@ -52,3 +52,38 @@ test("Tablica pokazuje klucz z Jiry obok klucza storki i szuka po nim", async ({
   const link = links.find((l: { external_id: string }) => l.external_id === jira);
   await page.request.delete(`/api/v1/integrations/links/${link.id}`, { headers });
 });
+
+test("Klucz z Jiry pojawia się na tablicy bez odświeżania, także po zamknięciu panelu zaraz po przekazaniu", async ({ page }) => {
+  const email = "analityk.a@bank.example.com";
+  await page.addInitScript((e) => localStorage.setItem("awb.userEmail", e), email);
+  const headers = { "X-User-Email": email };
+  const get = async (url: string) => (await page.request.get(`/api/v1${url}`, { headers })).json();
+  const ws = (await get("/me")).workspaces[0].id;
+  const project = (await get(`/workspaces/${ws}/projects`)).find((p: { key: string }) => p.key === "KRED").id;
+  const process = (await get(`/projects/${project}/processes`))[0];
+  await page.request.post(`/api/v1/projects/${project}/artifacts`, {
+    headers,
+    data: {
+      type: "story",
+      key: "KLJ-02",
+      title: "Potwierdzenie odrzucenia wniosku e-mailem",
+      attributes: { acceptance_criteria: ["E-mail wychodzi po odrzuceniu wniosku."] },
+      status: "approved",
+      step_id: process.steps[0].id,
+    },
+  });
+
+  await page.goto(`/w/${ws}/p/${project}/proc/${process.id}`);
+  const row = page.locator(".item[data-key='KLJ-02']");
+  await row.click();
+  const drawer = page.getByRole("dialog", { name: "Szczegóły artefaktu" });
+  await drawer.getByRole("button", { name: "Przekaż do Jiry" }).click();
+  await drawer.getByRole("button", { name: "Zamknij" }).click();
+  // Panel jest zamknięty, zanim wątek roboczy wyśle zadanie — tablica musi odświeżyć się sama.
+  await expect(row.locator(".jira-key")).toHaveText(/^KRED-\d+$/, { timeout: 20_000 });
+
+  const jira = await row.locator(".jira-key").textContent();
+  const links = await get(`/projects/${project}/integrations/links`);
+  const link = links.find((l: { external_id: string }) => l.external_id === jira);
+  await page.request.delete(`/api/v1/integrations/links/${link.id}`, { headers });
+});
