@@ -2,6 +2,7 @@
 
 import base64
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -74,7 +75,7 @@ def test_demo_password_guard():
     def me():
         return {"ok": True}
 
-    _add_demo_guard(app, "tajne-haslo")
+    _add_demo_guard(app, "tajne-haslo", None)
     c = TestClient(app)
     basic = lambda pw: {"Authorization": "Basic " + base64.b64encode(f"demo:{pw}".encode()).decode()}  # noqa: E731
     assert c.get("/health").status_code == 200  # hosting sprawdza stan bez hasła
@@ -83,3 +84,26 @@ def test_demo_password_guard():
     assert c.get("/api/v1/me", headers=basic("zle")).status_code == 401
     assert c.get("/api/v1/me", headers={"Authorization": "Basic !!!"}).status_code == 401
     assert c.get("/api/v1/me", headers=basic("tajne-haslo")).status_code == 200
+
+
+@pytest.mark.parametrize("main_password", ["tajne-haslo", None])
+def test_demo_guest_password_only_for_guest_login(main_password):
+    app = FastAPI()
+
+    @app.get("/api/v1/me")
+    def me():
+        return {"ok": True}
+
+    _add_demo_guard(app, main_password, "haslo-goscia")
+    c = TestClient(app)
+
+    def status(login, password):
+        token = base64.b64encode(f"{login}:{password}".encode()).decode()
+        return c.get("/api/v1/me", headers={"Authorization": f"Basic {token}"}).status_code
+
+    assert status("guest", "haslo-goscia") == 200
+    assert status("Guest", "haslo-goscia") == 200
+    assert status("ktos", "haslo-goscia") == 401
+    assert status("guest", "zle") == 401
+    assert status("guest", "") == 401
+    assert status("ktos", "tajne-haslo") == (200 if main_password else 401)

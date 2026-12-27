@@ -146,6 +146,7 @@ export const CONFIG: [string, string][] = [
   ["AWB_DATABASE_URL", "Adres bazy PostgreSQL."],
   ["AWB_SEED_ON_START", "Czy przy pierwszym starcie załadować dane przykładowe."],
   ["AWB_DEMO_PASSWORD", "Hasło do wersji demonstracyjnej. Puste oznacza brak blokady."],
+  ["AWB_GUEST_PASSWORD", "Osobne hasło dla loginu guest (np. dla prowadzącego), ten sam dostęp. Można je zmienić lub usunąć bez ruszania hasła demo."],
   ["AWB_ADMIN_EMAILS", "Kto jest administratorem w nowej instalacji."],
   ["AWB_AI_PROVIDER", "simulated (domyślnie), anthropic albo openai, czyli dowolne API zgodne z OpenAI, także Gemini."],
   ["AWB_AI_BASE_URL, AWB_AI_API_KEY", "Adres i klucz dostawcy."],

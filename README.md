@@ -53,7 +53,7 @@ Aplikacja: http://localhost:8000 (dane przykładowe ładują się przy pierwszym
 
 ## Wersja demonstracyjna (Render)
 
-Aplikacja jest wdrażana automatycznie na Render po każdym merge do `main` (konfiguracja: `render.yaml`, decyzja: ADR-11). Baza danych: zarządzany PostgreSQL w Neon (region Frankfurt) — adres w panelu Render, zmienna `AWB_DATABASE_URL`; zawartość tabel można podejrzeć w panelu Neon (*Tables*). Wejście wymaga hasła demo — nazwa użytkownika dowolna, hasło w panelu Render: usługa *analyst-workbench* → *Environment* → `AWB_DEMO_PASSWORD`. Na planie darmowym aplikacja usypia po bezczynności, więc pierwsze wejście może potrwać około minuty.
+Aplikacja jest wdrażana automatycznie na Render po każdym merge do `main` (konfiguracja: `render.yaml`, decyzja: ADR-11). Baza danych: zarządzany PostgreSQL w Neon (region Frankfurt) — adres w panelu Render, zmienna `AWB_DATABASE_URL`; zawartość tabel można podejrzeć w panelu Neon (*Tables*). Wejście wymaga hasła demo — nazwa użytkownika dowolna, hasło w panelu Render: usługa *analyst-workbench* → *Environment* → `AWB_DEMO_PASSWORD`. Dla osoby z zewnątrz (np. prowadzącego) można ustawić w tym samym miejscu `AWB_GUEST_PASSWORD`: działa z loginem `guest`, daje ten sam dostęp do aplikacji i można je zmienić lub usunąć bez ruszania hasła demo. Na planie darmowym aplikacja usypia po bezczynności, więc pierwsze wejście może potrwać około minuty.
 
 ## Prototyp
 

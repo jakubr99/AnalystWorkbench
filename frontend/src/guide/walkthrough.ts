@@ -29,7 +29,7 @@ Tomasz Wrona: Tego jeszcze nie wiemy, trzeba zapytać Biznes.`;
 
 export const START: string[] = [
   "Otwórz aplikację w drugiej karcie i zostaw tu instrukcję. Przewodnik jest zawsze pod linkiem w stopce.",
-  "Gdy przeglądarka poprosi o logowanie, wpisz dowolną nazwę użytkownika i hasło demo, które dostajesz osobno. Pierwsze wejście może potrwać około minuty, bo darmowy serwer usypia bez ruchu.",
+  "Gdy przeglądarka poprosi o logowanie, wpisz login i hasło, które dostajesz osobno. Pierwsze wejście może potrwać około minuty, bo darmowy serwer usypia bez ruchu.",
   "Na ekranie „Wybierz użytkownika” kliknij **Mateusz Nowak**. Później osobę zmieniasz w prawym górnym rogu: **Menu użytkownika** → lista „Przełącz użytkownika (tryb deweloperski)”. To zastępuje logowanie i pozwala zobaczyć system oczami każdej roli.",
   "Projekt zmieniasz na liście w nagłówku. Lista pokazuje tylko projekty, do których wybrana osoba ma dostęp.",
 ];

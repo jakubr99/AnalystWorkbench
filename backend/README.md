@@ -51,6 +51,7 @@ Zmienne środowiskowe z prefiksem `AWB_` (lub plik `.env`):
 | `AWB_SEED_ON_START` | `false` | Załaduj dane przykładowe przy starcie, jeśli ich nie ma |
 | `AWB_SEED_AI_DEMO` | `true` | Dane przykładowe z przetworzonymi transkryptami (nagrania symulacji, bez zapytań do modelu) |
 | `AWB_DEMO_PASSWORD` | — | Hasło do publicznej wersji demonstracyjnej (HTTP Basic); puste = brak blokady |
+| `AWB_GUEST_PASSWORD` | — | Osobne hasło dla loginu `guest` (np. dla prowadzącego), daje ten sam dostęp; puste = brak |
 | `AWB_INTEGRATIONS_MODE` | `mock` | Integracje (ADR-21, ADR-31): `mock` — symulacja Jiry, Confluence i Teams; `off` — wyłączone; `live` — symulacja dalej domyślna, ale administrator może przełączyć wybrany projekt na Atlassian Cloud (Ustawienia → projekt). Nieznana wartość = ostrzeżenie w logu i `mock` |
 | `AWB_ATLASSIAN_BASE_URL`, `AWB_ATLASSIAN_EMAIL`, `AWB_ATLASSIAN_API_TOKEN` | — | Jedno połączenie z Atlassian Cloud na instalację: adres witryny (`https://<nazwa>.atlassian.net`, ten sam dla Jiry i Confluence), e-mail konta technicznego i jego token API. **Token tylko w ustawieniach serwera (np. panel Render), nigdy w repozytorium ani w czacie** |
 | `AWB_ATLASSIAN_TIMEOUT_S`, `AWB_JIRA_FETCH_LIMIT` | `10`, `200` | Limit czasu jednego zapytania do Atlassian (sekundy) i największa liczba zgłoszeń pobieranych jednym „Pobierz z Jiry” |
